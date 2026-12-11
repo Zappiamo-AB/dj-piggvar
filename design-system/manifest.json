@@ -22,7 +22,7 @@
     {
       "name": "BookingForm",
       "group": "Bokning",
-      "summary": "Bokningsflödet i fyra steg: välj DJ, välj datum, uppgifter, bekräfta."
+      "summary": "Bokningsförfrågan i tre steg: event, kontakt, granska och skicka."
     },
     {
       "name": "Button",
@@ -37,12 +37,12 @@
     {
       "name": "Calendar",
       "group": "Bokning",
-      "summary": "Månadskalender där kunden väljer datum."
+      "summary": "Månadskalender där kunden väljer datum. Tillgänglighetslägen finns för en framtida version."
     },
     {
       "name": "DJCard",
       "group": "Innehåll",
-      "summary": "Kort som presenterar en DJ i listan och på startsidan: bild, status, namn, kort beskrivning, genrer, frånpris och handling."
+      "summary": "Kort som presenterar en DJ på Om oss: bild, namn, kort beskrivning och genrer."
     },
     {
       "name": "Field",

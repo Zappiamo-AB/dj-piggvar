@@ -1,6 +1,9 @@
 # DJCard
 
-Kort som presenterar en DJ i listan och på startsidan: bild, status, namn, kort beskrivning, genrer, frånpris och handling.
+Kort som presenterar en DJ på Om oss: bild, namn, kort beskrivning och genrer.
+
+## Version 1
+Kunden bokar DJ Piggvar och inte en enskild DJ, och priset är detsamma oavsett DJ. Därför används korten utan statusbricka, frånpris och boka-knapp. `.dp-dj__foot` får visa var DJ:n utgår från ("Utgår från Göteborg"). Delarna nedan som rör status, pris och bokning gäller en framtida version.
 
 ## Konsumenten tillhandahåller
 - Foto i `.dp-dj__media` som `<img>` (4:3, beskuren med object-fit). Saknas foto: `<div class="dp-vinyl"><span></span></div>` som platshållare.

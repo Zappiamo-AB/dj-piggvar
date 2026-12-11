@@ -2,14 +2,26 @@ DJ Piggvar är Zappiamos DJ-tjänst: presentation av DJ:s, priskalkylator och bo
 
 ## Använda systemet i kod
 
-1. Läs in `project/tokens.css` (CSS-variabler för färger, spacing, radier, typsnitt och textklasser) och sedan `project/components/bundle.css` (komponentklasser med prefixet `dp-`, och Google Fonts).
+1. Läs in `tokens.css` (CSS-variabler för färger, spacing, radier, typsnitt och textklasser) och sedan `components/bundle.css` (komponentklasser med prefixet `dp-`, och Google Fonts).
 2. Sätt `class="dp"` på `<body>` eller appens rot. Temat styrs med `data-theme="klubb"` (mörkt, standard) eller `data-theme="dag"` (ljust) på `<html>`.
 3. Använd alltid variablerna, aldrig hex-värden direkt: `color: var(--ink)`, `padding: var(--space-5)`.
 4. Komponenterna är ren HTML + CSS. Bygg dem som egna komponenter i ditt ramverk med samma klassnamn och markup som i förhandsvisningarna.
 
+## Version 1 av sajten
+
+Kunden bokar DJ Piggvar, inte en enskild DJ, och sajten visar ingen tillgänglighet. Varje förfrågan
+besvaras manuellt. Därför gäller detta i version 1:
+
+- BookingForm har tre steg (Event, Kontakt, Granska) och inget DJ- eller datumsteg.
+- Calendar används som vanlig datumväljare utan lediga och bokade dagar.
+- DJCard visas på Om oss utan statusbricka, frånpris och boka-knapp.
+- Statusbrickorna `dp-badge--free`, `--few` och `--booked` och kalenderns tillgänglighetslägen
+  ligger kvar för en framtida version med kalenderkoppling, men används inte nu.
+- Samma pris gäller för alla DJ:ar. Ljud och ljus är tillval, de ingår inte i grundpaketet.
+
 ## Ton och text
 
-- Skriv på svenska, du-tilltal, korta meningar. Säg vad som händer: "Välj DJ, se priset direkt och boka datumet."
+- Skriv på svenska, du-tilltal, korta meningar. Säg vad som händer: "Berätta om festen, se priset direkt och skicka en förfrågan."
 - Rubriker får vara lekfulla och korta ("Dansgolvet är ditt."). Knappar börjar med verb ("Boka DJ", "Räkna ut pris").
 - Priser i hela kronor med mellanslag: "6 500 kr". Skriv alltid ut om moms ingår.
 - Datum: "lör 14 jun 2027", tider "20:00–02:00". Inga emojis.
