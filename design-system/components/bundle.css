@@ -96,6 +96,9 @@
 .dp-option input:checked::after { content: ""; width: 5px; height: 10px; border: solid var(--on-green); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
 .dp-option:has(input:checked) { border-color: var(--green); }
 .dp-option__text { flex: 1; }
+.dp-option:has(input:disabled) { cursor: not-allowed; color: var(--ink-muted); }
+.dp-option:has(input:disabled):hover { background: none; }
+.dp-option__note { display: block; font-size: 13px; color: var(--ink-muted); }
 .dp-option__price { font-family: var(--font-mono); font-size: 13px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 
 /* Priskalkylator */
@@ -123,6 +126,8 @@
 .dp-cal__day--selected { background: var(--green); color: var(--on-green); font-weight: 600; }
 .dp-cal__day--selected::after { background: var(--on-green); }
 .dp-cal__day--out { visibility: hidden; }
+.dp-cal__day:disabled { color: var(--ink-muted); cursor: not-allowed; }
+.dp-cal__day:disabled:hover { border-color: transparent; }
 .dp-cal__legend { display: flex; gap: var(--space-4); margin-top: var(--space-3); font-size: 13px; color: var(--ink-muted); }
 .dp-cal__legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
 
