@@ -1,0 +1,147 @@
+/* DJ Piggvar — komponentstilar. Läs in efter tokens.css. Alla värden kommer från tokens. */
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap");
+
+/* Bas */
+.dp, .dp-page { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+.dp *, .dp *::before, .dp *::after { box-sizing: border-box; }
+.dp :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.dp-muted { color: var(--ink-muted); }
+.dp-eyebrow { font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--green-text); }
+.dp-dot { color: var(--green); }
+
+/* Knappar */
+.dp-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); height: var(--control-height); padding: 0 var(--space-5); border-radius: var(--radius-sm); border: var(--border-width) solid transparent; font-family: var(--font-sans); font-size: 16px; font-weight: 600; line-height: 1; text-decoration: none; cursor: pointer; transition: background-color .15s, border-color .15s, color .15s; }
+.dp-btn--primary { background: var(--green); color: var(--on-green); }
+.dp-btn--primary:hover { background: var(--ink); color: var(--bg); }
+.dp-btn--secondary { background: transparent; color: var(--ink); border-color: var(--border-strong); }
+.dp-btn--secondary:hover { border-color: var(--ink); background: var(--surface-raised); }
+.dp-btn--ghost { background: transparent; color: var(--green-text); padding: 0 var(--space-3); }
+.dp-btn--ghost:hover { background: var(--surface-raised); }
+.dp-btn--sm { height: 36px; padding: 0 var(--space-4); font-size: 14px; }
+.dp-btn--block { width: 100%; }
+.dp-btn:disabled, .dp-btn[aria-disabled="true"] { background: var(--surface-raised); color: var(--ink-muted); border-color: transparent; cursor: not-allowed; }
+
+/* Taggar och brickor */
+.dp-tag { display: inline-flex; align-items: center; height: 26px; padding: 0 var(--space-3); border-radius: var(--radius-pill); border: var(--border-width) solid var(--border); font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); white-space: nowrap; }
+.dp-tag--active { border-color: var(--green); color: var(--green-text); }
+.dp-badge { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: var(--radius-pill); font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
+.dp-badge--free { background: var(--green); color: var(--on-green); }
+.dp-badge--few { background: var(--gold); color: var(--on-gold); }
+.dp-badge--booked { background: var(--surface-raised); color: var(--ink-muted); }
+
+/* Sidhuvud */
+.dp-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-5); height: 72px; padding: 0 var(--space-5); border-bottom: var(--border-width) solid var(--border); background: var(--bg); }
+.dp-wordmark { font-family: var(--font-display); font-weight: 700; font-size: 22px; letter-spacing: -0.02em; text-transform: uppercase; color: var(--ink); text-decoration: none; }
+.dp-wordmark .dp-dot { color: var(--green); }
+.dp-nav { display: flex; gap: var(--space-5); }
+.dp-nav a { color: var(--ink-muted); text-decoration: none; font-weight: 500; font-size: 15px; padding: var(--space-2) 0; border-bottom: 2px solid transparent; }
+.dp-nav a:hover { color: var(--ink); }
+.dp-nav a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--green); }
+
+.dp-logo { display: inline-flex; align-items: center; height: 48px; }
+.dp-logo img { height: 100%; width: auto; display: block; }
+.dp-logo__dag { display: none !important; }
+[data-theme="dag"] .dp-logo__klubb { display: none !important; }
+[data-theme="dag"] .dp-logo__dag { display: block !important; }
+
+/* DJ-kort */
+.dp-card { background: var(--surface); border: var(--border-width) solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
+.dp-dj { display: flex; flex-direction: column; }
+.dp-dj__media { position: relative; aspect-ratio: 4 / 3; background: var(--surface-raised); overflow: hidden; }
+.dp-dj__media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dp-dj__media .dp-badge { position: absolute; top: var(--space-3); left: var(--space-3); }
+.dp-dj__body { padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-3); flex: 1; }
+.dp-dj__name { font-family: var(--font-display); font-size: 20px; font-weight: 600; line-height: 1.3; margin: 0; }
+.dp-dj__bio { margin: 0; color: var(--ink-muted); font-size: 14px; line-height: 1.45; }
+.dp-dj__tags { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.dp-dj__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: auto; padding-top: var(--space-4); border-top: var(--border-width) solid var(--border); }
+.dp-dj__price { font-family: var(--font-display); font-weight: 700; font-size: 20px; font-variant-numeric: tabular-nums; }
+.dp-dj__price small { display: block; font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); }
+/* Platshållare när DJ:n saknar foto: vinylskiva i tokens */
+.dp-vinyl { position: absolute; inset: 0; display: grid; place-items: center; }
+.dp-vinyl span { width: 62%; aspect-ratio: 1; border-radius: 50%; background: var(--bg); box-shadow: inset 0 0 0 12px var(--bg), inset 0 0 0 13px var(--border), inset 0 0 0 26px var(--bg), inset 0 0 0 27px var(--border), inset 0 0 0 40px var(--bg), inset 0 0 0 41px var(--border); display: grid; place-items: center; }
+.dp-vinyl span::after { content: ""; width: 30%; aspect-ratio: 1; border-radius: 50%; background: var(--green); }
+
+/* Formulärfält */
+.dp-field { display: flex; flex-direction: column; gap: var(--space-2); }
+.dp-label { font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); }
+.dp-input, .dp-select, .dp-textarea { width: 100%; height: var(--control-height); padding: 0 var(--space-4); background: var(--surface-raised); color: var(--ink); border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-sm); font-family: var(--font-sans); font-size: 16px; }
+.dp-textarea { height: auto; min-height: 112px; padding: var(--space-3) var(--space-4); resize: vertical; }
+.dp-input::placeholder, .dp-textarea::placeholder { color: var(--ink-muted); }
+.dp-input:hover, .dp-select:hover, .dp-textarea:hover { border-color: var(--ink-muted); }
+.dp-input:focus, .dp-select:focus, .dp-textarea:focus { outline: 2px solid var(--focus-ring); outline-offset: 0; border-color: var(--focus-ring); }
+.dp-hint { font-size: 14px; color: var(--ink-muted); }
+.dp-field--error .dp-input, .dp-field--error .dp-select, .dp-field--error .dp-textarea { border-color: var(--danger); }
+.dp-error { display: flex; gap: var(--space-2); align-items: center; font-size: 14px; color: var(--danger-text); }
+.dp-error::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); flex: none; }
+
+/* Segmentväljare (val i kalkylatorn) */
+.dp-segment { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--space-1); padding: var(--space-1); background: var(--surface-raised); border-radius: var(--radius-sm); }
+.dp-segment label { display: grid; place-items: center; height: 40px; border-radius: 6px; font-weight: 500; font-size: 15px; color: var(--ink-muted); cursor: pointer; }
+.dp-segment input { position: absolute; opacity: 0; pointer-events: none; }
+.dp-segment input:checked + label { background: var(--green); color: var(--on-green); font-weight: 600; }
+.dp-segment input:focus-visible + label { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+/* Stegare (timmar, gäster) */
+.dp-stepper { display: inline-grid; grid-template-columns: var(--control-height) 72px var(--control-height); height: var(--control-height); border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; }
+.dp-stepper button { background: var(--surface-raised); color: var(--ink); border: 0; font-size: 20px; cursor: pointer; }
+.dp-stepper button:hover { background: var(--border); }
+.dp-stepper output { display: grid; place-items: center; font-family: var(--font-display); font-weight: 600; font-size: 18px; font-variant-numeric: tabular-nums; border-left: var(--border-width) solid var(--border); border-right: var(--border-width) solid var(--border); }
+
+/* Tillval (kryssrutor som rader) */
+.dp-option { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: var(--border-width) solid var(--border); border-radius: var(--radius-sm); cursor: pointer; }
+.dp-option:hover { background: var(--surface-raised); }
+.dp-option input { appearance: none; width: 20px; height: 20px; border: 2px solid var(--border-strong); border-radius: 4px; margin: 0; display: grid; place-items: center; flex: none; }
+.dp-option input:checked { background: var(--green); border-color: var(--green); }
+.dp-option input:checked::after { content: ""; width: 5px; height: 10px; border: solid var(--on-green); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+.dp-option:has(input:checked) { border-color: var(--green); }
+.dp-option__text { flex: 1; }
+.dp-option__price { font-family: var(--font-mono); font-size: 13px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+
+/* Priskalkylator */
+.dp-calc { display: grid; grid-template-columns: 1fr 320px; gap: var(--space-5); }
+.dp-calc__inputs { display: flex; flex-direction: column; gap: var(--space-6); padding: var(--space-5); }
+.dp-calc__summary { padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-4); background: var(--surface); border: var(--border-width) solid var(--border); border-radius: var(--radius-md); align-self: start; position: sticky; top: var(--space-5); }
+.dp-calc__row { display: flex; justify-content: space-between; gap: var(--space-3); font-size: 14px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.dp-calc__row span:last-child { color: var(--ink); }
+.dp-calc__total { padding-top: var(--space-4); border-top: var(--border-width) solid var(--border); }
+.dp-calc__amount { font-family: var(--font-display); font-weight: 700; font-size: 48px; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--green-text); }
+@media (max-width: 720px) { .dp-calc { grid-template-columns: 1fr; } .dp-calc__summary { position: static; } }
+
+/* Tillgänglighetskalender */
+.dp-cal { width: 100%; max-width: 360px; }
+.dp-cal__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-3); }
+.dp-cal__month { font-family: var(--font-display); font-weight: 600; font-size: 18px; }
+.dp-cal__grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--space-1); }
+.dp-cal__dow { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); text-align: center; padding-bottom: var(--space-1); }
+.dp-cal__day { aspect-ratio: 1; display: grid; place-items: center; border-radius: var(--radius-sm); border: var(--border-width) solid transparent; background: none; color: var(--ink); font-family: var(--font-sans); font-size: 14px; font-variant-numeric: tabular-nums; cursor: pointer; position: relative; }
+.dp-cal__day:hover { border-color: var(--border-strong); }
+.dp-cal__day--free::after { content: ""; position: absolute; bottom: 5px; width: 4px; height: 4px; border-radius: 50%; background: var(--green); }
+.dp-cal__day--few::after { content: ""; position: absolute; bottom: 5px; width: 4px; height: 4px; border-radius: 50%; background: var(--gold); }
+.dp-cal__day--booked { color: var(--ink-muted); text-decoration: line-through; cursor: not-allowed; }
+.dp-cal__day--booked:hover { border-color: transparent; }
+.dp-cal__day--selected { background: var(--green); color: var(--on-green); font-weight: 600; }
+.dp-cal__day--selected::after { background: var(--on-green); }
+.dp-cal__day--out { visibility: hidden; }
+.dp-cal__legend { display: flex; gap: var(--space-4); margin-top: var(--space-3); font-size: 13px; color: var(--ink-muted); }
+.dp-cal__legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+
+/* Bokningsflöde: stegindikator */
+.dp-steps { display: flex; gap: var(--space-2); list-style: none; margin: 0; padding: 0; counter-reset: step; }
+.dp-steps li { flex: 1; display: flex; flex-direction: column; gap: var(--space-2); font-size: 13px; color: var(--ink-muted); counter-increment: step; }
+.dp-steps li::before { content: ""; height: 4px; border-radius: var(--radius-pill); background: var(--border); }
+.dp-steps li[data-state="done"]::before { background: var(--green); }
+.dp-steps li[data-state="current"]::before { background: var(--gold); }
+.dp-steps li[data-state="current"] { color: var(--ink); font-weight: 600; }
+.dp-steps li span::before { content: counter(step) ". "; font-family: var(--font-mono); }
+.dp-form { display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-5); }
+.dp-form__grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+.dp-form__actions { display: flex; justify-content: space-between; gap: var(--space-3); padding-top: var(--space-4); border-top: var(--border-width) solid var(--border); }
+@media (max-width: 600px) { .dp-form__grid { grid-template-columns: 1fr; } }
+
+/* Hero */
+.dp-hero { padding: var(--space-8) var(--space-5); display: flex; flex-direction: column; gap: var(--space-5); align-items: flex-start; }
+.dp-hero__title { font-family: var(--font-display); font-weight: 700; font-size: 88px; line-height: .92; letter-spacing: -0.03em; text-transform: uppercase; margin: 0; max-width: 12ch; }
+.dp-hero__lead { font-size: 18px; line-height: 1.55; color: var(--ink-muted); max-width: 52ch; margin: 0; }
+.dp-hero__actions { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+@media (max-width: 720px) { .dp-hero__title { font-size: 52px; } }

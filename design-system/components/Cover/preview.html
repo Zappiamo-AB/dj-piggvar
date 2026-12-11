@@ -1,0 +1,35 @@
+<!-- @dsCard height=300 -->
+<style>
+  html,body{margin:0;background:var(--bg)}
+  .cv{position:relative;width:960px;height:300px;overflow:hidden;background:var(--bg)}
+  .cv svg{position:absolute;inset:0}
+  .g{fill:var(--green)} .k{fill:var(--ink)} .au{fill:var(--gold)} .r{fill:var(--surface-raised)}
+  .t{rx:var(--radius-md)}
+  .arc{fill:none;stroke:var(--on-green);stroke-width:2}
+  .name{position:absolute;left:48px;top:36px;margin:0;height:180px}
+  .name img{height:180px;width:auto;display:block}
+  .name .d{display:none}
+  [data-theme="dag"] .name .k2{display:none} [data-theme="dag"] .name .d{display:block}
+  .tag{position:absolute;left:48px;bottom:48px;max-width:440px;margin:0;font-family:var(--font-sans);font-size:14px;color:var(--ink-muted)}
+</style>
+<div class="cv">
+  <svg width="960" height="300" viewBox="0 0 960 300" aria-hidden="true">
+    <!-- blocks: green 240x300 (slab, bleeds top and bottom), ink 184x184 (bleeds top/right), gold 96x100 and surface-raised 72x100 (bleed bottom)
+         arrangement: one tall slab with satellites, everything right of x=480
+         pattern: literal motif, the edge of a record / speaker cone, as four quarter-circle arcs on the green slab; DJ Piggvar is about vinyl and sound
+         scales: arc pitch space-8 (64px), gaps space-4 (16px), corners radius-md -->
+    <defs><clipPath id="cg"><rect x="520" y="-12" width="240" height="324" rx="12"/></clipPath></defs>
+    <rect class="g t" x="520" y="-12" width="240" height="324"/>
+    <g clip-path="url(#cg)">
+      <circle class="arc" cx="520" cy="300" r="64"/>
+      <circle class="arc" cx="520" cy="300" r="128"/>
+      <circle class="arc" cx="520" cy="300" r="192"/>
+      <circle class="arc" cx="520" cy="300" r="256"/>
+    </g>
+    <rect class="k t" x="776" y="-12" width="196" height="196"/>
+    <rect class="au t" x="776" y="200" width="96" height="112"/>
+    <rect class="r t" x="888" y="200" width="84" height="112"/>
+  </svg>
+  <h1 class="name"><img class="k2" src="/_blob/bf3a894bcc9898f5fdd5784e4bd031c3" alt="DJ Piggvar"><img class="d" src="/_blob/f2703257f6692d67bc6b3e3c695297a8" alt="DJ Piggvar"></h1>
+  <p class="tag">DJ:s för fest, bröllop och företag. En del av Zappiamo.</p>
+</div>

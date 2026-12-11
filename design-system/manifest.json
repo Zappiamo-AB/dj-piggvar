@@ -1,0 +1,179 @@
+{
+  "manifestVersion": 3,
+  "name": "DJ Piggvar",
+  "namespace": "DJPiggvar",
+  "files": [
+    "assets/DJ Piggvar/README.md",
+    "assets/Logotyper/README.md",
+    "components/BookingForm/README.md",
+    "components/Button/README.md",
+    "components/Calculator/README.md",
+    "components/Calendar/README.md",
+    "components/DJCard/README.md",
+    "components/Field/README.md",
+    "components/Header/README.md",
+    "components/Hero/README.md",
+    "components/Tag/README.md",
+    "components/bundle.css",
+    "tokens.css"
+  ],
+  "libraries": [],
+  "components": [
+    {
+      "name": "BookingForm",
+      "group": "Bokning",
+      "summary": "Bokningsflödet i fyra steg: välj DJ, välj datum, uppgifter, bekräfta."
+    },
+    {
+      "name": "Button",
+      "group": "Grund",
+      "summary": "Knappar för handlingar: boka, räkna ut pris, gå vidare i bokningen."
+    },
+    {
+      "name": "Calculator",
+      "group": "Bokning",
+      "summary": "Priskalkylatorn: val till vänster, en sammanfattning med totalpris till höger som uppdateras direkt."
+    },
+    {
+      "name": "Calendar",
+      "group": "Bokning",
+      "summary": "Månadskalender där kunden väljer datum."
+    },
+    {
+      "name": "DJCard",
+      "group": "Innehåll",
+      "summary": "Kort som presenterar en DJ i listan och på startsidan: bild, status, namn, kort beskrivning, genrer, frånpris och handling."
+    },
+    {
+      "name": "Field",
+      "group": "Formulär",
+      "summary": "Etikett, fält och hjälp- eller feltext för boknings- och kontaktformulär."
+    },
+    {
+      "name": "Header",
+      "group": "Layout",
+      "summary": "Sidhuvud med DJ Piggvar-logotypen, huvudmeny och en liten boka-knapp."
+    },
+    {
+      "name": "Hero",
+      "group": "Layout",
+      "summary": "Första vyn på startsidan: överrubrik, stor rubrik, ingress och två knappar."
+    },
+    {
+      "name": "Tag",
+      "group": "Grund",
+      "summary": "Genretaggar (dp-tag) och statusbrickor (dp-badge) i IBM Plex Mono med versaler."
+    }
+  ],
+  "assetGroups": [
+    {
+      "name": "DJ Piggvar",
+      "tile": "l",
+      "order": [
+        "DJ_Piggvar_Logotyp_Ljus.svg",
+        "DJ_Piggvar_Logotyp_Mork.svg",
+        "DJ_Piggvar_Logotyp_Ljus.png",
+        "DJ_Piggvar_Logotyp_Mork.png"
+      ],
+      "files": [
+        {
+          "path": "assets/DJ Piggvar/DJ_Piggvar_Logotyp_Ljus.svg",
+          "id": "bf3a894bcc9898f5fdd5784e4bd031c3"
+        },
+        {
+          "path": "assets/DJ Piggvar/DJ_Piggvar_Logotyp_Mork.svg",
+          "id": "f2703257f6692d67bc6b3e3c695297a8"
+        },
+        {
+          "path": "assets/DJ Piggvar/DJ_Piggvar_Logotyp_Ljus.png",
+          "id": "29162d9989fbd4452a85e78bde771fae"
+        },
+        {
+          "path": "assets/DJ Piggvar/DJ_Piggvar_Logotyp_Mork.png",
+          "id": "1cd04476bda033a91cc780a3cd15bf26"
+        }
+      ]
+    },
+    {
+      "name": "Logotyper",
+      "tile": "l",
+      "order": [
+        "Zappiamo_Logotyp_Primar.svg",
+        "Zappiamo_Logotyp_Invers.svg",
+        "Zappiamo_Kortform_Z_Primar.svg",
+        "Zappiamo_Kortform_Z_Invers.svg"
+      ],
+      "files": [
+        {
+          "path": "assets/Logotyper/Zappiamo_Logotyp_Primar.svg",
+          "id": "06c00ad22ab133a0e53d5c5c579c1f9e"
+        },
+        {
+          "path": "assets/Logotyper/Zappiamo_Logotyp_Invers.svg",
+          "id": "ed9d59e59f57b747c37c07e715821400"
+        },
+        {
+          "path": "assets/Logotyper/Zappiamo_Kortform_Z_Primar.svg",
+          "id": "647d49d457b4ecd7d000f20b401909a7"
+        },
+        {
+          "path": "assets/Logotyper/Zappiamo_Kortform_Z_Invers.svg",
+          "id": "24d0dc70dad631216ff2b49dee368407"
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "files": {
+      "assets/DJ Piggvar/DJ_Piggvar_Logotyp_Ljus.png": {
+        "store": "blob",
+        "id": "29162d9989fbd4452a85e78bde771fae",
+        "bytes": 210467,
+        "type": "image/png"
+      },
+      "assets/DJ Piggvar/DJ_Piggvar_Logotyp_Ljus.svg": {
+        "store": "blob",
+        "id": "bf3a894bcc9898f5fdd5784e4bd031c3",
+        "bytes": 42838,
+        "type": "image/svg+xml"
+      },
+      "assets/DJ Piggvar/DJ_Piggvar_Logotyp_Mork.png": {
+        "store": "blob",
+        "id": "1cd04476bda033a91cc780a3cd15bf26",
+        "bytes": 210892,
+        "type": "image/png"
+      },
+      "assets/DJ Piggvar/DJ_Piggvar_Logotyp_Mork.svg": {
+        "store": "blob",
+        "id": "f2703257f6692d67bc6b3e3c695297a8",
+        "bytes": 42838,
+        "type": "image/svg+xml"
+      },
+      "assets/Logotyper/Zappiamo_Kortform_Z_Invers.svg": {
+        "store": "blob",
+        "id": "24d0dc70dad631216ff2b49dee368407",
+        "bytes": 890,
+        "type": "image/svg+xml"
+      },
+      "assets/Logotyper/Zappiamo_Kortform_Z_Primar.svg": {
+        "store": "blob",
+        "id": "647d49d457b4ecd7d000f20b401909a7",
+        "bytes": 890,
+        "type": "image/svg+xml"
+      },
+      "assets/Logotyper/Zappiamo_Logotyp_Invers.svg": {
+        "store": "blob",
+        "id": "ed9d59e59f57b747c37c07e715821400",
+        "bytes": 6229,
+        "type": "image/svg+xml"
+      },
+      "assets/Logotyper/Zappiamo_Logotyp_Primar.svg": {
+        "store": "blob",
+        "id": "06c00ad22ab133a0e53d5c5c579c1f9e",
+        "bytes": 6229,
+        "type": "image/svg+xml"
+      }
+    },
+    "blobBytesUsed": 521273
+  }
+}

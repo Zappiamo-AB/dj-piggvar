@@ -1,0 +1,27 @@
+<!-- @dsCard group="Bokning" height=560 subtitle="Priskalkylator med val och sammanfattning" -->
+<style>body{margin:0;background:var(--bg)}.dp{padding:24px}</style>
+<div class="dp">
+  <div class="dp-calc">
+    <div class="dp-card dp-calc__inputs">
+      <div class="dp-field"><span class="dp-label">Typ av fest</span>
+        <div class="dp-segment" role="radiogroup"><input type="radio" name="ev" id="ev1" checked><label for="ev1">Privat</label><input type="radio" name="ev" id="ev2"><label for="ev2">Bröllop</label><input type="radio" name="ev" id="ev3"><label for="ev3">Företag</label></div></div>
+      <div style="display:flex;gap:32px;flex-wrap:wrap">
+        <div class="dp-field"><span class="dp-label">Speltid (timmar)</span><div class="dp-stepper"><button aria-label="Minska">−</button><output>5</output><button aria-label="Öka">+</button></div></div>
+        <div class="dp-field"><span class="dp-label">Antal gäster</span><div class="dp-stepper"><button aria-label="Minska">−</button><output>80</output><button aria-label="Öka">+</button></div></div>
+      </div>
+      <div class="dp-field"><span class="dp-label">Tillval</span>
+        <label class="dp-option"><input type="checkbox" checked><span class="dp-option__text">Extra ljusshow</span><span class="dp-option__price">+1 500 kr</span></label>
+        <label class="dp-option"><input type="checkbox"><span class="dp-option__text">Trådlös mikrofon för tal</span><span class="dp-option__price">+500 kr</span></label>
+        <label class="dp-option"><input type="checkbox"><span class="dp-option__text">Ceremonimusik</span><span class="dp-option__price">+2 000 kr</span></label>
+      </div>
+    </div>
+    <aside class="dp-calc__summary" aria-live="polite">
+      <span class="dp-eyebrow">Ditt pris</span>
+      <div class="dp-calc__row"><span>Grundpris, 5 h</span><span>8 500 kr</span></div>
+      <div class="dp-calc__row"><span>Extra ljusshow</span><span>1 500 kr</span></div>
+      <div class="dp-calc__row"><span>Resa inom 5 mil</span><span>0 kr</span></div>
+      <div class="dp-calc__total"><div class="dp-calc__amount">10 000 kr</div><div class="dp-hint">inkl. moms</div></div>
+      <button class="dp-btn dp-btn--primary dp-btn--block">Boka med detta pris</button>
+    </aside>
+  </div>
+</div>

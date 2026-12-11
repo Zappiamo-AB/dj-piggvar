@@ -1,0 +1,155 @@
+/* DJ Piggvar — generated from tokens.json */
+:root, [data-theme="klubb"] {
+  --bg: #121417; /* Sidbakgrund. Grafitbas i Klubb, Varm Kritvit i Dag. */
+  --surface: #1c1f24; /* Kort, paneler och formulär ovanpå bg. Mörk Skiffer i Klubb, vitt i Dag. */
+  --surface-raised: #262a30; /* Fält, valda rader och hover-ytor inuti ett surface-kort. Tillägg till Zappiamo-paletten. */
+  --border: #343941; /* 1 px kantlinje på kort, avdelare och tabeller. Dekorativ, bär ingen betydelse. */
+  --border-strong: #78716c; /* Kant på inmatningsfält och sekundärknapp, minst 3:1 mot bg och surface i båda teman. */
+  --ink: #f8f9f7; /* Rubriker och brödtext på bg, surface och surface-raised. */
+  --ink-muted: #a8a29e; /* Sekundär text, hjälptext och etiketter på bg och surface. Champagnegrå i Klubb, Varm Stengrå i Dag (Zappiamos regel). */
+  --green: #6ab42d; /* Zappiamo-grön. Primärknapp, valt läge, ledig dag, totalpris. Används som yta eller markering, max ca 10 % av vyn. */
+  --on-green: #121417; /* Text och ikoner på green-ytor (7,2:1). */
+  --green-text: #6ab42d; /* Grön text och länkar på bg och surface. I Dag en mörkare grön, eftersom #6AB42D bara ger 2,4:1 mot ljus bakgrund. */
+  --gold: #d4a338; /* Champagneguld. Sparsamt: tillägg, 'få datum kvar', utvalda DJ:s och steg i bokningen. */
+  --on-gold: #121417; /* Text på gold-ytor. */
+  --gold-text: #d4a338; /* Guldfärgad text på bg och surface. Mörkare i Dag för att klara 4,5:1. */
+  --danger: #c2593f; /* Terrakotta. Endast felmeddelandets ikon och fältkant vid fel, aldrig som yta eller liten text (4,2–4,4:1). */
+  --danger-text: #e08a72; /* Text i felmeddelanden på bg och surface. Ljusare/mörkare variant av Terrakotta som klarar 4,5:1. */
+  --focus-ring: #6ab42d; /* 2 px fokusring med 2 px avstånd på alla interaktiva element. Minst 3:1 mot bg och surface i båda teman. */
+  --overlay: rgba(18, 20, 23, 0.72); /* Bakgrund bakom modaler och bokningsdialog. */
+}
+[data-theme="dag"] {
+  --bg: #f8f9f7;
+  --surface: #ffffff;
+  --surface-raised: #f1f2ef;
+  --border: #e5e7eb;
+  --border-strong: #78716c;
+  --ink: #121417;
+  --ink-muted: #78716c;
+  --green: #6ab42d;
+  --on-green: #121417;
+  --green-text: #3f7a14;
+  --gold: #d4a338;
+  --on-gold: #121417;
+  --gold-text: #8a6410;
+  --danger: #c2593f;
+  --danger-text: #a8442c;
+  --focus-ring: #3f7a14;
+  --overlay: rgba(18, 20, 23, 0.48);
+}
+:root {
+  --space-1: 4px; /* Mellan ikon och text, inne i taggar. */
+  --space-2: 8px; /* Mellan etikett och fält, mellan taggar. */
+  --space-3: 12px; /* Lodrät padding i knappar och fält. */
+  --space-4: 16px; /* Mellan fält i formulär, sidomarginal på mobil. */
+  --space-5: 24px; /* Padding i kort och paneler. */
+  --space-6: 32px; /* Mellan grupper i formulär och kalkylator. */
+  --space-7: 48px; /* Mellan block inom en sektion. */
+  --space-8: 64px; /* Mellan sektioner på mobil. */
+  --space-9: 96px; /* Mellan sektioner på desktop. */
+  --radius-sm: 8px; /* Knappar, fält, kalenderdagar. */
+  --radius-md: 12px; /* Kort, paneler, dialoger. */
+  --radius-pill: 999px; /* Taggar, statusbrickor och växlar. */
+  --container: 1200px; /* Maxbredd för sidinnehåll. */
+  --control-height: 48px; /* Höjd på knappar och fält (stor tryckyta på mobil). */
+  --border-width: 1px; /* Alla kantlinjer. */
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --text-display-xl: 700 88px/0.92 var(--font-display); /* Hero på startsidan, versaler tillåtna. En per sida. */
+  --text-display: 700 56px/1 var(--font-display); /* Sidrubrik på undersidor. */
+  --text-price: 700 48px/1 var(--font-display); /* Totalpris i kalkylatorn och bokningssammanfattningen. Sätt font-variant-numeric: tabular-nums. */
+  --text-h1: 700 40px/1.1 var(--font-display); /* Huvudrubrik i sektioner. */
+  --text-h2: 600 28px/1.2 var(--font-display); /* Sektionsrubrik. */
+  --text-h3: 600 20px/1.3 var(--font-display); /* Kortrubrik, DJ-namn på kort. */
+  --text-lead: 400 18px/1.55 var(--font-sans); /* Ingress under rubrik, i ink-muted. */
+  --text-body: 400 16px/1.5 var(--font-sans); /* Brödtext och formulärvärden. */
+  --text-body-strong: 600 16px/1.5 var(--font-sans); /* Knapptext och betonade rader. */
+  --text-small: 400 14px/1.45 var(--font-sans); /* Hjälptext, fotnoter och bildtexter. */
+  --text-label: 500 12px/1.4 var(--font-mono); /* Genretaggar, fältetiketter och överrubriker. Alltid versaler. */
+  --text-meta: 400 13px/1.4 var(--font-mono); /* Datum, tider och bokningsnummer. */
+}
+.display-xl {
+  font-family: var(--font-display);
+  font-size: 88px;
+  line-height: 0.92;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.display {
+  font-family: var(--font-display);
+  font-size: 56px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.price {
+  font-family: var(--font-display);
+  font-size: 48px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.h1 {
+  font-family: var(--font-display);
+  font-size: 40px;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.h2 {
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.h3 {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.lead {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 1.55;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.body-strong {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.small {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+.meta {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 400;
+  letter-spacing: 0;
+}

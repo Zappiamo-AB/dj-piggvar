@@ -1,0 +1,58 @@
+DJ Piggvar är Zappiamos DJ-tjänst: presentation av DJ:s, priskalkylator och bokning. Systemet bygger på Zappiamos visuella identitet (samma färger och typsnitt) men med mörkt läge som standard, för att kännas som en kväll på dansgolvet snarare än en konsultrapport.
+
+## Använda systemet i kod
+
+1. Läs in `project/tokens.css` (CSS-variabler för färger, spacing, radier, typsnitt och textklasser) och sedan `project/components/bundle.css` (komponentklasser med prefixet `dp-`, och Google Fonts).
+2. Sätt `class="dp"` på `<body>` eller appens rot. Temat styrs med `data-theme="klubb"` (mörkt, standard) eller `data-theme="dag"` (ljust) på `<html>`.
+3. Använd alltid variablerna, aldrig hex-värden direkt: `color: var(--ink)`, `padding: var(--space-5)`.
+4. Komponenterna är ren HTML + CSS. Bygg dem som egna komponenter i ditt ramverk med samma klassnamn och markup som i förhandsvisningarna.
+
+## Ton och text
+
+- Skriv på svenska, du-tilltal, korta meningar. Säg vad som händer: "Välj DJ, se priset direkt och boka datumet."
+- Rubriker får vara lekfulla och korta ("Dansgolvet är ditt."). Knappar börjar med verb ("Boka DJ", "Räkna ut pris").
+- Priser i hela kronor med mellanslag: "6 500 kr". Skriv alltid ut om moms ingår.
+- Datum: "lör 14 jun 2027", tider "20:00–02:00". Inga emojis.
+- Hitta aldrig på betyg, recensioner eller antal spelningar.
+
+## Färg
+
+- `bg` är sidans bakgrund, `surface` för kort och paneler, `surface-raised` för fält och hover inuti kort.
+- `ink` för text, `ink-muted` för sekundär text. Använd `ink-muted` bara på `bg` och `surface`.
+- `green` är signalen: primärknapp, valt läge, lediga datum, totalpris. Högst ungefär 10 % av en vy. Text på green är alltid `on-green`. Grön text skrivs i `green-text`, aldrig `green`, eftersom den ljusa gröna inte går att läsa på ljus bakgrund.
+- `gold` sparsamt: "få datum kvar", aktuellt steg i bokningen, utvalda DJ:s. Text på gold är `on-gold`.
+- `danger` (Terrakotta) bara för fel i formulär: kant och prick. Feltexten skrivs i `danger-text`. Använd aldrig danger för "fullbokad", det är inget fel.
+- Inga gradienter, inga glödeffekter, inga skuggor. Djup skapas med `surface` mot `bg` och 1 px `border`.
+
+## Typografi
+
+- Space Grotesk (`--font-display`) för rubriker, priser och ordmärket. IBM Plex Sans (`--font-sans`) för all löptext och formulär. IBM Plex Mono (`--font-mono`) för etiketter, taggar, datum och bokningsnummer.
+- Hero-rubriken i `display-xl`, versaler, avslutad med en grön punkt. Sidrubriker i `display` eller `h1`.
+- Etiketter (`label`) alltid i versaler med spärrning 0.08em.
+- Siffror i priser och kalendrar: `font-variant-numeric: tabular-nums`.
+
+## Spacing, form och layout
+
+- 4 px-skala: `space-1` (4) till `space-9` (96). Kort har `space-5` padding, sektioner `space-9` mellanrum på desktop och `space-8` på mobil.
+- Radier: `radius-sm` (8 px) för knappar och fält, `radius-md` (12 px) för kort, `radius-pill` för taggar och brickor.
+- Knappar och fält är `control-height` (48 px) höga.
+- Innehållet ligger i en behållare på max `container` (1200 px).
+- Fokus: 2 px `focus-ring` med 2 px avstånd på allt som går att klicka. Ta aldrig bort det.
+
+## Bilder och ikoner
+
+- Använd riktiga foton från spelningar, beskurna 4:3 i DJ-korten. Inga stockfoton och inga AI-bilder på DJ:s.
+- När foto saknas: vinylplatshållaren `.dp-vinyl` i DJCard.
+- Ikoner: Material Symbols Rounded, vikt 400, 24 px, i `ink`. Samma val som Zappiamo.
+
+## Logotyp
+
+- DJ Piggvars logotyp är det handritade ordmärket med piggvarsskelettet (original: Logotyp_DjPiggvar.eps, 2014). Den finns i gruppen DJ Piggvar som SVG och PNG.
+- Använd `DJ_Piggvar_Logotyp_Ljus` (vit) på `bg` i Klubb och `DJ_Piggvar_Logotyp_Mork` (Grafitbas) i Dag. Inga andra färger, ingen grön logga.
+- Logotypen är systemets enda handritade element. Låt den stå mot den geometriska typografin: sätt aldrig rubriker i ett handskrivet typsnitt för att matcha den.
+- Minsta höjd 40 px på skärm. Frizon minst höjden på "DJ" runt om. Sträck, luta, skugga eller beskär den aldrig, och lägg den inte på foton utan `overlay`.
+- Zappiamos logotyp (gruppen Logotyper) visas i sidfoten med texten "En del av Zappiamo": invers i Klubb, primär i Dag.
+
+## Tillägg utöver Zappiamos palett
+
+Systemet lägger till några toner som inte finns i Zappiamos grafiska profil, för att klara kontrastkraven i ett webbgränssnitt: `surface-raised`, `border` (mörk variant), `green-text` och `gold-text` i Dag, `danger-text` och `overlay`. Övriga färger är Zappiamos exakta värden.

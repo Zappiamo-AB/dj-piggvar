@@ -1,0 +1,9 @@
+<!-- @dsCard group="Formulär" height=330 subtitle="Textfält, val, fritext, hjälp- och feltext" -->
+<style>body{margin:0;background:var(--bg)}.dp{padding:24px}</style>
+<div class="dp" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:640px">
+  <div class="dp-field"><label class="dp-label" for="n">Namn</label><input class="dp-input" id="n" placeholder="För- och efternamn"></div>
+  <div class="dp-field"><label class="dp-label" for="t">Typ av fest</label><select class="dp-select" id="t"><option>Bröllop</option><option>Företagsfest</option><option>Födelsedag</option></select></div>
+  <div class="dp-field dp-field--error"><label class="dp-label" for="e">E-post</label><input class="dp-input" id="e" value="anna@" aria-invalid="true" aria-describedby="e-err"><span class="dp-error" id="e-err">Skriv en hel e-postadress.</span></div>
+  <div class="dp-field"><label class="dp-label" for="p">Telefon</label><input class="dp-input" id="p" placeholder="070-123 45 67"><span class="dp-hint">Vi ringer bara om något är oklart.</span></div>
+  <div class="dp-field" style="grid-column:1/-1"><label class="dp-label" for="m">Önskemål</label><textarea class="dp-textarea" id="m" placeholder="Musik ni gillar, låtar som inte får spelas, tider..."></textarea></div>
+</div>
