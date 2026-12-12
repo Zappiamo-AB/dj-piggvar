@@ -1,7 +1,4 @@
-"""Prissättningens värdeobjekt (data-model §3 och §4, ordlistan).
-
-Valideringen av Prisforfragan läggs till i US1 (T041).
-"""
+"""Prissättningens värdeobjekt (data-model §3 och §4, ordlistan)."""
 
 from dataclasses import dataclass
 from datetime import date, time
@@ -12,7 +9,11 @@ Radtyp = Literal["grundpaket", "extra_timmar", "tillval", "resa"]
 
 @dataclass(frozen=True)
 class Prisforfragan:
-    """Besökarens val. Eventtyp, datum och starttid påverkar inte priset (FR-006)."""
+    """Besökarens val. Eventtyp, datum och starttid påverkar inte priset (FR-006).
+
+    Reglerna som beror på prisreglerna, kommunkopplingen och dagens datum finns i
+    `kontroll.kontrollera_forfragan`.
+    """
 
     eventtyp: str
     datum: date
@@ -23,7 +24,25 @@ class Prisforfragan:
 
 
 @dataclass(frozen=True)
+class Faltfel:
+    """Ett fel i ett fält i prisförfrågan. `text_id` pekar på felmeddelandet i språkfilen."""
+
+    falt: str
+    text_id: str
+
+
+class OgiltigPrisforfragan(ValueError):
+    """Prisförfrågan bryter mot en eller flera regler. Inget prisförslag räknas ut."""
+
+    def __init__(self, fel: tuple[Faltfel, ...]) -> None:
+        super().__init__(", ".join(f"{f.falt}: {f.text_id}" for f in fel))
+        self.fel = fel
+
+
+@dataclass(frozen=True)
 class Prisrad:
+    """En rad i prisförslaget. Belopp som saknas lämnas i DJ Piggvars svar."""
+
     typ: Radtyp
     id: str
     text_id: str

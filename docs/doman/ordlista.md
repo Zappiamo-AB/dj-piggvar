@@ -20,6 +20,10 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | Prisrad | `Prisrad` | Prissättning | Värdeobjekt | En rad i prisförslaget: grundpaket, extra timmar, ett tillval eller resa |
 | Exklusive resa | `exklusive_resa` | Prissättning | Märkning | Resekostnaden lämnas i DJ Piggvars svar |
 | Kräver kompletterande offert | `kraver_kompletterande_offert` | Prissättning | Märkning | Prisförslaget saknar ett belopp (resa eller tillval) |
+| Visa rad | `visa_rad` | Prissättning | Regel | Om resezonen får en resarad i prisförslaget. Falskt för Linköping, där resan alltid ingår |
+| Fältfel | `Faltfel` | Prissättning | Värdeobjekt | Ett fel i ett fält i prisförfrågan, med id för felmeddelandet i språkfilen |
+| Ogiltig prisförfrågan | `OgiltigPrisforfragan` | Prissättning | Undantag | Prisförfrågan bryter mot en eller flera regler, med alla fältfel. Inget prisförslag räknas ut |
+| Prisberäkning | `Prisberakning` | Prissättning | Användningsfall | Kontrollerar prisförfrågan och räknar ut prisförslaget. Används av API:t och förfrågningarna |
 | Belopp | `Belopp` | Delad kärna | Värdeobjekt | Ett heltal i kronor, exklusive eller inklusive moms |
 | Bokningsförfrågan | `Bokningsforfragan` | Förfrågningar | Aggregat | En förfrågan med kontakt, event, eventuell fakturering och ett omräknat prisförslag. Inte en bokning |
 | Referens | `Referens` | Förfrågningar | Värdeobjekt | `DP-` och sex tecken, till exempel `DP-7K3M9Q` |

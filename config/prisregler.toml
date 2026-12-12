@@ -1,0 +1,93 @@
+# Prisregler för DJ Piggvar (FR-011, data-model.md §1).
+# Kontrakt: specs/001-webbplats-pris-bokning/contracts/prisregler.schema.json
+#
+# Alla belopp är hela kronor exklusive moms. Varje pris måste ge ett helt kronbelopp
+# inklusive moms (research R9), annars stoppar valideringen bygget.
+# Text-id pekar på texter i content/sv/ui.toml (punktnotation).
+# Kör `make validera` efter varje ändring.
+
+valuta = "SEK"
+momssats_procent = 25
+eventtyper = ["brollop", "foretagsfest", "fodelsedag", "student", "klubb", "privatfest"]
+
+[grundpaket]
+pris = 4000
+ingaende_timmar = 3
+ingar = ["prisrader.ingar_dj", "prisrader.ingar_djbank"]
+
+[timmar]
+min = 3
+max = 12
+pris_per_extra_timme = 1000
+
+# Tillvalen visas i den här ordningen. Ett tillval utan pris har "pris på förfrågan".
+
+[[tillval]]
+id = "toppar"
+pris = 1000
+utloser_frakt = true
+
+[[tillval]]
+id = "baslada"
+pris = 500
+kraver = ["toppar"]
+utloser_frakt = true
+
+[[tillval]]
+id = "discoljus"
+pris = 500
+utloser_frakt = true
+
+[[tillval]]
+id = "stroboskop"
+pris = 500
+utloser_frakt = true
+
+[[tillval]]
+id = "mikrofon"
+pris = 500
+utloser_frakt = true
+
+[[tillval]]
+id = "mixer"
+pris = 500
+utloser_frakt = true
+
+[[tillval]]
+id = "silent_disco"
+utloser_frakt = true
+
+# Zonerna prövas i ordning och den första som har kommunen gäller. Den sista zonen har
+# en tom lista och fångar alla andra kommuner, även kommunkoden "okänd".
+# En zon utan pris ger "Resekostnad lämnas i vårt svar". visa_rad = false döljer resaraden.
+
+[[zoner]]
+id = "linkoping"
+kommuner = ["0580"]
+pris = 0
+rad_text_id = "prisrader.resa_linkoping"
+visa_rad = false  # ägarens beslut 2026-12-12: ingen resarad i Linköping (FR-009)
+
+[[zoner]]
+id = "ostergotland"
+kommuner = [
+  "0509", "0512", "0513", "0560", "0561", "0562", "0563", "0581", "0582", "0583", "0584", "0586",
+]
+pris = 1000
+rad_text_id = "prisrader.resa_ostergotland"
+
+[[zoner]]
+id = "goteborgsregionen"
+kommuner = [
+  "1384", "1401", "1402", "1407", "1415", "1419", "1440", "1441", "1462", "1480", "1481",
+  "1482", "1489",
+]
+pris = 0
+pris_med_utrustning = 2000
+rad_text_id = "prisrader.resa_goteborgsregionen"
+rad_text_id_med_utrustning = "prisrader.frakt_goteborgsregionen"
+
+[[zoner]]
+id = "ovriga_sverige"
+kommuner = []
+rad_text_id = "prisrader.resa_ovriga"

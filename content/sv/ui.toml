@@ -31,11 +31,41 @@ del_av_zappiamo = "En del av Zappiamo"
 rubrik = "Ditt prisförslag"
 rakna_ut = "Räkna ut pris"
 inkl_moms = "inkl. moms"
-grundpaket = "Grundpaket: DJ, DJ-bänk och {timmar} timmar"
 ej_bindande = "Prisförslaget blir bindande först när vi har bekräftat."
+
+# Rader i prisförslaget. Id:n används i config/prisregler.toml. Tillvalens rader har
+# tillvalets id som nyckel.
+[prisrader]
+grundpaket = "Grundpaket: DJ, DJ-bänk och {timmar} timmar"
+extra_timmar = "{antal} extra timmar"
+ingar_dj = "DJ"
+ingar_djbank = "DJ-bänk"
+toppar = "Toppar (högtalare)"
+baslada = "Baslåda"
+discoljus = "Discoljus"
+stroboskop = "Stroboskop"
+mikrofon = "Mikrofon"
+mixer = "Mixer"
+silent_disco = "Silent disco – pris lämnas i vårt svar"
+resa_linkoping = "Resa inom Linköping"
+resa_ostergotland = "Resa inom Östergötland"
+resa_goteborgsregionen = "Resa till Göteborgsregionen"
+frakt_goteborgsregionen = "Frakt av utrustning till Göteborgsregionen"
+resa_ovriga = "Resekostnad lämnas i vårt svar"
 
 [fel]
 allmant = "Något gick fel. Försök igen om en stund."
+eventtyp_okand = "Välj typ av event."
+datum_passerat = "Datumet har redan passerat. Välj ett kommande datum."
+datum_for_langt_fram = "Vi tar emot förfrågningar upp till två år framåt."
+timmar_utanfor = "Välj mellan {min} och {max} timmar."
+postnummer_ogiltigt = "Skriv postnumret med fem siffror, till exempel 582 22."
+postnummer_finns_inte = "Postnumret finns inte. Kontrollera att det stämmer."
+tillval_okant = "Ett av tillvalen finns inte längre. Ladda om sidan och försök igen."
+
+# Fel när ett tillval väljs utan det som det kräver. Nyckeln är tillvalets id.
+[fel.kraver]
+baslada = "Baslådan kräver toppar."
 
 [kalkylator]
 eventtyp = "Typ av event"

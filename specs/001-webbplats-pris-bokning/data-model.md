@@ -73,13 +73,16 @@ Läses en gång när Lambdan startar och när bygget kör.
 | `pris` | heltal eller saknas | Saknas = "resekostnad lämnas i vårt svar" |
 | `pris_med_utrustning` | heltal eller saknas | Om det finns: gäller i stället för `pris` när minst ett tillval med `utloser_frakt` är valt |
 | `rad_text_id` | text | Id för radtexten i språkfilen, till exempel "Resa inom Östergötland" |
-| `rad_text_id_med_utrustning` | text eller saknas | Radtext när `pris_med_utrustning` gäller, till exempel "Frakt av utrustning till Göteborgsregionen" |
+| `rad_text_id_med_utrustning` | text eller saknas | Radtext när `pris_med_utrustning` gäller, till exempel "Frakt av utrustning till Göteborgsregionen". Krävs när `pris_med_utrustning` finns |
+| `visa_rad` | sant/falskt, standard sant | Falskt = ingen resarad i prisförslaget. I dag falskt bara för `linkoping` (FR-009) |
 
 **Valideringsregler för hela filen** (fel stoppar bygget och Lambdans start):
 - Varje pris `p` uppfyller att `p × (100 + momssats_procent)` är delbart med 100 (R9).
 - Varje kommunkod finns i högst en zon.
 - Exakt en zon har tom `kommuner`, och den ligger sist.
-- Alla text-id finns i `content/sv/ui.toml`.
+- Alla text-id finns i `content/sv/ui.toml`. Text-id skrivs med punktnotation, till exempel
+  `prisrader.resa_ovriga`. Tillvalens rader har id:t `prisrader.<tillval>`, och felet när ett
+  krav inte är uppfyllt har id:t `fel.kraver.<tillval>`.
 
 **Nuvarande zoner (FR-007)**
 
@@ -166,7 +169,7 @@ Python: `@dataclass(frozen=True) class Prisforslag`. Skapas bara av den rena fun
 4. Resa: zonen hittas via kommunkoden. Om zonen har `pris_med_utrustning` och minst ett valt
    tillval har `utloser_frakt` används det, annars `pris`. Extra timmar räknas inte som
    tillval. Raden visas även när beloppet är 0 kr (så att besökaren ser att resan ingår), med
-   undantag för zonen `linkoping`, där raden utelämnas.
+   undantag för zoner med `visa_rad = false` (i dag `linkoping`), där raden utelämnas.
 5. Moms och summor: enligt tabellen ovan. Rader utan belopp räknas inte med.
 
 **Spårning till acceptansscenarier** (förväntat i testtabellen):
