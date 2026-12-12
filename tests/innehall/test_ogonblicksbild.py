@@ -36,3 +36,16 @@ def test_for_kort_beskrivning_ger_fel(tmp_path: Path) -> None:
     katalog = _skriv_sida(tmp_path, beskrivning={"sv": "För kort."})
     with pytest.raises(FelIInnehall, match="Beskrivning"):
         las_ogonblicksbild(katalog).sidor()
+
+
+def test_startsidan_har_en_bild_med_alternativtext() -> None:
+    bild = las_ogonblicksbild(DATA).sidor()["start"].bild
+    assert bild is not None
+    assert bild.fil == "start-hero"
+    assert bild.alt.sv
+
+
+def test_bild_utan_alternativtext_ger_fel_fr030(tmp_path: Path) -> None:
+    katalog = _skriv_sida(tmp_path, bild={"fil": "start-hero", "alt": {"sv": " "}})
+    with pytest.raises(FelIInnehall, match="Alternativtext"):
+        las_ogonblicksbild(katalog).sidor()

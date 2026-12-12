@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from djpiggvar.innehall.doman.modeller import (
+    Bild,
     FelIInnehall,
     Installningar,
     Sektion,
@@ -30,6 +31,12 @@ def _kravd_text(varde: dict[str, Any] | None, dokument: str, etikett: str) -> Te
     return text
 
 
+def _bild(data: dict[str, Any] | None, dokument: str) -> Bild | None:
+    if data is None:
+        return None
+    return Bild(fil=data["fil"], alt=_kravd_text(data.get("alt"), dokument, "Alternativtext"))
+
+
 def _sida(data: dict[str, Any]) -> Sida:
     dokument = data["id"]
     return Sida(
@@ -46,6 +53,7 @@ def _sida(data: dict[str, Any]) -> Sida:
             )
             for s in data.get("sektioner", [])
         ),
+        bild=_bild(data.get("bild"), dokument),
     )
 
 

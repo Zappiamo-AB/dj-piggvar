@@ -11,6 +11,7 @@ from djpiggvar.foretaget import Foretagsuppgifter
 from djpiggvar.gemensamt.adaptrar.mallar import skapa_miljo
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
 from djpiggvar.innehall import InnehallsKalla
+from djpiggvar.webbplats.tillampning.bilder import bildkallor
 
 PUBLICERADE_SPRAK = ("sv",)
 GOOGLE_FONTS_IMPORT = '@import url("https://fonts.googleapis.com'
@@ -45,7 +46,12 @@ def bygg_sajt(kallor: Kallor, utkatalog: Path) -> list[Path]:
 
 def _skriv_sidor(kallor: Kallor, utkatalog: Path) -> list[Path]:
     miljo = skapa_miljo(kallor.mallar)
-    miljo.globals.update(t=kallor.sprak.text, bas_url=kallor.bas_url, foretag=kallor.foretag)
+    miljo.globals.update(
+        t=kallor.sprak.text,
+        bas_url=kallor.bas_url,
+        foretag=kallor.foretag,
+        bildkallor=lambda fil: bildkallor(kallor.statiskt / "bilder", fil),
+    )
     sidor = kallor.innehall.sidor()
     start = sidor["start"]
     eventtyper = list(kallor.sprak.texter["eventtyper"])
@@ -95,7 +101,7 @@ def _kopiera_tillgangar(kallor: Kallor, utkatalog: Path) -> None:
     shutil.copytree(kallor.statiskt / "fonts", utkatalog / "fonts", dirs_exist_ok=True)
 
     bilder = utkatalog / "bilder"
-    bilder.mkdir(exist_ok=True)
+    shutil.copytree(kallor.statiskt / "bilder", bilder, dirs_exist_ok=True)
     logotyper = kallor.designsystem / "assets"
     for kalla, mal in (
         ("DJ Piggvar/DJ_Piggvar_Logotyp_Ljus.svg", "dj-piggvar-ljus.svg"),

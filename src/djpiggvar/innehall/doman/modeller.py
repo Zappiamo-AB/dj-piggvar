@@ -20,6 +20,15 @@ class Text:
 
 
 @dataclass(frozen=True)
+class Bild:
+    """En bild med obligatorisk svensk alternativtext (FR-030). `fil` är bildens namn utan
+    storlek och ändelse; varianterna i olika format och bredder tas fram av bygget."""
+
+    fil: str
+    alt: Text
+
+
+@dataclass(frozen=True)
 class Sektion:
     rubrik: Text
     stycken: tuple[Text, ...]
@@ -36,6 +45,7 @@ class Sida:
     rubrik: Text
     ingress: Text | None
     sektioner: tuple[Sektion, ...]
+    bild: Bild | None = None
 
     def __post_init__(self) -> None:
         _langd(self.id, "Titel", self.titel, 1, 60)
@@ -43,6 +53,8 @@ class Sida:
         _langd(self.id, "Rubrik", self.rubrik, 1, 80)
         if self.ingress is not None:
             _langd(self.id, "Ingress", self.ingress, 0, 300)
+        if self.bild is not None:
+            _langd(self.id, "Alternativtext", self.bild.alt, 10, 160)
 
 
 @dataclass(frozen=True)

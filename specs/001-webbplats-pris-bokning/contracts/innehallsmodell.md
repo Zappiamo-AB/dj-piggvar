@@ -48,6 +48,7 @@ Sidorna kan inte skapas eller tas bort i Studio, bara redigeras. Adresserna styr
 | `beskrivning` | språkfält | 50–155 (**fel**). Används som meta-beskrivning |
 | `rubrik` | språkfält | 1–80 (**fel**). Sidans `<h1>` |
 | `ingress` | språkfält | Högst 300 |
+| `bild` | bild | Valfritt. På Start visas den i full bredd bakom rubriken, tonad med token `overlay`. Liggande foto från en riktig spelning, minst 2 400 px brett |
 | `sektioner` | lista av `{rubrik, text, bild?}` | Texten är begränsad rik text: stycken, fetstil, länkar och punktlistor. Inga rubriker inne i texten och inga inbäddningar |
 
 Priser skrivs aldrig i texten. Prisavsnitten på Start, Pris och boka och Vanliga frågor

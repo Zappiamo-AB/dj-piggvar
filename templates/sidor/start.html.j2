@@ -1,9 +1,6 @@
 {% extends "bas.html.j2" %}
 {% block innehall %}
-<section class="dp-hero">
-  <h1 class="dp-hero__title">{{ sida.rubrik.sv }}<span class="dp-dot">.</span></h1>
-  {% if sida.ingress %}<p class="dp-hero__lead">{{ sida.ingress.sv }}</p>{% endif %}
-</section>
+{% include "delar/hero.html.j2" %}
 
 {% include "delar/kalkylator_sparljus.html.j2" %}
 

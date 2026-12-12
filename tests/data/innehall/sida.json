@@ -2,15 +2,35 @@
   {
     "id": "start",
     "uppdaterad": "2026-12-12",
-    "titel": {"sv": "DJ i Linköping och Östergötland – pris direkt | DJ Piggvar"},
-    "beskrivning": {"sv": "DJ till bröllop, företagsfest och födelsedag i Linköping, Östergötland och Göteborg. Se priset direkt och skicka en förfrågan."},
-    "rubrik": {"sv": "Dansgolvet är ditt"},
-    "ingress": {"sv": "Berätta om festen och se priset direkt. Ljud och ljus finns som tillval."},
+    "titel": {
+      "sv": "DJ i Linköping och Östergötland – pris direkt | DJ Piggvar"
+    },
+    "beskrivning": {
+      "sv": "DJ till bröllop, företagsfest och födelsedag i Linköping, Östergötland och Göteborg. Se priset direkt och skicka en förfrågan."
+    },
+    "rubrik": {
+      "sv": "Dansgolvet är ditt"
+    },
+    "ingress": {
+      "sv": "Berätta om festen och se priset direkt. Ljud och ljus finns som tillval."
+    },
     "sektioner": [
       {
-        "rubrik": {"sv": "Exempeltext"},
-        "stycken": [{"sv": "Det här är fiktivt innehåll i ögonblicksbilden. Det ersätts av riktiga texter i CMS:et."}]
+        "rubrik": {
+          "sv": "Exempeltext"
+        },
+        "stycken": [
+          {
+            "sv": "Det här är fiktivt innehåll i ögonblicksbilden. Det ersätts av riktiga texter i CMS:et."
+          }
+        ]
       }
-    ]
+    ],
+    "bild": {
+      "fil": "start-hero",
+      "alt": {
+        "sv": "DJ Piggvar vid DJ-bordet en sommarkväll, med ljusslingor i taket och gäster som dansar i blått ljus"
+      }
+    }
   }
 ]
