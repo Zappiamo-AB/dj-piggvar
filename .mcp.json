@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "codescene": {
+      "type": "stdio",
+      "command": "cs-mcp",
+      "args": [],
+      "env": {}
+    }
+  }
+}
