@@ -56,7 +56,9 @@ besvaras manuellt. Därför gäller detta i version 1:
 
 ## Bilder och ikoner
 
-- Använd riktiga foton från spelningar, beskurna 4:3 i DJ-korten. Inga stockfoton och inga AI-bilder på DJ:s.
+- Använd riktiga foton från spelningar, beskurna 4:3 i DJ-korten. Inga stockfoton.
+- Vanlig bildbehandling är okej: beskärning, ljus och färg, och oskärpa för att skydda gäster (till exempel kort skärpedjup). Generativ redigering som lägger till, tar bort eller ritar om innehåll är inte okej, och inte heller AI-genererade bilder på DJ:s. Kunden ska se hur det faktiskt ser ut när DJ Piggvar spelar.
+- Gäster som syns ska inte gå att känna igen, om de inte har godkänt att bilden används. Ta bort all metadata, även GPS-position, innan en bild publiceras.
 - När foto saknas: vinylplatshållaren `.dp-vinyl` i DJCard.
 - Ikoner: Material Symbols Rounded, vikt 400, 24 px, i `ink`. Samma val som Zappiamo.
 
