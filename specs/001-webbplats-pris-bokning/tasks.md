@@ -307,6 +307,7 @@ andra värdar förrän besökaren klickar på Spela, och omdömen visas (quickst
 - [X] T145 Fixturen `bevis` i `tests/e2e/conftest.py` som sparar en skärmbild per acceptansscenario med scenariots id som namn, och `tests/e2e/test_granskning.py` med helsidesbilder (dator och mobil) och videoflöden
 - [X] T146 `scripts/granskning.py` som jämför före och efter med Pillow, gör GIF av videorna och skriver kommentaren
 - [X] T147 Constitution 2.2.0 (förslag): visuellt granskningsunderlag och bevis per scenario i Arbetsflöde och princip II
+- [X] T152 Constitution 2.3.0 (förslag): regler för AWS-regioner i princip VII, research R3 utan certifikatstack
 
 ---
 
