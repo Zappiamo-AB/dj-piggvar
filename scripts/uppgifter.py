@@ -11,6 +11,12 @@ i `specs/*/tasks.md`. Bara arbetsflödet skriver avbockningar, så de kan inte g
 
     PR_TEXT="Klara uppgifter: T169" python3 scripts/uppgifter.py bocka-av
 
+`framdrift` skriver klara/alla uppgifter i fasens issue (T178), så att framdriften syns där
+issuen visas, till exempel i Orca. Fas-issuen heter `[NNN] ...` och hänvisar till sitt avsnitt
+med `avsnittet "Phase 3: User Story 1"`. Körs också av `bocka-av.yml`:
+
+    python3 scripts/uppgifter.py framdrift
+
 Skriptet använder bara standardbiblioteket, så att arbetsflödena kan köra det utan `uv sync`.
 """
 
@@ -26,6 +32,13 @@ UPPGIFTSRAD = re.compile(r"^- \[[ Xx]\] (T\d+)\b", re.MULTILINE)
 OPPEN_UPPGIFT = r"^- \[ \] {id}\b"
 KLARA_RAD = re.compile(r"^Klara uppgifter:(.*)$", re.MULTILINE | re.IGNORECASE)
 UPPGIFTS_ID = re.compile(r"\bT\d+\b")
+AVSNITT_I_ISSUE = re.compile(r'avsnittet "([^"]+)"')
+SPEC_I_TITEL = re.compile(r"^\[(\d{3})\]")
+FRAMDRIFT_START = "<!-- framdrift -->"
+FRAMDRIFT_SLUT = "<!-- /framdrift -->"
+FRAMDRIFT_BLOCK = re.compile(
+    "\n*" + re.escape(FRAMDRIFT_START) + ".*?" + re.escape(FRAMDRIFT_SLUT), re.DOTALL
+)
 
 
 class OtydligtId(Exception):
@@ -94,6 +107,46 @@ def bocka_av_i_filer(filer: list[Path], id_lista: list[str]) -> dict[Path, list[
     return resultat
 
 
+def framdrift_for_avsnitt(text: str, avsnitt: str) -> tuple[int, int] | None:
+    """Klara och alla uppgifter från rubriken `## <avsnitt>` fram till nästa `## `-rubrik.
+
+    Rubriken får fortsätta efter avsnittet, men bara efter mellanslag, `:`, `-`, `(` eller
+    radslut, så att `Phase 1` inte träffar `Phase 10`.
+    """
+    delar = re.split(r"^## ", text, flags=re.MULTILINE)
+    rubrik = re.compile(re.escape(avsnitt) + r"(?=[\s:(-]|$)")
+    fas = next((del_ for del_ in delar if rubrik.match(del_)), None)
+    if fas is None:
+        return None
+    rader = [traff.group(0) for traff in UPPGIFTSRAD.finditer(fas)]
+    klara = [rad for rad in rader if not rad.startswith("- [ ]")]
+    return len(klara), len(rader)
+
+
+def avsnitt_i_issue(issue_text: str) -> str | None:
+    traff = AVSNITT_I_ISSUE.search(issue_text)
+    return traff.group(1) if traff else None
+
+
+def tasks_fil_for_issue(titel: str, specar: Path) -> Path | None:
+    """`specs/NNN-*/tasks.md` för en issue med titeln `[NNN] ...`."""
+    traff = SPEC_I_TITEL.match(titel)
+    if traff is None:
+        return None
+    return next(iter(sorted(specar.glob(f"{traff.group(1)}-*/tasks.md"))), None)
+
+
+def med_framdrift(issue_text: str, framdrift: tuple[int, int]) -> str:
+    """Issue-texten med ett uppdaterat block om framdriften sist."""
+    klara, alla = framdrift
+    block = (
+        f"{FRAMDRIFT_START}\n**Framdrift:** {klara}/{alla} uppgifter klara "
+        f"(räknas från `tasks.md` på `main` efter varje merge).\n{FRAMDRIFT_SLUT}"
+    )
+    utan = FRAMDRIFT_BLOCK.sub("", issue_text).rstrip()
+    return f"{utan}\n\n{block}"
+
+
 def _kor(*kommando: str) -> str:
     return subprocess.run(kommando, check=True, capture_output=True, text=True).stdout
 
@@ -127,18 +180,45 @@ def _bocka_av() -> None:
         print(f"Redan avbockade eller okända: {', '.join(redan)}")
 
 
+def _ny_issue_text(issue: dict[str, str]) -> str | None:
+    """Ny text för en fas-issue, eller None om den inte är en fas-issue eller redan stämmer."""
+    fil = tasks_fil_for_issue(issue["title"], Path("specs"))
+    avsnitt = avsnitt_i_issue(issue["body"])
+    if fil is None or avsnitt is None:
+        return None
+    framdrift = framdrift_for_avsnitt(fil.read_text(), avsnitt)
+    if framdrift is None:
+        return None
+    ny_text = med_framdrift(issue["body"], framdrift)
+    return None if ny_text == issue["body"] else ny_text
+
+
+def _framdrift() -> None:
+    falt = "number,title,body"
+    issues = json.loads(
+        _kor("gh", "issue", "list", "--state", "all", "--limit", "500", "--json", falt)
+    )
+    for issue in issues:
+        ny_text = _ny_issue_text(issue)
+        if ny_text is not None:
+            _kor("gh", "issue", "edit", str(issue["number"]), "--body", ny_text)
+            print(f"#{issue['number']}: framdriften uppdaterad")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     underkommandon = parser.add_subparsers(dest="kommando", required=True)
     nasta = underkommandon.add_parser("nasta", help="skriv ut nästa lediga uppgifts-id")
     nasta.add_argument("fil", help="sökvägen till tasks.md från repots rot")
     underkommandon.add_parser("bocka-av", help="bocka av uppgifterna i PR_TEXT")
+    underkommandon.add_parser("framdrift", help="skriv framdriften i fasernas issues")
     argument = parser.parse_args()
     try:
+        kommandon = {"bocka-av": _bocka_av, "framdrift": _framdrift}
         if argument.kommando == "nasta":
             _nasta(argument.fil)
         else:
-            _bocka_av()
+            kommandon[argument.kommando]()
     except OtydligtId as fel:
         sys.exit(f"Fel: {fel}. Skriv avbockningen för hand.")
 
