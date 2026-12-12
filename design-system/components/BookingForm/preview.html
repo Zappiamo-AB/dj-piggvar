@@ -1,16 +1,27 @@
-<!-- @dsCard group="Bokning" height=560 subtitle="Steg 2 av 3 i bokningsförfrågan" -->
+<!-- @dsCard group="Bokning" height=900 subtitle="Steg 2 av 3, företagskund med fakturering" -->
 <style>body{margin:0;background:var(--bg)}.dp{padding:24px}</style>
 <div class="dp">
   <form class="dp-card dp-form" style="max-width:680px" onsubmit="return false">
     <ol class="dp-steps"><li data-state="done"><span>Event</span></li><li data-state="current" aria-current="step"><span>Kontakt</span></li><li><span>Granska</span></li></ol>
     <div><span class="dp-eyebrow">lör 14 jun 2027 · 20:00–01:00 · Linköping</span><h2 class="h2" style="margin:8px 0 0">Hur når vi dig?</h2></div>
     <div class="dp-form__grid">
-      <div class="dp-field"><label class="dp-label" for="b1">Namn</label><input class="dp-input" id="b1" value="Anna Andersson" autocomplete="name"></div>
-      <div class="dp-field"><label class="dp-label" for="b2">E-post</label><input class="dp-input" id="b2" type="email" placeholder="namn@exempel.se" autocomplete="email"></div>
+      <div class="dp-field"><label class="dp-label" for="b1">Namn</label><input class="dp-input" id="b1" value="Sara Svensson" autocomplete="name"></div>
+      <div class="dp-field"><label class="dp-label" for="b2">E-post</label><input class="dp-input" id="b2" type="email" value="sara@exempel.se" autocomplete="email"></div>
       <div class="dp-field"><label class="dp-label" for="b3">Telefon</label><input class="dp-input" id="b3" type="tel" autocomplete="tel"></div>
-      <div class="dp-field"><label class="dp-label" for="b4">Kund</label><select class="dp-select" id="b4"><option selected>Privatperson</option><option>Företag</option></select></div>
+      <div class="dp-field"><label class="dp-label" for="b4">Kund</label><select class="dp-select" id="b4"><option>Privatperson</option><option selected>Företag</option></select></div>
     </div>
-    <div class="dp-field"><label class="dp-label" for="b5">Något mer vi bör veta?</label><textarea class="dp-textarea" id="b5" rows="3"></textarea><span class="dp-hint">Till exempel önskelåtar, lokalens förutsättningar eller längre speltid än 12 timmar.</span></div>
+    <fieldset style="border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:16px">
+      <legend class="h3" style="padding:0;margin-bottom:16px">Fakturering</legend>
+      <div class="dp-form__grid">
+        <div class="dp-field"><label class="dp-label" for="f1">Företagsnamn</label><input class="dp-input" id="f1" value="Exempel AB" autocomplete="organization"></div>
+        <div class="dp-field dp-field--error"><label class="dp-label" for="f2">Organisationsnummer</label><input class="dp-input" id="f2" value="556677-8890" inputmode="numeric" aria-invalid="true" aria-describedby="f2-err"><span class="dp-error" id="f2-err">Kontrollera organisationsnumret.</span></div>
+        <div class="dp-field" style="grid-column:1/-1"><label class="dp-label" for="f3">Fakturaadress</label><textarea class="dp-textarea" id="f3" rows="2" style="min-height:80px">Box 123, 581 00 Linköping</textarea></div>
+        <div class="dp-field"><label class="dp-label" for="f4">Fakturareferens <span class="dp-muted">(valfritt)</span></label><input class="dp-input" id="f4"></div>
+        <div class="dp-field"><label class="dp-label" for="f5">E-post för faktura <span class="dp-muted">(valfritt)</span></label><input class="dp-input" id="f5" type="email"></div>
+      </div>
+    </fieldset>
+    <div class="dp-field"><label class="dp-label" for="b5">Något mer vi bör veta?</label><textarea class="dp-textarea" id="b5" rows="3"></textarea><span class="dp-hint">Till exempel önskelåtar, önskad DJ, lokalens förutsättningar eller längre speltid än 12 timmar.</span></div>
+    <div class="dp-hp" aria-hidden="true"><label for="hp">Webbplats</label><input id="hp" name="webbplats" tabindex="-1" autocomplete="off"></div>
     <div class="dp-form__actions"><button class="dp-btn dp-btn--secondary" type="button">Tillbaka</button><button class="dp-btn dp-btn--primary" type="submit">Fortsätt</button></div>
   </form>
 </div>

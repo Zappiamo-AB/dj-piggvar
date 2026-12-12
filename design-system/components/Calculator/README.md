@@ -19,3 +19,4 @@ Prislogiken och värdena. Komponenten är bara presentation. Sätt `aria-live="p
 - Ogiltigt postnummer eller passerat datum: felet visas vid fältet enligt `Field`, och sammanfattningen visar inget totalpris.
 - Under totalen: "Prisförslaget blir bindande först när vi har bekräftat."
 - Primärknappen i sammanfattningen tar med valen in i bokningsförfrågan.
+- Varje tillval kan länka till sin beskrivning i `Equipment` med en `.dp-link` "Vad ingår?".
