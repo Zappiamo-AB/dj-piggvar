@@ -948,3 +948,36 @@ och granskning som krav i grenskyddet (blockerar merge när abonnemangets gräns
 
 **Källa**: [claude-code-action](https://github.com/anthropics/claude-code-action), dokumenten
 `usage.md`, `solutions.md`, `setup.md` och `security.md`, lästa 2026-12-12.
+
+## R33. Parallella sessioner och tasks.md (beslut 2026-12-12)
+
+**Problem**: När flera agentsessioner arbetar parallellt får PR:er som rör `tasks.md` ofta
+konflikter, och GitHub kör inte arbetsflödena för `pull_request` när en PR har konflikt. Det är
+lätt att missa, eftersom PR:en bara ser ut att sakna kontroller. Konflikterna har tre källor:
+samma nya id i två sessioner (T163 fick numreras om till T165), avbockningar på intilliggande
+rader och nya uppgifter som läggs sist i samma fas.
+
+**Beslut**:
+
+1. **Avbockning efter merge** (T170): PR:en skriver `Klara uppgifter: T169, T170` i
+   beskrivningen i stället för att bocka av. `.github/workflows/bocka-av.yml` bockar av på `main`
+   efter merge, ett jobb i taget. Pushen görs med en deploy-nyckel i miljön `bocka-av` som bara
+   `main` får använda, och grenskyddet är en ruleset där bara deploy-nycklar får gå förbi (T172).
+   Commiten har `[skip ci]`, så den driftsätter inte igen. Kopplingen mellan uppgift och PR finns
+   kvar i PR-texten och i commitmeddelandet.
+2. **Nya id från ett skript** (T169): `scripts/uppgifter.py nasta` räknar med `main`,
+   arbetskopian och de uppgifter som öppna PR:er lägger till. Ett test på merge-resultatet fångar
+   dubbla id, som annars kan uppstå utan textkonflikt.
+3. **Konflikter märks** (T171): `.github/workflows/konflikter.yml` körs när `main` ändras och när
+   en PR uppdateras. Det använder `pull_request_target`, som körs även när PR:en har konflikt,
+   och kör bara kod från `main`.
+
+Squash är standard vid merge. Det minskar inte antalet konflikter, men en konflikt löses med en
+ombasning utan att historiken på `main` skrivs om.
+
+**Alternativ som övervägdes**: `merge=union` i `.gitattributes` (oklart om GitHubs merge och
+konfliktkontroll använder den, och den kan tyst ge dubbletter), en PR för varje avbockning
+(PR:er som skapas med `GITHUB_TOKEN` startar inga arbetsflöden, så de nödvändiga kontrollerna
+kommer aldrig), ett fast id-intervall per session (kräver samordning som skriptet gör onödig)
+och GitHub merge queue (löser semantiska konflikter men inte textkonflikter, kan läggas till
+senare).

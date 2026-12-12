@@ -1,0 +1,35 @@
+# Märker öppna PR:er som har konflikt med main (research R33). GitHub kör inte arbetsflödena
+# för pull_request när en PR har konflikt, så utan etiketten ser PR:en bara ut att sakna
+# kontroller. Körs när main ändras och när en PR uppdateras.
+#
+# pull_request_target körs med koden från main, även när PR:en har konflikt. Koden i PR:ens gren
+# checkas aldrig ut eller körs.
+name: Konflikter
+
+on:
+  push:
+    branches: [main]
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+    branches: [main]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: konflikter
+  cancel-in-progress: true
+
+jobs:
+  markera:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Märk PR:er med konflikt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/konflikter.py

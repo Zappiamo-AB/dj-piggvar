@@ -65,6 +65,45 @@ Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7
       token från `claude setup-token` på ägarens Claude-abonnemang. Utan hemligheten hoppar
       arbetsflödet *Agentgranskning* över granskningen med en notis. Det är medvetet inget krav i
       grenskyddet. Token är långlivad: byt den om den kan ha läckt, och när den går ut.
+- [ ] Avbockning efter merge (research R33, T172): arbetsflödet *Bocka av* pushar
+      avbockningarna i `tasks.md` till `main` med en deploy-nyckel. Det klassiska grenskyddet
+      släpper inte förbi något, så skyddet flyttas till en ruleset med samma krav där bara
+      deploy-nycklar får gå förbi. Utan nyckeln hoppar arbetsflödet över avbockningen med en
+      varning, och då bockas uppgifterna av för hand.
+
+      ```sh
+      R=repos/Zappiamo-AB/dj-piggvar
+      # 1. Nyckeln. Den privata delen finns bara i miljön bocka-av, som bara main får använda.
+      ssh-keygen -t ed25519 -N "" -C bocka-av -f ./bocka-av
+      gh repo deploy-key add ./bocka-av.pub --allow-write --title "Bocka av (R33)"
+      gh api -X PUT $R/environments/bocka-av --input - <<'EOF'
+      {"deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}
+      EOF
+      gh api -X POST $R/environments/bocka-av/deployment-branch-policies -f name=main -f type=branch
+      gh secret set BOCKA_AV_NYCKEL --env bocka-av < ./bocka-av
+      rm ./bocka-av ./bocka-av.pub
+
+      # 2. Ruleset med samma krav som grenskyddet ovan, och undantag för deploy-nycklar.
+      gh api -X POST $R/rulesets --input - <<'EOF'
+      {"name": "main", "target": "branch", "enforcement": "active",
+       "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
+       "bypass_actors": [{"actor_type": "DeployKey", "bypass_mode": "always"}],
+       "rules": [
+         {"type": "deletion"}, {"type": "non_fast_forward"},
+         {"type": "pull_request", "parameters": {"required_approving_review_count": 0,
+           "dismiss_stale_reviews_on_push": false, "require_code_owner_review": false,
+           "require_last_push_approval": false, "required_review_thread_resolution": false}},
+         {"type": "required_status_checks", "parameters": {
+           "strict_required_status_checks_policy": false,
+           "required_status_checks": [
+             {"context": "Lint, typkontroll, arkitektur och tester", "integration_id": 15368},
+             {"context": "Bygge, sajttester och end-to-end", "integration_id": 15368},
+             {"context": "Syntes av infrastrukturen", "integration_id": 15368},
+             {"context": "CodeScene Code Health Review (main)", "integration_id": 3755875}]}}]}
+      EOF
+      # 3. När en PR har visat att rulesetet kräver kontrollerna: ta bort det klassiska skyddet.
+      gh api -X DELETE $R/branches/main/protection
+      ```
 
 ## 4. Larm
 

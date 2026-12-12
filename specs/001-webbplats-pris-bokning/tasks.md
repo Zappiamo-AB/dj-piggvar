@@ -324,6 +324,11 @@ andra värdar förrän besökaren klickar på Spela, och omdömen visas (quickst
 - [X] T164 Ägaren installerar Claude GitHub App på repot och lägger in hemligheten `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`), se `docs/drift.md` §3
 - [X] T166 Mobillayout (FR-054, SC-012): `tests/e2e/test_mobil.py` öppnar varje sida i WebKit (iPhone) och Chromium (Android) i 320 och 390 px och båda temana och kräver 0 element utanför skärmen. Testet mäter också kalkylatorn efter en beräkning och innehåll som klipps av. Rättat i `design-system/components/bundle.css`: datum- och tidsfält i Safari på iPhone och rubriken i hjältesektionen. WebKit installeras i `make install` och CI. Kontrollen på en riktig iPhone efter driftsättning: issue #26
 - [X] T168 Agentgranskningen väntar på grenskyddets obligatoriska kontroller och hoppar över granskningen när någon är röd (research R32 punkt 6): `.github/workflows/agentgranskning.yml`
+- [X] T169 Nya uppgifts-id utan krockar mellan parallella sessioner (research R33): `scripts/uppgifter.py nasta` räknar med `main`, arbetskopian och öppna PR:er, och `tests/unit/test_uppgifter.py` fångar dubbla id på merge-resultatet *(Tillagd 2026-12-12.)*
+- [X] T170 Avbockning efter merge (research R33): `.github/workflows/bocka-av.yml` och `scripts/uppgifter.py bocka-av` bockar av raden `Klara uppgifter: …` i PR-texten, så att PR:er inte ändrar intilliggande rader i `tasks.md` *(Tillagd 2026-12-12.)*
+- [X] T171 Märk PR:er med konflikt (research R33): `.github/workflows/konflikter.yml` och `scripts/konflikter.py` sätter etiketten `konflikt` med en kommentar och tar bort den när konflikten är löst *(Tillagd 2026-12-12.)*
+- [ ] T172 Ägaren lägger in deploy-nyckeln `BOCKA_AV_NYCKEL` i miljön `bocka-av` och flyttar grenskyddet på `main` till en ruleset med undantag för deploy-nycklar, se `docs/drift.md` §3 *(Tillagd 2026-12-12.)*
+- [ ] T173 Låt `.github/workflows/bocka-av.yml` också uppdatera Framdrift på projektboarden. Kräver en token med skrivrätt till organisationens projekt, eftersom `GITHUB_TOKEN` inte når det *(Tillagd 2026-12-12.)*
 
 ---
 
@@ -438,5 +443,11 @@ göras före US2, eftersom de bara beror på prislogiken i US1.
 - [P] = andra filer och inga beroenden till ofärdiga uppgifter
 - [Story] spårar uppgiften till en user story i spec.md
 - Commit efter varje uppgift eller logisk grupp, med Conventional Commits, och en PR som länkar till task-id:na
-- Manuella uppgifter (T015, T044, T057, T080, T081, T098, T100, T104, T118, T120, T136–T138, T141, T154, T161, T162) kräver ägaren eller ett konto och görs inte av en agent ensam
+- Manuella uppgifter (T015, T044, T057, T080, T081, T098, T100, T104, T118, T120, T136–T138, T141, T154, T161, T162, T172) kräver ägaren eller ett konto och görs inte av en agent ensam
 - Undvik: vaga uppgifter, konflikter i samma fil och beroenden mellan stories som bryter oberoendet
+
+### Parallella sessioner (research R33)
+
+- **Nya uppgifter**: ta id från `uv run python scripts/uppgifter.py nasta <tasks.md>`, som räknar med `main` och öppna PR:er. Pusha grenen och öppna PR:en direkt efter att uppgifterna lagts in, så att nästa session ser dem. Lägg nya uppgifter intill den uppgift de hör ihop med, inte alltid sist i fasen
+- **Avbockning**: bocka inte av i PR:en. Skriv raden `Klara uppgifter: T169, T170` i PR-beskrivningen, så bockar arbetsflödet *Bocka av* av dem på `main` efter merge. Till dess T172 är gjort bockas de av för hand efter merge
+- **Konflikter**: en PR med konflikt får etiketten `konflikt`, och CI körs inte förrän grenen är ombaserad på `main`. I `tasks.md` behålls båda sidornas rader. `tests/unit/test_uppgifter.py` fångar dubbla id

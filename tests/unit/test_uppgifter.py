@@ -1,0 +1,97 @@
+"""Skriptet som delar ut uppgifts-id och bockar av uppgifter efter merge (R33, T169, T170)."""
+
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+
+import uppgifter as skript
+
+ROT = Path(__file__).resolve().parents[2]
+
+TASKS = """# Tasks
+
+## Phase 1
+
+- [X] T001 Skapa projektet
+- [ ] T002 [P] Skriv testet
+- [ ] T010 Bygg sidan
+
+## Notes
+
+- Manuella uppgifter (T001, T099) görs av ägaren
+"""
+
+
+def test_uppgifter_i_text_raknar_bara_uppgiftsrader() -> None:
+    assert skript.uppgifter_i_text(TASKS) == {"T001", "T002", "T010"}
+
+
+def test_nya_uppgifter_i_diff_tar_bara_tillagda_rader_i_ratt_fil() -> None:
+    diff = "\n".join(
+        [
+            "diff --git a/specs/001/tasks.md b/specs/001/tasks.md",
+            "+++ b/specs/001/tasks.md",
+            "+- [ ] T170 Ny uppgift",
+            "-- [ ] T002 Borttagen rad",
+            " - [ ] T010 Oförändrad",
+            "diff --git a/specs/002/tasks.md b/specs/002/tasks.md",
+            "+++ b/specs/002/tasks.md",
+            "+- [ ] T180 Annan spec",
+        ]
+    )
+    assert skript.nya_uppgifter_i_diff(diff, "specs/001/tasks.md") == {"T170"}
+
+
+def test_nasta_id_ar_ett_efter_det_hogsta() -> None:
+    assert skript.nasta_id({"T001", "T169"}, {"T172"}) == "T173"
+    assert skript.nasta_id(set()) == "T001"
+
+
+def test_klara_uppgifter_lases_fran_pr_texten() -> None:
+    text = "## Vad\n\nNågot om T999.\n\nKlara uppgifter: T169, T170 och T171\n\nRefs #21"
+    assert skript.klara_uppgifter(text) == ["T169", "T170", "T171"]
+    assert skript.klara_uppgifter("Uppgift: T167") == []
+
+
+def test_bocka_av_markerar_bara_angivna_oppna_uppgifter() -> None:
+    ny_text, bockade = skript.bocka_av(TASKS, ["T002", "T001", "T404"])
+    assert "- [X] T002 [P] Skriv testet" in ny_text
+    assert "- [ ] T010 Bygg sidan" in ny_text
+    assert bockade == ["T002"]
+
+
+def test_bocka_av_i_filer_skriver_bara_andrade_filer(tmp_path: Path) -> None:
+    forsta, andra = tmp_path / "001.md", tmp_path / "002.md"
+    forsta.write_text(TASKS)
+    andra.write_text(TASKS.replace("T001", "T101").replace("T002", "T102").replace("T010", "T110"))
+    assert skript.bocka_av_i_filer([forsta, andra], ["T110"]) == {andra: ["T110"]}
+    assert forsta.read_text() == TASKS
+    assert "- [X] T110 Bygg sidan" in andra.read_text()
+
+
+def test_bocka_av_i_filer_vagrar_id_som_finns_i_flera_specar(tmp_path: Path) -> None:
+    for spec in ("001", "002"):
+        (tmp_path / spec).mkdir()
+        (tmp_path / spec / "tasks.md").write_text(TASKS)
+    with pytest.raises(skript.OtydligtId, match="T002"):
+        skript.bocka_av_i_filer(sorted(tmp_path.glob("*/tasks.md")), ["T002"])
+
+
+def test_bocka_av_i_filer_med_en_spec(tmp_path: Path) -> None:
+    fil = tmp_path / "tasks.md"
+    fil.write_text(TASKS)
+    assert skript.bocka_av_i_filer([fil], ["T010"]) == {fil: ["T010"]}
+    assert "- [X] T010 Bygg sidan" in fil.read_text()
+
+
+@pytest.mark.parametrize(
+    "fil", sorted((ROT / "specs").glob("*/tasks.md")), ids=lambda p: p.parent.name
+)
+def test_uppgifts_id_ar_unika(fil: Path) -> None:
+    """Två sessioner kan lägga till samma id utan textkonflikt. Testet körs på merge-resultatet."""
+    rader = skript.UPPGIFTSRAD.findall(fil.read_text())
+    dubbletter = sorted({id_ for id_ in rader if rader.count(id_) > 1})
+    assert dubbletter == [], f"Samma id på flera uppgifter: {dubbletter}. Ge den nyare ett nytt id."
