@@ -5,7 +5,7 @@
 **Input**: Feature specification from `specs/001-webbplats-pris-bokning/spec.md`
 
 > **Status**: Planen bygger på spec revision 2 (godkänd 2026-12-12) och constitution 2.1.0 (ny
-> princip VIII om domändriven och pragmatisk design, beslutad 2026-12-12, texten granskas i PR).
+> princip VIII om domändriven och pragmatisk design, godkänd 2026-12-12 i PR #2).
 
 ## Summary
 
