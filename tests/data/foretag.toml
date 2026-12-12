@@ -1,0 +1,29 @@
+# Fiktiva företagsuppgifter för tester. Inga riktiga uppgifter.
+bolagsnamn = "Exempelbolaget AB"
+varumarke = "DJ Piggvar"
+organisationsnummer = "556677-8899"
+momsregistreringsnummer = "SE556677889901"
+f_skatt = true
+epost = "djpiggvar@exempel.se"
+telefon = "013-00 00 00"
+faktura_epost = "faktura@exempel.se"
+
+[postadress]
+gata = "Exempelgatan 1"
+postnummer = "582 22"
+ort = "Linköping"
+
+[[personuppgiftsbitraden]]
+namn = "Amazon Web Services"
+syfte = "Drift av sajten, lagring av förfrågningar och utskick av mejl"
+land = "Sverige (eu-north-1)"
+
+[[personuppgiftsbitraden]]
+namn = "Sanity"
+syfte = "Redigeringsverktyg för DJ:arnas presentationer och omdömen"
+land = "Belgien (EU)"
+
+[[personuppgiftsbitraden]]
+namn = "GitHub"
+syfte = "Källkod och versionshistorik, med namn och e-post för de som ändrar sajten"
+land = "USA (EU:s standardavtalsklausuler)"

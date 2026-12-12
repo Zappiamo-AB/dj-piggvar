@@ -1,0 +1,62 @@
+# Systemtexter för svenska (FR-024). Redaktionellt innehåll ligger i CMS:et, priser i
+# config/prisregler.toml. Platshållare skrivs {namn}.
+
+[webbplats]
+namn = "DJ Piggvar"
+till_startsidan = "DJ Piggvar, till startsidan"
+till_innehallet = "Hoppa till innehållet"
+
+[navigation]
+etikett = "Huvudmeny"
+pris_och_boka = "Pris och boka"
+om_oss = "Om oss"
+vanliga_fragor = "Vanliga frågor"
+kontakt = "Kontakt"
+knapp = "Räkna ut pris"
+
+[sidfot]
+drivs_av = "DJ Piggvar drivs av {bolag}"
+organisationsnummer = "Org.nr {nummer}"
+omraden = "Områden"
+information = "Information"
+villkor = "Villkor"
+bokningsvillkor = "Bokningsvillkor"
+integritet = "Integritet"
+senast_uppdaterad = "Senast uppdaterad {datum}"
+postnummer_fran = "Postnummer från"
+licens = "(CC BY 4.0)"
+del_av_zappiamo = "En del av Zappiamo"
+
+[pris]
+rubrik = "Ditt prisförslag"
+rakna_ut = "Räkna ut pris"
+inkl_moms = "inkl. moms"
+grundpaket = "Grundpaket: DJ, DJ-bänk och {timmar} timmar"
+ej_bindande = "Prisförslaget blir bindande först när vi har bekräftat."
+
+[fel]
+allmant = "Något gick fel. Försök igen om en stund."
+
+[kalkylator]
+eventtyp = "Typ av event"
+datum = "Datum"
+starttid = "Starttid"
+timmar = "Speltid (timmar)"
+timmar_hjalp = "3–12 timmar"
+postnummer = "Postnummer"
+skicka = "Räkna ut pris"
+
+[eventtyper]
+brollop = "Bröllop"
+foretagsfest = "Företagsfest"
+fodelsedag = "Födelsedag"
+student = "Studentfest"
+klubb = "Klubb"
+privatfest = "Privatfest"
+
+[sidan_finns_inte]
+titel = "Sidan finns inte | DJ Piggvar"
+beskrivning = "Sidan du letar efter finns inte. Gå till startsidan eller räkna ut priset för din fest."
+rubrik = "Sidan finns inte"
+text = "Adressen kan vara fel, eller så har sidan flyttat."
+till_start = "Till startsidan"

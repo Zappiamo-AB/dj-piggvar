@@ -1,0 +1,8 @@
+/* Sajtens layout ovanpå designsystemet. Bara variabler från tokens.css (constitution VI). */
+.sajt-huvud { max-width: var(--container); margin: 0 auto; padding: 0 var(--space-5) var(--space-9); }
+.sajt-sektion { margin-top: var(--space-8); max-width: 68ch; }
+.sajt-sektion p { color: var(--ink-muted); }
+.sajt-kalkylator { margin-top: var(--space-7); }
+.sajt-kalkylator__falt { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-4); }
+.sajt-kalkylator__resultat { display: block; margin-top: var(--space-5); }
+@media (max-width: 720px) { .sajt-huvud { padding: 0 var(--space-4) var(--space-8); } }

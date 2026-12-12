@@ -1,0 +1,47 @@
+<footer class="dp-footer">
+  <div class="dp-footer__grid">
+    <div>
+      <p class="dp-footer__legal">
+        <strong>{{ t("sidfot.drivs_av", bolag=foretag.bolagsnamn) }}</strong><br>
+        {{ t("sidfot.organisationsnummer", nummer=foretag.organisationsnummer) }}<br>
+        <a href="mailto:{{ foretag.epost }}">{{ foretag.epost }}</a>
+      </p>
+    </div>
+    <nav aria-label="{{ t('sidfot.omraden') }}">
+      <h2 class="dp-footer__title">{{ t("sidfot.omraden") }}</h2>
+      <ul>
+        <li><a href="/dj-linkoping/">DJ i Linköping</a></li>
+        <li><a href="/dj-norrkoping/">DJ i Norrköping</a></li>
+        <li><a href="/dj-ostergotland/">DJ i Östergötland</a></li>
+        <li><a href="/dj-goteborg/">DJ i Göteborg</a></li>
+      </ul>
+    </nav>
+    <nav aria-label="{{ t('sidfot.information') }}">
+      <h2 class="dp-footer__title">{{ t("sidfot.information") }}</h2>
+      <ul>
+        <li><a href="/pris-och-boka/">{{ t("navigation.pris_och_boka") }}</a></li>
+        <li><a href="/vanliga-fragor/">{{ t("navigation.vanliga_fragor") }}</a></li>
+        <li><a href="/om-oss/">{{ t("navigation.om_oss") }}</a></li>
+        <li><a href="/kontakt/">{{ t("navigation.kontakt") }}</a></li>
+      </ul>
+    </nav>
+    <nav aria-label="{{ t('sidfot.villkor') }}">
+      <h2 class="dp-footer__title">{{ t("sidfot.villkor") }}</h2>
+      <ul>
+        <li><a href="/bokningsvillkor/">{{ t("sidfot.bokningsvillkor") }}</a></li>
+        <li><a href="/integritet/">{{ t("sidfot.integritet") }}</a></li>
+      </ul>
+    </nav>
+  </div>
+  <div class="dp-footer__bottom">
+    <span>
+      {% if senast_uppdaterad %}{{ t("sidfot.senast_uppdaterad", datum=senast_uppdaterad | datum) }} · {% endif %}
+      {{ t("sidfot.postnummer_fran") }} <a href="https://www.geonames.org/">GeoNames</a> {{ t("sidfot.licens") }}
+    </span>
+    <span class="dp-footer__zappiamo">
+      {{ t("sidfot.del_av_zappiamo") }}
+      <img class="dp-logo__klubb" src="/bilder/zappiamo-invers.svg" alt="Zappiamo" width="102" height="20">
+      <img class="dp-logo__dag" src="/bilder/zappiamo-primar.svg" alt="Zappiamo" width="102" height="20">
+    </span>
+  </div>
+</footer>

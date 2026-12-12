@@ -1,0 +1,8 @@
+[tool.importlinter]
+root_package = "felpaket"
+
+[[tool.importlinter.contracts]]
+name = "Prissättning beror inte på någon annan kontext"
+type = "forbidden"
+source_modules = ["felpaket.prissattning"]
+forbidden_modules = ["felpaket.forfragningar"]

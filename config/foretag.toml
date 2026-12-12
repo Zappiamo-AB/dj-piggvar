@@ -1,0 +1,36 @@
+# Zappiamo AB:s uppgifter (data-model §8, FR-041–FR-044). Visas på varje sida och i mejlen.
+# FYLLS I av ägaren före lansering (T098). Bygget stoppas så länge en uppgift saknas.
+bolagsnamn = "Zappiamo AB"
+varumarke = "DJ Piggvar"
+epost = "djpiggvar@zappiamo.se"
+f_skatt = true
+organisationsnummer = "556933-1803"
+momsregistreringsnummer = "SE556933180301"
+faktura_epost = "faktura@zappiamo.se"  # Delad mejlkorg skapas i T141
+# telefon = ""  # Ej beslutat vems nummer som ska visas (T098)
+
+# Ingen [fakturaadress]: samma som postadressen.
+[postadress]
+gata = "Elsa Brändströms gata 5"
+postnummer = "582 27"
+ort = "Linköping"
+
+[[personuppgiftsbitraden]]
+namn = "Amazon Web Services"
+syfte = "Drift av sajten, lagring av förfrågningar och utskick av mejl"
+land = "Sverige (eu-north-1)"
+
+[[personuppgiftsbitraden]]
+namn = "Sanity"
+syfte = "Redigeringsverktyg för DJ:arnas presentationer och omdömen"
+land = "Belgien (EU)"
+
+[[personuppgiftsbitraden]]
+namn = "GitHub"
+syfte = "Källkod och versionshistorik, med namn och e-post för de som ändrar sajten"
+land = "USA (EU–US Data Privacy Framework)"
+
+[[personuppgiftsbitraden]]
+namn = "GitHub"
+syfte = "Källkod och versionshistorik, med namn och e-post för de som ändrar sajten"
+land = "USA (EU:s standardavtalsklausuler)"

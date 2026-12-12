@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="sv" data-theme="klubb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ meta.titel }}</title>
+  <meta name="description" content="{{ meta.beskrivning }}">
+  {% if meta.sokvag is not none %}
+  <link rel="canonical" href="{{ bas_url }}{{ meta.sokvag }}">
+  <meta property="og:url" content="{{ bas_url }}{{ meta.sokvag }}">
+  {% else %}
+  <meta name="robots" content="noindex">
+  {% endif %}
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="sv_SE">
+  <meta property="og:title" content="{{ meta.titel }}">
+  <meta property="og:description" content="{{ meta.beskrivning }}">
+  <meta property="og:image" content="{{ bas_url }}/bilder/dj-piggvar-logotyp.png">
+  <link rel="preload" href="/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/fonts.css">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/bundle.css">
+  <link rel="stylesheet" href="/css/sajt.css">
+  {% block strukturerad_data %}{% endblock %}
+</head>
+<body class="dp">
+  <a class="dp-visually-hidden" href="#innehall">{{ t("webbplats.till_innehallet") }}</a>
+  {% include "delar/sidhuvud.html.j2" %}
+  <main id="innehall" class="sajt-huvud">
+    {% block innehall %}{% endblock %}
+  </main>
+  {% include "delar/sidfot.html.j2" %}
+  {% block skript %}{% endblock %}
+</body>
+</html>

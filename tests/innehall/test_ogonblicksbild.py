@@ -1,0 +1,38 @@
+"""Ögonblicksbilden av innehållet (research R15) och reglerna för sidor (innehallsmodell.md)."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from djpiggvar.innehall import FelIInnehall, las_ogonblicksbild
+
+DATA = Path(__file__).resolve().parents[1] / "data" / "innehall"
+
+
+def test_sidor_och_installningar_lases() -> None:
+    kalla = las_ogonblicksbild(DATA)
+    start = kalla.sidor()["start"]
+    assert start.rubrik.sv == "Dansgolvet är ditt"
+    assert start.sektioner[0].stycken[0].sv.startswith("Det här är fiktivt")
+    assert kalla.installningar().sociala_lankar == ()
+
+
+def _skriv_sida(tmp_path: Path, **andring: object) -> Path:
+    sidor = json.loads((DATA / "sida.json").read_text(encoding="utf-8"))
+    sidor[0].update(andring)
+    (tmp_path / "sida.json").write_text(json.dumps(sidor), encoding="utf-8")
+    (tmp_path / "installningar.json").write_text('{"sociala_lankar": []}', encoding="utf-8")
+    return tmp_path
+
+
+def test_for_lang_titel_ger_fel_med_svensk_etikett(tmp_path: Path) -> None:
+    katalog = _skriv_sida(tmp_path, titel={"sv": "x" * 61})
+    with pytest.raises(FelIInnehall, match="Titel"):
+        las_ogonblicksbild(katalog).sidor()
+
+
+def test_for_kort_beskrivning_ger_fel(tmp_path: Path) -> None:
+    katalog = _skriv_sida(tmp_path, beskrivning={"sv": "För kort."})
+    with pytest.raises(FelIInnehall, match="Beskrivning"):
+        las_ogonblicksbild(katalog).sidor()

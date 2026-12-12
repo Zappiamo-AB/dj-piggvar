@@ -1,0 +1,64 @@
+"""Redaktionellt innehåll som värdeobjekt (contracts/innehallsmodell.md, data-model §7).
+
+Fler dokumenttyper (eventtyp, fraga, omrade, dj, omdome …) läggs till i sina user stories.
+"""
+
+from dataclasses import dataclass
+from datetime import date
+
+
+class FelIInnehall(ValueError):
+    """Innehållet bryter mot en regel. Meddelandet har dokumentets namn och fältets etikett."""
+
+
+@dataclass(frozen=True)
+class Text:
+    """Ett språkfält: svenska är obligatoriskt, engelska valfritt (FR-024)."""
+
+    sv: str
+    en: str | None = None
+
+
+@dataclass(frozen=True)
+class Sektion:
+    rubrik: Text
+    stycken: tuple[Text, ...]
+
+
+@dataclass(frozen=True)
+class Sida:
+    """En fast sida. Id:t styr adressen, inte redigerarna."""
+
+    id: str
+    uppdaterad: date
+    titel: Text
+    beskrivning: Text
+    rubrik: Text
+    ingress: Text | None
+    sektioner: tuple[Sektion, ...]
+
+    def __post_init__(self) -> None:
+        _langd(self.id, "Titel", self.titel, 1, 60)
+        _langd(self.id, "Beskrivning", self.beskrivning, 50, 155)
+        _langd(self.id, "Rubrik", self.rubrik, 1, 80)
+        if self.ingress is not None:
+            _langd(self.id, "Ingress", self.ingress, 0, 300)
+
+
+@dataclass(frozen=True)
+class SocialLank:
+    tjanst: str
+    url: str
+
+
+@dataclass(frozen=True)
+class Installningar:
+    sociala_lankar: tuple[SocialLank, ...]
+
+
+def _langd(dokument: str, etikett: str, text: Text, minst: int, hogst: int) -> None:
+    antal = len(text.sv.strip())
+    if not minst <= antal <= hogst:
+        raise FelIInnehall(
+            f"Sidan '{dokument}': {etikett} ska vara {minst}–{hogst} tecken, är {antal}."
+        )

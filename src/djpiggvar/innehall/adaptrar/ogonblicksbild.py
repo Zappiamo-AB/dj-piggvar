@@ -1,0 +1,70 @@
+"""Innehållskälla från JSON-filer i en katalog (tests/data/innehall/), research R15."""
+
+import json
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+from djpiggvar.innehall.doman.modeller import (
+    FelIInnehall,
+    Installningar,
+    Sektion,
+    Sida,
+    SocialLank,
+    Text,
+)
+
+
+def _text(varde: dict[str, Any] | None) -> Text | None:
+    if varde is None:
+        return None
+    return Text(sv=varde["sv"], en=varde.get("en"))
+
+
+def _kravd_text(varde: dict[str, Any] | None, dokument: str, etikett: str) -> Text:
+    text = _text(varde)
+    if text is None:
+        raise FelIInnehall(f"Sidan '{dokument}': {etikett} saknas.")
+    return text
+
+
+def _sida(data: dict[str, Any]) -> Sida:
+    dokument = data["id"]
+    return Sida(
+        id=dokument,
+        uppdaterad=date.fromisoformat(data["uppdaterad"]),
+        titel=_kravd_text(data.get("titel"), dokument, "Titel"),
+        beskrivning=_kravd_text(data.get("beskrivning"), dokument, "Beskrivning"),
+        rubrik=_kravd_text(data.get("rubrik"), dokument, "Rubrik"),
+        ingress=_text(data.get("ingress")),
+        sektioner=tuple(
+            Sektion(
+                rubrik=_kravd_text(s["rubrik"], dokument, "Sektionsrubrik"),
+                stycken=tuple(_kravd_text(t, dokument, "Stycke") for t in s["stycken"]),
+            )
+            for s in data.get("sektioner", [])
+        ),
+    )
+
+
+@dataclass(frozen=True)
+class Ogonblicksbild:
+    katalog: Path
+
+    def _las(self, namn: str) -> Any:
+        return json.loads((self.katalog / f"{namn}.json").read_text(encoding="utf-8"))
+
+    def sidor(self) -> Mapping[str, Sida]:
+        return {sida.id: sida for sida in map(_sida, self._las("sida"))}
+
+    def installningar(self) -> Installningar:
+        data = self._las("installningar")
+        return Installningar(
+            sociala_lankar=tuple(SocialLank(**lank) for lank in data["sociala_lankar"])
+        )
+
+
+def las_ogonblicksbild(katalog: Path) -> Ogonblicksbild:
+    return Ogonblicksbild(katalog)
