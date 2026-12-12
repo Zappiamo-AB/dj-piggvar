@@ -5,7 +5,7 @@
 **Input**: Feature specification from `specs/001-webbplats-pris-bokning/spec.md`
 
 > **Status**: Planen bygger på spec revision 2 (godkänd 2026-12-12) och är kontrollerad mot
-> constitution 2.3.1 (2026-12-12).
+> constitution 2.4.0 (2026-12-12).
 
 ## Summary
 
@@ -95,7 +95,7 @@ engångsstegen i quickstart.
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-Kontrollerad mot constitution **2.3.1** (2.1.0 vid planeringen, omkontrollerad 2026-12-12).
+Kontrollerad mot constitution **2.4.0** (2.1.0 vid planeringen, omkontrollerad 2026-12-12).
 
 | Princip | Hur planen uppfyller den | Före research | Efter design |
 |---------|--------------------------|---------------|--------------|
@@ -108,7 +108,7 @@ Kontrollerad mot constitution **2.3.1** (2.1.0 vid planeringen, omkontrollerad 2
 | **VII. Enkelt, billigt och kodat** | Alla stackar i eu-north-1. Certifikatet och budgeten i us-east-1 skapas som dokumenterade engångssteg med skript (R3, R4). Det enda undantaget från AWS är Sanity, motiverat i R18 och tillåtet i 2.0.0. GitHub Actions, som redan ingår i arbetsflödet, startar publiceringen. Gmail-API:t valdes bort för att hålla mejlen i AWS (R6). Kostnad cirka 6 kr per månad. Instagram och automatiska omdömen byggs inte (YAGNI, specen). | ✅ | ✅ |
 | **Säkerhet, integritet och drift** | Inga besöksuppgifter i Sanity (FR-033). Personliga konton i Sanity. De tre hemligheterna utanför AWS (GitHub-token i Sanity-webhooken med bara rätten att starta arbetsflöden, Sanitys läs-token i en GitHub-miljö och en skriv-token som bara gäller testprojektet i Sanity, R31) är dokumenterade och har minsta möjliga behörighet. Nattliga säkerhetskopior, eftersom alla redigerare är administratörer (R24). | ✅ | ✅ |
 | **VIII. Domändriven och pragmatisk design** | Kontextkarta och ordlista i `docs/doman/`. Lager per kontext, och import-linter i CI kontrollerar beroenden. Värdeobjekt och aggregatet skyddar invarianterna (data-model §5a). Externa tjänster ligger bakom portar. Skiva 0 är ett spårljus från webbläsare till Lambda och prissättning (R27, R28). | ✅ | ✅ |
-| **Arbetsflöde och kvalitetsgrindar** | Kod: PR och `ci.yml`, grenskydd på `main` och visuellt granskningsunderlag på PR:er som kan ändra sajten (R30). Innehåll: `publicera.yml` kör samma bygge, sajttester och Lighthouse innan driftsättning, och föregående version ligger kvar vid fel (R19). | ✅ | ✅ |
+| **Arbetsflöde och kvalitetsgrindar** | Kod: PR och `ci.yml`, grenskydd på `main`, visuellt granskningsunderlag på PR:er som kan ändra sajten (R30) och agentgranskning med frisk kontext på varje PR (R32). Innehåll: `publicera.yml` kör samma bygge, sajttester och Lighthouse innan driftsättning, och föregående version ligger kvar vid fel (R19). | ✅ | ✅ |
 
 **Resultat**: Alla grindar är uppfyllda. Inga avvikelser kräver motivering.
 

@@ -6,7 +6,7 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
 
 ## Styrande dokument
 
-- `.specify/memory/constitution.md` (2.3.1) står över allt annat. Läs den före större ändringar.
+- `.specify/memory/constitution.md` (2.4.0) står över allt annat. Läs den före större ändringar.
 - Aktuell funktion: `specs/001-webbplats-pris-bokning/` (spec, plan, research, data-model,
   contracts, quickstart, tasks).
 - Domänen: `docs/doman/kontextkarta.md` och `docs/doman/ordlista.md`.
@@ -58,6 +58,9 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   `tasks.md`, och klara uppgifter bockas av där. PR:en refererar också till fasens issue med
   `Refs #n`, eller `Closes #n` när PR:en gör fasen klar.
 - `main` ska alltid gå att driftsätta. Merge till `main` driftsätter.
+- Varje PR granskas av en agent med frisk kontext (research R32): automatiskt i CI, eller med
+  `/granska-pr <nummer>` i en ny session. Granska aldrig en PR i samma session som skrev den.
+  Granskningsregler ändras i `.claude/skills/granska-pr/SKILL.md` och gäller från nästa PR.
 - Ändringar i `design-system/` publiceras också till designsystemets källa på claude.ai.
 
 ## Projektboarden

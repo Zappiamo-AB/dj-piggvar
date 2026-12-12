@@ -1,14 +1,16 @@
 <!--
 Sync Impact Report
-- Version change: 2.3.0 → 2.3.1 (PATCH: förtydligar när granskningsunderlaget behövs)
-- Ändrad sektion: Arbetsflöde och kvalitetsgrindar (underlaget tas fram när PR:en kan ändra det
-  som syns på sajten, inte för PR:er med bara specar, dokumentation, infrastruktur eller tester
-  utanför webbläsaren)
+- Version change: 2.3.1 → 2.4.0 (MINOR: kvalitetsgrindarna utökas väsentligt med agentgranskning)
+- Ändrad sektion: Arbetsflöde och kvalitetsgrindar (varje PR granskas av en agent med frisk
+  kontext enligt `.claude/skills/granska-pr/SKILL.md` på `main`; rådgivande, inte krav i
+  grenskyddet)
 - Tillagda sektioner: inga. Borttagna sektioner: inga
 - Mallar som påverkas: plan-template.md, spec-template.md, tasks-template.md ✅ ingen ändring krävs
-- Påverkade artefakter: .github/workflows/granskning.yml ✅ (paths-ignore), research R30 ✅,
-  CLAUDE.md ✅ (version), tasks T153 ✅
-- Tidigare: 2.2.0 → 2.3.0 (2026-12-12, PR #4) regler för AWS-regioner i princip VII;
+- Påverkade artefakter: research R32 ⚠ (ny), `.claude/skills/granska-pr/SKILL.md` ⚠ (ny),
+  `.github/workflows/agentgranskning.yml` ⚠ (ny), CLAUDE.md ⚠ (version och arbetsflöde),
+  docs/drift.md ⚠ (Claude GitHub App och hemligheten CLAUDE_CODE_OAUTH_TOKEN)
+- Tidigare: 2.3.0 → 2.3.1 (2026-12-12) när granskningsunderlaget behövs;
+  2.2.0 → 2.3.0 (2026-12-12, PR #4) regler för AWS-regioner i princip VII;
   2.1.0 → 2.2.0 (2026-12-12, PR #7) visuellt granskningsunderlag och bevis per scenario;
   2.0.0 → 2.1.0 (2026-12-12, PR #2) lade till princip VIII
 - Uppskjutna TODO: inga
@@ -173,6 +175,16 @@ Projektet visar också upp etablerade designprinciper.
   video av huvudflödena. Underlaget är en del av granskningen inför godkännande. PR:er som bara
   ändrar specar, dokumentation, infrastruktur eller tester utanför webbläsaren hoppar över det,
   för att spara tid och resurser.
+- Varje PR granskas av en agent med frisk kontext innan ägaren mergar: en ny Claude Code-session
+  utan historik från arbetet med ändringen. Granskaren följer instruktionen i
+  `.claude/skills/granska-pr/SKILL.md` så som den ser ut på `main`, så att en PR inte kan ändra
+  sin egen granskning. Den kontrollerar PR:en mot specen, `tasks.md`, denna constitution och
+  `CLAUDE.md`, letar efter fel och skriver sina fynd som PR-kommentarer, rangordnade efter
+  allvar. Granskaren ändrar ingen kod, godkänner inte och mergar inte. Beslutet är ägarens.
+- Agentgranskningen körs automatiskt i CI med ägarens Claude-abonnemang och kan köras manuellt i
+  en ny lokal session. Den är rådgivande och inget krav i grenskyddet, eftersom den beror på
+  abonnemangets gränser. Om den uteblir eller fallerar granskar ägaren utan den, eller kör den
+  manuellt. Steget motsvarar Review på projektboarden.
 - Commit-meddelanden följer Conventional Commits.
 - Merge till `main` driftsätter automatiskt.
 - Publicering i CMS:et driftsätter utan PR, men genom samma bygge och samma kontroller av
@@ -188,4 +200,4 @@ Projektet visar också upp etablerade designprinciper.
   väsentligt, PATCH om formuleringar förtydligas.
 - Löpande vägledning för agenten finns i `CLAUDE.md`.
 
-**Version**: 2.3.1 | **Ratified**: 2026-12-11 | **Last Amended**: 2026-12-12
+**Version**: 2.4.0 | **Ratified**: 2026-12-11 | **Last Amended**: 2026-12-12

@@ -23,6 +23,7 @@ on:
       - "tests/infra/**"
       - ".github/workflows/ci.yml"
       - ".github/workflows/deploy.yml"
+      - ".github/workflows/agentgranskning.yml"
 
 permissions:
   contents: write

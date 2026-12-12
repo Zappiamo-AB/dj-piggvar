@@ -54,6 +54,12 @@ Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7
       se inställningen under Settings → Branches.
 - [x] Ta bort grenar automatiskt efter merge (2026-12-12, Settings → General).
 - [ ] Koppla CodeScene till repot.
+- [ ] Agentgranskning (research R32, T164): installera Claude GitHub App på repot
+      (https://github.com/apps/claude, kräver administratör) och lägg in hemligheten
+      `CLAUDE_CODE_OAUTH_TOKEN` (Settings → Secrets and variables → Actions → Secrets) med en
+      token från `claude setup-token` på ägarens Claude-abonnemang. Utan hemligheten hoppar
+      arbetsflödet *Agentgranskning* över granskningen med en notis. Det är medvetet inget krav i
+      grenskyddet. Token är långlivad: byt den om den kan ha läckt, och när den går ut.
 
 ## 4. Larm
 
