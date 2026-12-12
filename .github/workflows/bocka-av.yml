@@ -8,9 +8,9 @@
 # avbockningen och skriver det i sammanfattningen. Avbockningscommiten har [skip ci], så varken
 # CI, driftsättningen eller det här arbetsflödet körs en gång till.
 #
-# Jobbet framdrift skriver sedan klara/alla uppgifter i varje fas-issue (T178), så att
-# framdriften syns där issuen visas, till exempel i Orca. Det körs vid varje push till main,
-# eftersom även nya uppgifter ändrar framdriften.
+# Jobbet framdrift skriver sedan klara/alla uppgifter i varje fas-issue och sist i titeln
+# (T178, T180), så att framdriften syns där issuen visas, till exempel på korten i Orca.
+# Det körs vid varje push till main, eftersom även nya uppgifter ändrar framdriften.
 name: Bocka av
 
 on:
