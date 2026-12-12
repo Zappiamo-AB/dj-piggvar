@@ -150,3 +150,96 @@
 .dp-hero__lead { font-size: 18px; line-height: 1.55; color: var(--ink-muted); max-width: 52ch; margin: 0; }
 .dp-hero__actions { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 @media (max-width: 720px) { .dp-hero__title { font-size: 52px; } }
+
+/* Hjälpklasser */
+.dp-visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.dp-hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.dp-link { color: var(--green-text); text-decoration: underline; text-underline-offset: 3px; }
+.dp-link:hover { color: var(--ink); }
+.dp-note { padding: var(--space-4); border-radius: var(--radius-sm); background: var(--surface-raised); font-size: 14px; color: var(--ink); }
+
+/* Vanliga frågor: <details> fungerar utan JavaScript */
+.dp-faq { display: flex; flex-direction: column; border-top: var(--border-width) solid var(--border); }
+.dp-faq__item { border-bottom: var(--border-width) solid var(--border); }
+.dp-faq__q { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: var(--control-height); padding: var(--space-4) 0; font-family: var(--font-display); font-weight: 600; font-size: 18px; line-height: 1.35; cursor: pointer; list-style: none; }
+.dp-faq__q::-webkit-details-marker { display: none; }
+.dp-faq__q::after { content: "+"; flex: none; width: 32px; height: 32px; display: grid; place-items: center; border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-pill); font-family: var(--font-sans); font-weight: 500; font-size: 18px; color: var(--ink); }
+.dp-faq__item[open] .dp-faq__q::after { content: "−"; border-color: var(--green); color: var(--green-text); }
+.dp-faq__q:hover { color: var(--green-text); }
+.dp-faq__a { padding: 0 0 var(--space-5); max-width: 68ch; color: var(--ink-muted); font-size: 16px; line-height: 1.6; }
+.dp-faq__a p { margin: 0 0 var(--space-3); }
+.dp-faq__a p:last-child { margin-bottom: 0; }
+
+/* Omdöme */
+.dp-review { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-5); }
+.dp-review__text { margin: 0; font-size: 17px; line-height: 1.55; color: var(--ink); }
+.dp-review__text::before { content: "”"; display: block; height: 28px; font-family: var(--font-display); font-weight: 700; font-size: 48px; line-height: 1; color: var(--green-text); }
+.dp-review__who { font-weight: 600; }
+.dp-review__meta { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; margin-top: auto; padding-top: var(--space-4); border-top: var(--border-width) solid var(--border); font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.04em; color: var(--ink-muted); }
+.dp-review__meta a { color: var(--green-text); }
+.dp-review__meta > * + *::before { content: "·"; margin-right: var(--space-3); color: var(--ink-muted); }
+.dp-reviews { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-5); }
+
+/* Mix: fasad som laddar spelaren först vid klick */
+.dp-mix { display: flex; flex-direction: column; }
+.dp-mix__body { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5); }
+.dp-mix__service { font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); }
+.dp-mix__title { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 18px; line-height: 1.3; }
+.dp-mix__note { margin: 0; font-size: 13px; color: var(--ink-muted); }
+.dp-mix__player { display: grid; place-items: center; min-height: 166px; background: var(--surface-raised); border-top: var(--border-width) solid var(--border); }
+.dp-mix__player iframe { width: 100%; height: 166px; border: 0; display: block; }
+.dp-mixes { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-5); }
+
+/* DJ-profil (sidan för en DJ) */
+.dp-profile { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-7); align-items: start; }
+.dp-profile__media { position: relative; aspect-ratio: 4 / 3; border-radius: var(--radius-md); overflow: hidden; background: var(--surface-raised); border: var(--border-width) solid var(--border); }
+.dp-profile__media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dp-profile__body { display: flex; flex-direction: column; gap: var(--space-4); }
+.dp-profile__name { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 48px; line-height: 1; letter-spacing: -0.02em; }
+.dp-profile__since { font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold-text); }
+.dp-profile__lead { margin: 0; font-size: 18px; line-height: 1.55; color: var(--ink-muted); max-width: 52ch; }
+.dp-profile__facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-5); margin: 0; font-size: 15px; }
+.dp-profile__facts dt { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); padding-top: 3px; }
+.dp-profile__facts dd { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+@media (max-width: 720px) { .dp-profile { grid-template-columns: 1fr; gap: var(--space-5); } .dp-profile__name { font-size: 36px; } }
+
+/* Länkar till sociala medier och musiktjänster: text, inga varumärkesikoner */
+.dp-links { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+.dp-links a { display: inline-flex; align-items: center; height: 36px; padding: 0 var(--space-4); border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-pill); color: var(--ink); text-decoration: none; font-size: 14px; font-weight: 500; }
+.dp-links a:hover { border-color: var(--ink); background: var(--surface-raised); }
+
+/* Utrustning: grundpaket och tillval med beskrivning */
+.dp-equip { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--space-5); }
+.dp-equip__item { display: flex; flex-direction: column; }
+.dp-equip__media { position: relative; aspect-ratio: 4 / 3; background: var(--surface-raised); overflow: hidden; }
+.dp-equip__media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dp-equip__body { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-5); flex: 1; }
+.dp-equip__name { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 18px; }
+.dp-equip__desc { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink-muted); }
+.dp-equip__price { margin-top: auto; padding-top: var(--space-3); font-family: var(--font-mono); font-size: 13px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.dp-equip__price small { color: var(--ink-muted); }
+
+/* Fakta och kunder */
+.dp-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-5); }
+.dp-fact { display: flex; flex-direction: column; gap: var(--space-2); padding-top: var(--space-4); border-top: 2px solid var(--green); }
+.dp-fact__value { font-family: var(--font-display); font-weight: 700; font-size: 48px; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.dp-fact__label { font-size: 15px; color: var(--ink-muted); }
+.dp-logos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-6); list-style: none; margin: 0; padding: 0; }
+.dp-logos img { height: 32px; width: auto; display: block; }
+
+/* Prisexempel på områdessidor (samma rader som kalkylatorn, statiskt) */
+.dp-price-example { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5); max-width: 420px; }
+
+/* Sidfot */
+.dp-footer { padding: var(--space-8) var(--space-5) var(--space-6); border-top: var(--border-width) solid var(--border); background: var(--bg); color: var(--ink-muted); font-size: 14px; }
+.dp-footer__grid { display: grid; grid-template-columns: 2fr repeat(3, 1fr); gap: var(--space-6); max-width: var(--container); margin: 0 auto; }
+.dp-footer__title { margin: 0 0 var(--space-3); font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+.dp-footer ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.dp-footer a { color: var(--ink-muted); text-decoration: none; }
+.dp-footer a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.dp-footer__legal { margin: 0; line-height: 1.6; }
+.dp-footer__legal strong { color: var(--ink); font-weight: 600; }
+.dp-footer__bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); max-width: var(--container); margin: var(--space-7) auto 0; padding-top: var(--space-5); border-top: var(--border-width) solid var(--border); font-size: 13px; }
+.dp-footer__zappiamo { display: inline-flex; align-items: center; gap: var(--space-3); }
+.dp-footer__zappiamo img { height: 20px; width: auto; display: block; }
+@media (max-width: 720px) { .dp-footer__grid { grid-template-columns: 1fr 1fr; } .dp-footer__grid > :first-child { grid-column: 1 / -1; } }

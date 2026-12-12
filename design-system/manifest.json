@@ -10,9 +10,16 @@
     "components/Calculator/README.md",
     "components/Calendar/README.md",
     "components/DJCard/README.md",
+    "components/DJProfile/README.md",
+    "components/Equipment/README.md",
+    "components/FAQ/README.md",
+    "components/Facts/README.md",
     "components/Field/README.md",
+    "components/Footer/README.md",
     "components/Header/README.md",
     "components/Hero/README.md",
+    "components/MixCard/README.md",
+    "components/Review/README.md",
     "components/Tag/README.md",
     "components/bundle.css",
     "tokens.css"
@@ -45,19 +52,54 @@
       "summary": "Kort som presenterar en DJ på Om oss: bild, namn, kort beskrivning och genrer."
     },
     {
+      "name": "DJProfile",
+      "group": "Innehåll",
+      "summary": "Toppen av sidan för en DJ: foto, namn, år som DJ, kort presentation, genrer, eventtyper och länkar till sociala medier."
+    },
+    {
+      "name": "Equipment",
+      "group": "Innehåll",
+      "summary": "Kort som beskriver grundpaketet och varje tillval med foto, text och pris inklusive moms."
+    },
+    {
+      "name": "FAQ",
+      "group": "Innehåll",
+      "summary": "Vanliga frågor som en lista med frågor som fälls ut, byggd på <details> så att den fungerar utan JavaScript."
+    },
+    {
+      "name": "Facts",
+      "group": "Innehåll",
+      "summary": "Verkliga siffror om verksamheten och logotyper för kunder som har gett tillstånd."
+    },
+    {
       "name": "Field",
       "group": "Formulär",
       "summary": "Etikett, fält och hjälp- eller feltext för boknings- och kontaktformulär."
     },
     {
+      "name": "Footer",
+      "group": "Layout",
+      "summary": "Sidfot med företagsuppgifter för Zappiamo AB, länkar till områden, information och villkor, när sidan senast uppdaterades och Zappiamos logotyp."
+    },
+    {
       "name": "Header",
       "group": "Layout",
-      "summary": "Sidhuvud med DJ Piggvar-logotypen, huvudmeny och en liten boka-knapp."
+      "summary": "Sidhuvud med DJ Piggvar-logotypen, huvudmeny och en liten knapp till kalkylatorn."
     },
     {
       "name": "Hero",
       "group": "Layout",
       "summary": "Första vyn på startsidan: överrubrik, stor rubrik, ingress och två knappar."
+    },
+    {
+      "name": "MixCard",
+      "group": "Innehåll",
+      "summary": "En mix eller spellista från SoundCloud, Mixcloud eller Spotify, som en fasad som laddar tjänstens spelare först när besökaren klickar på Spela."
+    },
+    {
+      "name": "Review",
+      "group": "Innehåll",
+      "summary": "Ett verkligt omdöme från en kund, med namn, eventtyp, datum och källa."
     },
     {
       "name": "Tag",

@@ -18,6 +18,9 @@ besvaras manuellt. Därför gäller detta i version 1:
 - Statusbrickorna `dp-badge--free`, `--few` och `--booked` och kalenderns tillgänglighetslägen
   ligger kvar för en framtida version med kalenderkoppling, men används inte nu.
 - Samma pris gäller för alla DJ:ar. Ljud och ljus är tillval, de ingår inte i grundpaketet.
+- Varje DJ har en egen sida (`DJProfile`) med mixar (`MixCard`). Mixspelare laddas först när besökaren klickar, och ingen sida kontaktar en annan tjänst innan dess.
+- Sajten har vanliga frågor (`FAQ`), omdömen med källa och datum (`Review`), beskrivning av utrustningen (`Equipment`), verkliga siffror och kundlogotyper (`Facts`) och en sidfot med företagsuppgifter för Zappiamo AB (`Footer`).
+- Företagskunder anger organisationsnummer och fakturaadress i `BookingForm`.
 
 ## Ton och text
 
