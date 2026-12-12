@@ -38,6 +38,13 @@ Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas 
 - [x] Lägg in CNAME `djpiggvar` → `delkodtg3ccwo.cloudfront.net` (2026-12-12) (stackens utdata
       `DistributionDoman`) hos GoDaddy och kontrollera att https://djpiggvar.zappiamo.se svarar.
 
+- [x] Hemligheten för headern från CloudFront till API:t (2026-12-12) (T177, research R7), **innan** stackarna
+      med T177 driftsätts. Annars går driftsättningen från `main` inte igenom:
+      `AWS_PROFILE=zappiamo scripts/skapa_ursprungshemlighet.sh`. Värdet ligger i SSM
+      (`/djpiggvar/ursprungshemlighet`, eu-north-1) och aldrig i repot. Byt värdet med `--byt`
+      och driftsätt. Under de minuter det tar för CloudFront att få det nya värdet svarar API:t
+      403, så byt när det är lugnt.
+
 Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7DEC`
 (`delkodtg3ccwo.cloudfront.net`), bucket `djpiggvarsite-sajtbucket2728c516-l6a3covsa1nd`.
 

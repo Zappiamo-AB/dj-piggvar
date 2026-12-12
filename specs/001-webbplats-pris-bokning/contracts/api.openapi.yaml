@@ -13,6 +13,10 @@ info:
 
     Servern räknar alltid om priset. Inga belopp från klienten används som pris.
     Felmeddelanden är på svenska och kommer från språkfilen.
+
+    API:t svarar bara på anrop via CloudFront. CloudFront lägger till en hemlig header, och
+    anrop direkt till API Gateway utan den får 403 innan något räknas (research R7, T177).
+    En besökare på sajten ser aldrig 403.
 servers:
   - url: https://djpiggvar.zappiamo.se
 paths:
@@ -42,6 +46,11 @@ paths:
               schema: { $ref: '#/components/schemas/Fel' }
             text/html:
               schema: { type: string, description: Sidan Pris och boka med ett allmänt fel }
+        '403':
+          description: Anropet kom inte via CloudFront (saknar eller har fel hemlig header, T177)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Fel' }
         '422':
           description: Ogiltig indata. Inget prisförslag (US1-9, US1-10)
           content:

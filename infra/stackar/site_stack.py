@@ -8,7 +8,13 @@ from aws_cdk import aws_certificatemanager as acm
 from aws_cdk import aws_cloudfront as cloudfront
 from aws_cdk import aws_cloudfront_origins as origins
 from aws_cdk import aws_s3 as s3
+from aws_cdk import aws_ssm as ssm
 from constructs import Construct
+
+from stackar.api_stack import URSPRUNGSHEMLIGHET
+
+# Headern som CloudFront lägger till och Lambdan kontrollerar (T177, research R7).
+URSPRUNGSHEADER = "x-djpiggvar-ursprung"
 
 INNEHALLSPOLICY = (
     "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; form-action 'self'; "
@@ -59,54 +65,21 @@ class SiteStack(Stack):
             runtime=cloudfront.FunctionRuntime.JS_2_0,
         )
 
-        sakerhetshuvuden = cloudfront.ResponseHeadersPolicy(
-            self,
-            "Sakerhetshuvuden",
-            security_headers_behavior=cloudfront.ResponseSecurityHeadersBehavior(
-                content_security_policy=cloudfront.ResponseHeadersContentSecurityPolicy(
-                    content_security_policy=INNEHALLSPOLICY, override=True
-                ),
-                strict_transport_security=cloudfront.ResponseHeadersStrictTransportSecurity(
-                    access_control_max_age=Duration.days(365),
-                    include_subdomains=True,
-                    override=True,
-                ),
-                content_type_options=cloudfront.ResponseHeadersContentTypeOptions(override=True),
-                referrer_policy=cloudfront.ResponseHeadersReferrerPolicy(
-                    referrer_policy=cloudfront.HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
-                    override=True,
-                ),
-                frame_options=cloudfront.ResponseHeadersFrameOptions(
-                    frame_option=cloudfront.HeadersFrameOption.DENY, override=True
-                ),
-            ),
-        )
+        sakerhetshuvuden = self._sakerhetshuvuden()
 
         api_beteende = cloudfront.BehaviorOptions(
-            origin=origins.HttpOrigin(api_doman),
+            origin=self._api_origin(api_doman),
             allowed_methods=cloudfront.AllowedMethods.ALLOW_ALL,
             cache_policy=cloudfront.CachePolicy.CACHING_DISABLED,
-            origin_request_policy=cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+            origin_request_policy=self._api_headerpolicy(),
             viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.HTTPS_ONLY,
             response_headers_policy=sakerhetshuvuden,
         )
 
-        # Certifikatet skapas med AWS CLI i us-east-1 (scripts/skapa_certifikat.sh), eftersom
-        # projektets regler inte tillåter CloudFormation där. Utan ARN används CloudFronts
-        # egen domän, så att sajten kan driftsättas och testas innan DNS är klar.
-        egen_doman: dict[str, object] = {}
-        if certifikat_arn:
-            egen_doman = {
-                "domain_names": [doman],
-                "certificate": acm.Certificate.from_certificate_arn(
-                    self, "Certifikat", certifikat_arn
-                ),
-            }
-
         self.distribution = cloudfront.Distribution(
             self,
             "Distribution",
-            **egen_doman,  # type: ignore[arg-type]
+            **self._egen_doman(doman, certifikat_arn),  # type: ignore[arg-type]
             default_root_object="index.html",
             price_class=cloudfront.PriceClass.PRICE_CLASS_100,
             http_version=cloudfront.HttpVersion.HTTP2_AND_3,
@@ -136,3 +109,66 @@ class SiteStack(Stack):
         CfnOutput(self, "SajtBucketNamn", value=self.bucket.bucket_name)
         CfnOutput(self, "DistributionId", value=self.distribution.distribution_id)
         CfnOutput(self, "DistributionDoman", value=self.distribution.distribution_domain_name)
+
+    def _sakerhetshuvuden(self) -> cloudfront.ResponseHeadersPolicy:
+        """Säkerhetshuvudena enligt contracts/sajt.md, för både sidor och API."""
+        return cloudfront.ResponseHeadersPolicy(
+            self,
+            "Sakerhetshuvuden",
+            security_headers_behavior=cloudfront.ResponseSecurityHeadersBehavior(
+                content_security_policy=cloudfront.ResponseHeadersContentSecurityPolicy(
+                    content_security_policy=INNEHALLSPOLICY, override=True
+                ),
+                strict_transport_security=cloudfront.ResponseHeadersStrictTransportSecurity(
+                    access_control_max_age=Duration.days(365),
+                    include_subdomains=True,
+                    override=True,
+                ),
+                content_type_options=cloudfront.ResponseHeadersContentTypeOptions(override=True),
+                referrer_policy=cloudfront.ResponseHeadersReferrerPolicy(
+                    referrer_policy=cloudfront.HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
+                    override=True,
+                ),
+                frame_options=cloudfront.ResponseHeadersFrameOptions(
+                    frame_option=cloudfront.HeadersFrameOption.DENY, override=True
+                ),
+            ),
+        )
+
+    def _egen_doman(self, doman: str, certifikat_arn: str | None) -> dict[str, object]:
+        """Domänen och certifikatet för distributionen, eller inget.
+
+        Certifikatet skapas med AWS CLI i us-east-1 (scripts/skapa_certifikat.sh), eftersom
+        projektets regler inte tillåter CloudFormation där. Utan ARN används CloudFronts
+        egen domän, så att sajten kan driftsättas och testas innan DNS är klar.
+        """
+        if not certifikat_arn:
+            return {}
+        return {
+            "domain_names": [doman],
+            "certificate": acm.Certificate.from_certificate_arn(self, "Certifikat", certifikat_arn),
+        }
+
+    def _api_origin(self, api_doman: str) -> origins.HttpOrigin:
+        """API Gateway, med den hemliga headern som visar att anropet kommer via CloudFront."""
+        hemlighet = ssm.StringParameter.value_for_string_parameter(self, URSPRUNGSHEMLIGHET)
+        return origins.HttpOrigin(
+            api_doman,
+            protocol_policy=cloudfront.OriginProtocolPolicy.HTTPS_ONLY,
+            custom_headers={URSPRUNGSHEADER: hemlighet},
+        )
+
+    def _api_headerpolicy(self) -> cloudfront.OriginRequestPolicy:
+        """Bara de headers API:t behöver, plus besökarens IP-adress (research R7).
+
+        Host skickas inte vidare, eftersom API Gateway då svarar 403.
+        """
+        return cloudfront.OriginRequestPolicy(
+            self,
+            "ApiHeaders",
+            header_behavior=cloudfront.OriginRequestHeaderBehavior.allow_list(
+                "Accept", "Content-Type", "CloudFront-Viewer-Address"
+            ),
+            query_string_behavior=cloudfront.OriginRequestQueryStringBehavior.all(),
+            cookie_behavior=cloudfront.OriginRequestCookieBehavior.none(),
+        )

@@ -189,6 +189,25 @@ EventBridge Pipes (fungerar men kostar och tillför en tjänst till).
   SHA-256-hash och raderas med TTL efter högst 24 timmar.
 - API Gatewayns gräns för hela API:t (till exempel 20 anrop/s, burst 40) skyddar mot
   kostnadsattacker.
+- **API:t nås bara via CloudFront** (T177, ägarens beslut 2026-12-12). Annars kan den som
+  anropar `execute-api`-adressen direkt skicka en egen `CloudFront-Viewer-Address` och
+  komma runt gränsen per IP. CloudFront lägger till headern `x-djpiggvar-ursprung` med ett
+  hemligt värde, och Lambdan svarar 403 om den saknas eller är fel, innan något räknas.
+  Har Lambdan en tabell men ingen hemlighet är driften felkonfigurerad, och då avvisas alla
+  anrop. Bara lokalt, utan både tabell och hemlighet, godtas anrop utan headern.
+  Värdet ligger i SSM Parameter Store (`/djpiggvar/ursprungshemlighet`, standardparameter,
+  gratis), skapas en gång med `scripts/skapa_ursprungshemlighet.sh` och läses av CloudFront
+  och Lambdan vid driftsättningen. Det finns alltså inte i repot. Det är AWS dokumenterade
+  sätt att begränsa en egen origin till CloudFront. Värdet byts genom att köra skriptet
+  med `--byt` och driftsätta.
+  - *Origin mTLS* (CloudFront sedan januari 2026, utan extra kostnad) är starkare, men kräver
+    en egen CA vars nyckel blir en hemlighet, klientcertifikat i ACM us-east-1 som måste
+    förnyas för hand, egen domän och truststore på API Gateway samt DNS-poster. Det tas
+    senare, när bokningsförfrågan gör API:t mer värt att skydda (issue i inkorgen).
+  - *Stänga av `execute-api`-adressen* räcker inte ensamt: HTTP API behöver då en egen domän,
+    och den går lika gärna att anropa direkt.
+  - *Lambda Function URL med OAC* (signerade anrop): se R3, formulär utan JavaScript kan
+    inte skicka `x-amz-content-sha256`.
 - **Om räknarna inte går att nå** (DynamoDB svarar inte eller stryper) stoppas anropet med
   HTTP 503 och ett allmänt fel. Det släpps inte igenom utan begränsning (ägarens beslut
   2026-12-12, granskningen av PR #31).
