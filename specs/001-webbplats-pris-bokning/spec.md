@@ -488,7 +488,8 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
 - Omdömen läggs bara in om de är verkliga och kunden har godkänt att de visas.
 - Designsystem och logotyp finns i `design-system/`. Texter och foton från spelningar saknas än
   så länge. Platshållare används tills de finns, för foton designsystemets vinylplatshållare.
-  Designsystemet saknar i dag komponenter för DJ-sida, mixspelare och omdömen.
+  Designsystemet har komponenter för DJ-sida, mixspelare, omdömen, vanliga frågor, utrustning,
+  fakta och sidfot (sedan 2026-12-12).
 - Ägaren skapar en Google-företagsprofil för DJ Piggvar som verksamhet som åker till kunden.
   Den behövs för lokala sökträffar (SC-008) men ligger utanför sajten.
 - Svarstid (FR-049), bokningsvillkor (FR-048) och svaren i vanliga frågor (FR-047) beslutas av
