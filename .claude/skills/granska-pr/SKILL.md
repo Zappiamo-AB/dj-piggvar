@@ -117,6 +117,11 @@ Rådgivande: ägaren beslutar om merge.*
 ```
 
 Utelämna rubriker utan fynd. Om du inte hittar något, säg det och visa vad du kontrollerade.
+
+Om PR:en redan har en agentgranskning är det en ny granskning på begäran (etiketten
+`granska-igen`, T176). Granska då ändringarna sedan förra granskade commiten, kontrollera att de
+tidigare fynden är åtgärdade eller besvarade och upprepa inte förslag som redan har avböjts.
+Lägg bara till nya *Förslag* om de gäller det som ändrats sedan dess.
 I CI kan du dessutom lägga en kommentar på en specifik rad med
 `mcp__github_inline_comment__create_inline_comment` (med `confirmed: true`) för de blockerande
 fynden. Skriv aldrig samma fynd på flera ställen.

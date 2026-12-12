@@ -1,13 +1,15 @@
 # Agentgranskning med frisk kontext (constitution 2.4.0: Arbetsflöde, research R32).
 # En ny Claude Code-session granskar PR:en enligt .claude/skills/granska-pr/SKILL.md och skriver
 # fynden som kommentarer. Granskningen startar först när de obligatoriska kontrollerna är
-# gröna (T168), så att granskaren ser färdiga resultat. Rådgivande: inget krav i grenskyddet. Ägarens Claude-abonnemang via
+# gröna (T168), så att granskaren ser färdiga resultat. Granskningen körs när PR:en öppnas eller
+# blir klar för granskning, inte vid varje push (T176). Ny granskning begärs med etiketten
+# `granska-igen`, som tas bort när granskningen har körts. Rådgivande: inget krav i grenskyddet. Ägarens Claude-abonnemang via
 # hemligheten CLAUDE_CODE_OAUTH_TOKEN (`claude setup-token`) och Claude GitHub App på repot.
 name: Agentgranskning
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, reopened, ready_for_review, labeled]
 
 permissions:
   contents: read
@@ -22,8 +24,11 @@ concurrency:
 
 jobs:
   granska:
-    # Utkast granskas inte. PR:er från forkar hoppas över av action:en själv.
-    if: github.event.pull_request.draft == false
+    # Utkast granskas inte. PR:er från forkar hoppas över av action:en själv. Av etiketter är det
+    # bara granska-igen som startar en granskning.
+    if: >-
+      github.event.pull_request.draft == false &&
+      (github.event.action != 'labeled' || github.event.label.name == 'granska-igen')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -74,3 +79,10 @@ jobs:
             --max-turns 80
             --permission-mode default
             --allowedTools "Read,Glob,Grep,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checks:*),Bash(gh pr comment:*),Bash(gh issue view:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),mcp__github_inline_comment__create_inline_comment"
+
+      - name: Ta bort etiketten granska-igen
+        if: always() && github.event.action == 'labeled'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" --remove-label granska-igen
