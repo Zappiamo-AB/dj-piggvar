@@ -983,7 +983,9 @@ rader och nya uppgifter som läggs sist i samma fas.
    aldrig.
 5. **Framdriften i issuen** (T178): efter varje push till `main` skriver `bocka-av.yml` klara/alla
    uppgifter i fasens issue, mellan markörerna `<!-- framdrift -->`. Orca och andra verktyg som
-   visar issuen men inte projektets fält ser då framdriften. Fältet Framdrift på boarden
+   visar issuen men inte projektets fält ser då framdriften. Framdriften står också sist i
+   issuens titel, till exempel `[001] US1: … · 13/25` (T180), eftersom korten i Orca bara visar
+   titeln och inte texten i issuen. Fältet Framdrift på boarden
    uppdateras fortfarande för hand tills T173 är gjord.
 
 Squash är standard vid merge. Det minskar inte antalet konflikter, men en konflikt löses med en
