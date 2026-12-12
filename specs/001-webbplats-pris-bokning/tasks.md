@@ -196,7 +196,7 @@ Lighthouse. Kontrollera att `llms.txt` och sitemap listar alla sidor (quickstart
 - [ ] T082 [P] [US3] Skriv sajttester i `tests/sajt/test_us3_sidor.py`: alla adresser i `contracts/sajt.md` finns, `test_us3_s1` (allt innehåll läsbart utan JavaScript), `test_us3_s4` (varje eventtypsida länkar till `/pris-och-boka/?eventtyp=<id>`), `test_us3_s5` (sidfoten), `test_us3_s6` (prisexemplet på varje områdessida är lika med `beräkna_prisforslag`), `test_us3_s7` (alla ämnen i FR-047 besvaras), datering (FR-052) och att Kontakt och Integritet innehåller uppgifterna i FR-042 och FR-043
 - [ ] T083 [P] [US3] Skriv valideringen av strukturerad data i `tests/sajt/test_strukturerad_data.py` enligt research R12 (`test_us3_s2`): varje JSON-LD-block går att tolka, alla typer och egenskaper finns i `tests/data/schemaorg-current-https.jsonld` (versionslåst), och de egenskaper Google kräver finns per typ
 - [ ] T084 [P] [US3] Skriv tester för `llms.txt`, sitemap och robots i `tests/sajt/test_llms_sitemap.py` (`test_us3_s3`): varje sida i sitemap finns i `llms.txt`, beloppen i `llms.txt` stämmer med prisreglerna, `<lastmod>` finns och robots spärrar `/api/`
-- [ ] T085 [P] [US3] Skriv tester för byggkontrollerna i `tests/innehall/test_kontroll.py`: eventtyper som saknas i CMS-innehållet, ämnen som saknas i vanliga frågor, områdessidor under 250 ord, okända prisplatshållare och tillval utan beskrivning stoppar bygget med svenska fältnamn
+- [ ] T085 [P] [US3] Skriv tester för byggkontrollerna i `tests/innehall/test_kontroll.py`: eventtyper som saknas i CMS-innehållet, ämnen som saknas i vanliga frågor, områdessidor under 250 ord, okända prisplatshållare, tillval utan beskrivning och bilder utan alternativtext stoppar bygget med svenska fältnamn. Bygget måste stoppa det även om Studio inte gjorde det, eftersom skrivningar via API:t inte valideras (research R31)
 
 ### Implementation for User Story 3
 
@@ -235,11 +235,17 @@ minuter, ett utkast syns inte, och ett innehållsfel stoppar driftsättningen (q
 
 - [ ] T101 [P] [US4] Skriv tester för Sanity-källan i `tests/innehall/test_sanity_kalla.py` med uppspelade API-svar: GROQ-frågor per dokumenttyp, bara publicerade dokument, mappning till dataclasses, och att fel i innehållet ger byggfel med dokumentets namn och fältets svenska etikett (FR-029)
 - [ ] T102 [P] [US4] Skriv tester för bildhanteringen i `tests/innehall/test_bilder.py`: AVIF och WebP i bredderna 400, 800 och 1 200 px, filnamn med bild-id och storlek, och att en träff i S3-cachen (moto) inte hämtar bilden igen (research R20)
+- [ ] T155 [P] [US4] Skriv tester av Studios valideringsregler i `tests/innehall/test_studioregler.py`: kör `sanity documents validate --file` på påhittade dokument i `tests/data/sanity/giltiga.ndjson` och `ogiltiga.ndjson`. Bild utan alternativtext (`test_us4_s3_alternativtext_kravs`), omdöme utan källa eller datum (`test_us5_s4_omdome_kraver_kalla_och_datum`) och mix från en otillåten värd underkänns, och giltiga dokument godkänns (research R31). Om CLI:t inte fungerar utan inloggning: Vitest i `cms/` med motivering i R17
+- [ ] T156 [P] [US4] Skriv `tests/e2e/test_us4_s8_utan_cms.py`: Playwright blockerar `*.sanity.io` mot den byggda sajten, och sidorna, kalkylatorn och förfrågan fungerar (`test_us4_s8_sajten_fungerar_utan_cms`, FR-031, med `bevis`). Lägg till ett import-linter-kontrakt i `pyproject.toml` som förbjuder `djpiggvar.ingangar.lambda_api` och `djpiggvar.ingangar.lambda_utskick` att importera `djpiggvar.innehall`
+- [ ] T157 [US4] Skapa testhjälpen `tests/sanity/klient.py` (`urllib`): skapa utkast, publicera och avpublicera via Actions API, ta bort, och fråga med `perspective`. Testdokument får id med prefixet `test-<körning>-` och tas bort av en fixture. Ett städsteg tar bort rester äldre än ett dygn. Markören `sanity` och målet `make test-sanity`, och testerna hoppar över sig själva utan token (research R31)
+- [ ] T158 [US4] Skriv integrationstester mot testprojektet i `tests/sanity/test_us4_innehall.py`: `test_us4_s2_utkast_syns_inte` (ett utkast finns inte i `dist/` efter bygge med `INNEHALL=sanity`) och `test_us4_s4_ny_dj_publiceras` (en publicerad DJ ger en DJ-sida, finns på Om oss, i sitemap, i `llms.txt` och som `Person`), och att mappningen klarar riktiga API-svar (kompletterar T101)
+- [ ] T159 [US4] Skriv testerna mot testmiljön i `tests/sanity/test_us4_testmiljo.py`: `test_us4_s1_publicering_syns_inom_10_minuter` (publicera via Actions API, vänta tills ändringen syns på `test.djpiggvar.zappiamo.se` och mät tiden), `test_us4_s5_innehallsfel_stoppar_publiceringen` (ogiltigt dokument via API, körningen av `publicera.yml` fallerar, testsajten är oförändrad och felmejlet har skickats till SES-simulatorn) och `test_us4_s7_avpublicerad_dj_omdirigeras` (301 till `/om-oss/`). Kräver T148–T151 och T114–T115
 - [ ] T103 [P] [US4] Skriv sajttester i `tests/sajt/test_us4_dj.py`: `test_us4_s4` (en ny DJ ger en DJ-sida, finns på Om oss, i sitemap, i `llms.txt` och som `Person` och `ProfilePage`), att DJ-sidan saknar pris och boka-knapp (FR-035), och `test_us4_s7` (en borttagen slug ger en omdirigering till `/om-oss/` i `src/djpiggvar/webbplats/tillampning/omdirigeringar.py`)
 
 ### Implementation for User Story 4
 
-- [ ] T104 [US4] Skapa Sanity-projektet på gratisplanen med dataseten `production` och `test`. Kontrollera planens villkor, var datan lagras och personuppgiftsbiträdesavtalet (research R18) och anteckna resultatet i `docs/drift.md`
+- [ ] T104 [US4] Skapa Sanity-projektet `djpiggvar` på gratisplanen med datasetet `production`. Kontrollera planens villkor, var datan lagras och personuppgiftsbiträdesavtalet (research R18) och anteckna resultatet i `docs/drift.md`
+- [ ] T154 [US4] Skapa testprojektet `djpiggvar-test` i Sanity på gratisplanen (research R31): driftsätt samma schema från `cms/` med projekt-id från en miljövariabel, skapa en robot-token med skrivrätt som bara gäller testprojektet och lägg den som hemlighet i GitHub-miljön `sanity-test`, och skapa webhooken mot `publicera.yml` med miljön `test`. Kontrollera att gratisplanen tillåter ett andra projekt, vilka roller en robot-token kan få och att `sanity documents validate --file` fungerar utan inloggning. Anteckna i `docs/drift.md`
 - [ ] T105 [US4] Skapa Sanity Studio i `cms/` (`package.json`, `sanity.config.ts`, `tsconfig.json` i strikt läge, Biome) och lägg till lint och typkontroll av `cms/` i `.github/workflows/ci.yml`
 - [ ] T106 [P] [US4] Skapa de gemensamma typerna i `cms/schemas/falt/` (språkfält, bild med obligatorisk svensk alternativtext enligt FR-030, social länk) enligt `contracts/innehallsmodell.md`
 - [ ] T107 [P] [US4] Skapa dokumenttyperna `sida`, `eventtyp`, `fraga`, `omrade`, `tillval_text`, `bokningsvillkor`, `fakta` och `installningar` i `cms/schemas/` enligt `contracts/innehallsmodell.md`, med varningen för belopp i fri text (FR-032)
@@ -249,13 +255,14 @@ minuter, ett utkast syns inte, och ett innehållsfel stoppar driftsättningen (q
 - [ ] T111 [US4] Implementera `src/djpiggvar/innehall/adaptrar/bilder.py` och en bucket för bildcachen i `infra/stackar/site_stack.py`, så att T102 går igenom. Bilderna renderas med `<picture>`, `srcset`, `width` och `height`
 - [ ] T112 [US4] Lägg till dataclassen `dj` i `src/djpiggvar/innehall/doman/modeller.py` och skapa `templates/sidor/dj.html.j2` (designsystemets DJProfile, utan pris och bokning för den enskilda DJ:n) och DJ-listan med DJCard på `templates/sidor/om-oss.html.j2`
 - [ ] T113 [US4] Implementera `src/djpiggvar/webbplats/tillampning/omdirigeringar.py` (jämför med föregående sitemap i S3) och lägg till en CloudFront KeyValueStore som CloudFront Function läser för 301 i `infra/stackar/site_stack.py` (research R21), så att T103 går igenom
-- [ ] T114 [US4] Skapa `.github/workflows/publicera.yml`: `workflow_dispatch` och en schemalagd körning varje natt, `concurrency: publicera` utan `cancel-in-progress`, bygge med `INNEHALL=sanity`, sajttester, Lighthouse på en sida per sidtyp, driftsättning, omdirigeringar och IndexNow (research R19)
+- [ ] T114 [US4] Skapa `.github/workflows/publicera.yml`: `workflow_dispatch` med indata `miljo` (`produktion` eller `test`, där test bygger från testprojektet i Sanity och driftsätter till testmiljön) och en schemalagd körning varje natt, `concurrency: publicera` utan `cancel-in-progress`, bygge med `INNEHALL=sanity`, sajttester, Lighthouse på en sida per sidtyp, driftsättning, omdirigeringar och IndexNow (research R19)
 - [ ] T115 [US4] Implementera `scripts/publiceringsfel.py` som vid fel skickar ett mejl på svenska via SES till GitHub-variabeln `PUBLICERING_MOTTAGARE`, med sida och fält, och anropa det från `publicera.yml` (FR-029, US4-5)
 - [ ] T116 [US4] Utöka OIDC-rollen i `infra/stackar/drift_stack.py` med det publiceringen kräver (S3, invalidering, KeyValueStore, `ses:SendEmail` från identiteten) och uppdatera `tests/infra/test_grundstackar.py`
 - [ ] T117 [US4] Skapa `.github/workflows/sakerhetskopia.yml` (nattlig `sanity dataset export` med bilder) och en bucket med versionshantering och livscykel på 90 dagar i `infra/stackar/drift_stack.py`. Beskriv återställning i `docs/drift.md` (research R24)
 - [ ] T118 [US4] Driftsätt Studio med `npx sanity deploy`, för över ögonblicksbildens struktur till `production` med verkligt innehåll från ägaren, skapa Sanity-webhooken med en finkornig GitHub-token (bara `Actions: write`, ett års giltighet), bjud in redigerarna och anteckna stegen i `docs/drift.md` (quickstart.md §8 steg 7–9)
 - [ ] T119 [US4] Skriv instruktionen för redigerare på högst en sida i `docs/redigerare.md` (SC-009), även att priser inte skrivs i fri text
-- [ ] T120 [US4] Gör kontrollerna i quickstart.md §6 i produktion: `test_us4_s1` till `test_us4_s8` som manuella scenarier (publicering inom 10 minuter, utkast, alternativtext, ny DJ, innehållsfel, borttagen redigerare, avpublicerad DJ, sajten utan CMS). Anteckna resultatet i `docs/drift.md`
+- [ ] T160 [US4] Skapa `.github/workflows/sanity.yml` (research R31): T158 på PR:er som ändrar `cms/`, `src/djpiggvar/innehall/`, `src/djpiggvar/webbplats/`, `templates/` eller `tests/sanity/`, och T158 och T159 varje natt och manuellt. Miljön `sanity-test`, `concurrency: sanity-test` och städsteget från T157. Lägg till T155 och T156 i `.github/workflows/ci.yml`. `sanity.yml` är inte ett krav i grenskyddet
+- [ ] T120 [US4] Gör den manuella kontrollen i produktion: US4-6 (en borttagen redigerare kan inte logga in, avvikelsen i planens Complexity Tracking) och en publicering i produktion som syns inom 10 minuter. Övriga scenarier i US4 testas automatiskt (T155–T160). Anteckna resultatet i `docs/drift.md`
 
 **Checkpoint**: Innehållet redigeras i Sanity, och US1–US3 fungerar som tidigare.
 
@@ -353,7 +360,7 @@ Setup → Foundational ─┬─> US1 (P1) ─┬─> US2 (P2)
 - US1: testerna T033–T039 parallellt, sedan T041 och T048 parallellt
 - US2: testerna T058–T063 parallellt, T065 och T073 parallellt med T064
 - US3: testerna T082–T085 parallellt, mallarna T090–T094 parallellt
-- US4: testerna T101–T103 parallellt, schemana T106 och T107 parallellt
+- US4: testerna T101–T103, T155 och T156 parallellt, schemana T106 och T107 parallellt
 - US5: testerna T121–T123 parallellt
 - US2 och US3 kan byggas parallellt när US1 är klar
 
@@ -423,5 +430,5 @@ göras före US2, eftersom de bara beror på prislogiken i US1.
 - [P] = andra filer och inga beroenden till ofärdiga uppgifter
 - [Story] spårar uppgiften till en user story i spec.md
 - Commit efter varje uppgift eller logisk grupp, med Conventional Commits, och en PR som länkar till task-id:na
-- Manuella uppgifter (T015, T044, T057, T080, T081, T098, T100, T104, T118, T120, T136–T138, T141) kräver ägaren eller ett konto och görs inte av en agent ensam
+- Manuella uppgifter (T015, T044, T057, T080, T081, T098, T100, T104, T118, T120, T136–T138, T141, T154) kräver ägaren eller ett konto och görs inte av en agent ensam
 - Undvik: vaga uppgifter, konflikter i samma fil och beroenden mellan stories som bryter oberoendet
