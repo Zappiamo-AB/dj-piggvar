@@ -128,6 +128,7 @@ tabellen i data-model.md §4. Gör om US1-1 och US1-9 med JavaScript avstängt.
 - [ ] T055 [US1] Koppla in `/api/prisforslag` i `src/djpiggvar/ingangar/dev_server.py`
 - [ ] T056 [US1] Skriv e2e-testerna i `tests/e2e/test_us1_kalkylator.py`: US1-1 till US1-10 med JavaScript (`test_us1_s1_…` till `test_us1_s10_…`), US1-1 och US1-9 utan JavaScript, och att prisförslaget uppdateras inom 1 s (SC-001). Varje acceptanstest anropar `bevis(page, "us1_sN")` i slutet (constitution II, research R30)
 - [ ] T057 [US1] Driftsätt, mät kall start för `/api/prisforslag` i produktion mot SC-001 och anteckna resultatet i `docs/drift.md`
+- [ ] T177 [US1] Gör begränsningen av anrop svår att kringgå (research R7, granskningen av PR #31): API-Lambdan får miljövariabeln `DJPIGGVAR_TABELL`, och API:t ska bara gå att nå via CloudFront, så att ingen kan skicka en egen `CloudFront-Viewer-Address`. CloudFront skickar en hemlig header till API:t och Lambdan avvisar anrop utan den (värdet ligger utanför repot), eller så stängs `execute-api`-adressen av. Testas i T054 och `tests/integration/test_api_prisforslag.py` *(Tillagd 2026-12-12.)*
 
 **Checkpoint**: US1 fungerar i produktion och kan lanseras som MVP.
 

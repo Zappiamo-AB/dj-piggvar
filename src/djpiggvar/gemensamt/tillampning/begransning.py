@@ -25,6 +25,10 @@ class Regel:
 PRIS_IP_TIMME = Regel("pris_ip_timme", 120, "timme")
 
 
+class RaknarenSvararInte(RuntimeError):
+    """Räknarna går inte att nå. Anropet stoppas hellre än släpps igenom (research R7)."""
+
+
 class Begransning(Protocol):
     """Porten mot lagringen av räknarna (DynamoDB i drift, minnet lokalt)."""
 
@@ -32,6 +36,7 @@ class Begransning(Protocol):
         """Ökar räknaren för `nyckel` med ett och returnerar det nya antalet.
 
         `radera_efter` är tiden i sekunder sedan 1970 när räknaren får raderas.
+        Kastar RaknarenSvararInte om lagringen inte svarar.
         """
         ...
 

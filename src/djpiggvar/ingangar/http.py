@@ -22,6 +22,7 @@ class HttpForfragan:
     headers: Mapping[str, str]
     kropp: str
     avsandare: str
+    ar_base64: bool = False
 
     @classmethod
     def fran_handelse(cls, handelse: Mapping[str, Any]) -> "HttpForfragan":
@@ -31,8 +32,9 @@ class HttpForfragan:
             metod=http["method"],
             sokvag=handelse.get("rawPath", ""),
             headers=headers,
-            kropp=_kropp(handelse),
+            kropp=str(handelse.get("body") or ""),
             avsandare=_avsandare(headers, http),
+            ar_base64=bool(handelse.get("isBase64Encoded")),
         )
 
     @property
@@ -44,14 +46,24 @@ class HttpForfragan:
         return self.ar_formular and "application/json" not in self.headers.get("accept", "")
 
     def data(self, listfalt: frozenset[str]) -> dict[str, object]:
-        """Fälten i kroppen. Fälten i `listfalt` blir listor i formulär. ValueError om trasig."""
+        """Fälten i kroppen. Fälten i `listfalt` blir listor i formulär.
+
+        ValueError om kroppen är trasig: fel base64, fel UTF-8, fel JSON eller inget objekt.
+        """
+        kropp = self._text()
         if self.ar_formular:
-            falt = parse_qs(self.kropp, keep_blank_values=True)
+            falt = parse_qs(kropp, keep_blank_values=True)
             return {namn: v if namn in listfalt else v[0] for namn, v in falt.items()}
-        data = json.loads(self.kropp)
+        data = json.loads(kropp)
         if not isinstance(data, dict):
             raise ValueError("JSON-kroppen är inte ett objekt.")
         return data
+
+    def _text(self) -> str:
+        """Kroppen som text. API Gateway base64-kodar till exempel formulär."""
+        if not self.ar_base64:
+            return self.kropp
+        return base64.b64decode(self.kropp, validate=True).decode("utf-8")
 
 
 def json_svar(status: int, kropp: Mapping[str, Any]) -> dict[str, Any]:
@@ -68,13 +80,6 @@ def html_svar(status: int, html: str) -> dict[str, Any]:
         "headers": {"content-type": "text/html; charset=utf-8", "cache-control": NO_STORE},
         "body": html,
     }
-
-
-def _kropp(handelse: Mapping[str, Any]) -> str:
-    kropp = handelse.get("body") or ""
-    if handelse.get("isBase64Encoded"):
-        return base64.b64decode(kropp).decode("utf-8")
-    return str(kropp)
 
 
 def _avsandare(headers: Mapping[str, str], http: Mapping[str, Any]) -> str:

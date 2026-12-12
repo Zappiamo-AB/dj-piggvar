@@ -189,6 +189,9 @@ EventBridge Pipes (fungerar men kostar och tillför en tjänst till).
   SHA-256-hash och raderas med TTL efter högst 24 timmar.
 - API Gatewayns gräns för hela API:t (till exempel 20 anrop/s, burst 40) skyddar mot
   kostnadsattacker.
+- **Om räknarna inte går att nå** (DynamoDB svarar inte eller stryper) stoppas anropet med
+  HTTP 503 och ett allmänt fel. Det släpps inte igenom utan begränsning (ägarens beslut
+  2026-12-12, granskningen av PR #31).
 
 **Motivering**: Täcker FR-018 utan tjänster som kostar varje månad. AWS WAF kostar minst
 cirka 6 USD per månad och spräcker budgeten på 50 kr.

@@ -22,7 +22,12 @@ from djpiggvar.gemensamt.adaptrar.klocka import idag_i_stockholm
 from djpiggvar.gemensamt.adaptrar.loggning import logga
 from djpiggvar.gemensamt.adaptrar.minne_begransning import MinnesBegransning
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
-from djpiggvar.gemensamt.tillampning.begransning import PRIS_IP_TIMME, Begransning, inom_gransen
+from djpiggvar.gemensamt.tillampning.begransning import (
+    PRIS_IP_TIMME,
+    Begransning,
+    RaknarenSvararInte,
+    inom_gransen,
+)
 from djpiggvar.ingangar.http import HttpForfragan, html_svar, json_svar
 from djpiggvar.ingangar.sokvagar import BAS_URL, projektrot
 from djpiggvar.prissattning import (
@@ -81,7 +86,12 @@ def hantera(handelse: dict[str, Any], kontext: object) -> dict[str, Any]:
 
 
 def _prisforslag(forfragan: HttpForfragan) -> dict[str, Any]:
-    if not inom_gransen(_begransning(), PRIS_IP_TIMME, forfragan.avsandare, datetime.now(UTC)):
+    try:
+        inom = inom_gransen(_begransning(), PRIS_IP_TIMME, forfragan.avsandare, datetime.now(UTC))
+    except RaknarenSvararInte as fel:
+        logga("begransning_svarar_inte", fel=str(fel))
+        return _allmant_fel(forfragan, 503, "fel.allmant")
+    if not inom:
         logga("begransning", regel=PRIS_IP_TIMME.namn)
         return _allmant_fel(forfragan, 429, "fel.for_manga")
     try:

@@ -200,6 +200,41 @@ def test_json_som_inte_ar_ett_objekt_ger_400() -> None:
     assert lambda_api.hantera(_handelse("[1, 2]"), None)["statusCode"] == 400
 
 
+@pytest.mark.parametrize(
+    "kropp",
+    [base64.b64encode(b"postnummer=\xff").decode(), "inte base64!"],
+    ids=["ogiltig_utf8", "trasig_base64"],
+)
+def test_formular_som_inte_gar_att_avkoda_ger_400_som_html(kropp: str) -> None:
+    handelse = _handelse(kropp, "application/x-www-form-urlencoded")
+    handelse["isBase64Encoded"] = True
+    svar = lambda_api.hantera(handelse, None)
+    assert svar["statusCode"] == 400
+    assert svar["headers"]["content-type"].startswith("text/html")
+    assert "Något gick fel." in svar["body"]
+
+
+def test_503_nar_dynamodb_inte_svarar(tabell: str) -> None:
+    """Ägarens beslut (research R7): stoppa hellre än släppa igenom utan begränsning."""
+    boto3.client("dynamodb").delete_table(TableName=tabell)
+    status, kropp = _anropa_json(GILTIG)
+    assert status == 503
+    _foljer_schemat(kropp, "Fel")
+    formular = _handelse(_formular(GILTIG), "application/x-www-form-urlencoded")
+    svar = lambda_api.hantera(formular, None)
+    assert svar["statusCode"] == 503
+    assert svar["headers"]["content-type"].startswith("text/html")
+
+
+def test_429_som_html_for_formular() -> None:
+    for _ in range(120):
+        _anropa_json(GILTIG)
+    formular = _handelse(_formular(GILTIG), "application/x-www-form-urlencoded")
+    svar = lambda_api.hantera(formular, None)
+    assert svar["statusCode"] == 429
+    assert "Vänta en stund" in svar["body"]
+
+
 def test_okand_sokvag_ger_404() -> None:
     handelse = _handelse("")
     handelse["rawPath"] = "/api/finns-inte"
