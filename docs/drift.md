@@ -134,6 +134,30 @@ Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7
 - [ ] Bekräfta prenumerationen på SNS-ämnet *DJ Piggvar larm* i mejlet från AWS.
 - [ ] Kontrollera att budgetlarmet `djpiggvar-manadsbudget` skickar till djpiggvar@zappiamo.se.
 
+## 5. Svarstid för prisförslag (T057, SC-001)
+
+Mätt 2026-12-12 i produktion efter driftsättningen av #40: `POST /api/prisforslag` med JSON
+via https://djpiggvar.zappiamo.se, med `curl` från utvecklarens dator. Tiderna i Lambdan kommer från
+REPORT-raderna i loggruppen `DjPiggvarApi-ApiLoggar…`. Lambdan har 512 MB på arm64.
+
+| Läge | Klienten, hela vägen | I Lambdan |
+|------|----------------------|-----------|
+| Kall start (ny instans efter 18 min utan anrop) | 1,62 s | uppstart 684 ms + anrop 471 ms = 1,16 s |
+| Kall start efter driftsättningen | ej mätt i klienten | uppstart 683 ms + anrop 509 ms = 1,19 s |
+| Varmt (8 anrop) | 0,16–0,44 s, en avvikare på 1,86 s | 7–9 ms |
+
+**Resultat mot SC-001** (uppdaterat prisförslag inom 1 s efter ändringen, och kalkylatorn
+väntar 250 ms innan den anropar):
+- Varmt: klaras med god marginal, cirka 0,4–0,7 s.
+- Kall start: **klaras inte**, cirka 1,9 s. Research R1 räknade med 0,5–0,8 s. Ungefär 0,45 s
+  går åt mellan klienten och Lambdan (CloudFront, API Gateway och nya anslutningar), och
+  resten är uppstarten: importen av `boto3`, `jinja2` och Pydantic, och det första anropet
+  som läser prisreglerna och postnummertabellen och skapar DynamoDB-klienten. Med 512 MB
+  får Lambdan ungefär en tredjedels processorkärna. Åtgärden är uppgiften T186.
+- Avvikaren på 1,86 s varmt låg utanför Lambdan (8 ms där), alltså i nätet eller CloudFront.
+
+Kall start bör mätas igen efter T186 och efter US2, när mejl-Lambdan och fler beroenden kommer.
+
 ## Logg
 
 | Datum | Steg | Vem | Anteckning |
@@ -149,3 +173,5 @@ Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7
 | 2026-12-12 | CodeScene kopplat | Jonas | GitHub-appen, projekt och PR-integration med Clean Code Collective |
 | 2026-12-12 | CodeScene i grenskyddet | Claude | *CodeScene Code Health Review (main)* krävs, första körningen grön på #23 |
 | 2026-12-12 | `PROJEKT_TOKEN` i miljön `bocka-av` | Jonas | Fine-grained token för Framdrift på boarden (T173), går ut om ett år |
+| 2026-12-12 | SSM-parametern `/djpiggvar/ursprungshemlighet` | Claude | T177. Direktanrop mot execute-api ger 403 i produktion |
+| 2026-12-12 | Kall start mätt (T057) | Claude | 1,62 s i klienten vid kall start, 0,16–0,44 s varmt. SC-001 klaras inte vid kall start (T186), se §5 |
