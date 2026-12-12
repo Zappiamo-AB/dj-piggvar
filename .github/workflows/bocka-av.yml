@@ -2,18 +2,20 @@
 # `Klara uppgifter: T169, T170` i sin beskrivning i stället för att själv bocka av, så att
 # parallella PR:er inte får konflikter på intilliggande rader i tasks.md.
 #
-# Pushen till main görs med deploy-nyckeln i miljön `bocka-av`, som får gå förbi grenskyddet
-# (docs/drift.md §3). Utan nyckeln hoppar jobbet över avbockningen och skriver det i
-# sammanfattningen. Commiten har [skip ci], så CI och driftsättningen körs inte en gång till.
+# Körs vid push till main och hittar PR:en via commiten (T175; pull_request_target är avstängt
+# för publika repon). Pushen görs med deploy-nyckeln i miljön `bocka-av`, som bara main får
+# använda och som får gå förbi rulesetet (docs/drift.md §3). Utan nyckeln hoppar jobbet över
+# avbockningen och skriver det i sammanfattningen. Avbockningscommiten har [skip ci], så varken
+# CI, driftsättningen eller det här arbetsflödet körs en gång till.
 name: Bocka av
 
 on:
-  pull_request_target:
-    types: [closed]
+  push:
     branches: [main]
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: bocka-av
@@ -21,32 +23,44 @@ concurrency:
 
 jobs:
   bocka-av:
-    if: github.event.pull_request.merged
     runs-on: ubuntu-latest
     environment: bocka-av
     env:
-      # PR-texten går via en miljövariabel och interpoleras aldrig i skriptet.
-      PR_TEXT: ${{ github.event.pull_request.body }}
-      PR: ${{ github.event.pull_request.number }}
+      GH_TOKEN: ${{ github.token }}
+      SHA: ${{ github.sha }}
       HAR_NYCKEL: ${{ secrets.BOCKA_AV_NYCKEL != '' }}
     steps:
+      - name: Hitta PR:en för commiten
+        id: pr
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/pulls" --jq '.[0].number // ""' > nummer
+          gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/pulls" --jq '.[0].body // ""' > pr-text.md
+          echo "nummer=$(cat nummer)" >> "$GITHUB_OUTPUT"
+          if [ ! -s nummer ] || [ -z "$(cat nummer)" ]; then
+            echo "Commiten $SHA hör inte till någon PR. Inget att bocka av." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Kontrollera deploy-nyckeln
-        if: env.HAR_NYCKEL != 'true'
+        if: steps.pr.outputs.nummer != '' && env.HAR_NYCKEL != 'true'
+        env:
+          PR: ${{ steps.pr.outputs.nummer }}
         run: |
           echo "::warning::Hemligheten BOCKA_AV_NYCKEL saknas. Bocka av uppgifterna från #$PR för hand (docs/drift.md §3)."
           echo "Avbockningen hoppades över: hemligheten BOCKA_AV_NYCKEL saknas." >> "$GITHUB_STEP_SUMMARY"
-      # Bara main checkas ut. Koden i PR:ens gren körs aldrig här.
       - uses: actions/checkout@v4
-        if: env.HAR_NYCKEL == 'true'
+        if: steps.pr.outputs.nummer != '' && env.HAR_NYCKEL == 'true'
         with:
           ref: main
+          path: repo
           ssh-key: ${{ secrets.BOCKA_AV_NYCKEL }}
       - name: Bocka av och pusha
-        if: env.HAR_NYCKEL == 'true'
+        if: steps.pr.outputs.nummer != '' && env.HAR_NYCKEL == 'true'
+        working-directory: repo
+        env:
+          PR: ${{ steps.pr.outputs.nummer }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          python3 scripts/uppgifter.py bocka-av | tee -a "$GITHUB_STEP_SUMMARY"
+          PR_TEXT="$(cat ../pr-text.md)" python3 scripts/uppgifter.py bocka-av | tee -a "$GITHUB_STEP_SUMMARY"
           if git diff --quiet; then
             exit 0
           fi

@@ -1,15 +1,14 @@
 <!--
 Sync Impact Report
-- Version change: 2.3.1 → 2.4.0 (MINOR: kvalitetsgrindarna utökas väsentligt med agentgranskning)
-- Ändrad sektion: Arbetsflöde och kvalitetsgrindar (varje PR granskas av en agent med frisk
-  kontext enligt `.claude/skills/granska-pr/SKILL.md` på `main`; rådgivande, inte krav i
-  grenskyddet)
+- Version change: 2.4.0 → 2.5.0 (MINOR: princip III skärps till det som CodeScene-grinden kräver)
+- Ändrad sektion: III. Hög kodhälsa (nya filer Code Health 10,0 och inga kritiska regler; ändrade
+  filer ≥ 9 och får inte sjunka; kontroll med fullständig granskning före commit)
 - Tillagda sektioner: inga. Borttagna sektioner: inga
 - Mallar som påverkas: plan-template.md, spec-template.md, tasks-template.md ✅ ingen ändring krävs
-- Påverkade artefakter: research R32 ⚠ (ny), `.claude/skills/granska-pr/SKILL.md` ⚠ (ny),
-  `.github/workflows/agentgranskning.yml` ⚠ (ny), CLAUDE.md ⚠ (version och arbetsflöde),
-  docs/drift.md ⚠ (Claude GitHub App och hemligheten CLAUDE_CODE_OAUTH_TOKEN)
-- Tidigare: 2.3.0 → 2.3.1 (2026-12-12) när granskningsunderlaget behövs;
+- Påverkade artefakter: CLAUDE.md ⚠ (version och regel 9), plan.md ⚠ (version och princip III
+  i Constitution Check), docs/drift.md ⚠ (CodeScene-grinden i §3)
+- Tidigare: 2.3.1 → 2.4.0 (2026-12-12, PR #24) agentgranskning med frisk kontext;
+  2.3.0 → 2.3.1 (2026-12-12) när granskningsunderlaget behövs;
   2.2.0 → 2.3.0 (2026-12-12, PR #4) regler för AWS-regioner i princip VII;
   2.1.0 → 2.2.0 (2026-12-12, PR #7) visuellt granskningsunderlag och bevis per scenario;
   2.0.0 → 2.1.0 (2026-12-12, PR #2) lade till princip VIII
@@ -49,8 +48,12 @@ varje rad. Testerna är det kontrakt som visar att specen är uppfylld.
 
 ### III. Hög kodhälsa
 
-- CodeScene är kopplat till repot. Ny och ändrad kod ska hålla Code Health ≥ 9, och en PR får
-  inte sänka hälsan i en fil.
+- CodeScene är kopplat till repot, och dess kvalitetsgrind är ett krav för merge. En ny fil ska ha
+  Code Health 10,0 och får inte bryta mot någon kritisk regel (till exempel Bumpy Road Ahead,
+  flera loopar eller villkor efter varandra i samma funktion). En ändrad fil ska hålla ≥ 9, och en
+  PR får inte sänka hälsan i någon fil.
+- Ändrade filer kontrolleras med en fullständig granskning i CodeScene före commit, inte bara med
+  poängen, eftersom en kritisk regel fäller grinden även när poängen är hög.
 - Python-kod ska passera linting och formatering (ruff) och strikt typkontroll (mypy --strict).
   Frontendkod ska passera motsvarande lint och typkontroll.
 - Koden ska skrivas för en granskare som inte är Python-expert: tydliga namn, korta funktioner,
@@ -200,4 +203,4 @@ Projektet visar också upp etablerade designprinciper.
   väsentligt, PATCH om formuleringar förtydligas.
 - Löpande vägledning för agenten finns i `CLAUDE.md`.
 
-**Version**: 2.4.0 | **Ratified**: 2026-12-11 | **Last Amended**: 2026-12-12
+**Version**: 2.5.0 | **Ratified**: 2026-12-11 | **Last Amended**: 2026-12-12

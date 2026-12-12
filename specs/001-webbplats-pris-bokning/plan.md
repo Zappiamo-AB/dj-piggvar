@@ -5,7 +5,7 @@
 **Input**: Feature specification from `specs/001-webbplats-pris-bokning/spec.md`
 
 > **Status**: Planen bygger på spec revision 2 (godkänd 2026-12-12) och är kontrollerad mot
-> constitution 2.4.0 (2026-12-12).
+> constitution 2.5.0 (2026-12-12).
 
 ## Summary
 
@@ -95,13 +95,13 @@ engångsstegen i quickstart.
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-Kontrollerad mot constitution **2.4.0** (2.1.0 vid planeringen, omkontrollerad 2026-12-12).
+Kontrollerad mot constitution **2.5.0** (2.1.0 vid planeringen, omkontrollerad 2026-12-12).
 
 | Princip | Hur planen uppfyller den | Före research | Efter design |
 |---------|--------------------------|---------------|--------------|
 | **I. Specen styr** | Spec revision 2 godkändes 2026-12-12. Arbetet är uppdelat i skivor om 2–4 timmar (*Leveransskivor*). | ✅ | ✅ |
 | **II. Verifierbar logik** | Prislogiken är ren och reglerna ligger som data i repot, inte i CMS:et (FR-032). Tabelldrivna tester och 100 % grentäckning. Test per scenario-id, och acceptanstester i webbläsaren sparar en skärmbild som bevis (R30). Servern räknar om priset. US4-6 testas manuellt, se Complexity Tracking (R31). | ✅ | ✅ |
-| **III. Hög kodhälsa** | ruff, mypy --strict, tsc --strict och Biome, även för `cms/`. CodeScene ≥ 9. Beroenden motiverade i R17. | ✅ | ✅ |
+| **III. Hög kodhälsa** | ruff, mypy --strict, tsc --strict och Biome, även för `cms/`. CodeScene: nya filer 10,0 utan kritiska regler, ändrade ≥ 9 (constitution 2.5.0). Beroenden motiverade i R17. | ✅ | ✅ |
 | **IV. Statiskt först** | Innehållet från CMS:et byggs till statisk HTML (R2, R19). JavaScript bara i kalkylatorn, formuläret och mixspelaren, och alla tre fungerar utan JavaScript. Bilder levereras från sajten (R20), musikspelare laddas efter klick (R22). Ett nätverkstest i CI kontrollerar det (R15). Lighthouse ≥ 95 vid kodändring och vid publicering. | ✅ | ✅ |
 | **V. Hittbar för sökmotorer och AI** | JSON-LD per sida, även `Person` och `ProfilePage` för DJ:arna. Sitemap och `llms.txt` genereras från CMS:et och prisreglerna vid varje bygge. Omdömen märks medvetet inte upp (R12). | ✅ | ✅ |
 | **VI. Utbytbar design och språk** | Tokens oförändrat. Redaktionellt innehåll har fält per språk i CMS:et, och innehållsmodellen är kod i `cms/schemas/`. Systemtexter i `content/sv/ui.toml`. Priser aldrig i CMS:et (R14, contracts/innehallsmodell.md). | ✅ | ✅ |

@@ -6,7 +6,7 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
 
 ## Styrande dokument
 
-- `.specify/memory/constitution.md` (2.4.0) står över allt annat. Läs den före större ändringar.
+- `.specify/memory/constitution.md` (2.5.0) står över allt annat. Läs den före större ändringar.
 - Aktuell funktion: `specs/001-webbplats-pris-bokning/` (spec, plan, research, data-model,
   contracts, quickstart, tasks).
 - Domänen: `docs/doman/kontextkarta.md` och `docs/doman/ordlista.md`.
@@ -34,8 +34,10 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
    i ordlistan i samma PR.
 8. **Inga krossade fönster.** Inga varningar från ruff, mypy, tsc, Biome eller import-linter.
    En tillfällig lösning blir en uppgift i `tasks.md`.
-9. **Kodhälsa ≥ 9 (CodeScene).** Kontrollera ändrade filer med CodeScene-MCP:n (`.mcp.json`,
-   inloggning med `cs-mcp auth`) innan commit. Ingen fil får få sämre betyg.
+9. **Kodhälsa (CodeScene).** En ny fil ska ha 10,0 och inga kritiska regler (till exempel Bumpy
+   Road Ahead). En ändrad fil ska hålla ≥ 9, och ingen fil får få sämre betyg. Kör
+   `code_health_review` (inte bara poängen) med CodeScene-MCP:n (`.mcp.json`, inloggning med
+   `cs-mcp auth`) på ändrade filer innan commit.
 10. **Skriv för en granskare som inte är Python-expert:** tydliga namn, korta funktioner, inga
    smarta konstruktioner. Beroenden läggs bara till med motivering i planen.
 11. **Inga hemligheter i repot.** CI når AWS via OIDC.

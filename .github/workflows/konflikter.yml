@@ -2,14 +2,15 @@
 # för pull_request när en PR har konflikt, så utan etiketten ser PR:en bara ut att sakna
 # kontroller. Körs när main ändras och när en PR uppdateras.
 #
-# pull_request_target körs med koden från main, även när PR:en har konflikt. Koden i PR:ens gren
-# checkas aldrig ut eller körs.
+# En PR med konflikt kör inga pull_request-arbetsflöden, så den märks vid nästa push till main.
+# När konflikten är löst körs pull_request igen och etiketten tas bort. Skriptet tas alltid från
+# main. pull_request_target används inte, eftersom GitHub stänger av det för publika repon (T175).
 name: Konflikter
 
 on:
   push:
     branches: [main]
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
     branches: [main]
 

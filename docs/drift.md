@@ -45,31 +45,39 @@ Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7
 
 - [x] Lägg in repo-variabeln `AWS_ROLE_ARN` = ARN för rollen `djpiggvar-github-driftsattning` (2026-12-12)
       (Settings → Secrets and variables → Actions → Variables). Ingen hemlighet behövs.
-- [x] Skydda `main` (2026-12-12): kräv PR och grön CI (jobben *Lint, typkontroll, arkitektur och
+- [x] Skydda `main` (2026-12-12). **Ersatt samma dag av rulesetet *main* (se T172 nedan).**
+      Punkten och PUT-kommandot står kvar som historik för det klassiska grenskyddet. Kräv PR och grön CI (jobben *Lint, typkontroll, arkitektur och
       tester*, *Bygge, sajttester och end-to-end* och *Syntes av infrastrukturen*). Gäller även
       administratörer. Inget krav på godkännande från granskare (ensam ägare), inget krav på att
       grenen är uppdaterad mot `main`, ingen force-push och ingen borttagning av `main`.
       *Granskning* är medvetet inte ett krav, eftersom det hoppas över för PR:er som inte kan
       ändra sajten (R30). Satt med `gh api -X PUT repos/Zappiamo-AB/dj-piggvar/branches/main/protection`;
-      se inställningen under Settings → Branches.
+      inställningen låg under Settings → Branches.
 - [x] Ta bort grenar automatiskt efter merge (2026-12-12, Settings → General).
 - [x] Koppla CodeScene till repot (2026-12-12): GitHub-appen *CodeScene Access* installerad för
       `dj-piggvar`, projekt på codescene.io och PR-integrationen påslagen med profilen
       *Clean Code Collective* (ingen fil får sjunka i kodhälsa, constitution III). *Pay down tech
       debt* valdes bort tills det finns hotspots med refaktoreringsmål. Kontrollen
-      *CodeScene Code Health Review (main)* är ett krav i grenskyddet på `main`, utöver de tre
-      CI-jobben. Kravet på kodhälsa ≥ 9 för ny kod kontrolleras lokalt med CodeScene-MCP:n.
+      *CodeScene Code Health Review (main)* är ett krav i rulesetet *main*, utöver de tre
+      CI-jobben. Grinden kräver 10,0 och inga kritiska regler för nya filer, så kör `code_health_review` med
+      CodeScene-MCP:n före commit (constitution III).
 - [x] Agentgranskning (research R32, T164, 2026-12-12): installera Claude GitHub App på repot
       (https://github.com/apps/claude, kräver administratör) och lägg in hemligheten
       `CLAUDE_CODE_OAUTH_TOKEN` (Settings → Secrets and variables → Actions → Secrets) med en
       token från `claude setup-token` på ägarens Claude-abonnemang. Utan hemligheten hoppar
       arbetsflödet *Agentgranskning* över granskningen med en notis. Det är medvetet inget krav i
       grenskyddet. Token är långlivad: byt den om den kan ha läckt, och när den går ut.
-- [ ] Avbockning efter merge (research R33, T172): arbetsflödet *Bocka av* pushar
+- [x] Avbockning efter merge (research R33, T172, 2026-12-12): arbetsflödet *Bocka av* pushar
       avbockningarna i `tasks.md` till `main` med en deploy-nyckel. Det klassiska grenskyddet
-      släpper inte förbi något, så skyddet flyttas till en ruleset med samma krav där bara
-      deploy-nycklar får gå förbi. Utan nyckeln hoppar arbetsflödet över avbockningen med en
-      varning, och då bockas uppgifterna av för hand.
+      släpper inte förbi något, så skyddet är flyttat till rulesetet *main* med samma krav, där
+      bara deploy-nycklar får gå förbi (Settings → Rules → Rulesets). Utan nyckeln hoppar
+      arbetsflödet över avbockningen med en varning, och då bockas uppgifterna av för hand.
+      - Deploy-nycklar är påslagna för organisationen Zappiamo-AB (Settings → Member
+        privileges), eftersom de var avstängda. Se över det när någon mer blir administratör.
+      - Nyckeln *Bocka av (R33)* kan pusha förbi alla kontroller, och merge till `main`
+        driftsätter. Den privata delen finns bara i miljön `bocka-av`. Byt nyckeln en gång om
+        året och direkt om den kan ha läckt: ta bort den under Settings → Deploy keys och kör
+        steg 1 nedan igen.
 
       ```sh
       R=repos/Zappiamo-AB/dj-piggvar
@@ -101,7 +109,8 @@ Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7
              {"context": "Syntes av infrastrukturen", "integration_id": 15368},
              {"context": "CodeScene Code Health Review (main)", "integration_id": 3755875}]}}]}
       EOF
-      # 3. När en PR har visat att rulesetet kräver kontrollerna: ta bort det klassiska skyddet.
+      # 3. När rulesetet visar samma krav (gh api $R/rules/branches/main): ta bort det klassiska
+      #    skyddet. Gjort 2026-12-12; PR #30 var blockerad av rulesetet medan kontrollerna körde.
       gh api -X DELETE $R/branches/main/protection
       ```
 
