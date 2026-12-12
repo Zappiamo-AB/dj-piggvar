@@ -154,3 +154,33 @@ def test_framdrift_for_avsnitt_skiljer_phase_1_fran_phase_10() -> None:
     assert skript.framdrift_for_avsnitt(text, "Phase 1") == (0, 1)
     assert skript.framdrift_for_avsnitt(text, "Phase 1: Setup") == (0, 1)
     assert skript.framdrift_for_avsnitt(text, "Phase 10") == (1, 1)
+
+
+def test_med_framdrift_i_titel_lagger_till_och_ersatter_suffixet() -> None:
+    titel = "[001] US1: Få ett prisförslag direkt (MVP)"
+    forsta = skript.med_framdrift_i_titel(titel, (13, 25))
+    assert forsta == "[001] US1: Få ett prisförslag direkt (MVP) · 13/25"
+    andra = skript.med_framdrift_i_titel(forsta, (14, 25))
+    assert andra == "[001] US1: Få ett prisförslag direkt (MVP) · 14/25"
+    assert skript.med_framdrift_i_titel(andra, (14, 25)) == andra
+
+
+def test_med_framdrift_i_titel_behaller_handskriven_titel() -> None:
+    titel = "[001] Fas 8: Polish 2/3 och tvärgående · 4/12"
+    ny = skript.med_framdrift_i_titel(titel, (5, 12))
+    assert ny == "[001] Fas 8: Polish 2/3 och tvärgående · 5/12"
+
+
+def test_uppdaterad_issue_andrar_titel_och_text(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "specs" / "001-webbplats").mkdir(parents=True)
+    (tmp_path / "specs" / "001-webbplats" / "tasks.md").write_text(FASER)
+    monkeypatch.chdir(tmp_path)
+    issue = {"title": "[001] US1: Pris", "body": ISSUE}
+    ny = skript.uppdaterad_issue(issue)
+    assert ny is not None
+    assert ny["title"] == "[001] US1: Pris · 2/3"
+    assert "**Framdrift:** 2/3" in ny["body"]
+    assert skript.uppdaterad_issue(ny) is None
+    assert skript.uppdaterad_issue({"title": "Bugg utan spec", "body": ISSUE}) is None

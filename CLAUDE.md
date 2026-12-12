@@ -83,6 +83,7 @@ Repot äger innehållet: user stories och acceptansscenarier finns i `spec.md`, 
 `tasks.md`. Boarden kopierar dem inte.
 
 - Ett kort (issue) per fas och user story i en spec, med titeln `[NNN] US1: …` eller `[NNN] Fas 1: …`.
+  CI lägger till framdriften sist i titeln, till exempel ` · 13/25`.
   Issuen länkar till avsnitten i `tasks.md` och `spec.md`.
 - Fälten: **Status** följer Spec Kit (Specify, Clarify, Plan, Tasks, Implement, Review, Done),
   **Spec** är specens nummer, **Prioritet** är P1–P5 från specen och **Framdrift** är klara/alla

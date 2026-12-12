@@ -11,8 +11,9 @@ i `specs/*/tasks.md`. Bara arbetsflödet skriver avbockningar, så de kan inte g
 
     PR_TEXT="Klara uppgifter: T169" python3 scripts/uppgifter.py bocka-av
 
-`framdrift` skriver klara/alla uppgifter i fasens issue (T178), så att framdriften syns där
-issuen visas, till exempel i Orca. Fas-issuen heter `[NNN] ...` och hänvisar till sitt avsnitt
+`framdrift` skriver klara/alla uppgifter i fasens issue (T178) och sist i titeln, till exempel
+`[001] US1: Pris · 13/25` (T180), så att framdriften syns där issuen visas, till exempel på
+korten i Orca. Fas-issuen heter `[NNN] ...` och hänvisar till sitt avsnitt
 med `avsnittet "Phase 3: User Story 1"`. Körs också av `bocka-av.yml`:
 
     python3 scripts/uppgifter.py framdrift
@@ -36,6 +37,7 @@ AVSNITT_I_ISSUE = re.compile(r'avsnittet "([^"]+)"')
 SPEC_I_TITEL = re.compile(r"^\[(\d{3})\]")
 FRAMDRIFT_START = "<!-- framdrift -->"
 FRAMDRIFT_SLUT = "<!-- /framdrift -->"
+FRAMDRIFT_I_TITEL = re.compile(r" · \d+/\d+$")
 FRAMDRIFT_BLOCK = re.compile(
     "\n*" + re.escape(FRAMDRIFT_START) + ".*?" + re.escape(FRAMDRIFT_SLUT), re.DOTALL
 )
@@ -147,6 +149,30 @@ def med_framdrift(issue_text: str, framdrift: tuple[int, int]) -> str:
     return f"{utan}\n\n{block}"
 
 
+def med_framdrift_i_titel(titel: str, framdrift: tuple[int, int]) -> str:
+    """Titeln med framdriften sist, till exempel `[001] US1: Pris · 13/25`."""
+    klara, alla = framdrift
+    utan = FRAMDRIFT_I_TITEL.sub("", titel)
+    return f"{utan} · {klara}/{alla}"
+
+
+def uppdaterad_issue(issue: dict[str, str]) -> dict[str, str] | None:
+    """Ny titel och text för en fas-issue, eller None om den inte är en fas-issue eller stämmer."""
+    fil = tasks_fil_for_issue(issue["title"], Path("specs"))
+    avsnitt = avsnitt_i_issue(issue["body"])
+    if fil is None or avsnitt is None:
+        return None
+    framdrift = framdrift_for_avsnitt(fil.read_text(), avsnitt)
+    if framdrift is None:
+        return None
+    ny = {
+        "title": med_framdrift_i_titel(issue["title"], framdrift),
+        "body": med_framdrift(issue["body"], framdrift),
+    }
+    andrad = ny["title"] != issue["title"] or ny["body"] != issue["body"]
+    return ny if andrad else None
+
+
 def _kor(*kommando: str) -> str:
     return subprocess.run(kommando, check=True, capture_output=True, text=True).stdout
 
@@ -180,29 +206,17 @@ def _bocka_av() -> None:
         print(f"Redan avbockade eller okända: {', '.join(redan)}")
 
 
-def _ny_issue_text(issue: dict[str, str]) -> str | None:
-    """Ny text för en fas-issue, eller None om den inte är en fas-issue eller redan stämmer."""
-    fil = tasks_fil_for_issue(issue["title"], Path("specs"))
-    avsnitt = avsnitt_i_issue(issue["body"])
-    if fil is None or avsnitt is None:
-        return None
-    framdrift = framdrift_for_avsnitt(fil.read_text(), avsnitt)
-    if framdrift is None:
-        return None
-    ny_text = med_framdrift(issue["body"], framdrift)
-    return None if ny_text == issue["body"] else ny_text
-
-
 def _framdrift() -> None:
     falt = "number,title,body"
     issues = json.loads(
         _kor("gh", "issue", "list", "--state", "all", "--limit", "500", "--json", falt)
     )
     for issue in issues:
-        ny_text = _ny_issue_text(issue)
-        if ny_text is not None:
-            _kor("gh", "issue", "edit", str(issue["number"]), "--body", ny_text)
-            print(f"#{issue['number']}: framdriften uppdaterad")
+        ny = uppdaterad_issue(issue)
+        if ny is not None:
+            nummer = str(issue["number"])
+            _kor("gh", "issue", "edit", nummer, "--title", ny["title"], "--body", ny["body"])
+            print(f"#{nummer}: framdriften uppdaterad")
 
 
 def main() -> None:
