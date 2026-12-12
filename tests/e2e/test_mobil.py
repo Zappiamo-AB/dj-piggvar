@@ -11,7 +11,6 @@ import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import date, timedelta
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -80,17 +79,6 @@ UTANFOR_SKARMEN = """
 """
 
 
-def _sidor(dist: Path) -> list[str]:
-    adresser = []
-    for fil in sorted(dist.rglob("*.html")):
-        relativ = fil.relative_to(dist).as_posix()
-        if relativ == "404.html":
-            adresser.append("/finns-inte/")
-        else:
-            adresser.append("/" + relativ.removesuffix("index.html"))
-    return adresser
-
-
 @dataclass(frozen=True)
 class Mobil:
     """En webbläsare med telefonemulering. `ny_kontext(bredd)` öppnar en skärm med den bredden."""
@@ -117,13 +105,13 @@ def mobil(request: pytest.FixtureRequest, playwright: Playwright) -> Iterator[Mo
 
 @pytest.mark.parametrize("bredd", BREDDER)
 def test_sc012_inga_element_utanfor_skarmen(
-    mobil: Mobil, bas_url: str, dist: Path, bredd: int
+    mobil: Mobil, bas_url: str, sidor: list[str], bredd: int
 ) -> None:
     """Varje sida i startläget, båda temana."""
     kontext = mobil.ny_kontext(bredd)
     sida = kontext.new_page()
     fel = []
-    for adress in _sidor(dist):
+    for adress in sidor:
         for tema in TEMAN:
             resultat = _kontrollera(sida, f"{bas_url}{adress}", tema)
             if resultat["rullar_i_sidled"] or resultat["utanfor"]:
