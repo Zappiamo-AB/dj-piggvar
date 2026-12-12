@@ -82,9 +82,15 @@ CloudFront Function skriver om `/sida/` till `/sida/index.html`. Region **eu-nor
 
 ## R4. Infrastruktur som kod
 
-**Beslut**: **AWS CDK v2 i Python**. Tre stackar: `CertStack` (us-east-1), `SiteStack`
-(S3, CloudFront, CloudFront Function, svarshuvuden) och `ApiStack` (HTTP API, Lambda, DynamoDB,
-SES-konfiguration, larm, budget). Lambda paketeras med `uv` till en zip i en byggkatalog och
+**Beslut**: **AWS CDK v2 i Python**. Stackarna `ApiStack` (HTTP API, Lambda, DynamoDB,
+SES-konfiguration, larm), `SiteStack` (S3, CloudFront, CloudFront Function, svarshuvuden) och
+`DriftStack` (GitHub OIDC, larmämne), alla i eu-north-1.
+
+*Ändrat 2026-12-12:* AWS-projektets regler nekar CloudFormation utanför eu-north-1 men tillåter
+ACM och Budgets i us-east-1. Certifikatet för CloudFront och budgeten skapas därför med AWS CLI
+(`scripts/skapa_certifikat.sh`, `scripts/skapa_budget.sh`) som dokumenterade engångssteg, och
+`SiteStack` läser certifikatets ARN från `infra/cdk.json`. Den tidigare `CertStack` och
+`BudgetStack` är borttagna. Lambda paketeras med `uv` till en zip i en byggkatalog och
 anges med `Code.from_asset`.
 
 **Motivering**: Samma språk som resten. `cdk synth` ger den "syntes av infrastrukturen" som

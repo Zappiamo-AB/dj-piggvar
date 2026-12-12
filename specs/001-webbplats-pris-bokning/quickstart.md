@@ -162,9 +162,11 @@ uv run pytest tests/infra -v  # CDK assertions: TTL, Streams-filter, IAM, larm, 
 
 Stegen görs en gång och dokumenteras i `docs/drift.md` när de är gjorda.
 
-1. Bootstrap CDK i eu-north-1 och us-east-1. Skapa GitHub OIDC-rollen (egen liten stack).
-2. Driftsätt `CertStack`. Lägg in ACM:s CNAME för validering hos GoDaddy och vänta tills
-   certifikatet är utfärdat.
+1. Bootstrap CDK i eu-north-1. GitHub OIDC-rollen skapas av DriftStack.
+2. Skapa certifikatet i us-east-1 med `scripts/skapa_certifikat.sh` och budgeten med
+   `scripts/skapa_budget.sh` (projektets regler nekar CloudFormation i us-east-1). Lägg in ACM:s
+   CNAME för validering hos GoDaddy, vänta tills certifikatet är utfärdat och skriv in dess ARN
+   i `infra/cdk.json`.
 3. Driftsätt `SiteStack` och `ApiStack`. Lägg in hos GoDaddy:
    - CNAME `djpiggvar` → CloudFront-domänen.
    - Tre DKIM-CNAME från SES för `zappiamo.se`.

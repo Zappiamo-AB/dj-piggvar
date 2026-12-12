@@ -1,4 +1,4 @@
-"""Drift: GitHub OIDC-roll och larmämne (constitution VII). Budgeten ligger i BudgetStack.
+"""Drift: GitHub OIDC-roll och larmämne (constitution VII). Budgeten: scripts/skapa_budget.sh.
 
 OIDC-rollen får bara driftsätta via CDK:s bootstrap-roller, synka sajtens bucket och
 invalidera distributionen, och bara från main i repot.

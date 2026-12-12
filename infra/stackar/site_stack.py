@@ -37,7 +37,7 @@ class SiteStack(Stack):
         construct_id: str,
         *,
         doman: str,
-        certifikat: acm.ICertificate,
+        certifikat_arn: str | None,
         api_doman: str,
         **kwargs: object,
     ) -> None:
@@ -91,11 +91,22 @@ class SiteStack(Stack):
             response_headers_policy=sakerhetshuvuden,
         )
 
+        # Certifikatet skapas med AWS CLI i us-east-1 (scripts/skapa_certifikat.sh), eftersom
+        # projektets regler inte tillåter CloudFormation där. Utan ARN används CloudFronts
+        # egen domän, så att sajten kan driftsättas och testas innan DNS är klar.
+        egen_doman: dict[str, object] = {}
+        if certifikat_arn:
+            egen_doman = {
+                "domain_names": [doman],
+                "certificate": acm.Certificate.from_certificate_arn(
+                    self, "Certifikat", certifikat_arn
+                ),
+            }
+
         self.distribution = cloudfront.Distribution(
             self,
             "Distribution",
-            domain_names=[doman],
-            certificate=certifikat,
+            **egen_doman,  # type: ignore[arg-type]
             default_root_object="index.html",
             price_class=cloudfront.PriceClass.PRICE_CLASS_100,
             http_version=cloudfront.HttpVersion.HTTP2_AND_3,
@@ -124,3 +135,4 @@ class SiteStack(Stack):
 
         CfnOutput(self, "SajtBucketNamn", value=self.bucket.bucket_name)
         CfnOutput(self, "DistributionId", value=self.distribution.distribution_id)
+        CfnOutput(self, "DistributionDoman", value=self.distribution.distribution_domain_name)
