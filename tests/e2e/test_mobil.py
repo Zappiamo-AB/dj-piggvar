@@ -24,16 +24,20 @@ MOTORER = {"webkit": "iPhone 13", "chromium": "Pixel 7"}
 
 # Två slags fel: synligt innehåll utanför skärmen, och innehåll som en förälder med
 # `overflow: hidden` klipper av (till exempel ett för långt ord i ett kort). Undantag: element
-# som är avsiktligt dolda (`.dp-visually-hidden`, länken "Hoppa till innehållet") och bilder,
-# video och grafik, som ofta beskärs med avsikt.
+# som är avsiktligt dolda (`.dp-visually-hidden` för skärmläsare, honungsfältet `.dp-hp` mot
+# skräppost) och bilder, video och grafik, som ofta beskärs med avsikt.
 UTANFOR_SKARMEN = """
 () => {
   const bredd = document.documentElement.clientWidth;
   const MEDIA = ["img", "picture", "video", "canvas", "svg", "iframe"];
+  // Dolt för ögat: osynligt, bortklippt, eller ett fält på 1×1 px utanför flödet
+  // (`.dp-visually-hidden` för skärmläsare, `.dp-hp` mot skräppost).
   const dolt = (el) => {
     const s = getComputedStyle(el);
+    const r = el.getBoundingClientRect();
+    const pyttelitet = ["absolute", "fixed"].includes(s.position) && r.width <= 1 && r.height <= 1;
     return s.visibility === "hidden" || s.display === "none" || s.clipPath !== "none"
-      || (s.clip && s.clip !== "auto") || Number(s.opacity) === 0;
+      || (s.clip && s.clip !== "auto") || Number(s.opacity) === 0 || pyttelitet;
   };
   const doltKedja = (el) => {
     for (let e = el; e && e !== document.body; e = e.parentElement) if (dolt(e)) return true;
