@@ -34,9 +34,11 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
    i ordlistan i samma PR.
 8. **Inga krossade fönster.** Inga varningar från ruff, mypy, tsc, Biome eller import-linter.
    En tillfällig lösning blir en uppgift i `tasks.md`.
-9. **Skriv för en granskare som inte är Python-expert:** tydliga namn, korta funktioner, inga
+9. **Kodhälsa ≥ 9 (CodeScene).** Kontrollera ändrade filer med CodeScene-MCP:n (`.mcp.json`,
+   inloggning med `cs-mcp auth`) innan commit. Ingen fil får få sämre betyg.
+10. **Skriv för en granskare som inte är Python-expert:** tydliga namn, korta funktioner, inga
    smarta konstruktioner. Beroenden läggs bara till med motivering i planen.
-10. **Inga hemligheter i repot.** CI når AWS via OIDC.
+11. **Inga hemligheter i repot.** CI når AWS via OIDC.
 
 ## Kommandon
 
