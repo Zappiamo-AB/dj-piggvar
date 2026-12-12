@@ -74,7 +74,12 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   `granska-igen` (T176). Rätta *Blockerande* och *Bör åtgärdas* i PR:en. *Förslag* som bara rör
   formuleringar samlas till en senare PR eller avböjs med en rad i svaret, så att varje rättelse
   inte ger en ny granskningsrunda.
-- Ändringar i `design-system/` publiceras också till designsystemets källa på claude.ai.
+- Ändringar i `design-system/` publiceras också till designsystemet i Claude, artefakten
+  [DJ Piggvar](https://claude.ai/artifact/L82J83o1mBHqBzbBBvmSbG) (typen Design System).
+  Agenten publicerar med Artifact-verktyget: läs artefaktens filer, skicka de ändrade filerna
+  under `project/` och indexet `project/design-system.json` sist. Repot är källan.
+  `/design-sync` används inte, eftersom den skriver till fristående Claude Design
+  (claude.ai/design), som stänger 2026-12-14.
 
 ## Projektboarden
 
