@@ -181,9 +181,8 @@ Python: `@dataclass(frozen=True) class Prisforslag`. Skapas bara av den rena fun
 | US1-6 | 3 h, inga tillval, 111 20 | 5 000 | exklusive resa, kompletterande offert |
 | US1-7 | 3 h, silent disco, 582 22 | 5 000 | exklusive silent disco, kompletterande offert |
 
-> Tolkning att bekräfta vid granskning: FR-009 nämner en resarad, men US1-2 (Linköping) räknar
-> upp raderna utan resa, och US1-4 (Mölndal) säger att resekostnaden är 0 kr. Regel 4 förenar
-> dem: i Linköping visas ingen resarad, i övriga zoner med pris visas raden även när den är 0 kr.
+> Beslut 2026-12-12 (ägaren): i Linköping visas ingen resarad. I övriga zoner med pris visas
+> raden även när den är 0 kr (US1-4), så att besökaren ser att resan ingår. Se FR-009.
 
 ---
 
@@ -349,7 +348,7 @@ Fil: `config/foretag.toml`. Läses av bygget och av Lambdan (research R25).
 | `postadress` | objekt | `gata`, `postnummer`, `ort` |
 | `fakturaadress` | objekt eller saknas | Saknas = samma som postadressen |
 | `epost` | text | djpiggvar@zappiamo.se |
-| `telefon` | text eller saknas | Får saknas under utvecklingen (bygget varnar), krävs före lansering (T098) |
+| `telefon` | text eller saknas | Visas bara om det finns. Saknas i den här versionen (ägarens beslut 2026-12-12) |
 | `faktura_epost` | text | Obligatoriskt |
 | `personuppgiftsbitraden` | lista av `{namn, syfte, land}` | AWS, Sanity. Visas på Integritet |
 

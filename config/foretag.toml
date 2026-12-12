@@ -1,5 +1,6 @@
 # Zappiamo AB:s uppgifter (data-model §8, FR-041–FR-044). Visas på varje sida och i mejlen.
-# FYLLS I av ägaren före lansering (T098). Bygget stoppas så länge en uppgift saknas.
+# Ifylld av ägaren (T098). Bygget stoppas om en obligatorisk uppgift saknas.
+# telefon visas inte i den här versionen (beslut 2026-12-12). Lägg till telefon = "..." för att visa ett nummer.
 bolagsnamn = "Zappiamo AB"
 varumarke = "DJ Piggvar"
 epost = "djpiggvar@zappiamo.se"
@@ -7,7 +8,6 @@ f_skatt = true
 organisationsnummer = "556933-1803"
 momsregistreringsnummer = "SE556933180301"
 faktura_epost = "faktura@zappiamo.se"  # Delad mejlkorg skapas i T141
-# telefon = ""  # Ej beslutat vems nummer som ska visas (T098)
 
 # Ingen [fakturaadress]: samma som postadressen.
 [postadress]

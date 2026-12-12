@@ -55,8 +55,4 @@ class Foretagsuppgifter:
         if not self.personuppgiftsbitraden:
             raise FelIForetagsuppgifter("Företagsuppgifterna saknar personuppgiftsbitraden.")
         if self.telefon is not None and not self.telefon.strip():
-            raise FelIForetagsuppgifter("telefon är tomt. Ta bort raden tills numret är beslutat.")
-
-    def saknas_infor_lansering(self) -> list[str]:
-        """Uppgifter som får saknas under utvecklingen men måste finnas vid lansering (T098)."""
-        return ["telefon"] if self.telefon is None else []
+            raise FelIForetagsuppgifter("telefon är tomt. Ta bort raden om inget nummer ska visas.")

@@ -257,7 +257,7 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
 - **FR-008**: Alla priser MÅSTE visas inklusive 25 % moms, med momsbeloppet specificerat.
   Beloppen avrundas till hela kronor.
 - **FR-009**: Prisförslaget MÅSTE visas som rader: grundpaket, extra timmar, varje tillval, resa,
-  moms och totalsumma. Det MÅSTE framgå att prisförslaget inte är bindande förrän DJ Piggvar har
+  moms och totalsumma. I Linköpings kommun visas ingen resarad. *(Förtydligat 2026-12-12.)* Det MÅSTE framgå att prisförslaget inte är bindande förrän DJ Piggvar har
   bekräftat.
 - **FR-010**: Prisförslaget MÅSTE uppdateras direkt när besökaren ändrar ett val, utan att sidan
   laddas om.
@@ -369,7 +369,8 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   företagskund behöver för att lägga upp DJ Piggvar som leverantör: bolagsnamn (Zappiamo AB),
   att DJ Piggvar är ett varumärke hos bolaget, organisationsnummer, momsregistreringsnummer,
   att bolaget är godkänt för F-skatt, postadress, fakturaadress (om den skiljer sig från
-  postadressen), e-post, telefon och e-post för fakturafrågor.
+  postadressen), e-post, telefon (om ett nummer ska visas) och e-post för fakturafrågor.
+  *(Ändrat 2026-12-12: telefon visas inte i den här versionen.)*
 - **FR-043**: Integritet MÅSTE ange Zappiamo AB som personuppgiftsansvarig, med kontaktuppgifter.
   Sidan MÅSTE beskriva vilka uppgifter som samlas in, varför, med vilken rättslig grund, hur
   länge de sparas, vilka leverantörer som behandlar dem, och den registrerades rättigheter,
@@ -492,8 +493,8 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   fakta och sidfot (sedan 2026-12-12).
 - Ägaren skapar en Google-företagsprofil för DJ Piggvar som verksamhet som åker till kunden.
   Den behövs för lokala sökträffar (SC-008) men ligger utanför sajten.
-- Svarstid (FR-049), bokningsvillkor (FR-048) och svaren i vanliga frågor (FR-047) beslutas av
-  ägaren före lansering. Bokningsvillkoren granskas juridiskt.
+- Svarstiden är 48 timmar (FR-049, beslutat 2026-12-12). Bokningsvillkor (FR-048) och svaren i
+  vanliga frågor (FR-047) beslutas av ägaren före lansering. Bokningsvillkoren granskas juridiskt.
 - Ljud till vigsel och mingel, karaoke och musikquiz erbjuds konkurrenter men ingår inte i den
   här versionen. De kan läggas till som tillval genom prisreglerna (FR-011).
 - DJ Piggvar är ett varumärke hos Zappiamo AB, som är juridisk person, personuppgiftsansvarig

@@ -42,7 +42,7 @@ Innehåll, i den här ordningen:
 
 Innehåll:
 1. Tack, och tydligt att det är en **förfrågan och inte en bokning**. DJ Piggvar återkommer
-   och bekräftar om de kan (US2-3). Ingen utlovad svarstid förrän ägaren har bestämt en.
+   och bekräftar om de kan (US2-3), inom 48 timmar (FR-049, ägarens beslut 2026-12-12).
 2. Referensnummer.
 3. Sammanfattning av eventet och prisraderna, med märkningarna "exklusive resa" eller
    "exklusive silent disco" och texten att prisförslaget blir bindande först när DJ Piggvar
@@ -53,7 +53,7 @@ Innehåll:
    eventet.
 6. Sidfot med företagsuppgifterna från `config/foretag.toml`: "DJ Piggvar är ett varumärke hos
    Zappiamo AB", organisationsnummer, momsregistreringsnummer, postadress, e-post och telefon
-   (FR-016, FR-041).
+   om det finns (FR-016, FR-041).
 
 ## Leverans
 
