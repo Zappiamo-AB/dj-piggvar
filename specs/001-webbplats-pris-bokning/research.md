@@ -632,7 +632,7 @@ samma leverantör), att checka in exporten i Git (personuppgifter och bilder i e
 - Integritetssidans text är redaktionell och ligger i CMS:et, men mallen lägger in uppgifterna om
   den personuppgiftsansvarige från `foretag.toml` och lagringstiden från koden. Listan över
   leverantörer som behandlar uppgifter (AWS för förfrågningar och mejl, Sanity för DJ:arnas
-  uppgifter och omdömen, GitHub för källkod utan personuppgifter) finns i `foretag.toml` så att
+  uppgifter och omdömen, GitHub för källkod och versionshistorik, där namn och e-post för de som ändrar sajten finns) finns i `foretag.toml` så att
   den granskas i PR:er.
 
 **Motivering**: Uppgifterna är juridiskt obligatoriska och ändras sällan. De behövs av Lambdan,
