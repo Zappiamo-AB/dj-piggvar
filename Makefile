@@ -1,0 +1,50 @@
+# DJ Piggvar – vanliga kommandon (quickstart.md). Kör `make help` för en lista.
+.PHONY: help install check lint typecheck arkitektur test sajttest build dev e2e lighthouse synth validera
+
+INNEHALL ?= ogonblicksbild
+
+help:  ## Visa kommandona
+	@grep -E '^[a-z]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
+
+install:  ## Installera Python- och Node-beroenden och Chromium för Playwright
+	uv sync
+	npm ci
+	uv run playwright install chromium
+
+lint:  ## ruff och Biome
+	uv run ruff check .
+	uv run ruff format --check .
+	npx biome check frontend/src
+
+typecheck:  ## mypy --strict och tsc
+	uv run mypy
+	npx tsc -p frontend/tsconfig.json --noEmit
+
+arkitektur:  ## Arkitekturkontrollen (constitution VIII)
+	uv run lint-imports
+
+validera:  ## Validera konfigurationen (prisregler, företagsuppgifter, text-id)
+	uv run python -m djpiggvar.ingangar.validera
+
+test:  ## Enhets-, integrations- och arkitekturtester med grentäckning
+	uv run pytest tests/unit tests/integration tests/arkitektur tests/infra --cov --cov-report=term-missing
+
+build:  ## Bygg dist/ (INNEHALL=ogonblicksbild|sanity)
+	uv run python -m djpiggvar.ingangar.bygg --innehall $(INNEHALL)
+
+sajttest: build  ## Tester av den byggda sajten
+	uv run pytest tests/sajt
+
+check: lint typecheck arkitektur test sajttest  ## Allt som CI kör, utom e2e och Lighthouse
+
+dev: build  ## Lokal server på http://localhost:8000 med API och utkorg för mejl
+	uv run python -m djpiggvar.ingangar.dev_server
+
+e2e: build  ## End-to-end-tester i Chromium mot den lokala servern
+	uv run pytest tests/e2e
+
+lighthouse: build  ## Lighthouse CI på dist/
+	npx --yes @lhci/cli@0.14.0 autorun
+
+synth:  ## cdk synth för alla stackar
+	cd infra && npx --yes aws-cdk@2 synth --app "uv run python app.py" --quiet

@@ -1,0 +1,18 @@
+{
+  "name": "djpiggvar-frontend",
+  "private": true,
+  "description": "Skript för kalkylatorn och formuläret, och verktyg för lint och typkontroll",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p frontend/tsconfig.json",
+    "typecheck": "tsc -p frontend/tsconfig.json --noEmit",
+    "lint": "biome check frontend/src"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "1.9.4",
+    "@fontsource/ibm-plex-mono": "5.1.1",
+    "@fontsource/ibm-plex-sans": "5.1.1",
+    "@fontsource/space-grotesk": "5.1.1",
+    "typescript": "5.7.3"
+  }
+}

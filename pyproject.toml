@@ -1,0 +1,185 @@
+[project]
+name = "djpiggvar"
+version = "0.1.0"
+description = "DJ Piggvars webbplats: prisförslag, bokningsförfrågan och statiska sidor"
+requires-python = ">=3.13"
+dependencies = [
+    "jinja2>=3.1,<4",
+    "pydantic>=2.9,<3",
+]
+
+[dependency-groups]
+dev = [
+    "boto3>=1.35",
+    "boto3-stubs[dynamodb,ses]>=1.35",
+    "hypothesis>=6.112",
+    "import-linter>=2.1",
+    "moto[dynamodb,ses]>=5.0",
+    "mypy>=1.13",
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "pytest-playwright>=0.6",
+    "ruff>=0.8",
+]
+infra = [
+    "aws-cdk-lib>=2.170,<3",
+    "constructs>=10.4,<11",
+]
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/djpiggvar"]
+
+[tool.uv]
+default-groups = ["dev", "infra"]
+
+# --- Lint och format (constitution III) -------------------------------------
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["src", "tests", "infra", "scripts"]
+extend-exclude = [".specify", "tests/arkitektur/fixtur"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "C4", "RUF", "PL", "PT"]
+ignore = [
+    "RUF001", "RUF002", "RUF003",  # svenska tecken i strängar och kommentarer är avsiktliga
+    "PLR2004",                     # siffror i tester och regler är läsbara som de är
+    "N818",                        # undantag heter som i ordlistan (FelIInnehall), inte ...Error
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["PLR0913", "S101"]
+"infra/**" = ["PLR0913"]  # CDK-stackar tar sina beroenden som nyckelordsargument
+
+# --- Typkontroll ------------------------------------------------------------
+
+[tool.mypy]
+strict = true
+python_version = "3.13"
+mypy_path = "src:infra"
+files = ["src/djpiggvar", "infra/app.py", "infra/stackar"]
+plugins = ["pydantic.mypy"]
+
+# --- Tester (constitution II) -----------------------------------------------
+
+[tool.pytest.ini_options]
+addopts = "--import-mode=importlib -ra"
+testpaths = ["tests"]
+filterwarnings = [
+    # pytest-base-url (följer med pytest-playwright) definierar base_url på ett sätt som pytest 9
+    # varnar för. Det rör inte våra tester. Tas bort när tillägget är uppdaterat.
+    "ignore:Session-scoped fixtures defined as instance methods",
+]
+markers = [
+    "e2e: end-to-end-tester i webbläsare mot den lokala servern",
+    "sajt: tester av den byggda katalogen dist/",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["src/djpiggvar"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
+# --- Arkitekturkontroll (constitution VIII, docs/doman/kontextkarta.md) -----
+
+[tool.importlinter]
+root_package = "djpiggvar"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Lager per kontext: adaptrar -> tillampning -> doman"
+type = "layers"
+containers = [
+    "djpiggvar.gemensamt",
+    "djpiggvar.prissattning",
+    "djpiggvar.forfragningar",
+    "djpiggvar.utskick",
+    "djpiggvar.innehall",
+    "djpiggvar.foretaget",
+    "djpiggvar.webbplats",
+]
+layers = ["(adaptrar)", "(tillampning)", "(doman)"]
+
+[[tool.importlinter.contracts]]
+name = "Domänen är ren Python utan ramverk och utan kompositionsroten"
+type = "forbidden"
+source_modules = ["djpiggvar.*.doman"]
+forbidden_modules = ["pydantic", "jinja2", "boto3", "botocore", "djpiggvar.ingangar"]
+
+[[tool.importlinter.contracts]]
+name = "Prissättning (kärnan) beror inte på någon annan kontext"
+type = "forbidden"
+source_modules = ["djpiggvar.prissattning"]
+forbidden_modules = [
+    "djpiggvar.forfragningar",
+    "djpiggvar.utskick",
+    "djpiggvar.innehall",
+    "djpiggvar.foretaget",
+    "djpiggvar.webbplats",
+    "djpiggvar.ingangar",
+]
+
+[[tool.importlinter.contracts]]
+name = "Bara kompositionsroten importerar ingangar"
+type = "forbidden"
+source_modules = [
+    "djpiggvar.gemensamt",
+    "djpiggvar.prissattning",
+    "djpiggvar.forfragningar",
+    "djpiggvar.utskick",
+    "djpiggvar.innehall",
+    "djpiggvar.foretaget",
+    "djpiggvar.webbplats",
+]
+forbidden_modules = ["djpiggvar.ingangar"]
+
+[[tool.importlinter.contracts]]
+name = "Förfrågningar använder andra kontexter bara via deras publicerade modul"
+type = "forbidden"
+source_modules = ["djpiggvar.forfragningar"]
+forbidden_modules = [
+    "djpiggvar.prissattning.doman", "djpiggvar.prissattning.tillampning", "djpiggvar.prissattning.adaptrar",
+    "djpiggvar.utskick", "djpiggvar.innehall", "djpiggvar.webbplats",
+    "djpiggvar.foretaget.doman", "djpiggvar.foretaget.adaptrar",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Utskick använder andra kontexter bara via deras publicerade modul"
+type = "forbidden"
+source_modules = ["djpiggvar.utskick"]
+forbidden_modules = [
+    "djpiggvar.prissattning.doman", "djpiggvar.prissattning.tillampning", "djpiggvar.prissattning.adaptrar",
+    "djpiggvar.forfragningar.doman", "djpiggvar.forfragningar.tillampning", "djpiggvar.forfragningar.adaptrar",
+    "djpiggvar.foretaget.doman", "djpiggvar.foretaget.adaptrar",
+    "djpiggvar.innehall", "djpiggvar.webbplats",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Webbplats använder andra kontexter bara via deras publicerade modul"
+type = "forbidden"
+source_modules = ["djpiggvar.webbplats"]
+forbidden_modules = [
+    "djpiggvar.prissattning.doman", "djpiggvar.prissattning.tillampning", "djpiggvar.prissattning.adaptrar",
+    "djpiggvar.innehall.doman", "djpiggvar.innehall.tillampning", "djpiggvar.innehall.adaptrar",
+    "djpiggvar.foretaget.doman", "djpiggvar.foretaget.adaptrar",
+    "djpiggvar.forfragningar", "djpiggvar.utskick",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Innehåll och Företaget är fristående"
+type = "forbidden"
+source_modules = ["djpiggvar.innehall", "djpiggvar.foretaget"]
+forbidden_modules = [
+    "djpiggvar.prissattning", "djpiggvar.forfragningar", "djpiggvar.utskick", "djpiggvar.webbplats",
+]

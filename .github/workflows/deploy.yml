@@ -1,0 +1,49 @@
+# Driftsätter vid merge till main (constitution: Merge till main driftsätter automatiskt).
+# Kräver repo-variabeln AWS_ROLE_ARN (OIDC-rollen från DjPiggvarDrift), se docs/drift.md.
+name: Driftsättning
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: driftsattning
+  cancel-in-progress: false
+
+jobs:
+  driftsatt:
+    runs-on: ubuntu-latest
+    if: ${{ vars.AWS_ROLE_ARN != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: uv sync --locked
+      - run: npm ci
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: eu-north-1
+      - name: Paketera Lambda
+        run: scripts/paketera_lambda.sh
+      - name: cdk deploy
+        working-directory: infra
+        run: npx --yes aws-cdk@2 deploy --all --require-approval never --app "uv run python app.py" --outputs-file ../build/cdk-utdata.json
+      - name: Bygg sajten
+        run: uv run python -m djpiggvar.ingangar.bygg --innehall ogonblicksbild
+      - name: Synka till S3 och invalidera CloudFront
+        run: |
+          BUCKET=$(jq -r '.DjPiggvarSite.SajtBucketNamn' build/cdk-utdata.json)
+          DIST=$(jq -r '.DjPiggvarSite.DistributionId' build/cdk-utdata.json)
+          aws s3 sync dist/ "s3://$BUCKET/" --delete
+          aws cloudfront create-invalidation --distribution-id "$DIST" --paths "/*"

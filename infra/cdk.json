@@ -1,0 +1,13 @@
+{
+  "app": "uv run python app.py",
+  "context": {
+    "doman": "djpiggvar.zappiamo.se",
+    "github_repo": "Zappiamo-AB/dj-piggvar",
+    "larm_epost": "djpiggvar@zappiamo.se",
+    "budget_usd": 5,
+    "lambda_paket": "../build/lambda.zip",
+    "@aws-cdk/core:checkSecretUsage": true,
+    "@aws-cdk/core:defaultCrossStackReferences": "strong",
+    "@aws-cdk/aws-iam:minimizePolicies": true
+  }
+}

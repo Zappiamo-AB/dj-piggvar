@@ -1,2 +1,22 @@
 .DS_Store
 .claude/settings.local.json
+
+# Bygge och verktyg
+dist/
+dist-dev/
+build/
+.venv/
+node_modules/
+cdk.out/
+.lighthouseci/
+.coverage
+coverage.xml
+htmlcov/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+*.egg-info/
+.env*

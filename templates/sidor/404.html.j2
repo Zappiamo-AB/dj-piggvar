@@ -1,0 +1,11 @@
+{% extends "bas.html.j2" %}
+{% block innehall %}
+<section class="dp-hero">
+  <h1 class="dp-hero__title">{{ t("sidan_finns_inte.rubrik") }}<span class="dp-dot">.</span></h1>
+  <p class="dp-hero__lead">{{ t("sidan_finns_inte.text") }}</p>
+  <div class="dp-hero__actions">
+    <a class="dp-btn dp-btn--primary" href="/">{{ t("sidan_finns_inte.till_start") }}</a>
+    <a class="dp-btn dp-btn--secondary" href="/pris-och-boka/">{{ t("navigation.knapp") }}</a>
+  </div>
+</section>
+{% endblock %}

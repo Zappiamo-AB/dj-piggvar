@@ -1,0 +1,17 @@
+{% extends "bas.html.j2" %}
+{% block innehall %}
+<section class="dp-hero">
+  <h1 class="dp-hero__title">{{ sida.rubrik.sv }}<span class="dp-dot">.</span></h1>
+  {% if sida.ingress %}<p class="dp-hero__lead">{{ sida.ingress.sv }}</p>{% endif %}
+</section>
+
+{% include "delar/kalkylator_sparljus.html.j2" %}
+
+{% for sektion in sida.sektioner %}
+<section class="sajt-sektion">
+  <h2 class="h2">{{ sektion.rubrik.sv }}</h2>
+  {% for stycke in sektion.stycken %}<p>{{ stycke.sv }}</p>{% endfor %}
+</section>
+{% endfor %}
+{% endblock %}
+{% block skript %}<script type="module" src="/js/kalkylator.js"></script>{% endblock %}
