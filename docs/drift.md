@@ -35,7 +35,7 @@ Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas 
       `cd infra && AWS_PROFILE=zappiamo npx aws-cdk@2 deploy --all --app "uv run python app.py"`.
       Utan `certifikat_arn` får sajten CloudFronts egen adress (`dxxxx.cloudfront.net`), som går
       att testa direkt. Bygget av sajten kräver att `config/foretag.toml` är ifylld (T098).
-- [ ] Lägg in CNAME `djpiggvar` → `delkodtg3ccwo.cloudfront.net` (stackens utdata
+- [x] Lägg in CNAME `djpiggvar` → `delkodtg3ccwo.cloudfront.net` (2026-12-12) (stackens utdata
       `DistributionDoman`) hos GoDaddy och kontrollera att https://djpiggvar.zappiamo.se svarar.
 
 Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7DEC`
@@ -63,4 +63,5 @@ Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7
 | 2026-12-12 | Certifikat begärt i us-east-1 | Claude | Väntar på CNAME hos GoDaddy |
 | 2026-12-12 | CNAME för validering hos GoDaddy | Jonas | Certifikatet utfärdat efter cirka 3 minuter |
 | 2026-12-12 | Budget 5 USD skapad | Claude | Larm till djpiggvar@zappiamo.se |
+| 2026-12-12 | CNAME djpiggvar hos GoDaddy | Jonas | https://djpiggvar.zappiamo.se svarar med certifikatet från ACM |
 | 2026-12-12 | Första driftsättningen | Claude | Api, Site och Drift. Sajt och spårljus fungerar via CloudFront, API-svar 0,44 s med kall start. Telefon saknas (T098) |
