@@ -72,14 +72,19 @@ def bocka_av(text: str, id_lista: list[str]) -> tuple[str, list[str]]:
     return text, bockade
 
 
+def kontrollera_entydiga(texter: dict[Path, str], id_lista: list[str]) -> None:
+    """Varje id får vara öppen uppgift i högst en fil, annars går det inte att veta vilken."""
+    for id_ in id_lista:
+        monster = re.compile(OPPEN_UPPGIFT.format(id=id_), re.MULTILINE)
+        traffar = [str(fil) for fil, text in texter.items() if monster.search(text)]
+        if len(traffar) > 1:
+            raise OtydligtId(f"{id_} är öppen i flera filer: {', '.join(traffar)}")
+
+
 def bocka_av_i_filer(filer: list[Path], id_lista: list[str]) -> dict[Path, list[str]]:
     """Bockar av i de filer där uppgiften är öppen och skriver bara filer som ändras."""
     texter = {fil: fil.read_text() for fil in filer}
-    for id_ in id_lista:
-        monster = re.compile(OPPEN_UPPGIFT.format(id=id_), re.MULTILINE)
-        traffar = [fil for fil, text in texter.items() if monster.search(text)]
-        if len(traffar) > 1:
-            raise OtydligtId(f"{id_} är öppen i flera filer: {', '.join(map(str, traffar))}")
+    kontrollera_entydiga(texter, id_lista)
     resultat: dict[Path, list[str]] = {}
     for fil, text in texter.items():
         ny_text, bockade = bocka_av(text, id_lista)
