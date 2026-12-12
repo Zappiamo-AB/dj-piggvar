@@ -58,11 +58,11 @@ def test_flode_prisforslag(browser: Browser, bas_url: str, katalog: Path) -> Non
         viewport=VYER["dator"], record_video_dir=video, record_video_size=VYER["dator"]
     )
     sida = kontext.new_page()
-    sida.goto(f"{bas_url}/")
+    sida.goto(f"{bas_url}/pris-och-boka/")
     sida.get_by_label("Datum").fill("2027-06-12")
     sida.get_by_label("Postnummer").press_sequentially("582 22", delay=80)
     sida.get_by_role("button", name="Räkna ut pris").last.click()
-    expect(sida.locator("output[data-resultat]")).to_have_text(re.compile("5 000 kr"))
+    expect(sida.locator("[data-resultat]")).to_contain_text(re.compile("5 000 kr"))
     sida.wait_for_timeout(1500)
     inspelning = sida.video
     kontext.close()

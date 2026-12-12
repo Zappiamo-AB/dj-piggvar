@@ -2,9 +2,16 @@
 .sajt-huvud { max-width: var(--container); margin: 0 auto; padding: 0 var(--space-5) var(--space-9); }
 .sajt-sektion { margin-top: var(--space-8); max-width: 68ch; }
 .sajt-sektion p { color: var(--ink-muted); }
+.sajt-sidrubrik { margin-top: var(--space-8); max-width: 68ch; }
+.sajt-sidrubrik .lead { color: var(--ink-muted); }
+/* Kalkylatorn på Pris och boka (designsystemets Calculator). */
 .sajt-kalkylator { margin-top: var(--space-7); }
 .sajt-kalkylator__falt { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-4); }
-.sajt-kalkylator__resultat { display: block; margin-top: var(--space-5); }
+.sajt-kalkylator__tillval { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; border: 0; min-width: 0; }
+.sajt-kalkylator__tillval legend { padding: 0; margin-bottom: var(--space-2); }
+.sajt-kalkylator__langre { margin-top: var(--space-4); }
+.sajt-kalkylator .dp-calc__row span:last-child { white-space: nowrap; }
+.sajt-hero .dp-btn { margin-top: var(--space-5); }
 /* Hero med bakgrundsbild i full bredd. Tonas med --overlay så att texten klarar WCAG AA. */
 .sajt-hero { position: relative; isolation: isolate; }
 .sajt-hero--bild { margin-inline: calc(50% - 50vw); min-height: 72vh; display: flex; align-items: flex-end; }

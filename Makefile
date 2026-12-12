@@ -36,7 +36,7 @@ build:  ## Bygg dist/ (INNEHALL=ogonblicksbild|sanity)
 sajttest: build  ## Tester av den byggda sajten
 	uv run pytest tests/sajt
 
-check: lint typecheck arkitektur test sajttest  ## Allt som CI kör, utom e2e och Lighthouse
+check: lint typecheck arkitektur validera test sajttest  ## Allt som CI kör, utom e2e och Lighthouse
 
 dev: build  ## Lokal server på http://localhost:8000 med API och utkorg för mejl
 	uv run python -m djpiggvar.ingangar.dev_server

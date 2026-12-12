@@ -1,7 +1,8 @@
 """Lokal server: serverar dist/ som CloudFront och skickar /api/* till Lambda-hanteraren.
 
 python -m djpiggvar.ingangar.dev_server [--port 8000] [--dist dist]
-DynamoDB i minnet och utkorgen för mejl kopplas in i US1 och US2.
+POST /api/prisforslag fungerar med JSON och formulär. Begränsningen av anrop räknas i minnet,
+eftersom DJPIGGVAR_TABELL inte är satt lokalt. Utkorgen för mejl kopplas in i US2.
 """
 
 import argparse
@@ -61,7 +62,9 @@ def skapa_server(dist: Path, port: int, api: Hanterare = lambda_api.hantera) -> 
                 "version": "2.0",
                 "rawPath": self.path.split("?", 1)[0],
                 "headers": {k.lower(): v for k, v in self.headers.items()},
-                "requestContext": {"http": {"method": metod, "path": self.path}},
+                "requestContext": {
+                    "http": {"method": metod, "path": self.path, "sourceIp": self.client_address[0]}
+                },
                 "body": kropp,
                 "isBase64Encoded": False,
             }

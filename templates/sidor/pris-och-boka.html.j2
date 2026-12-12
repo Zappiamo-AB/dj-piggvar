@@ -1,0 +1,28 @@
+{#- Pris och boka (contracts/sajt.md). Används också för API:ts HTML-svar utan JavaScript. -#}
+{% extends "bas.html.j2" %}
+{% block innehall %}
+<header class="sajt-sidrubrik">
+  <h1 class="h1">{{ t("pris_och_boka.rubrik") }}<span class="dp-dot">.</span></h1>
+  <p class="lead">{{ t("pris_och_boka.ingress") }}</p>
+</header>
+
+{% include "delar/kalkylator.html.j2" %}
+
+<p class="dp-hint sajt-kalkylator__langre">{{ t("kalkylator.langre_event", max=timmar.max) }}</p>
+
+<section class="sajt-sektion" aria-labelledby="prismodell">
+  <h2 class="h2" id="prismodell">{{ t("prismodell.rubrik") }}</h2>
+  <p>{{ prismodell.grundpaket }}</p>
+  <p>{{ prismodell.extra_timme }}</p>
+  <p>{{ t("prismodell.tillval") }}</p>
+  <ul>
+    {% for val in tillval %}<li>{{ val.text }}: {{ val.pris }}</li>{% endfor %}
+  </ul>
+  <p>{{ t("prismodell.omraden") }}</p>
+  <ul>
+    {% for omrade in prismodell.omraden %}<li>{{ omrade }}</li>{% endfor %}
+  </ul>
+  <p>{{ prismodell.moms }}</p>
+</section>
+{% endblock %}
+{% block skript %}<script type="module" src="/js/kalkylator.js"></script>{% endblock %}

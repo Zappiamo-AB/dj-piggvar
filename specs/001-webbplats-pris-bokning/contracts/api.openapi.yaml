@@ -35,6 +35,13 @@ paths:
               schema: { $ref: '#/components/schemas/Prisforslag' }
             text/html:
               schema: { type: string, description: Sidan Pris och boka med prisförslaget och kontaktfälten }
+        '400':
+          description: Kroppen går inte att läsa (trasig JSON, base64 eller UTF-8)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Fel' }
+            text/html:
+              schema: { type: string, description: Sidan Pris och boka med ett allmänt fel }
         '422':
           description: Ogiltig indata. Inget prisförslag (US1-9, US1-10)
           content:
@@ -47,6 +54,17 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Fel' }
+            text/html:
+              schema: { type: string, description: Sidan Pris och boka med felet }
+        '503':
+          description: |
+            Begränsningen av anrop går inte att kontrollera, till exempel för att DynamoDB inte
+            svarar. Anropet stoppas hellre än släpps igenom (research R7, ägarens beslut 2026-12-12).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Fel' }
+            text/html:
+              schema: { type: string, description: Sidan Pris och boka med ett allmänt fel }
   /api/forfragan:
     post:
       operationId: skickaForfragan

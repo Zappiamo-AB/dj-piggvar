@@ -1,17 +1,22 @@
 """Bygger den statiska sajten i dist/ (research R2, R13, contracts/sajt.md).
 
-Sidregistret växer med varje user story. I skiva 0 finns startsidan och 404.
+Sidregistret växer med varje user story: startsidan, Pris och boka (US1) och 404.
 """
 
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
+from jinja2 import Environment
+
 from djpiggvar.foretaget import Foretagsuppgifter
-from djpiggvar.gemensamt.adaptrar.mallar import skapa_miljo
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
 from djpiggvar.innehall import InnehallsKalla
+from djpiggvar.prissattning import Prisregler
+from djpiggvar.webbplats.tillampning import pris_och_boka
 from djpiggvar.webbplats.tillampning.bilder import bildkallor
+from djpiggvar.webbplats.tillampning.meta import Meta
+from djpiggvar.webbplats.tillampning.sidmiljo import skapa_sidmiljo
 
 PUBLICERADE_SPRAK = ("sv",)
 GOOGLE_FONTS_IMPORT = '@import url("https://fonts.googleapis.com'
@@ -23,6 +28,7 @@ class Kallor:
 
     innehall: InnehallsKalla
     foretag: Foretagsuppgifter
+    prisregler: Prisregler
     sprak: Sprakfil
     mallar: Path
     designsystem: Path
@@ -30,55 +36,42 @@ class Kallor:
     bas_url: str
 
 
-@dataclass(frozen=True)
-class Meta:
-    titel: str
-    beskrivning: str
-    sokvag: str | None  # None = ingen kanonisk URL och noindex (till exempel 404)
-
-
 def bygg_sajt(kallor: Kallor, utkatalog: Path) -> list[Path]:
     """Skriver alla sidor och tillgångar till `utkatalog` och returnerar de skrivna sidorna."""
     utkatalog.mkdir(parents=True, exist_ok=True)
     _kopiera_tillgangar(kallor, utkatalog)
-    return [*_skriv_sidor(kallor, utkatalog)]
-
-
-def _skriv_sidor(kallor: Kallor, utkatalog: Path) -> list[Path]:
-    miljo = skapa_miljo(kallor.mallar)
-    miljo.globals.update(
-        t=kallor.sprak.text,
-        bas_url=kallor.bas_url,
-        foretag=kallor.foretag,
-        bildkallor=lambda fil: bildkallor(kallor.statiskt / "bilder", fil),
-    )
-    sidor = kallor.innehall.sidor()
-    start = sidor["start"]
-    eventtyper = list(kallor.sprak.texter["eventtyper"])
-
-    skrivna = [
+    miljo = skapa_sidmiljo(kallor.mallar, kallor.sprak, kallor.foretag, kallor.bas_url)
+    miljo.globals["bildkallor"] = lambda fil: bildkallor(kallor.statiskt / "bilder", fil)
+    return [
+        _rendera(_startsidan(kallor, miljo), utkatalog / "index.html"),
         _rendera(
-            miljo.get_template("sidor/start.html.j2").render(
-                meta=Meta(start.titel.sv, start.beskrivning.sv, "/"),
-                sida=start,
-                eventtyper=eventtyper,
-                senast_uppdaterad=start.uppdaterad,
+            pris_och_boka.rendera(
+                miljo, kallor.prisregler, kallor.sprak, pris_och_boka.Kalkylatorlage()
             ),
-            utkatalog / "index.html",
+            utkatalog / pris_och_boka.SOKVAG.strip("/") / "index.html",
         ),
-        _rendera(
-            miljo.get_template("sidor/404.html.j2").render(
-                meta=Meta(
-                    kallor.sprak.text("sidan_finns_inte.titel"),
-                    kallor.sprak.text("sidan_finns_inte.beskrivning"),
-                    None,
-                ),
-                senast_uppdaterad=None,
-            ),
-            utkatalog / "404.html",
-        ),
+        _rendera(_sidan_finns_inte(kallor, miljo), utkatalog / "404.html"),
     ]
-    return skrivna
+
+
+def _startsidan(kallor: Kallor, miljo: Environment) -> str:
+    start = kallor.innehall.sidor()["start"]
+    return miljo.get_template("sidor/start.html.j2").render(
+        meta=Meta(start.titel.sv, start.beskrivning.sv, "/"),
+        sida=start,
+        senast_uppdaterad=start.uppdaterad,
+    )
+
+
+def _sidan_finns_inte(kallor: Kallor, miljo: Environment) -> str:
+    return miljo.get_template("sidor/404.html.j2").render(
+        meta=Meta(
+            kallor.sprak.text("sidan_finns_inte.titel"),
+            kallor.sprak.text("sidan_finns_inte.beskrivning"),
+            None,
+        ),
+        senast_uppdaterad=None,
+    )
 
 
 def _rendera(html: str, fil: Path) -> Path:

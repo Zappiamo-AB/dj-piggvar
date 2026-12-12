@@ -2,8 +2,6 @@
 {% block innehall %}
 {% include "delar/hero.html.j2" %}
 
-{% include "delar/kalkylator_sparljus.html.j2" %}
-
 {% for sektion in sida.sektioner %}
 <section class="sajt-sektion">
   <h2 class="h2">{{ sektion.rubrik.sv }}</h2>
@@ -11,4 +9,3 @@
 </section>
 {% endfor %}
 {% endblock %}
-{% block skript %}<script type="module" src="/js/kalkylator.js"></script>{% endblock %}

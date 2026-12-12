@@ -7,6 +7,7 @@ bredderna 320 och 390 px och i båda temana. Playwrights WebKit är nära, men i
 Safari på en iPhone. Kontrollera därför rättningar av mobilfel även på en riktig telefon.
 """
 
+import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -136,11 +137,14 @@ def test_sc012_kalkylatorn_efter_berakning(mobil: Mobil, bas_url: str, postnumme
     """Kalkylatorn i 320 px med ifyllda fält och ett svar: ett prisförslag eller ett fel."""
     kontext = mobil.ny_kontext(min(BREDDER))
     sida = kontext.new_page()
-    sida.goto(f"{bas_url}/")
+    sida.goto(f"{bas_url}/pris-och-boka/")
     sida.get_by_label("Datum").fill((date.today() + timedelta(days=60)).isoformat())
     sida.get_by_label("Postnummer").fill(postnummer)
+    sida.get_by_role("checkbox", name=re.compile("^Toppar")).check()
+    sida.get_by_role("checkbox", name=re.compile("^Baslåda")).check()
     sida.get_by_role("button", name="Räkna ut pris").last.click()
-    expect(sida.locator("output[data-resultat]")).not_to_be_empty()
+    # Spårljusets skript visar ett allmänt fel. Fel per fält kommer med T052.
+    expect(sida.locator("[data-resultat]")).to_contain_text(re.compile(r"kr|Postnumret|gick fel"))
     resultat = _mat(sida)
     kontext.close()
     assert not resultat["rullar_i_sidled"], f"{mobil.motor}: sidan rullar i sidled"

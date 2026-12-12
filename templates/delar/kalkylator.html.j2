@@ -1,0 +1,66 @@
+{#- Kalkylatorn (designsystemets Calculator, FR-001–FR-010). Ett formulär som fungerar utan
+    JavaScript: knappen skickar det till API:t, som svarar med den här sidan. Skriptet räknar om
+    priset vid varje ändring (T052). `lage` har besökarens val, prisförslaget och felen. -#}
+{% set varden = lage.varden %}
+{% set fel = lage.fel %}
+{% macro felmeddelande(namn) %}{% if lage.fel.get(namn) %}<span class="dp-error" id="fel-{{ namn }}" data-fel="{{ namn }}">{{ lage.fel.get(namn) }}</span>{% endif %}{% endmacro %}
+{% macro faltklass(namn) %}dp-field{% if lage.fel.get(namn) %} dp-field--error{% endif %}{% endmacro %}
+{% macro beskrivning(namn) %}{% if lage.fel.get(namn) %} aria-describedby="fel-{{ namn }}" aria-invalid="true"{% endif %}{% endmacro %}
+<form class="dp-calc sajt-kalkylator" method="post" action="/api/prisforslag" data-kalkylator novalidate>
+  <div class="dp-card dp-calc__inputs">
+    <div class="sajt-kalkylator__falt">
+      <div class="{{ faltklass('eventtyp') }}">
+        <label class="dp-label" for="eventtyp">{{ t("kalkylator.eventtyp") }}</label>
+        <select class="dp-select" id="eventtyp" name="eventtyp"{{ beskrivning('eventtyp') }}>
+          {% for id in eventtyper %}<option value="{{ id }}"{% if varden.get("eventtyp") == id %} selected{% endif %}>{{ t("eventtyper." ~ id) }}</option>{% endfor %}
+        </select>
+        {{ felmeddelande("eventtyp") }}
+      </div>
+      <div class="{{ faltklass('datum') }}">
+        <label class="dp-label" for="datum">{{ t("kalkylator.datum") }}</label>
+        <input class="dp-input" id="datum" name="datum" type="date" value="{{ varden.get('datum', '') }}" required{{ beskrivning('datum') }}>
+        {{ felmeddelande("datum") }}
+      </div>
+      <div class="{{ faltklass('starttid') }}">
+        <label class="dp-label" for="starttid">{{ t("kalkylator.starttid") }}</label>
+        <input class="dp-input" id="starttid" name="starttid" type="time" value="{{ varden.get('starttid', '20:00') }}" required{{ beskrivning('starttid') }}>
+        {{ felmeddelande("starttid") }}
+      </div>
+      <div class="{{ faltklass('timmar') }}">
+        <label class="dp-label" for="timmar">{{ t("kalkylator.timmar") }}</label>
+        <input class="dp-input" id="timmar" name="timmar" type="number" inputmode="numeric" min="{{ timmar.min }}" max="{{ timmar.max }}" value="{{ varden.get('timmar', timmar.min) }}" required{{ beskrivning('timmar') }}>
+        <span class="dp-hint">{{ t("kalkylator.timmar_hjalp") }}</span>
+        {{ felmeddelande("timmar") }}
+      </div>
+      <div class="{{ faltklass('postnummer') }}">
+        <label class="dp-label" for="postnummer">{{ t("kalkylator.postnummer") }}</label>
+        <input class="dp-input" id="postnummer" name="postnummer" inputmode="numeric" autocomplete="postal-code" value="{{ varden.get('postnummer', '') }}" required{{ beskrivning('postnummer') }}>
+        {{ felmeddelande("postnummer") }}
+      </div>
+    </div>
+    <fieldset class="{{ faltklass('tillval') }} sajt-kalkylator__tillval">
+      <legend class="dp-label">{{ t("kalkylator.tillval") }}</legend>
+      {% for val in tillval %}
+      <label class="dp-option">
+        <input type="checkbox" name="tillval" value="{{ val.id }}"{% if val.id in varden.get("tillval", []) %} checked{% endif %}{% if val.kraver %} data-kraver="{{ val.kraver }}"{% endif %}>
+        <span class="dp-option__text">{{ val.text }}{% if val.kraver_text %}<span class="dp-option__note">{{ val.kraver_text }}</span>{% endif %}</span>
+        <span class="dp-option__price">{{ val.pris }}</span>
+      </label>
+      {% endfor %}
+      {{ felmeddelande("tillval") }}
+    </fieldset>
+    <div class="dp-form__actions">
+      <button class="dp-btn dp-btn--primary" type="submit">{{ t("kalkylator.skicka") }}</button>
+    </div>
+  </div>
+  <div class="dp-calc__summary" aria-live="polite" data-resultat>
+    <span class="dp-eyebrow">{{ t("pris.rubrik") }}</span>
+    {% if lage.forslag %}
+    {% include "delar/prisrader.html.j2" %}
+    {% elif fel.get("_") %}
+    <p class="dp-error">{{ fel.get("_") }}</p>
+    {% else %}
+    <p class="dp-hint">{{ t("pris.tomt") }}</p>
+    {% endif %}
+  </div>
+</form>
