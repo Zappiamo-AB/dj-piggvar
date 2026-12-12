@@ -129,7 +129,7 @@ tabellen i data-model.md §4. Gör om US1-1 och US1-9 med JavaScript avstängt.
 - [X] T056 [US1] Skriv e2e-testerna i `tests/e2e/test_us1_kalkylator.py`: US1-1 till US1-10 med JavaScript (`test_us1_s1_…` till `test_us1_s10_…`), US1-1 och US1-9 utan JavaScript, och att prisförslaget uppdateras inom 1 s (SC-001). Varje acceptanstest anropar `bevis(page, "us1_sN")` i slutet (constitution II, research R30)
 - [ ] T057 [US1] Driftsätt, mät kall start för `/api/prisforslag` i produktion mot SC-001 och anteckna resultatet i `docs/drift.md`
 - [X] T177 [US1] Gör begränsningen av anrop svår att kringgå (research R7, granskningen av PR #31): API-Lambdan får miljövariabeln `DJPIGGVAR_TABELL`, och API:t ska bara gå att nå via CloudFront, så att ingen kan skicka en egen `CloudFront-Viewer-Address`. CloudFront skickar en hemlig header till API:t och Lambdan avvisar anrop utan den (värdet ligger utanför repot), eller så stängs `execute-api`-adressen av. Testas i T054 och `tests/integration/test_api_prisforslag.py` *(Tillagd 2026-12-12.)*
-- [ ] T184 [US1] Ägarens beslut i issue #43 (spec revision 3): grundpaketet 3 200 kr och extra timme 800 kr exkl. moms i `config/prisregler.toml`, nya belopp i testerna för US1-1–US1-7, "3 timmars spelning" i prismodellen, ingen lista över tillvalen i prismodellen (FR-022) och bara Östergötland och Göteborg i sidfotens områden (FR-046), också i förhandsvisningarna i `design-system/`
+- [X] T184 [US1] Ägarens beslut i issue #43 (spec revision 3): grundpaketet 3 200 kr och extra timme 800 kr exkl. moms i `config/prisregler.toml`, nya belopp i testerna för US1-1–US1-7, "3 timmars spelning" i prismodellen, ingen lista över tillvalen i prismodellen (FR-022) och bara Östergötland och Göteborg i sidfotens områden (FR-046), också i förhandsvisningarna i `design-system/`
 
 **Checkpoint**: US1 fungerar i produktion och kan lanseras som MVP.
 
@@ -340,7 +340,7 @@ andra värdar förrän besökaren klickar på Spela, och omdömen visas (quickst
 - [X] T180 Framdriften på korten i Orca: `scripts/uppgifter.py framdrift` skriver också klara/alla sist i fas-issuens titel (`[001] US1: … · 13/25`), eftersom Orca-korten bara visar titeln (research R33) *(Tillagd 2026-12-12.)*
 - [X] T181 Research R33 punkt 5 (`research.md`) nämner att framdriften också står sist i fas-issuens titel (T180), eftersom Orca-korten bara visar titeln, så att beslutet går att spåra från research (förslag i granskningen av #36) *(Tillagd 2026-12-12.)*
 - [X] T182 Felmeddelandets punkt står i höjd med första raden när meddelandet bryts på flera rader (issue #42): `.dp-error` i `design-system/components/bundle.css` justerar mot överkanten och punkten centreras i första radens höjd. `tests/e2e/test_felmeddelande.py` mäter punkten i en skärmbild *(Tillagd 2026-12-13.)*
-- [ ] T183 Publicera ändringarna i `design-system/` till designsystemets källa på claude.ai, i samma PR som nästa designändring. Väntar på publicering: punkten i `.dp-error` (T182) och de nya priserna och områdena i förhandsvisningarna för Calculator, Equipment, FAQ och Footer (T184) *(Tillagd 2026-12-13.)*
+- [X] T183 Publicera ändringarna i `design-system/` till designsystemets källa på claude.ai, i samma PR som nästa designändring. Väntar på publicering: punkten i `.dp-error` (T182) och de nya priserna och områdena i förhandsvisningarna för Calculator, Equipment, FAQ och Footer (T184) *(Tillagd 2026-12-13.)*
 
 ---
 
