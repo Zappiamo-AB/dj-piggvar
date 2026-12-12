@@ -48,6 +48,11 @@ def _rakna_ut(sida: Page, val: Val) -> Locator:
     return sida.locator("[data-resultat]")
 
 
+def _belopp(resultat: Locator, text: str) -> Locator:
+    """Beloppet på raden med `text`: radens andra `span`."""
+    return _rad(resultat, text).locator("span").nth(1)
+
+
 def _rad(resultat: Locator, text: str) -> Locator:
     return resultat.locator(".dp-calc__row").filter(has_text=text)
 
@@ -101,7 +106,7 @@ def test_us1_s3_resa_inom_ostergotland(sida: Page, bevis: Bevis) -> None:
 
 def test_us1_s4_goteborgsregionen_utan_tillval_ar_resan_0_kr(sida: Page, bevis: Bevis) -> None:
     resultat = _rakna_ut(sida, Val(timmar=4, postnummer="431 30"))
-    expect(_rad(resultat, "Göteborgsregionen")).to_contain_text("0 kr")
+    expect(_belopp(resultat, "Göteborgsregionen")).to_have_text("0 kr")
     expect(resultat.locator(".dp-calc__amount")).to_have_text("6 250 kr")
     bevis(sida, "us1_s4")
 
@@ -115,14 +120,14 @@ def test_us1_s5_frakt_av_utrustning_till_goteborgsregionen(sida: Page, bevis: Be
 
 def test_us1_s6_stockholm_ar_exklusive_resa(sida: Page, bevis: Bevis) -> None:
     resultat = _rakna_ut(sida, Val(postnummer="111 20"))
-    expect(resultat).to_contain_text("Resekostnad lämnas i vårt svar")
+    expect(_belopp(resultat, "Resekostnad lämnas i vårt svar")).to_have_text("")
     expect(resultat.locator(".dp-calc__total")).to_contain_text("exklusive resa")
     bevis(sida, "us1_s6")
 
 
 def test_us1_s7_silent_disco_ar_exklusive_silent_disco(sida: Page, bevis: Bevis) -> None:
     resultat = _rakna_ut(sida, Val(tillval=("Silent disco",)))
-    expect(resultat).to_contain_text("Silent disco – pris lämnas i vårt svar")
+    expect(_belopp(resultat, "Silent disco – pris lämnas i vårt svar")).to_have_text("")
     expect(resultat.locator(".dp-calc__total")).to_contain_text("exklusive silent disco")
     bevis(sida, "us1_s7")
 
@@ -181,6 +186,31 @@ def test_sc001_priset_uppdateras_inom_en_sekund_utan_knapp(sida: Page) -> None:
     expect(belopp).to_have_text("5 000 kr", timeout=1000)
     _ruta(sida, "Toppar").check()
     expect(belopp).to_have_text("6 250 kr", timeout=1000)
+
+
+def test_gammalt_prisforslag_forsvinner_nar_valen_inte_racker(sida: Page) -> None:
+    """FR-010: ett belopp för val som inte längre gäller får inte stå kvar."""
+    _fyll_i(sida, Val())
+    belopp = sida.locator("[data-resultat] .dp-calc__amount")
+    expect(belopp).to_have_text("5 000 kr")
+    sida.get_by_label("Postnummer").press("End")
+    sida.get_by_label("Postnummer").press("Backspace")
+    sida.get_by_label("Speltid (timmar)").fill("6")
+    expect(belopp).to_have_count(0)
+    expect(sida.locator("[data-resultat]")).to_contain_text("Fyll i uppgifterna")
+
+
+def test_inga_fel_medan_besokaren_skriver_speltiden(sida: Page) -> None:
+    """ "1" på väg till "12" timmar ska inte ge felet om gränserna."""
+    _fyll_i(sida, Val())
+    timmar = sida.get_by_label("Speltid (timmar)")
+    timmar.fill("")
+    timmar.press_sequentially("1")
+    sida.wait_for_timeout(600)  # längre än fördröjningen på 250 ms
+    expect(sida.locator("#fel-timmar")).to_have_count(0)
+    timmar.press_sequentially("2")
+    expect(sida.locator("[data-resultat] .dp-calc__amount")).to_have_text("16 250 kr")
+    expect(sida.locator("#fel-timmar")).to_have_count(0)
 
 
 def test_forval_av_eventtyp_fran_adressen(page: Page, bas_url: str) -> None:

@@ -43,12 +43,18 @@ function formularTillJson(formular: HTMLFormElement): Record<string, unknown> {
   };
 }
 
-// Räkna bara om automatiskt när datum och ett helt postnummer finns, så att besökaren inte får
-// fel mitt i skrivandet. Knappen räknar alltid.
+// Räkna bara om automatiskt när datum, ett helt postnummer och en speltid inom gränserna finns,
+// så att besökaren inte får fel mitt i skrivandet (till exempel "1" på väg till "12" timmar).
+// Knappen räknar alltid och visar då felen.
 function ifylltNog(formular: HTMLFormElement): boolean {
   const data = new FormData(formular);
   const postnummer = String(data.get("postnummer") ?? "").replace(/\s/g, "");
-  return Boolean(data.get("datum")) && /^\d{5}$/.test(postnummer);
+  return Boolean(data.get("datum")) && /^\d{5}$/.test(postnummer) && timmarInomGranserna(formular);
+}
+
+function timmarInomGranserna(formular: HTMLFormElement): boolean {
+  const timmar = formular.querySelector<HTMLInputElement>("input[name=timmar]");
+  return timmar?.validity.valid ?? true; // min och max kommer från prisreglerna via sidan
 }
 
 // --- API:t ------------------------------------------------------------------------------------
@@ -104,6 +110,12 @@ function visaForslag(resultat: HTMLElement, forslag: Prisforslag): void {
   }
   summa.append(element("div", "dp-hint", text.textEjBindande));
   resultat.append(summa);
+}
+
+// Ett gammalt prisförslag får inte stå kvar när valen inte längre räcker för ett nytt (FR-010).
+function visaTomt(resultat: HTMLElement): void {
+  rensaResultat(resultat);
+  resultat.append(element("p", "dp-hint", resultat.dataset.textTomt));
 }
 
 function visaAllmantFel(resultat: HTMLElement, meddelande: string): void {
@@ -173,6 +185,7 @@ function kalkylator(formular: HTMLFormElement, resultat: HTMLElement): void {
     pagaende = kontroll;
     try {
       const svar = await hamta(formular, kontroll.signal, felText);
+      if (kontroll.signal.aborted) return; // valen har ändrats sedan anropet skickades
       rensaFaltfel(formular);
       if (svar.slag === "forslag") {
         visaForslag(resultat, svar.forslag);
@@ -190,7 +203,12 @@ function kalkylator(formular: HTMLFormElement, resultat: HTMLElement): void {
   function andrat(): void {
     uppdateraKrav(formular);
     window.clearTimeout(timer);
-    if (ifylltNog(formular)) timer = window.setTimeout(() => void raknaUt(), FORDROJNING_MS);
+    if (ifylltNog(formular)) {
+      timer = window.setTimeout(() => void raknaUt(), FORDROJNING_MS);
+      return;
+    }
+    pagaende?.abort();
+    visaTomt(resultat);
   }
 
   forvalEventtyp(formular);
