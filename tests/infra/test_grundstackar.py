@@ -3,11 +3,32 @@
 from aws_cdk.assertions import Match, Template
 
 
-def test_certifikatet_galler_doman_och_valideras_med_dns(mallar: dict[str, Template]) -> None:
-    mallar["cert"].has_resource_properties(
-        "AWS::CertificateManager::Certificate",
-        {"DomainName": "djpiggvar.zappiamo.se", "ValidationMethod": "DNS"},
+def test_certifikatet_fran_us_east_1_kopplas_till_domanen(mallar: dict[str, Template]) -> None:
+    mallar["site"].has_resource_properties(
+        "AWS::CloudFront::Distribution",
+        {
+            "DistributionConfig": Match.object_like(
+                {
+                    "Aliases": ["djpiggvar.zappiamo.se"],
+                    "ViewerCertificate": Match.object_like(
+                        {"AcmCertificateArn": Match.string_like_regexp("^arn:aws:acm:us-east-1:")}
+                    ),
+                }
+            )
+        },
     )
+
+
+def test_utan_certifikat_anvands_cloudfronts_egen_doman(
+    mallar_utan_certifikat: dict[str, Template],
+) -> None:
+    konfiguration = mallar_utan_certifikat["site"].find_resources("AWS::CloudFront::Distribution")
+    (distribution,) = konfiguration.values()
+    assert "Aliases" not in distribution["Properties"]["DistributionConfig"]
+
+
+def test_alla_stackar_ligger_i_eu_north_1(mallar: dict[str, Template]) -> None:
+    assert not mallar["site"].find_resources("AWS::CertificateManager::Certificate")
 
 
 def test_bucketen_blockerar_publik_atkomst(mallar: dict[str, Template]) -> None:
@@ -77,21 +98,6 @@ def test_lambdan_ar_python_313_pa_arm64(mallar: dict[str, Template]) -> None:
             "Runtime": "python3.13",
             "Architectures": ["arm64"],
             "Handler": "djpiggvar.ingangar.lambda_api.hantera",
-        },
-    )
-
-
-def test_budgeten_ar_5_usd_med_larm_vid_80_och_100_procent(mallar: dict[str, Template]) -> None:
-    mallar["budget"].has_resource_properties(
-        "AWS::Budgets::Budget",
-        {
-            "Budget": Match.object_like({"BudgetLimit": {"Amount": 5, "Unit": "USD"}}),
-            "NotificationsWithSubscribers": Match.array_with(
-                [
-                    Match.object_like({"Notification": Match.object_like({"Threshold": 80})}),
-                    Match.object_like({"Notification": Match.object_like({"Threshold": 100})}),
-                ]
-            ),
         },
     )
 

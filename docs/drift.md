@@ -3,32 +3,38 @@
 Engångssteg och rutiner som inte kan göras i kod (constitution VII). Stegen följer
 `specs/001-webbplats-pris-bokning/quickstart.md` §8. Bocka av och skriv datum när ett steg är gjort.
 
-## 1. AWS-konto och CDK (T015)
+## 1. AWS-projektet och CDK (T015)
 
-- [ ] AWS-konto med MFA på root och en egen administratör (se checklistan med externa uppgifter).
-- [x] Installera AWS CLI v2 och logga in lokalt (`aws login`, profilen `zappiamo`, konto 830393773877).
-- [ ] Bootstrap av CDK i båda regionerna (eu-north-1 klar 2026-12-12, us-east-1 väntar på undantag
-      i organisationens SCP, se nedan):
-      `cd infra && npx aws-cdk@2 bootstrap aws://<konto>/eu-north-1 aws://<konto>/us-east-1 --app "uv run python app.py"`
+- [x] AWS-projekt i AWS nya kontoupplevelse, gratisplanen, region eu-north-1, CLI-profil
+      `zappiamo` (`aws login --profile zappiamo`), konto 830393773877.
+- [x] CDK-bootstrap i eu-north-1:
+      `npx aws-cdk@2 bootstrap aws://830393773877/eu-north-1` (2026-12-12).
 
-### Organisationens regler (SCP)
+### Projektets regler (SCP)
 
-Kontot ingår i en AWS Organization (huvudkonto 097908022207). En SCP nekar CloudFormation utanför
-eu-north-1 (kontrollerat 2026-12-12 i us-east-1 och eu-west-1), och en annan nekar vissa IAM-anrop.
-CDK-bootstrap i eu-north-1, med IAM-roller, gick igenom. CertStack och BudgetStack kräver
-CloudFormation i us-east-1, eftersom CloudFront bara använder certifikat därifrån.
+Reglerna förvaltas av AWS och kan inte ändras utan att aktivera "advanced features", vilket inte
+går att ångra. De nekar CloudFormation utanför eu-north-1, men tillåter ACM, Budgets, CloudFront
+och IAM i us-east-1 (docs.aws.amazon.com/accounts/latest/reference/scps-and-rcps-for-projects.html).
+Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas med AWS CLI.
 
-## 2. Certifikat och domän (T015)
+## 2. Certifikat, budget och domän (T015)
 
-1. Paketera Lambdan: `scripts/paketera_lambda.sh`.
-2. Driftsätt certifikatet: `cd infra && npx aws-cdk@2 deploy DjPiggvarCert --app "uv run python app.py"`.
-   Driftsättningen väntar på DNS-validering.
-3. Öppna ACM i us-east-1, kopiera CNAME-namnet och värdet för valideringen och lägg in posten hos
-   GoDaddy (DNS för zappiamo.se). Vänta tills certifikatet har status *Issued*.
-4. Driftsätt resten (API, sajt, drift och budget): `npx aws-cdk@2 deploy --all --app "uv run python app.py"`.
-   Bygget av sajten kräver att `config/foretag.toml` är ifylld (T098).
-5. Lägg in CNAME `djpiggvar` → distributionens domän (`dxxxxx.cloudfront.net`) hos GoDaddy.
-6. Kontrollera att https://djpiggvar.zappiamo.se svarar.
+- [x] Certifikatet för CloudFront i us-east-1: `AWS_PROFILE=zappiamo scripts/skapa_certifikat.sh`.
+      ARN: `arn:aws:acm:us-east-1:830393773877:certificate/01ccb8c3-807b-4204-b36f-21a329137d51`
+      (begärt 2026-12-12).
+- [ ] Lägg in valideringsposten hos GoDaddy för zappiamo.se (typ CNAME). Skriptet visar namn och
+      värde. Namnet skrivs utan `.zappiamo.se` eftersom GoDaddy lägger till domänen:
+      `_699f72ebe22d3a169b73ba880392c10c.djpiggvar` →
+      `_4d68871b916f45f5ae140ec1a5726814.wzccmgtwzk.acm-validations.aws.`
+- [ ] Vänta tills certifikatet har status ISSUED (kör skriptet igen) och skriv in ARN:en under
+      `certifikat_arn` i `infra/cdk.json`.
+- [x] Budgetlarm 5 USD per månad: `AWS_PROFILE=zappiamo scripts/skapa_budget.sh` (2026-12-12).
+- [ ] Driftsätt: `scripts/paketera_lambda.sh` och sedan
+      `cd infra && AWS_PROFILE=zappiamo npx aws-cdk@2 deploy --all --app "uv run python app.py"`.
+      Utan `certifikat_arn` får sajten CloudFronts egen adress (`dxxxx.cloudfront.net`), som går
+      att testa direkt. Bygget av sajten kräver att `config/foretag.toml` är ifylld (T098).
+- [ ] Lägg in CNAME `djpiggvar` → distributionens domän (stackens utdata `DistributionDoman`)
+      hos GoDaddy och kontrollera att https://djpiggvar.zappiamo.se svarar.
 
 ## 3. GitHub
 
@@ -41,7 +47,7 @@ CloudFormation i us-east-1, eftersom CloudFront bara använder certifikat därif
 ## 4. Larm
 
 - [ ] Bekräfta prenumerationen på SNS-ämnet *DJ Piggvar larm* i mejlet från AWS.
-- [ ] Kontrollera att budgetlarmet (5 USD per månad) skickar till djpiggvar@zappiamo.se.
+- [ ] Kontrollera att budgetlarmet `djpiggvar-manadsbudget` skickar till djpiggvar@zappiamo.se.
 
 ## Logg
 
@@ -49,3 +55,5 @@ CloudFormation i us-east-1, eftersom CloudFront bara använder certifikat därif
 |-------|------|-----|------------|
 | 2026-12-12 | AWS CLI och profil `zappiamo` | Jonas | Konto 830393773877, eu-north-1 |
 | 2026-12-12 | CDK-bootstrap eu-north-1 | Claude | Stacken CDKToolkit skapad |
+| 2026-12-12 | Certifikat begärt i us-east-1 | Claude | Väntar på CNAME hos GoDaddy |
+| 2026-12-12 | Budget 5 USD skapad | Claude | Larm till djpiggvar@zappiamo.se |

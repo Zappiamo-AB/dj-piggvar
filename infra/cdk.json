@@ -5,6 +5,7 @@
     "github_repo": "Zappiamo-AB/dj-piggvar",
     "larm_epost": "djpiggvar@zappiamo.se",
     "budget_usd": 5,
+    "certifikat_arn": "",
     "lambda_paket": "../build/lambda.zip",
     "@aws-cdk/core:checkSecretUsage": true,
     "@aws-cdk/core:defaultCrossStackReferences": "strong",
