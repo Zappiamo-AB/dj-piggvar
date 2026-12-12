@@ -55,9 +55,26 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
 ## Arbetsflöde
 
 - Korta grenar och PR:er mot `main`. Conventional Commits. Varje PR länkar till task-id i
-  `tasks.md`, och klara uppgifter bockas av där.
+  `tasks.md`, och klara uppgifter bockas av där. PR:en refererar också till fasens issue med
+  `Refs #n`, eller `Closes #n` när PR:en gör fasen klar.
 - `main` ska alltid gå att driftsätta. Merge till `main` driftsätter.
 - Ändringar i `design-system/` publiceras också till designsystemets källa på claude.ai.
+
+## Projektboarden
+
+[dj-piggvar spec-kit](https://github.com/orgs/Zappiamo-AB/projects/1) visar var arbetet står.
+Repot äger innehållet: user stories och acceptansscenarier finns i `spec.md`, uppgifterna i
+`tasks.md`. Boarden kopierar dem inte.
+
+- Ett kort (issue) per fas och user story i en spec, med titeln `[NNN] US1: …` eller `[NNN] Fas 1: …`.
+  Issuen länkar till avsnitten i `tasks.md` och `spec.md`.
+- Fälten: **Status** följer Spec Kit (Specify, Clarify, Plan, Tasks, Implement, Review, Done),
+  **Spec** är specens nummer, **Prioritet** är P1–P5 från specen och **Framdrift** är klara/alla
+  uppgifter i fasen, till exempel `13/25`.
+- Agenten uppdaterar Status och Framdrift med `gh project item-edit` när den bockar av uppgifter
+  eller byter steg. Status Done stänger issuen automatiskt.
+- Nya idéer och buggar läggs som issues utan status (inkorgen). När något ska byggas blir det en
+  ny spec eller ett tillägg i en befintlig, och då får det egna fas-kort.
 
 ## AWS-projektet
 
