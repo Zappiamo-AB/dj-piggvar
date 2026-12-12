@@ -34,7 +34,10 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | Kundtyp | `kundtyp` | Förfrågningar | Värde | `privat` eller `foretag` |
 | Faktureringsuppgifter | `Faktureringsuppgifter` | Förfrågningar | Värdeobjekt | Företagsnamn, organisationsnummer, fakturaadress, referens och e-post för faktura. Krävs för företag |
 | Organisationsnummer | `Organisationsnummer` | Delad kärna | Värdeobjekt | `NNNNNN-NNNN` med giltig kontrollsiffra |
-| Eventuppgifter | `Eventuppgifter` | Förfrågningar | Värdeobjekt | Eventtyp, datum, starttid, timmar, adress, postnummer, antal gäster och fritext |
+| Eventuppgifter | `Eventuppgifter` | Förfrågningar | Värdeobjekt | Eventtyp, datum, starttid, timmar, postnummer, tillval, adress, antal gäster och fritext. De sex första är desamma som i prisförfrågan |
+| Förfrågningsuppgifter | `Forfragningsuppgifter` | Förfrågningar | Värdeobjekt | Det besökaren fyllde i: kontaktuppgifter, faktureringsuppgifter för företag, eventuppgifter och samtycke |
+| Omräknat pris | `OmraknatPris` | Förfrågningar | Värdeobjekt | Prisförfrågan, prisförslaget som servern räknade om vid inskicket och den gällande prisversionen |
+| Inskick | `Inskick` | Förfrågningar | Värdeobjekt (tillämpning) | Formulärets innehåll, kontrollerat till formen men ännu inte mottaget. Har även den visade summan, prisversionen och honeypot-fältet |
 | Raderingsdatum | `radera_efter` | Förfrågningar | Värde | Eventdatum plus 12 månader. Då raderas förfrågan |
 | Dubblett | `dubblett` | Förfrågningar | Regel | Samma innehåll skickat igen inom 10 minuter. Ger samma referens |
 | Förfrågan mottagen | `ForfraganMottagen` | Förfrågningar | Domänhändelse | En förfrågan har sparats. Startar utskicken |

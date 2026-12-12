@@ -59,6 +59,9 @@ Utöver kontexterna finns:
 Kontrollen körs med import-linter i CI (research R27):
 
 1. `*/doman` importerar bara standardbiblioteket, sin egen kontexts `doman` och `gemensamt.doman`.
+   Undantag: under `if TYPE_CHECKING:` får domänen namnge en annan kontexts typer via dess
+   publicerade modul, till exempel `Prisforslag` i aggregatet `Bokningsforfragan`. De importerna
+   körs aldrig, och import-linter bortser från dem (`exclude_type_checking_imports`).
 2. `*/tillampning` importerar inte `adaptrar` eller `ingangar`.
 3. En kontext importerar bara en annan kontext via dess publicerade modul (`<kontext>/__init__.py`), aldrig dess interna lager.
 4. `prissattning` importerar ingen annan kontext.

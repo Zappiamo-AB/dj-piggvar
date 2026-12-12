@@ -95,6 +95,9 @@ skip_covered = true
 [tool.importlinter]
 root_package = "djpiggvar"
 include_external_packages = true
+# Importer under `if TYPE_CHECKING:` körs aldrig. Förfrågningars domän får då namnge
+# Prissättningens typer (Prisforslag) via den publicerade modulen utan att dra in pydantic.
+exclude_type_checking_imports = true
 
 [[tool.importlinter.contracts]]
 name = "Lager per kontext: adaptrar -> tillampning -> doman"

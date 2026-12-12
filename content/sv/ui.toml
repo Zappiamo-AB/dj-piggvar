@@ -75,6 +75,22 @@ for_manga = "Du har räknat ut många priser på kort tid. Vänta en stund och f
 [fel.kraver]
 baslada = "Baslådan kräver toppar."
 
+# Fel i bokningsförfrågans egna fält (US2-5, US2-8). Nyckeln är fältets namn.
+[fel.forfragan]
+namn = "Skriv ditt namn, högst 100 tecken."
+epost = "Skriv en giltig e-postadress, till exempel namn@exempel.se."
+telefon = "Skriv ett telefonnummer med 7–20 tecken, till exempel 070-123 45 67."
+kundtyp = "Välj om du bokar som privatperson eller företag."
+foretagsnamn = "Skriv företagets namn, högst 100 tecken."
+organisationsnummer = "Skriv organisationsnumret med tio siffror, NNNNNN-NNNN. Kontrollera att siffrorna stämmer."
+fakturaadress = "Skriv fakturaadressen, högst 300 tecken."
+fakturareferens = "Fakturareferensen får vara högst 100 tecken."
+faktura_epost = "Skriv en giltig e-postadress för fakturan, eller lämna fältet tomt."
+adress = "Skriv adressen där eventet är, högst 200 tecken."
+antal_gaster = "Skriv antalet gäster som ett tal mellan 1 och 2 000."
+fritext = "Meddelandet får vara högst 2 000 tecken."
+samtycke = "Du behöver godkänna att vi sparar uppgifterna, annars kan vi inte svara dig."
+
 [kalkylator]
 eventtyp = "Typ av event"
 datum = "Datum"
