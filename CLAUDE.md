@@ -6,7 +6,7 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
 
 ## Styrande dokument
 
-- `.specify/memory/constitution.md` (2.3.0) står över allt annat. Läs den före större ändringar.
+- `.specify/memory/constitution.md` (2.3.1) står över allt annat. Läs den före större ändringar.
 - Aktuell funktion: `specs/001-webbplats-pris-bokning/` (spec, plan, research, data-model,
   contracts, quickstart, tasks).
 - Domänen: `docs/doman/kontextkarta.md` och `docs/doman/ordlista.md`.

@@ -796,7 +796,8 @@ produktion).
 
 ## R30. Visuellt granskningsunderlag och bevis per acceptansscenario (beslut 2026-12-12)
 
-**Beslut**: Arbetsflödet `granskning.yml` körs på varje PR och lägger en kommentar på PR:en med:
+**Beslut**: Arbetsflödet `granskning.yml` körs på PR:er som kan ändra det som syns på sajten
+och lägger en kommentar på PR:en med:
 
 1. **Bevis per acceptansscenario**: varje acceptanstest som körs i webbläsaren sparar en
    skärmbild av slutläget via fixturen `bevis`, med scenariots id som namn (`us1_s3.png`).
@@ -809,6 +810,12 @@ produktion).
 Bilderna läggs på grenen `granskning` under `pr-<nummer>/<commit>/` och visas direkt i
 kommentaren. Mappen tas bort när PR:en stängs. Bilderna kommer från bygget med fiktiva
 företagsuppgifter (`tests/data/foretag.toml`).
+
+*Ändrat 2026-12-12 (constitution 2.3.1):* Arbetsflödet har `paths-ignore` för specar, Spec Kit,
+dokumentation, Markdown, infrastruktur, agentens inställningar och tester som inte körs i
+webbläsaren. Om alla ändrade filer i PR:en matchar listan körs inget, varken bilder eller
+Playwright. Listan räknar upp det som säkert inte påverkar sajten, så att en ny katalog med
+sajtinnehåll hellre ger en onödig körning än ett missat underlag.
 
 **Motivering**: Ägaren granskar genom att se resultatet, inte genom att läsa varje rad (constitution
 II). Före- och efterbilderna visar oväntade ändringar i utseendet, och bevisen kopplar varje

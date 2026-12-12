@@ -308,6 +308,7 @@ andra värdar förrän besökaren klickar på Spela, och omdömen visas (quickst
 - [X] T146 `scripts/granskning.py` som jämför före och efter med Pillow, gör GIF av videorna och skriver kommentaren
 - [X] T147 Constitution 2.2.0 (förslag): visuellt granskningsunderlag och bevis per scenario i Arbetsflöde och princip II
 - [X] T152 Constitution 2.3.0 (förslag): regler för AWS-regioner i princip VII, research R3 utan certifikatstack
+- [X] T153 Constitution 2.3.1 (förslag): granskningsunderlaget bara när PR:en kan ändra det som syns; `paths-ignore` i `.github/workflows/granskning.yml` (R30)
 
 ---
 

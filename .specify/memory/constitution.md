@@ -1,14 +1,15 @@
 <!--
 Sync Impact Report
-- Version change: 2.2.0 → 2.3.0 (MINOR: princip VII utökas väsentligt med regler för AWS-regioner)
-- Ändrad princip: VII. Enkelt, billigt och kodat (ny punkt om region, engångssteg i us-east-1
-  och lösningar över flera regioner eller konton)
+- Version change: 2.3.0 → 2.3.1 (PATCH: förtydligar när granskningsunderlaget behövs)
+- Ändrad sektion: Arbetsflöde och kvalitetsgrindar (underlaget tas fram när PR:en kan ändra det
+  som syns på sajten, inte för PR:er med bara specar, dokumentation, infrastruktur eller tester
+  utanför webbläsaren)
 - Tillagda sektioner: inga. Borttagna sektioner: inga
 - Mallar som påverkas: plan-template.md, spec-template.md, tasks-template.md ✅ ingen ändring krävs
-  (Constitution Check läser konstitutionen när den körs)
-- Påverkade artefakter: research R3 ✅ (certifikatet som engångsskript), CLAUDE.md ✅ (version),
-  tasks T152 ✅
-- Tidigare: 2.1.0 → 2.2.0 (2026-12-12, PR #7) visuellt granskningsunderlag och bevis per scenario;
+- Påverkade artefakter: .github/workflows/granskning.yml ✅ (paths-ignore), research R30 ✅,
+  CLAUDE.md ✅ (version), tasks T153 ✅
+- Tidigare: 2.2.0 → 2.3.0 (2026-12-12, PR #4) regler för AWS-regioner i princip VII;
+  2.1.0 → 2.2.0 (2026-12-12, PR #7) visuellt granskningsunderlag och bevis per scenario;
   2.0.0 → 2.1.0 (2026-12-12, PR #2) lade till princip VIII
 - Uppskjutna TODO: inga
 -->
@@ -167,9 +168,11 @@ Projektet visar också upp etablerade designprinciper.
 - `main` ska alltid gå att driftsätta. Arbete sker i korta grenar med pull requests.
 - En PR får mergas först när CI är grön: lint, typkontroll, arkitekturkontroll, enhetstester, end-to-end-tester,
   Lighthouse, validering av strukturerad data, CodeScene och syntes av infrastrukturen.
-- Varje PR får ett visuellt granskningsunderlag: bevis per acceptansscenario, skärmbilder av
-  alla sidor före och efter ändringen på dator och mobil, och video av huvudflödena. Underlaget
-  är en del av granskningen inför godkännande.
+- Varje PR som kan ändra det som syns på sajten får ett visuellt granskningsunderlag: bevis per
+  acceptansscenario, skärmbilder av alla sidor före och efter ändringen på dator och mobil, och
+  video av huvudflödena. Underlaget är en del av granskningen inför godkännande. PR:er som bara
+  ändrar specar, dokumentation, infrastruktur eller tester utanför webbläsaren hoppar över det,
+  för att spara tid och resurser.
 - Commit-meddelanden följer Conventional Commits.
 - Merge till `main` driftsätter automatiskt.
 - Publicering i CMS:et driftsätter utan PR, men genom samma bygge och samma kontroller av
@@ -185,4 +188,4 @@ Projektet visar också upp etablerade designprinciper.
   väsentligt, PATCH om formuleringar förtydligas.
 - Löpande vägledning för agenten finns i `CLAUDE.md`.
 
-**Version**: 2.3.0 | **Ratified**: 2026-12-11 | **Last Amended**: 2026-12-12
+**Version**: 2.3.1 | **Ratified**: 2026-12-11 | **Last Amended**: 2026-12-12
