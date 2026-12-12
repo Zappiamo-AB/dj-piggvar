@@ -1,0 +1,188 @@
+"""Acceptanstesterna för US1 i webbläsaren (T056): kalkylatorn på Pris och boka.
+
+US1-1 till US1-10 med JavaScript, US1-1 och US1-9 utan JavaScript, och att prisförslaget
+uppdateras inom en sekund efter en ändring (SC-001). Varje acceptanstest sparar en skärmbild
+som bevis i PR:ens granskningsunderlag (research R30).
+"""
+
+import re
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass, field
+from datetime import date, timedelta
+
+import pytest
+from playwright.sync_api import Browser, Locator, Page, expect
+
+pytestmark = pytest.mark.e2e
+
+Bevis = Callable[[Page, str], None]
+DATUM = (date.today() + timedelta(days=60)).isoformat()
+
+
+@dataclass(frozen=True)
+class Val:
+    """Det besökaren fyller i. Eventtyp och starttid har standardvärden på sidan."""
+
+    postnummer: str = "582 22"
+    timmar: int = 3
+    tillval: tuple[str, ...] = field(default=())
+    datum: str = DATUM
+
+
+def _ruta(sida: Page, namn: str) -> Locator:
+    return sida.get_by_role("checkbox", name=re.compile(f"^{namn}"))
+
+
+def _fyll_i(sida: Page, val: Val) -> None:
+    sida.get_by_label("Datum").fill(val.datum)
+    sida.get_by_label("Speltid (timmar)").fill(str(val.timmar))
+    for namn in val.tillval:
+        _ruta(sida, namn).check()
+    sida.get_by_label("Postnummer").fill(val.postnummer)
+
+
+def _rakna_ut(sida: Page, val: Val) -> Locator:
+    """Fyller i, trycker på knappen och returnerar sammanfattningen."""
+    _fyll_i(sida, val)
+    sida.get_by_role("button", name="Räkna ut pris").last.click()
+    return sida.locator("[data-resultat]")
+
+
+def _rad(resultat: Locator, text: str) -> Locator:
+    return resultat.locator(".dp-calc__row").filter(has_text=text)
+
+
+@pytest.fixture
+def sida(page: Page, bas_url: str) -> Page:
+    page.goto(f"{bas_url}/pris-och-boka/")
+    return page
+
+
+@pytest.fixture
+def utan_js(browser: Browser, bas_url: str) -> Iterator[Page]:
+    kontext = browser.new_context(java_script_enabled=False)
+    page = kontext.new_page()
+    page.goto(f"{bas_url}/pris-och-boka/")
+    yield page
+    kontext.close()
+
+
+# --- Med JavaScript --------------------------------------------------------------------------
+
+
+def test_us1_s1_tre_timmar_i_linkoping(sida: Page, bevis: Bevis) -> None:
+    resultat = _rakna_ut(sida, Val())
+    expect(resultat.locator(".dp-calc__amount")).to_have_text("5 000 kr")
+    expect(resultat).to_contain_text("varav moms 1 000 kr")
+    expect(resultat.locator(".dp-calc__row")).to_have_count(1)  # ingen resarad i Linköping
+    bevis(sida, "us1_s1")
+
+
+def test_us1_s2_fem_timmar_med_toppar_och_baslada(sida: Page, bevis: Bevis) -> None:
+    resultat = _rakna_ut(sida, Val(timmar=5, tillval=("Toppar", "Baslåda")))
+    expect(resultat.locator(".dp-calc__row")).to_have_text(
+        [
+            re.compile("Grundpaket.*5 000 kr"),
+            re.compile("2 extra timmar.*2 500 kr"),
+            re.compile("Toppar.*1 250 kr"),
+            re.compile("Baslåda.*625 kr"),
+        ]
+    )
+    expect(resultat.locator(".dp-calc__amount")).to_have_text("9 375 kr")
+    bevis(sida, "us1_s2")
+
+
+def test_us1_s3_resa_inom_ostergotland(sida: Page, bevis: Bevis) -> None:
+    resultat = _rakna_ut(sida, Val(postnummer="602 22"))
+    expect(_rad(resultat, "Resa inom Östergötland")).to_contain_text("1 250 kr")
+    expect(resultat.locator(".dp-calc__amount")).to_have_text("6 250 kr")
+    bevis(sida, "us1_s3")
+
+
+def test_us1_s4_goteborgsregionen_utan_tillval_ar_resan_0_kr(sida: Page, bevis: Bevis) -> None:
+    resultat = _rakna_ut(sida, Val(timmar=4, postnummer="431 30"))
+    expect(_rad(resultat, "Göteborgsregionen")).to_contain_text("0 kr")
+    expect(resultat.locator(".dp-calc__amount")).to_have_text("6 250 kr")
+    bevis(sida, "us1_s4")
+
+
+def test_us1_s5_frakt_av_utrustning_till_goteborgsregionen(sida: Page, bevis: Bevis) -> None:
+    resultat = _rakna_ut(sida, Val(postnummer="411 05", tillval=("Toppar",)))
+    expect(_rad(resultat, "Frakt av utrustning")).to_contain_text("2 500 kr")
+    expect(resultat.locator(".dp-calc__amount")).to_have_text("8 750 kr")
+    bevis(sida, "us1_s5")
+
+
+def test_us1_s6_stockholm_ar_exklusive_resa(sida: Page, bevis: Bevis) -> None:
+    resultat = _rakna_ut(sida, Val(postnummer="111 20"))
+    expect(resultat).to_contain_text("Resekostnad lämnas i vårt svar")
+    expect(resultat.locator(".dp-calc__total")).to_contain_text("exklusive resa")
+    bevis(sida, "us1_s6")
+
+
+def test_us1_s7_silent_disco_ar_exklusive_silent_disco(sida: Page, bevis: Bevis) -> None:
+    resultat = _rakna_ut(sida, Val(tillval=("Silent disco",)))
+    expect(resultat).to_contain_text("Silent disco – pris lämnas i vårt svar")
+    expect(resultat.locator(".dp-calc__total")).to_contain_text("exklusive silent disco")
+    bevis(sida, "us1_s7")
+
+
+def test_us1_s8_baslada_kraver_toppar(sida: Page, bevis: Bevis) -> None:
+    toppar, baslada = _ruta(sida, "Toppar"), _ruta(sida, "Baslåda")
+    expect(baslada).to_be_disabled()
+    expect(sida.get_by_text("Baslådan kräver toppar.")).to_be_visible()
+    toppar.check()
+    baslada.check()
+    toppar.uncheck()
+    expect(baslada).not_to_be_checked()
+    expect(baslada).to_be_disabled()
+    bevis(sida, "us1_s8")
+
+
+def test_us1_s9_postnummer_som_inte_finns(sida: Page, bevis: Bevis) -> None:
+    resultat = _rakna_ut(sida, Val(postnummer="123 45"))
+    expect(sida.locator("#fel-postnummer")).to_have_text(re.compile("Postnumret finns inte"))
+    expect(sida.get_by_label("Postnummer")).to_have_attribute("aria-invalid", "true")
+    expect(resultat.locator(".dp-calc__amount")).to_have_count(0)
+    bevis(sida, "us1_s9")
+
+
+def test_us1_s10_passerat_datum(sida: Page, bevis: Bevis) -> None:
+    igar = (date.today() - timedelta(days=1)).isoformat()
+    resultat = _rakna_ut(sida, Val(datum=igar))
+    expect(sida.locator("#fel-datum")).to_have_text(re.compile("Datumet har redan passerat"))
+    expect(resultat.locator(".dp-calc__amount")).to_have_count(0)
+    bevis(sida, "us1_s10")
+
+
+# --- Utan JavaScript (US3-1, constitution IV) --------------------------------------------------
+
+
+def test_us1_s1_utan_javascript(utan_js: Page, bevis: Bevis) -> None:
+    resultat = _rakna_ut(utan_js, Val())
+    expect(resultat.locator(".dp-calc__amount")).to_have_text("5 000 kr")
+    expect(utan_js.get_by_label("Postnummer")).to_have_value("582 22")
+    bevis(utan_js, "us1_s1_utan_js")
+
+
+def test_us1_s9_utan_javascript(utan_js: Page, bevis: Bevis) -> None:
+    resultat = _rakna_ut(utan_js, Val(postnummer="123 45"))
+    expect(utan_js.locator("#fel-postnummer")).to_have_text(re.compile("Postnumret finns inte"))
+    expect(resultat.locator(".dp-calc__amount")).to_have_count(0)
+    bevis(utan_js, "us1_s9_utan_js")
+
+
+# --- Svarstid (SC-001) -----------------------------------------------------------------------
+
+
+def test_sc001_priset_uppdateras_inom_en_sekund_utan_knapp(sida: Page) -> None:
+    _fyll_i(sida, Val())
+    belopp = sida.locator("[data-resultat] .dp-calc__amount")
+    expect(belopp).to_have_text("5 000 kr", timeout=1000)
+    _ruta(sida, "Toppar").check()
+    expect(belopp).to_have_text("6 250 kr", timeout=1000)
+
+
+def test_forval_av_eventtyp_fran_adressen(page: Page, bas_url: str) -> None:
+    page.goto(f"{bas_url}/pris-och-boka/?eventtyp=brollop")
+    expect(page.get_by_label("Typ av event")).to_have_value("brollop")
