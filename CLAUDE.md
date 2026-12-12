@@ -6,7 +6,7 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
 
 ## Styrande dokument
 
-- `.specify/memory/constitution.md` (2.1.0) står över allt annat. Läs den före större ändringar.
+- `.specify/memory/constitution.md` (2.2.0) står över allt annat. Läs den före större ändringar.
 - Aktuell funktion: `specs/001-webbplats-pris-bokning/` (spec, plan, research, data-model,
   contracts, quickstart, tasks).
 - Domänen: `docs/doman/kontextkarta.md` och `docs/doman/ordlista.md`.
@@ -19,7 +19,8 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
 1. **Specen styr.** Ändrat beteende börjar i specen. Följ Spec Kit: spec → plan → tasks → implement.
 2. **Testerna först.** Ett test per acceptansscenario, med scenariots id i namnet
    (`test_us1_s3_resa_inom_ostergotland`). Testet ska fallera innan koden skrivs. Prislogiken har
-   100 % grentäckning.
+   100 % grentäckning. Acceptanstester i webbläsaren anropar `bevis(page, "us1_s3")` i slutet,
+   så att skärmbilden hamnar i PR:ens granskningsunderlag (research R30).
 3. **Priset räknas alltid om på servern.** Litar aldrig på belopp från webbläsaren.
 4. **Statiskt först.** Allt innehåll fungerar utan JavaScript. Inga anrop till andra värdar innan
    besökaren klickar.

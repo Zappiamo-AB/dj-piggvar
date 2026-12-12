@@ -1,9 +1,17 @@
-"""Bygger sajten med skript och startar den lokala servern för Playwright."""
+"""Bygger sajten med skript och startar den lokala servern för Playwright.
 
-from collections.abc import Iterator
+Visuellt granskningsunderlag (research R30):
+- GRANSKNING_KATALOG: när den är satt sparar `bevis` en skärmbild per acceptansscenario, och
+  test_granskning.py tar helsidesbilder och video dit.
+- GRANSKNING_DIST: en redan byggd katalog att visa i stället för att bygga (för "före" i en PR).
+"""
+
+import os
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
+from playwright.sync_api import Page
 
 from djpiggvar.ingangar.bygg import kor_bygget
 from djpiggvar.ingangar.dev_server import starta_i_bakgrunden
@@ -12,13 +20,42 @@ ROT = Path(__file__).resolve().parents[2]
 
 
 @pytest.fixture(scope="session")
-def bas_url(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
-    dist = tmp_path_factory.mktemp("dist")
+def dist(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    fardig = os.environ.get("GRANSKNING_DIST")
+    if fardig:
+        return Path(fardig).resolve()
+    katalog = tmp_path_factory.mktemp("dist")
     kor_bygget(
-        utkatalog=dist,
+        utkatalog=katalog,
         innehall_katalog=ROT / "tests" / "data" / "innehall",
         foretag_fil=ROT / "tests" / "data" / "foretag.toml",
     )
+    return katalog
+
+
+@pytest.fixture(scope="session")
+def bas_url(dist: Path) -> Iterator[str]:
     server = starta_i_bakgrunden(dist)
     yield f"http://127.0.0.1:{server.server_address[1]}"
     server.shutdown()
+
+
+@pytest.fixture(scope="session")
+def granskning() -> Path | None:
+    katalog = os.environ.get("GRANSKNING_KATALOG")
+    return Path(katalog).resolve() if katalog else None
+
+
+@pytest.fixture
+def bevis(granskning: Path | None) -> Callable[[Page, str], None]:
+    """Sparar en skärmbild av slutläget som bevis för ett acceptansscenario, till exempel
+    `bevis(page, "us1_s3")`. Gör inget när GRANSKNING_KATALOG inte är satt."""
+
+    def spara(page: Page, scenario: str) -> None:
+        if granskning is None:
+            return
+        fil = granskning / "bevis" / f"{scenario}.png"
+        fil.parent.mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=fil, full_page=True)
+
+    return spara

@@ -141,6 +141,13 @@ DJ Piggvar får förfrågan med prisförslaget (skivorna 3 och 4)
 kontrollera att båda mejlen kommer fram med rätt innehåll och att posten är sparad med
 `radera_efter` (quickstart.md §3 och §10).
 
+### Testmiljö (research R29, första delen av US2)
+
+- [ ] T148 [US2] Lägg till ett teststeg i `infra/app.py` med prefixet `DjPiggvarTest` (egna stackar för API, sajt och data), adressen `test.djpiggvar.zappiamo.se`, `X-Robots-Tag: noindex` i svarshuvudena och en `robots.txt` som stänger ute sökmotorer. CDK assertions i `tests/infra/test_teststeg.py`
+- [ ] T149 [US2] Utöka certifikatet med `test.djpiggvar.zappiamo.se` (`scripts/skapa_certifikat.sh`), lägg in validerings-CNAME och CNAME `test.djpiggvar` hos GoDaddy, och skriv stegen i `docs/drift.md`
+- [ ] T150 [US2] Ändra `.github/workflows/deploy.yml` så att merge till `main` driftsätter till test, kör `tests/smoke` mot test och driftsätter till produktion bara om röktesterna går igenom
+- [ ] T151 [US2] Låt OIDC-rollen i `infra/stackar/drift_stack.py` driftsätta båda stegen och uppdatera `tests/infra/test_grundstackar.py`
+
 ### Tests for User Story 2 ⚠️
 
 - [ ] T058 [P] [US2] Skriv tester för validering av förfrågan i `tests/unit/forfragningar/test_validering.py`, även `test_us2_s5` (fält saknas, ogiltig e-post) och valideringsdelen av `test_us2_s8` (organisationsnummer och fakturaadress krävs för företag, fel kontrollsiffra)
@@ -296,6 +303,10 @@ andra värdar förrän besökaren klickar på Spela, och omdömen visas (quickst
 - [ ] T138 Kör hela quickstart.md mot produktion, gör den första mätningen av SC-008 och SC-011 och anteckna resultatet i `docs/ai-matning.md`
 - [ ] T139 [P] Gå igenom `docs/doman/ordlista.md` och `docs/doman/kontextkarta.md` mot koden och uppdatera dem där begrepp eller relationer har ändrats (constitution VIII)
 - [ ] T140 [P] Om implementationen har krävt ändringar i komponenterna: uppdatera `design-system/` och publicera samma filer till designsystemets källa på claude.ai
+- [X] T144 Visuellt granskningsunderlag (research R30): `.github/workflows/granskning.yml` bygger `main` och PR:en, tar skärmbilder och video och lägger en kommentar på PR:en med bilderna från grenen `granskning`
+- [X] T145 Fixturen `bevis` i `tests/e2e/conftest.py` som sparar en skärmbild per acceptansscenario med scenariots id som namn, och `tests/e2e/test_granskning.py` med helsidesbilder (dator och mobil) och videoflöden
+- [X] T146 `scripts/granskning.py` som jämför före och efter med Pillow, gör GIF av videorna och skriver kommentaren
+- [X] T147 Constitution 2.2.0 (förslag): visuellt granskningsunderlag och bevis per scenario i Arbetsflöde och princip II
 
 ---
 

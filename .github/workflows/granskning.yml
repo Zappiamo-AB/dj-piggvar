@@ -1,0 +1,130 @@
+# Visuellt granskningsunderlag för varje PR (research R30, constitution: Arbetsflöde).
+# Bevis per acceptansscenario, skärmbilder före (main) och efter (PR) på dator och mobil,
+# och video av flödena. Bilderna publiceras på grenen `granskning` och visas i en kommentar.
+name: Granskning
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: granskning-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  PR: ${{ github.event.pull_request.number }}
+  DJPIGGVAR_FORETAG: tests/data/foretag.toml
+
+jobs:
+  underlag:
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: uv sync --locked
+      - run: npm ci
+      - run: uv run playwright install --with-deps chromium
+      - name: ffmpeg för GIF
+        run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+
+      - name: Bygg main (före)
+        run: |
+          git worktree add ../bas origin/main
+          cd ../bas
+          uv sync --locked
+          npm ci
+          uv run python -m djpiggvar.ingangar.bygg --innehall ogonblicksbild --ut "$GITHUB_WORKSPACE/dist-fore"
+
+      - name: Efter (PR) – bevis, sidor och flöden
+        env:
+          GRANSKNING_KATALOG: granskning/efter
+        run: uv run pytest tests/e2e -q
+
+      - name: Före (main) – sidor
+        env:
+          GRANSKNING_KATALOG: granskning/fore
+          GRANSKNING_DIST: dist-fore
+        run: uv run pytest tests/e2e/test_granskning.py -k skarmbilder -q
+
+      - name: Sammanställ
+        id: sammanstall
+        run: |
+          SHA=$(git rev-parse --short "${{ github.event.pull_request.head.sha }}")
+          MAPP="pr-$PR/$SHA"
+          BAS="https://raw.githubusercontent.com/${{ github.repository }}/granskning/$MAPP"
+          uv run python scripts/granskning.py --fore granskning/fore --efter granskning/efter \
+            --ut "publicera/$MAPP" --bas-url "$BAS" --kortsha "$SHA" > /dev/null
+          echo "mapp=$MAPP" >> "$GITHUB_OUTPUT"
+
+      - name: Publicera bilderna på grenen granskning
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch -q origin granskning; then
+            git worktree add ../publicering origin/granskning
+            cd ../publicering && git switch -q -c granskning
+          else
+            git worktree add --detach ../publicering
+            cd ../publicering && git switch -q --orphan granskning
+          fi
+          mkdir -p "${{ steps.sammanstall.outputs.mapp }}"
+          cp -R "$GITHUB_WORKSPACE/publicera/${{ steps.sammanstall.outputs.mapp }}/." "${{ steps.sammanstall.outputs.mapp }}/"
+          git add -A
+          git commit -q -m "granskning: PR $PR ${{ steps.sammanstall.outputs.mapp }}"
+          for forsok in 1 2 3; do
+            git push -q origin granskning && break
+            git pull -q --rebase origin granskning
+          done
+
+      - name: Kommentera PR:en
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          KOMMENTAR="publicera/${{ steps.sammanstall.outputs.mapp }}/kommentar.md"
+          ID=$(gh api "repos/${{ github.repository }}/issues/$PR/comments" --paginate \
+            -q '.[] | select(.body | startswith("<!-- visuell-granskning -->")) | .id' | head -1)
+          if [ -n "$ID" ]; then
+            gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$ID" -F body=@"$KOMMENTAR" > /dev/null
+          else
+            gh pr comment "$PR" --body-file "$KOMMENTAR"
+          fi
+
+      - name: Spara videor och bilder
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: granskning-pr-${{ github.event.pull_request.number }}
+          path: granskning/
+          retention-days: 14
+
+  stadning:
+    if: github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ta bort PR:ens bilder
+        run: |
+          git fetch -q origin granskning || exit 0
+          git switch -q -c granskning origin/granskning
+          [ -d "pr-$PR" ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -rq "pr-$PR"
+          git commit -q -m "granskning: ta bort PR $PR"
+          for forsok in 1 2 3; do
+            git push -q origin granskning && break
+            git pull -q --rebase origin granskning
+          done

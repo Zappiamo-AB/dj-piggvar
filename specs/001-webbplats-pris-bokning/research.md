@@ -441,6 +441,7 @@ Budgetlarm i AWS Budgets på 5 USD per månad, med avisering vid 80 % och 100 %.
 | @lhci/cli | CI (via npx) | Lighthouse-grinden |
 | uv | verktyg | Snabb och låst Python-miljö, paketerar Lambdan |
 | import-linter | utveckling | Arkitekturkontrollen i constitution VIII: lager och kontextgränser (R27) |
+| Pillow | utveckling | Jämför skärmbilder före och efter i den visuella granskningen (R30) |
 | sanity (Sanity Studio, React) | `cms/` (Node, revision 2) | Redigeringsverktyget och innehållsmodellen som kod (R18). Körs inte på sajten |
 | @sanity/cli | CI (via npx) | Driftsätta Studio och exportera dataset (R24) |
 
@@ -768,3 +769,51 @@ kontrollen gör strukturen synlig för en granskare som inte är Python-expert.
 
 **Motivering**: Principerna stärker det som constitution redan kräver och gör det granskningsbart
 i varje PR.
+
+---
+
+## R29. Testmiljö (beslut 2026-12-12)
+
+**Beslut**: Ett teststeg i samma AWS-projekt, före produktion. Egna stackar (`DjPiggvarTest*`)
+med egen DynamoDB-tabell, eget Sanity-dataset (`test`) och adressen
+`test.djpiggvar.zappiamo.se`. Merge till `main` driftsätter först till test, kör röktesterna
+där och driftsätter sedan automatiskt till produktion om de går igenom. Testmiljön skickar
+`X-Robots-Tag: noindex` och har en `robots.txt` som stänger ute sökmotorer. SES-sandlådan
+används där med avsikt, så att mejl bara går till verifierade adresser. Byggs som första del av
+US2, där lagring och mejl inte ska provas i produktion.
+
+**Motivering**: Fångar fel i infrastruktur, behörigheter, mejl och publicering innan de når
+produktion (felet med GitHub-rollens OIDC-identitet 2026-12-12 hade synts i test). Kostar
+några kronor i månaden. "Merge till main driftsätter automatiskt" (constitution) står kvar.
+
+**Alternativ som övervägdes**: Ett eget AWS-projekt för test (bättre isolering, men allt
+måste sättas upp två gånger), förhandsmiljö per PR (CloudFront tar 5–10 minuter per
+distribution, YAGNI för en liten sajt), ingen testmiljö (mejl och lagring skulle provas i
+produktion).
+
+---
+
+## R30. Visuellt granskningsunderlag och bevis per acceptansscenario (beslut 2026-12-12)
+
+**Beslut**: Arbetsflödet `granskning.yml` körs på varje PR och lägger en kommentar på PR:en med:
+
+1. **Bevis per acceptansscenario**: varje acceptanstest som körs i webbläsaren sparar en
+   skärmbild av slutläget via fixturen `bevis`, med scenariots id som namn (`us1_s3.png`).
+   Granskaren ser att specens mål är uppfyllda utan att läsa testkoden.
+2. **Före och efter**: helsidesbilder av alla sidor i `main` och i PR:en, på dator (1 440 px) och
+   mobil (390 px). Sidor som skiljer sig visas sida vid sida; oförändrade listas.
+3. **Flöden**: video av huvudflödena (i dag spårljusets prisförslag), som GIF i kommentaren och
+   som originalvideo i körningens artefakter.
+
+Bilderna läggs på grenen `granskning` under `pr-<nummer>/<commit>/` och visas direkt i
+kommentaren. Mappen tas bort när PR:en stängs. Bilderna kommer från bygget med fiktiva
+företagsuppgifter (`tests/data/foretag.toml`).
+
+**Motivering**: Ägaren granskar genom att se resultatet, inte genom att läsa varje rad (constitution
+II). Före- och efterbilderna visar oväntade ändringar i utseendet, och bevisen kopplar varje
+scenario i specen till något som syns.
+
+**Alternativ som övervägdes**: Bara artefakter i GitHub Actions (kräver nedladdning av en zip),
+bilder i S3 bakom testmiljön (kräver en AWS-roll för PR:er), bildjämförelse som stoppar CI
+(för känsligt för små skillnader i rendering; jämförelsen visar i stället skillnaderna för en
+människa).

@@ -1,13 +1,11 @@
 <!--
 Sync Impact Report
-- Version change: 2.0.0 → 2.1.0 (MINOR: ny princip, godkänd av ägaren 2026-12-12 i PR #2)
-- Tillagd princip: VIII. Domändriven och pragmatisk design (DDD, strategisk och lätt taktisk,
-  och The Pragmatic Programmer)
-- Ändrade sektioner: Arbetsflöde och kvalitetsgrindar (arkitekturkontroll i CI)
+- Version change: 2.1.0 → 2.2.0 (MINOR: utökad princip och sektion, FÖRSLAG som godkänns i PR)
+- Ändrad princip: II. Verifierbar logik (acceptanstester i webbläsare sparar en skärmbild som bevis)
+- Ändrad sektion: Arbetsflöde och kvalitetsgrindar (visuellt granskningsunderlag på varje PR)
 - Mallar som påverkas: plan-template.md, spec-template.md, tasks-template.md ✅ ingen ändring krävs
-- Påverkade artefakter: specs/001-webbplats-pris-bokning/plan.md, research.md, data-model.md
-  och tasks.md ⚠ uppdateras; nya docs/doman/ordlista.md och docs/doman/kontextkarta.md
-- Tidigare: 1.0.0 → 2.0.0 (2026-12-12) omdefinierade VI och VII för ett headless CMS
+- Påverkade artefakter: research R30, tasks T144–T147, .github/workflows/granskning.yml ✅
+- Tidigare: 2.0.0 → 2.1.0 (2026-12-12) lade till princip VIII
 - Uppskjutna TODO: inga
 -->
 
@@ -31,6 +29,8 @@ spårbarheten från krav till kod som ska visas upp.
 - Affärsregler, främst prisberäkningen, implementeras som rena funktioner utan sidoeffekter.
   Reglerna (priser, zoner, moms) ligger som data, separerat från koden.
 - Varje acceptansscenario i specen ska ha ett automatiserat test som refererar till scenariots id.
+  Acceptanstester som körs i webbläsaren sparar en skärmbild av slutläget som bevis, med
+  scenariots id som namn, så att det syns att specens mål är uppfyllt.
 - Prislogiken ska ha tabelldrivna tester som täcker varje regel och kombination av regler, och
   100 % grentäckning.
 - Tester skrivs före eller tillsammans med koden och ska ha fallerat minst en gång innan de går
@@ -157,6 +157,9 @@ Projektet visar också upp etablerade designprinciper.
 - `main` ska alltid gå att driftsätta. Arbete sker i korta grenar med pull requests.
 - En PR får mergas först när CI är grön: lint, typkontroll, arkitekturkontroll, enhetstester, end-to-end-tester,
   Lighthouse, validering av strukturerad data, CodeScene och syntes av infrastrukturen.
+- Varje PR får ett visuellt granskningsunderlag: bevis per acceptansscenario, skärmbilder av
+  alla sidor före och efter ändringen på dator och mobil, och video av huvudflödena. Underlaget
+  är en del av granskningen inför godkännande.
 - Commit-meddelanden följer Conventional Commits.
 - Merge till `main` driftsätter automatiskt.
 - Publicering i CMS:et driftsätter utan PR, men genom samma bygge och samma kontroller av
@@ -172,4 +175,4 @@ Projektet visar också upp etablerade designprinciper.
   väsentligt, PATCH om formuleringar förtydligas.
 - Löpande vägledning för agenten finns i `CLAUDE.md`.
 
-**Version**: 2.1.0 | **Ratified**: 2026-12-11 | **Last Amended**: 2026-12-12
+**Version**: 2.2.0 | **Ratified**: 2026-12-11 | **Last Amended**: 2026-12-12
