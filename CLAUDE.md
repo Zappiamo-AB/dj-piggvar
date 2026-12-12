@@ -80,6 +80,8 @@ Repot äger innehållet: user stories och acceptansscenarier finns i `spec.md`, 
 - Fälten: **Status** följer Spec Kit (Specify, Clarify, Plan, Tasks, Implement, Review, Done),
   **Spec** är specens nummer, **Prioritet** är P1–P5 från specen och **Framdrift** är klara/alla
   uppgifter i fasen, till exempel `13/25`.
+- Framdriften skrivs också automatiskt i fasens issue efter varje merge (T178), så att den syns
+  i Orca, som visar issuen men inte projektets fält.
 - Agenten uppdaterar Status och Framdrift med `gh project item-edit` när den bockar av uppgifter
   eller byter steg. Status Done stänger issuen automatiskt.
 - Nya idéer och buggar läggs som issues utan status (inkorgen). När något ska byggas blir det en

@@ -979,6 +979,10 @@ rader och nya uppgifter som läggs sist i samma fas.
 4. **Inget `pull_request_target`** (T175): GitHub stänger av triggern för publika repon som
    standard, och den behövs inte. Den första versionen av arbetsflödena använde den och startade
    aldrig.
+5. **Framdriften i issuen** (T178): efter varje push till `main` skriver `bocka-av.yml` klara/alla
+   uppgifter i fasens issue, mellan markörerna `<!-- framdrift -->`. Orca och andra verktyg som
+   visar issuen men inte projektets fält ser då framdriften. Fältet Framdrift på boarden
+   uppdateras fortfarande för hand tills T173 är gjord.
 
 Squash är standard vid merge. Det minskar inte antalet konflikter, men en konflikt löses med en
 ombasning utan att historiken på `main` skrivs om.
