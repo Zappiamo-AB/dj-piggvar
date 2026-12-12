@@ -6,9 +6,17 @@ Engångssteg och rutiner som inte kan göras i kod (constitution VII). Stegen f�
 ## 1. AWS-konto och CDK (T015)
 
 - [ ] AWS-konto med MFA på root och en egen administratör (se checklistan med externa uppgifter).
-- [ ] Installera AWS CLI v2 och logga in lokalt: `aws configure sso` (eller `aws login`).
-- [ ] Bootstrap av CDK i båda regionerna:
+- [x] Installera AWS CLI v2 och logga in lokalt (`aws login`, profilen `zappiamo`, konto 830393773877).
+- [ ] Bootstrap av CDK i båda regionerna (eu-north-1 klar 2026-12-12, us-east-1 väntar på undantag
+      i organisationens SCP, se nedan):
       `cd infra && npx aws-cdk@2 bootstrap aws://<konto>/eu-north-1 aws://<konto>/us-east-1 --app "uv run python app.py"`
+
+### Organisationens regler (SCP)
+
+Kontot ingår i en AWS Organization (huvudkonto 097908022207). En SCP nekar CloudFormation utanför
+eu-north-1 (kontrollerat 2026-12-12 i us-east-1 och eu-west-1), och en annan nekar vissa IAM-anrop.
+CDK-bootstrap i eu-north-1, med IAM-roller, gick igenom. CertStack och BudgetStack kräver
+CloudFormation i us-east-1, eftersom CloudFront bara använder certifikat därifrån.
 
 ## 2. Certifikat och domän (T015)
 
@@ -39,3 +47,5 @@ Engångssteg och rutiner som inte kan göras i kod (constitution VII). Stegen f�
 
 | Datum | Steg | Vem | Anteckning |
 |-------|------|-----|------------|
+| 2026-12-12 | AWS CLI och profil `zappiamo` | Jonas | Konto 830393773877, eu-north-1 |
+| 2026-12-12 | CDK-bootstrap eu-north-1 | Claude | Stacken CDKToolkit skapad |
