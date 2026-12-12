@@ -95,11 +95,12 @@ def hantera(handelse: dict[str, Any], kontext: object) -> dict[str, Any]:
 def _via_cloudfront(forfragan: HttpForfragan) -> bool:
     """Om anropet har CloudFronts hemliga header (T177, research R7).
 
-    Utan hemligheten i miljön (den lokala servern och testerna) godtas alla anrop.
+    Utan hemligheten godtas alla anrop bara lokalt, alltså när tabellen inte heller är satt.
+    Finns tabellen men inte hemligheten är driften felkonfigurerad, och då avvisas allt.
     """
     hemlighet = os.environ.get(URSPRUNG)
     if not hemlighet:
-        return True
+        return not os.environ.get(TABELL)
     skickad = forfragan.headers.get(URSPRUNGSHEADER, "")
     return hmac.compare_digest(skickad.encode(), hemlighet.encode())
 

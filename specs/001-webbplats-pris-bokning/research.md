@@ -193,6 +193,8 @@ EventBridge Pipes (fungerar men kostar och tillför en tjänst till).
   anropar `execute-api`-adressen direkt skicka en egen `CloudFront-Viewer-Address` och
   komma runt gränsen per IP. CloudFront lägger till headern `x-djpiggvar-ursprung` med ett
   hemligt värde, och Lambdan svarar 403 om den saknas eller är fel, innan något räknas.
+  Har Lambdan en tabell men ingen hemlighet är driften felkonfigurerad, och då avvisas alla
+  anrop. Bara lokalt, utan både tabell och hemlighet, godtas anrop utan headern.
   Värdet ligger i SSM Parameter Store (`/djpiggvar/ursprungshemlighet`, standardparameter,
   gratis), skapas en gång med `scripts/skapa_ursprungshemlighet.sh` och läses av CloudFront
   och Lambdan vid driftsättningen. Det finns alltså inte i repot. Det är AWS dokumenterade

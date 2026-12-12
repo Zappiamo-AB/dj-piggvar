@@ -9,7 +9,9 @@ from typing import Any
 
 from aws_cdk.assertions import Match, Template
 
-URSPRUNGSHEADER = "x-djpiggvar-ursprung"
+from djpiggvar.ingangar import lambda_api
+from stackar.api_stack import URSPRUNGSHEMLIGHET
+from stackar.site_stack import URSPRUNGSHEADER
 
 
 def _api_beteendets_origin(site: Template) -> dict[str, Any]:
@@ -96,7 +98,7 @@ def test_cloudfront_skickar_besokarens_adress_till_api_t(mallar: dict[str, Templ
                 {
                     "HeadersConfig": {
                         "HeaderBehavior": "whitelist",
-                        "Headers": Match.array_with(["CloudFront-Viewer-Address"]),
+                        "Headers": Match.any_value(),
                     },
                     "CookiesConfig": {"CookieBehavior": "none"},
                 }
@@ -105,11 +107,13 @@ def test_cloudfront_skickar_besokarens_adress_till_api_t(mallar: dict[str, Templ
     )
 
 
-def test_cloudfront_skickar_inte_vidare_host(mallar: dict[str, Template]) -> None:
-    """API Gateway svarar 403 om Host är sajtens domän i stället för execute-api."""
+def test_cloudfront_skickar_precis_de_headers_api_t_behover(mallar: dict[str, Template]) -> None:
+    """Content-Type avgör formulär eller JSON, Accept avgör HTML eller JSON i svaret, och
+    CloudFront-Viewer-Address ger IP-adressen för begränsningen. Host skickas inte vidare,
+    eftersom API Gateway då svarar 403."""
     (policy,) = mallar["site"].find_resources("AWS::CloudFront::OriginRequestPolicy").values()
     headers = policy["Properties"]["OriginRequestPolicyConfig"]["HeadersConfig"]["Headers"]
-    assert "Host" not in headers
+    assert sorted(headers) == ["Accept", "CloudFront-Viewer-Address", "Content-Type"]
 
 
 def test_us1_t177_cloudfront_skickar_den_hemliga_headern(mallar: dict[str, Template]) -> None:
@@ -118,14 +122,17 @@ def test_us1_t177_cloudfront_skickar_den_hemliga_headern(mallar: dict[str, Templ
     assert namn == [URSPRUNGSHEADER]
 
 
+def test_us1_t177_cloudfront_och_lambdan_anvander_samma_headernamn() -> None:
+    """Namnet står i både infrastrukturen och Lambdan, som inte kan importera varandra."""
+    assert URSPRUNGSHEADER == lambda_api.URSPRUNGSHEADER
+
+
 def test_us1_t177_lambdan_och_cloudfront_laser_samma_ssm_parameter(
     mallar: dict[str, Template],
 ) -> None:
     for stack in ("api", "site"):
         parametrar = mallar[stack].to_json()["Parameters"]
-        assert any(
-            p.get("Default") == "/djpiggvar/ursprungshemlighet" for p in parametrar.values()
-        ), stack
+        assert any(p.get("Default") == URSPRUNGSHEMLIGHET for p in parametrar.values()), stack
     mallar["api"].has_resource_properties(
         "AWS::Lambda::Function",
         {
