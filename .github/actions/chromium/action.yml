@@ -1,0 +1,30 @@
+# Installerar Chromium för Playwright med cache (T167). Webbläsaren laddas bara ner när
+# Playwright-versionen i uv.lock har ändrats. Systempaketen installeras alltid, eftersom de inte
+# ligger i cachen. Förutsätter att `uv sync` redan har körts.
+name: Chromium för Playwright
+description: Installerar Chromium och dess systempaket, med webbläsaren cachad per Playwright-version
+
+runs:
+  using: composite
+  steps:
+    - name: Läs Playwright-versionen
+      id: version
+      shell: bash
+      run: echo "playwright=$(uv run python -c 'import importlib.metadata as m; print(m.version("playwright"))')" >> "$GITHUB_OUTPUT"
+
+    - name: Cache för Chromium
+      id: cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: chromium-${{ runner.os }}-${{ steps.version.outputs.playwright }}
+
+    - name: Installera Chromium och systempaket
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: uv run playwright install --with-deps chromium
+
+    - name: Installera bara systempaket (Chromium från cachen)
+      if: steps.cache.outputs.cache-hit == 'true'
+      shell: bash
+      run: uv run playwright install-deps chromium
