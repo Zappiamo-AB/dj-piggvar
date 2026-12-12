@@ -78,13 +78,14 @@ Varje sida visar "Senast uppdaterad <datum>" nära sidfoten. Datumet finns ocks�
 
 ## Pris och boka: svarstid och villkor (FR-049, FR-048)
 
-Vid formuläret står den utlovade svarstiden och en länk till Bokningsvillkor.
+Vid formuläret står den utlovade svarstiden, 48 timmar (ägarens beslut 2026-12-12), och en länk
+till Bokningsvillkor. Texten ligger i `content/sv/ui.toml`.
 
 ## Kontakt och Integritet (FR-042, FR-043)
 
 - **Kontakt** har ett avsnitt "Företagsuppgifter" som genereras från `config/foretag.toml`:
   bolagsnamn, varumärke, organisationsnummer, momsregistreringsnummer, F-skatt, postadress,
-  fakturaadress, e-post, telefon och e-post för fakturafrågor. Texten runt omkring kommer från CMS:et.
+  fakturaadress, e-post, telefon (om det finns) och e-post för fakturafrågor. Texten runt omkring kommer från CMS:et.
 - **Integritet** har en redaktionell text från CMS:et. Mallen lägger in uppgifterna om den
   personuppgiftsansvarige, listan över personuppgiftsbiträden från `foretag.toml` och lagringstiderna
   (förfrågningar 12 månader efter eventet, IP-hashar 24 timmar). Den har också ett avsnitt om

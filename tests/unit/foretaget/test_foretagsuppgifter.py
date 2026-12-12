@@ -52,8 +52,7 @@ def test_fakturaadress_far_finnas(tmp_path: Path) -> None:
     assert uppgifter.fakturaadress.gata == "Box 1"
 
 
-def test_telefon_far_saknas_tills_den_ar_beslutad(tmp_path: Path) -> None:
+def test_telefon_far_saknas(tmp_path: Path) -> None:
     text = TESTFIL.read_text(encoding="utf-8").replace('telefon = "013-00 00 00"\n', "")
     uppgifter = las_foretagsuppgifter(_skriv(tmp_path, text))
     assert uppgifter.telefon is None
-    assert "telefon" in uppgifter.saknas_infor_lansering()

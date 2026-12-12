@@ -260,13 +260,13 @@ före bokningsflödet. Skiva 7 kräver då skiva 5.
    (data-model 4, R8).
 6. **Mejl**: SES rekommenderas framför Gmail-API:t (R6). SES krockar inte med Google Workspace.
 7. **Företagsuppgifter** (R25): Zappiamo AB:s organisationsnummer, momsnummer, F-skatt,
-   postadress, fakturaadress, telefon och e-post för fakturafrågor behövs i
+   postadress, fakturaadress och e-post för fakturafrågor behövs i
    `config/foretag.toml` före skiva 7. De ligger i repot, inte i CMS:et, så att ändringar
    granskas och Lambdan inte blir beroende av CMS:et. Integritetstexten bör granskas av någon
    med kunskap om GDPR före lansering.
-8. **Innan lansering beslutar ägaren**: svarstid (FR-049), bokningsvillkor (FR-048, med juridisk
+8. **Innan lansering beslutar ägaren**: bokningsvillkor (FR-048, med juridisk
    granskning), svaren i vanliga frågor (FR-047), beskrivningar av utrustningen (FR-050) och
-   verkliga siffror (FR-051). Ägaren skapar också en Google-företagsprofil, som är
+   verkliga siffror (FR-051). Svarstiden är beslutad: 48 timmar (FR-049, 2026-12-12). Ägaren skapar också en Google-företagsprofil, som är
    viktigast för kartträffar på "DJ Linköping" (benchmark.md).
 9. **Affärsbeslut utanför specen**: ljud till vigsel och mingel, karaoke och musikquiz (benchmark.md).
 
