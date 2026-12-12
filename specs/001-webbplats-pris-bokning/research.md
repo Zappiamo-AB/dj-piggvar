@@ -1006,8 +1006,10 @@ rader och nya uppgifter som läggs sist i samma fas.
    uppgifter i fasens issue, mellan markörerna `<!-- framdrift -->`. Orca och andra verktyg som
    visar issuen men inte projektets fält ser då framdriften. Framdriften står också sist i
    issuens titel, till exempel `[001] US1: … · 13/25` (T180), eftersom korten i Orca bara visar
-   titeln och inte texten i issuen. Fältet Framdrift på boarden
-   uppdateras fortfarande för hand tills T173 är gjord.
+   titeln och inte texten i issuen. Samma jobb skriver framdriften i fältet Framdrift på
+   boarden (T173). `GITHUB_TOKEN` når inte organisationens projekt, så det görs med en
+   fine-grained token som bara får läsa och skriva i organisationens projekt, i miljön
+   `bocka-av`. Utan token hoppas boarden över med en varning.
 
 Squash är standard vid merge. Det minskar inte antalet konflikter, men en konflikt löses med en
 ombasning utan att historiken på `main` skrivs om.

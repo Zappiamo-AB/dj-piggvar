@@ -120,6 +120,14 @@ Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7
       #    skyddet. Gjort 2026-12-12; PR #30 var blockerad av rulesetet medan kontrollerna körde.
       gh api -X DELETE $R/branches/main/protection
       ```
+- [x] Framdrift på boarden (T173, 2026-12-12): jobbet *framdrift* i *Bocka av* skriver
+      klara/alla i fältet Framdrift på projektboarden med hemligheten `PROJEKT_TOKEN` i miljön
+      `bocka-av`. Utan hemligheten hoppas boarden över med en varning, och då uppdateras fältet
+      för hand.
+      - Tokenen är en fine-grained personal access token hos Jonas: ägare Zappiamo-AB, läsrätt
+        till publika repon och bara *Projects: Read and write* för organisationen. Den går ut
+        efter ett år. Skapa en ny i god tid (github.com/settings/personal-access-tokens/new, samma
+        inställningar) och byt värdet med `gh secret set PROJEKT_TOKEN --env bocka-av`.
 
 ## 4. Larm
 
@@ -140,3 +148,4 @@ Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7
 | 2026-12-12 | Grenskydd på `main` | Claude | Tre CI-jobb krävs, gäller även administratörer |
 | 2026-12-12 | CodeScene kopplat | Jonas | GitHub-appen, projekt och PR-integration med Clean Code Collective |
 | 2026-12-12 | CodeScene i grenskyddet | Claude | *CodeScene Code Health Review (main)* krävs, första körningen grön på #23 |
+| 2026-12-12 | `PROJEKT_TOKEN` i miljön `bocka-av` | Jonas | Fine-grained token för Framdrift på boarden (T173), går ut om ett år |

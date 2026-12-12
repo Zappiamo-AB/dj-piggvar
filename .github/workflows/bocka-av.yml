@@ -10,7 +10,8 @@
 #
 # Jobbet framdrift skriver sedan klara/alla uppgifter i varje fas-issue och sist i titeln
 # (T178, T180), så att framdriften syns där issuen visas, till exempel på korten i Orca.
-# Det körs vid varje push till main, eftersom även nya uppgifter ändrar framdriften.
+# Det körs vid varje push till main, eftersom även nya uppgifter ändrar framdriften. Samma
+# framdrift skrivs i fältet Framdrift på projektboarden med hemligheten PROJEKT_TOKEN (T173).
 name: Bocka av
 
 on:
@@ -24,6 +25,13 @@ permissions:
 concurrency:
   group: bocka-av
   cancel-in-progress: false
+
+# Uttryckligen bash, så att GitHub kör med `-eo pipefail`. Utan det blir ett steg som
+# `uppgifter.py ... | tee` grönt även när skriptet misslyckas, till exempel när PROJEKT_TOKEN
+# har gått ut.
+defaults:
+  run:
+    shell: bash
 
 jobs:
   bocka-av:
@@ -79,10 +87,14 @@ jobs:
     needs: bocka-av
     if: always()
     runs-on: ubuntu-latest
+    # Miljön bocka-av, som bara main får använda, har hemligheten PROJEKT_TOKEN för boarden.
+    environment: bocka-av
     # Bara det här jobbet skriver i issues.
     permissions:
       contents: read
       issues: write
+    env:
+      HAR_PROJEKT_TOKEN: ${{ secrets.PROJEKT_TOKEN != '' }}
     steps:
       # main på nytt, så att avbockningen från jobbet ovan räknas med.
       - uses: actions/checkout@v4
@@ -92,3 +104,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/uppgifter.py framdrift | tee -a "$GITHUB_STEP_SUMMARY"
+      # GITHUB_TOKEN når inte organisationens projekt (T173), därför en egen token.
+      - name: Skriv framdriften på boarden
+        if: env.HAR_PROJEKT_TOKEN == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.PROJEKT_TOKEN }}
+        run: python3 scripts/uppgifter.py boarden | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Kontrollera token för boarden
+        if: env.HAR_PROJEKT_TOKEN != 'true'
+        run: |
+          echo "::warning::Hemligheten PROJEKT_TOKEN saknas. Uppdatera Framdrift på boarden för hand (docs/drift.md §3)."
+          echo "Boarden hoppades över: hemligheten PROJEKT_TOKEN saknas." >> "$GITHUB_STEP_SUMMARY"

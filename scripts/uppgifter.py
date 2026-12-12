@@ -18,6 +18,11 @@ med `avsnittet "Phase 3: User Story 1"`. Körs också av `bocka-av.yml`:
 
     python3 scripts/uppgifter.py framdrift
 
+`boarden` skriver samma framdrift i fältet Framdrift på projektboarden (T173). `GITHUB_TOKEN`
+når inte organisationens projekt, så arbetsflödet kör den med hemligheten `PROJEKT_TOKEN`:
+
+    GH_TOKEN=<token med skrivrätt till projektet> python3 scripts/uppgifter.py boarden
+
 Skriptet använder bara standardbiblioteket, så att arbetsflödena kan köra det utan `uv sync`.
 """
 
@@ -28,6 +33,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 UPPGIFTSRAD = re.compile(r"^- \[[ Xx]\] (T\d+)\b", re.MULTILINE)
 OPPEN_UPPGIFT = r"^- \[ \] {id}\b"
@@ -42,9 +48,40 @@ FRAMDRIFT_BLOCK = re.compile(
     "\n*" + re.escape(FRAMDRIFT_START) + ".*?" + re.escape(FRAMDRIFT_SLUT), re.DOTALL
 )
 
+# Projektboarden "dj-piggvar spec-kit" och kortens fält Framdrift (T173). Boarden har färre än
+# 100 kort; fler kräver att frågan hämtar korten i flera omgångar.
+PROJEKT_AGARE = "Zappiamo-AB"
+PROJEKT_NUMMER = 1
+BOARDEN = """
+query($agare: String!, $nummer: Int!) {
+  organization(login: $agare) {
+    projectV2(number: $nummer) {
+      id
+      field(name: "Framdrift") { ... on ProjectV2Field { id } }
+      items(first: 100) {
+        nodes {
+          id
+          content { ... on Issue { title body } }
+          framdrift: fieldValueByName(name: "Framdrift") {
+            ... on ProjectV2ItemFieldTextValue { text }
+          }
+        }
+      }
+    }
+  }
+}
+"""
+
+# Ett kort på boarden: id, issuens titel och text, och fältet Framdrift (None om tomt).
+Kort = dict[str, str | None]
+
 
 class OtydligtId(Exception):
     """Ett id finns som öppen uppgift i flera specar, så det går inte att veta vilken som avses."""
+
+
+class FaltetSaknas(Exception):
+    """Boarden har inget textfält som heter Framdrift, till exempel för att det har döpts om."""
 
 
 def uppgifter_i_text(text: str) -> set[str]:
@@ -156,13 +193,18 @@ def med_framdrift_i_titel(titel: str, framdrift: tuple[int, int]) -> str:
     return f"{utan} · {klara}/{alla}"
 
 
-def uppdaterad_issue(issue: dict[str, str]) -> dict[str, str] | None:
-    """Ny titel och text för en fas-issue, eller None om den inte är en fas-issue eller stämmer."""
-    fil = tasks_fil_for_issue(issue["title"], Path("specs"))
-    avsnitt = avsnitt_i_issue(issue["body"])
+def framdrift_for_issue(titel: str, text: str) -> tuple[int, int] | None:
+    """Klara och alla uppgifter för en fas-issue, eller None om den inte är en fas-issue."""
+    fil = tasks_fil_for_issue(titel, Path("specs"))
+    avsnitt = avsnitt_i_issue(text)
     if fil is None or avsnitt is None:
         return None
-    framdrift = framdrift_for_avsnitt(fil.read_text(), avsnitt)
+    return framdrift_for_avsnitt(fil.read_text(), avsnitt)
+
+
+def uppdaterad_issue(issue: dict[str, str]) -> dict[str, str] | None:
+    """Ny titel och text för en fas-issue, eller None om den inte är en fas-issue eller stämmer."""
+    framdrift = framdrift_for_issue(issue["title"], issue["body"])
     if framdrift is None:
         return None
     ny = {
@@ -171,6 +213,40 @@ def uppdaterad_issue(issue: dict[str, str]) -> dict[str, str] | None:
     }
     andrad = ny["title"] != issue["title"] or ny["body"] != issue["body"]
     return ny if andrad else None
+
+
+def kort_pa_boarden(svar: dict[str, Any]) -> tuple[str, str, list[Kort]]:
+    """Projektets id, fältet Framdrift och korten som är issues, ur svaret på `BOARDEN`."""
+    projekt = svar["data"]["organization"]["projectV2"]
+    if not projekt["field"]:
+        raise FaltetSaknas("boarden har inget textfält som heter Framdrift")
+    kort: list[Kort] = []
+    for nod in projekt["items"]["nodes"]:
+        innehall = nod["content"] or {}
+        if "title" not in innehall:
+            continue
+        kort.append(
+            {
+                "id": nod["id"],
+                "titel": innehall["title"],
+                "text": innehall["body"],
+                "framdrift": (nod["framdrift"] or {}).get("text"),
+            }
+        )
+    return projekt["id"], projekt["field"]["id"], kort
+
+
+def andringar_pa_boarden(kort: list[Kort]) -> list[tuple[str, str]]:
+    """Kortens id och ny framdrift, för de fas-kort där fältet Framdrift inte stämmer."""
+    andringar = []
+    for ett_kort in kort:
+        framdrift = framdrift_for_issue(str(ett_kort["titel"]), str(ett_kort["text"]))
+        if framdrift is None:
+            continue
+        ny = f"{framdrift[0]}/{framdrift[1]}"
+        if ny != ett_kort["framdrift"]:
+            andringar.append((str(ett_kort["id"]), ny))
+    return andringar
 
 
 def _kor(*kommando: str) -> str:
@@ -219,6 +295,22 @@ def _framdrift() -> None:
             print(f"#{nummer}: framdriften uppdaterad")
 
 
+def _boarden() -> None:
+    svar = json.loads(
+        _kor(
+            "gh", "api", "graphql", "-f", f"query={BOARDEN}",
+            "-f", f"agare={PROJEKT_AGARE}", "-F", f"nummer={PROJEKT_NUMMER}",
+        )
+    )  # fmt: skip
+    projekt_id, falt_id, kort = kort_pa_boarden(svar)
+    for kort_id, framdrift in andringar_pa_boarden(kort):
+        _kor(
+            "gh", "project", "item-edit", "--project-id", projekt_id, "--id", kort_id,
+            "--field-id", falt_id, "--text", framdrift,
+        )  # fmt: skip
+        print(f"Kortet {kort_id}: Framdrift {framdrift}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     underkommandon = parser.add_subparsers(dest="kommando", required=True)
@@ -226,15 +318,18 @@ def main() -> None:
     nasta.add_argument("fil", help="sökvägen till tasks.md från repots rot")
     underkommandon.add_parser("bocka-av", help="bocka av uppgifterna i PR_TEXT")
     underkommandon.add_parser("framdrift", help="skriv framdriften i fasernas issues")
+    underkommandon.add_parser("boarden", help="skriv framdriften i fältet Framdrift på boarden")
     argument = parser.parse_args()
     try:
-        kommandon = {"bocka-av": _bocka_av, "framdrift": _framdrift}
+        kommandon = {"bocka-av": _bocka_av, "framdrift": _framdrift, "boarden": _boarden}
         if argument.kommando == "nasta":
             _nasta(argument.fil)
         else:
             kommandon[argument.kommando]()
     except OtydligtId as fel:
         sys.exit(f"Fel: {fel}. Skriv avbockningen för hand.")
+    except FaltetSaknas as fel:
+        sys.exit(f"Fel: {fel}. Döp tillbaka fältet eller ändra BOARDEN i scripts/uppgifter.py.")
 
 
 if __name__ == "__main__":
