@@ -364,7 +364,7 @@ gettext (opraktiskt för långa texter).
 
 | Nivå | Verktyg | Vad |
 |------|---------|-----|
-| Enhet | pytest, pytest-cov (`--cov-branch`, krav 100 % för `pricing/`) | Prislogik med tabelldrivna tester, validering, referensnummer, mejlinnehåll |
+| Enhet | pytest, pytest-cov (`--cov-branch`, krav 100 % för `prissattning/doman/`) | Prislogik med tabelldrivna tester, validering, referensnummer, mejlinnehåll |
 | Egenskaper | Hypothesis | Invarianter för prislogiken (raderna summerar till totalen, momsen är exakt 25 %, ingen negativ summa) |
 | Integration | pytest + moto | API-hanterare mot DynamoDB och SES i minnet: spara, dubbletter, begränsning, utskick, omförsök |
 | End-to-end | pytest-playwright | Hela flöden i webbläsare mot `dist/` och en lokal utvecklingsserver. Körs med och utan JavaScript |
@@ -372,6 +372,7 @@ gettext (opraktiskt för långa texter).
 | Prestanda med mera | Lighthouse CI (`@lhci/cli`) | Alla sidor ≥ 95 i fyra kategorier, mobilprofil |
 | Infrastruktur | `cdk synth`, CDK assertions-tester | Rätt resurser, behörigheter och TTL |
 | Kodhälsa | ruff, mypy --strict, tsc --strict, Biome, CodeScene (GitHub-app) | Grindar enligt constitution III |
+| Arkitektur | import-linter | Lager och kontextgränser enligt constitution VIII (R27) |
 
 Varje acceptanstest namnges med scenariots id, till exempel `test_us1_s3_resa_inom_ostergotland`,
 så att spårbarheten syns i testrapporten.
@@ -433,6 +434,7 @@ Budgetlarm i AWS Budgets på 5 USD per månad, med avisering vid 80 % och 100 %.
 | typescript, @biomejs/biome | utveckling (Node) | Kalkylatorns skript, lint och format |
 | @lhci/cli | CI (via npx) | Lighthouse-grinden |
 | uv | verktyg | Snabb och låst Python-miljö, paketerar Lambdan |
+| import-linter | utveckling | Arkitekturkontrollen i constitution VIII: lager och kontextgränser (R27) |
 | sanity (Sanity Studio, React) | `cms/` (Node, revision 2) | Redigeringsverktyget och innehållsmodellen som kod (R18). Körs inte på sajten |
 | @sanity/cli | CI (via npx) | Driftsätta Studio och exportera dataset (R24) |
 
@@ -625,7 +627,7 @@ samma leverantör), att checka in exporten i Git (personuppgifter och bilder i e
 - Samma fil används av mallarna (sidfot, Kontakt, Integritet), av JSON-LD och av mejlen i
   Lambdan. Det är det enda stället där uppgifterna finns.
 - Organisationsnumret från företagskunder kontrolleras på samma sätt (form och Luhn, i
-  `forfragan/validering.py`). Systemet slår inte upp numret hos Bolagsverket. Fakturaadressen
+  `gemensamt/doman/organisationsnummer.py`). Systemet slår inte upp numret hos Bolagsverket. Fakturaadressen
   är en fritext på högst 300 tecken.
 - Integritetssidans text är redaktionell och ligger i CMS:et, men mallen lägger in uppgifterna om
   den personuppgiftsansvarige från `foretag.toml` och lagringstiden från koden. Listan över
@@ -688,3 +690,73 @@ Googles riktlinjer för hjälpsamt innehåll belönar.
 nedgradering), stjärnbetyg i den strukturerade datan som Eventzone (strider mot Googles regler
 för omdömen om den egna verksamheten, R12), automatisk AI-mätning med API:er (ger inte samma svar
 som besökarna får), Google Analytics (cookies och tredjepartsanrop).
+
+---
+
+## R27. Domändriven design (constitution VIII)
+
+**Beslut**: Strategisk DDD och lätt taktisk DDD.
+
+- **Avgränsade kontexter**: Prissättning (kärna), Förfrågningar, Webbplats och Företaget
+  (stöd), Utskick och Innehåll (generiska). Kontextkartan och relationerna finns i
+  `docs/doman/kontextkarta.md`, och ordlistan i `docs/doman/ordlista.md`.
+- **Lager per kontext**: `doman` (ren Python, inga beroenden utöver standardbiblioteket och
+  `gemensamt.doman`), `tillampning` (användningsfall och portar som `typing.Protocol`) och
+  `adaptrar` (DynamoDB, SES, Sanity, TOML, JSON, HTTP-indata med Pydantic, Jinja2).
+  Kompositionsroten `ingangar/` kopplar ihop dem i Lambda-hanterarna, kommandona och den lokala
+  servern.
+- **Taktiska mönster som används**:
+  - *Värdeobjekt* (frysta dataclasses som validerar sig själva i `__post_init__`): `Prisforfragan`,
+    `Prisforslag`, `Prisrad`, `Belopp`, `Organisationsnummer`, `Referens`, `Kontaktuppgifter`,
+    `Faktureringsuppgifter`, `Eventuppgifter`, `Foretagsuppgifter`.
+  - *Ett aggregat*: `Bokningsforfragan`, med invarianterna i data-model.md §5a. Det skapas bara
+    via fabriken `Bokningsforfragan.ta_emot(...)`, som tar emot ett prisförslag som
+    användningsfallet har räknat om.
+  - *En domänhändelse*: `ForfraganMottagen`. Den uppstår när aggregatet sparas. I drift bär
+    DynamoDB Streams händelsen (research R6), och adaptern `utskick/adaptrar/dynamodb_strom.py`
+    översätter en `INSERT` till händelsen innan användningsfallet `skicka_bekraftelser` anropas.
+    Lokalt och i tester anropas användningsfallet direkt.
+  - *Portar*: `ForfraganRepository` (spara, hämta, uppdatera mejlstatus), `Begransning`,
+    `Klocka`, `MejlSandare`, `InnehallsKalla`, `PrisregelKalla` och `KommunKalla`. En port per
+    behov, inga generiska repositories.
+  - *Skyddslager*: Sanitys JSON översätts till Innehålls värdeobjekt i en enda adapter.
+- **Publicerat språk**: varje kontext exporterar sina publika typer och funktioner i
+  `<kontext>/__init__.py`. Andra kontexter importerar bara därifrån.
+- **Arkitekturkontroll**: import-linter med kontrakten i `docs/doman/kontextkarta.md` (lager,
+  oberoende kontexter, bara publika moduler), kört i `ci.yml`.
+
+**Motivering**: Prissättningen är kärnan och ska vara ren och testbar. Förfrågningarnas regler
+(fakturering för företag, omräknat pris, raderingsdatum) är invarianter som ska vara omöjliga att
+bryta. Portar gör AWS och Sanity utbytbara, vilket matchar reversibilitet i R28. Lagren och
+kontrollen gör strukturen synlig för en granskare som inte är Python-expert.
+
+**Alternativ som övervägdes**:
+- *Full taktisk DDD* (repositories för alla entiteter, domäntjänster, händelsebuss, CQRS för
+  sajtbygget): mer kod och fler lager än en sajt med en kärnberäkning och ett aggregat behöver.
+  Valdes bort av ägaren.
+- *Bara strategisk DDD*: namn och paket följer kontexterna, men regler kan läcka in i
+  hanterare och adaptrar. Valdes bort av ägaren.
+- *Ruff `flake8-tidy-imports`* som enda kontroll (revision 1): klarar förbud mot enskilda
+  importer men inte lager och kontextgränser.
+
+---
+
+## R28. The Pragmatic Programmer (constitution VIII)
+
+**Beslut**: Principerna tillämpas så här i projektet.
+
+| Princip | Tillämpning |
+|---------|-------------|
+| DRY | En källa per kunskap: `config/prisregler.toml` (priser), `config/foretag.toml` (företagsuppgifter), `content/sv/ui.toml` (systemtexter), CMS:et (redaktionellt innehåll), Jinja2-mallarna (markup för sidor, HTML-svar och mejl), `docs/doman/ordlista.md` (begrepp). Prisuppgifter i texter genereras från prisreglerna |
+| Ortogonalitet | Kontexterna och lagren i R27. En ändring av mejlinnehåll rör bara Utskick, en prisändring bara konfigurationen |
+| Reversibilitet | AWS-tjänster och Sanity ligger bakom portar. Att byta SES, DynamoDB eller Sanity kräver en ny adapter, inte en ny domän |
+| Spårljus (tracer bullets) | Skiva 0 bygger hela kedjan tunt: statisk sida → CloudFront → HTTP API → Lambda → Prissättning (bara grundpaketet) → svar på sidan, driftsatt i produktion. Senare skivor fyller på kedjan. Samma sak för publiceringsflödet i skiva 6 |
+| Design by contract | Värdeobjekt och aggregatet kontrollerar förvillkor och invarianter när de skapas. Pydantic i adaptrarna översätter fel till fel per fält. Egenskapstester med Hypothesis kontrollerar eftervillkoren för `beräkna_prisforslag` |
+| Inga krossade fönster | CI tillåter inga varningar från ruff, mypy, tsc, Biome, import-linter eller Lighthouse. En tillfällig lösning får en uppgift i `tasks.md` i samma PR |
+| Programmera inte av en slump | Varje acceptansscenario har ett test som har fallerat först (constitution II) |
+| Automatisering | Bygge, tester, driftsättning, publicering, säkerhetskopior och IndexNow är arbetsflöden. Manuella steg finns bara för konton och DNS hos externa leverantörer och är dokumenterade |
+| Ren text | Prisregler, företagsuppgifter, språkfiler, ordlista och kontextkarta är text i repot |
+| Tillräckligt bra mjukvara | Spec och YAGNI (constitution VII) bestämmer omfattningen. Inget byggs för behov som inte finns i specen |
+
+**Motivering**: Principerna stärker det som constitution redan kräver och gör det granskningsbart
+i varje PR.

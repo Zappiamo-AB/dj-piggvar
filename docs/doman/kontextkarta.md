@@ -1,0 +1,65 @@
+# Kontextkarta för DJ Piggvar
+
+DJ Piggvars domän är delad i sex avgränsade kontexter (constitution VIII). Varje kontext är ett
+paket under `src/djpiggvar/` med lagren `doman`, `tillampning` och `adaptrar`. Begreppen finns i
+[ordlista.md](./ordlista.md). Besluten bakom kartan finns i research R27 i
+`specs/001-webbplats-pris-bokning/research.md`.
+
+## Kontexter
+
+| Kontext | Paket | Typ | Ansvar |
+|---------|-------|-----|--------|
+| Prissättning | `prissattning` | Kärndomän | Räknar fram ett prisförslag från prisregler, resezoner och kommunkoppling. Det som skiljer DJ Piggvar från konkurrenterna |
+| Förfrågningar | `forfragningar` | Stöddomän | Tar emot och sparar bokningsförfrågningar, skyddar mot dubbletter och missbruk, raderar efter lagringstiden |
+| Utskick | `utskick` | Generisk | Skickar mejlen till DJ Piggvar och besökaren när en förfrågan har tagits emot |
+| Innehåll | `innehall` | Generisk | Redaktionellt innehåll från Sanity (eller ögonblicksbilden), översatt till domänens begrepp |
+| Webbplats | `webbplats` | Stöddomän | Bygger de statiska sidorna, strukturerad data, sitemap och `llms.txt` från Innehåll, Prissättning och Företaget |
+| Företaget | `foretaget` | Stöddomän | Zappiamo AB:s uppgifter som ska visas på sajten och i mejlen |
+
+Utöver kontexterna finns:
+- `gemensamt`: en liten delad kärna med värdeobjekten `Organisationsnummer` och `Belopp`, och
+  teknik som alla delar: språkfiler, Jinja2-miljön, loggning och begränsning av anrop.
+- `ingangar`: kompositionsroten. Lambda-hanterare, kommandon och den lokala servern kopplar
+  ihop användningsfall med adaptrar. Ingen affärslogik ligger här.
+
+## Relationer
+
+```text
+  ┌──────────────┐   Prisförslag (publicerat språk)   ┌───────────────┐
+  │ Prissättning │ ─────────────────────────────────> │ Förfrågningar │
+  │   (kärna)    │                                    │    (stöd)     │
+  └──────┬───────┘                                    └───────┬───────┘
+         │ Prisförslag, Prisregler                            │ ForfraganMottagen
+         │ (publicerat språk)                                 │ (domänhändelse)
+         ▼                                                    ▼
+  ┌──────────────┐   Foretagsuppgifter   ┌───────────┐  ┌───────────────┐
+  │  Webbplats   │ <──────────────────── │ Företaget │─>│    Utskick    │
+  │    (stöd)    │                       │  (stöd)   │  │  (generisk)   │
+  └──────────────┘                       └───────────┘  └───────────────┘
+         ▲
+         │ Sida, DjProfil, Omdome ... (publicerat språk)
+  ┌──────┴───────┐
+  │   Innehåll   │ ── skyddslager (ACL) ──> Sanity (extern)
+  │  (generisk)  │
+  └──────────────┘
+```
+
+| Uppströms → nedströms | Mönster | Vad som går över gränsen |
+|-----------------------|---------|--------------------------|
+| Prissättning → Förfrågningar | Publicerat språk | `beräkna_prisforslag()` och `Prisforslag` (oföränderligt). Förfrågningar räknar alltid om priset själv vid inskick |
+| Prissättning → Webbplats | Publicerat språk | `Prisforslag` för prisexempel och läsning av `Prisregler` för prisavsnitt, platshållare och `llms.txt` |
+| Förfrågningar → Utskick | Domänhändelse | `ForfraganMottagen` (referens). Utskick läser förfrågan via en port och känner inte till DynamoDB-schemat |
+| Företaget → Webbplats, Utskick | Publicerat språk | `Foretagsuppgifter` (oföränderligt) |
+| Innehåll → Webbplats | Publicerat språk | Frysta dataclasses per dokumenttyp |
+| Sanity → Innehåll | Skyddslager (anticorruption layer) | Sanitys JSON översätts i `innehall/adaptrar/sanity.py`. Inget Sanity-begrepp läcker förbi adaptern |
+| AWS SES → Utskick, DynamoDB → Förfrågningar | Portar och adaptrar | Kan bytas utan att domänen ändras (reversibilitet) |
+
+## Regler som arkitekturkontrollen tillämpar
+
+Kontrollen körs med import-linter i CI (research R27):
+
+1. `*/doman` importerar bara standardbiblioteket, sin egen kontexts `doman` och `gemensamt.doman`.
+2. `*/tillampning` importerar inte `adaptrar` eller `ingangar`.
+3. En kontext importerar bara en annan kontext via dess publicerade modul (`<kontext>/__init__.py`), aldrig dess interna lager.
+4. `prissattning` importerar ingen annan kontext.
+5. Bara `ingangar` får importera adaptrar från flera kontexter.

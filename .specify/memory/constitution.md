@@ -1,18 +1,13 @@
 <!--
 Sync Impact Report
-- Version change: 1.0.0 → 2.0.0 (godkänd av ägaren 2026-12-12)
-- Ändrade principer:
-  - IV. Statiskt först: utökad med regel om innehåll från tredje part (laddas först efter
-    aktivt val) och om att innehåll från CMS byggs till statiska sidor.
-  - VI. Utbytbar design och språk: omdefinierad. Redaktionellt innehåll ligger i ett headless
-    CMS med fält per språk; systemtexter ligger kvar i språkfiler.
-  - VII. Enkelt, billigt och kodat: omdefinierad. Undantag för ett headless CMS som tjänst
-    utanför AWS. Kostnadsmålet omfattar CMS:et.
-- Ändrade sektioner: Säkerhet, integritet och drift (CMS-konton, inga besöksuppgifter i CMS);
-  Arbetsflöde och kvalitetsgrindar (publicering från CMS går genom samma kontroller).
-- Orsak: spec 001 revision 2 (redigerbart innehåll, DJ-sidor, integrationer).
+- Version change: 2.0.0 → 2.1.0 (MINOR: ny princip, beslutad av ägaren 2026-12-12, texten granskas i PR)
+- Tillagd princip: VIII. Domändriven och pragmatisk design (DDD, strategisk och lätt taktisk,
+  och The Pragmatic Programmer)
+- Ändrade sektioner: Arbetsflöde och kvalitetsgrindar (arkitekturkontroll i CI)
 - Mallar som påverkas: plan-template.md, spec-template.md, tasks-template.md ✅ ingen ändring krävs
-- Påverkade artefakter: specs/001-webbplats-pris-bokning/plan.md och research.md ⚠ måste göras om
+- Påverkade artefakter: specs/001-webbplats-pris-bokning/plan.md, research.md, data-model.md
+  och tasks.md ⚠ uppdateras; nya docs/doman/ordlista.md och docs/doman/kontextkarta.md
+- Tidigare: 1.0.0 → 2.0.0 (2026-12-12) omdefinierade VI och VII för ett headless CMS
 - Uppskjutna TODO: inga
 -->
 
@@ -115,6 +110,35 @@ varje rad. Testerna är det kontrakt som visar att specen är uppfylld.
 **Motivering:** Låg kostnad och full spårbarhet. Projektet är också en övningsplattform inför
 AWS-certifiering.
 
+### VIII. Domändriven och pragmatisk design
+
+- Koden delas i avgränsade kontexter enligt kontextkartan i `docs/doman/kontextkarta.md`. Varje
+  kontext har lagren `doman` (ren Python utan I/O och utan beroenden till andra lager),
+  `tillampning` (användningsfall och portar) och `adaptrar` (DynamoDB, SES, Sanity, HTTP, filer).
+  Beroenden pekar inåt. En automatisk arkitekturkontroll i CI underkänner brott.
+- Kontexter talar med varandra bara via publicerade gränssnitt: ett publicerat språk eller
+  domänhändelser. Aldrig via varandras interna moduler eller lagring.
+- Domänspråket är svenska och följer ordlistan i `docs/doman/ordlista.md`. Samma ord används i
+  spec, kod, tester och gränssnitt. Nya begrepp läggs in i ordlistan i samma PR.
+- Regler och invarianter ligger i domänen. Värdeobjekt är oföränderliga och validerar sig själva,
+  och aggregat skyddar sina invarianter (design by contract). Ett ogiltigt objekt går inte att
+  skapa.
+- Taktiska mönster används bara där de behövs. Inga generiska repositories, och ingen event
+  sourcing eller CQRS utan motivering i planen.
+- Från The Pragmatic Programmer:
+  - **DRY**: varje kunskap har en enda auktoritativ källa (prisregler, texter,
+    företagsuppgifter, mallar).
+  - **Ortogonalitet**: en ändring ska bara påverka en kontext.
+  - **Reversibilitet**: externa tjänster ligger bakom portar och kan bytas.
+  - **Spårljus** (tracer bullets): varje ny kedja byggs först tunn hela vägen, från webbläsare
+    till drift.
+  - **Inga krossade fönster**: fel, varningar och tillfälliga lösningar åtgärdas direkt eller
+    blir en uppgift i `tasks.md`.
+  - **Automatisering**: det som görs mer än två gånger automatiseras.
+
+**Motivering:** Domänen ska gå att läsa i koden, och ändringar ska vara lokala och billiga.
+Projektet visar också upp etablerade designprinciper.
+
 ## Säkerhet, integritet och drift
 
 - Personuppgifter från bokningsförfrågningar samlas in minimalt, hanteras enligt GDPR, och
@@ -131,7 +155,7 @@ AWS-certifiering.
 ## Arbetsflöde och kvalitetsgrindar
 
 - `main` ska alltid gå att driftsätta. Arbete sker i korta grenar med pull requests.
-- En PR får mergas först när CI är grön: lint, typkontroll, enhetstester, end-to-end-tester,
+- En PR får mergas först när CI är grön: lint, typkontroll, arkitekturkontroll, enhetstester, end-to-end-tester,
   Lighthouse, validering av strukturerad data, CodeScene och syntes av infrastrukturen.
 - Commit-meddelanden följer Conventional Commits.
 - Merge till `main` driftsätter automatiskt.
@@ -148,4 +172,4 @@ AWS-certifiering.
   väsentligt, PATCH om formuleringar förtydligas.
 - Löpande vägledning för agenten finns i `CLAUDE.md`.
 
-**Version**: 2.0.0 | **Ratified**: 2026-12-11 | **Last Amended**: 2026-12-12
+**Version**: 2.1.0 | **Ratified**: 2026-12-11 | **Last Amended**: 2026-12-12

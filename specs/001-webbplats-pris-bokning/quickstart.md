@@ -24,24 +24,24 @@ uv run playwright install chromium
 make check                    # lint, typkontroll, enhetstester, sajttester
 ```
 
-**Förväntat**: allt grönt. Täckningsrapporten visar 100 % grentäckning för `src/djpiggvar/pricing/`.
+**Förväntat**: allt grönt. Täckningsrapporten visar 100 % grentäckning för `src/djpiggvar/prissattning/doman/`.
 
 ## 2. Prislogiken mot specen (US1, SC-002)
 
 ```bash
-uv run pytest tests/unit/pricing -v
+uv run pytest tests/unit/prissattning -v
 ```
 
 **Förväntat**: ett test per acceptansscenario, namngivet efter id (till exempel
 `test_us1_s2_fem_timmar_toppar_baslada`), plus den fullständiga tabellen över regelkombinationer
-i `tests/unit/pricing/test_pristabell.py`. Förväntade belopp finns i
+i `tests/unit/prissattning/test_pristabell.py`. Förväntade belopp finns i
 [data-model.md](./data-model.md#4-prisförslag-utdata-från-beräkningen).
 
 Ta bort `organisationsnummer` ur `config/foretag.toml` och kör `make build`. **Förväntat**:
 bygget stoppas med ett tydligt fel (FR-044). Återställ filen.
 
 Prova att ändra konfigurationen (FR-011): sätt grundpriset till 4 004 kr i `config/prisregler.toml`
-och kör `uv run python -m djpiggvar.config.validera`. **Förväntat**: valideringen underkänner
+och kör `uv run python -m djpiggvar.ingangar.validera`. **Förväntat**: valideringen underkänner
 filen eftersom 4 004 × 1,25 inte är ett helt kronbelopp (research R9). Återställ filen.
 
 ## 3. Bygg och kör sajten lokalt
