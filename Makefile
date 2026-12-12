@@ -41,7 +41,7 @@ check: lint typecheck arkitektur test sajttest  ## Allt som CI kör, utom e2e oc
 dev: build  ## Lokal server på http://localhost:8000 med API och utkorg för mejl
 	uv run python -m djpiggvar.ingangar.dev_server
 
-e2e: build  ## End-to-end-tester i Chromium mot den lokala servern
+e2e: build  ## End-to-end-tester i Chromium och WebKit mot den lokala servern
 	uv run pytest tests/e2e
 
 lighthouse: build  ## Lighthouse CI på dist/
