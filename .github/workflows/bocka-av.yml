@@ -7,6 +7,10 @@
 # använda och som får gå förbi rulesetet (docs/drift.md §3). Utan nyckeln hoppar jobbet över
 # avbockningen och skriver det i sammanfattningen. Avbockningscommiten har [skip ci], så varken
 # CI, driftsättningen eller det här arbetsflödet körs en gång till.
+#
+# Jobbet framdrift skriver sedan klara/alla uppgifter i varje fas-issue (T178), så att
+# framdriften syns där issuen visas, till exempel i Orca. Det körs vid varje push till main,
+# eftersom även nya uppgifter ändrar framdriften.
 name: Bocka av
 
 on:
@@ -16,6 +20,7 @@ on:
 permissions:
   contents: read
   pull-requests: read
+  issues: write
 
 concurrency:
   group: bocka-av
@@ -70,3 +75,17 @@ jobs:
             git pull --rebase origin main
           done
           exit 1
+
+  framdrift:
+    needs: bocka-av
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      # main på nytt, så att avbockningen från jobbet ovan räknas med.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Skriv framdriften i fasernas issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/uppgifter.py framdrift | tee -a "$GITHUB_STEP_SUMMARY"

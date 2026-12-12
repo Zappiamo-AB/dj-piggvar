@@ -95,3 +95,55 @@ def test_uppgifts_id_ar_unika(fil: Path) -> None:
     rader = skript.UPPGIFTSRAD.findall(fil.read_text())
     dubbletter = sorted({id_ for id_ in rader if rader.count(id_) > 1})
     assert dubbletter == [], f"Samma id på flera uppgifter: {dubbletter}. Ge den nyare ett nytt id."
+
+
+FASER = """## Phase 3: User Story 1 - Pris (Priority: P1)
+
+### Tests for User Story 1
+
+- [X] T033 Test
+- [ ] T034 Test
+
+### Implementation for User Story 1
+
+- [X] T040 Kod
+
+## Phase 4: User Story 2 - Bokning
+
+- [ ] T060 Kod
+"""
+
+ISSUE = """Spec 001.
+
+**Uppgifter:** avsnittet "Phase 3: User Story 1" i [tasks.md](https://example.se). Mer text."""
+
+
+def test_framdrift_for_avsnitt_raknar_till_nasta_fas() -> None:
+    assert skript.framdrift_for_avsnitt(FASER, "Phase 3: User Story 1") == (2, 3)
+    assert skript.framdrift_for_avsnitt(FASER, "Phase 4: User Story 2") == (0, 1)
+    assert skript.framdrift_for_avsnitt(FASER, "Phase 9: Finns inte") is None
+
+
+def test_avsnitt_i_issue_las_fran_texten() -> None:
+    assert skript.avsnitt_i_issue(ISSUE) == "Phase 3: User Story 1"
+    assert skript.avsnitt_i_issue("Ingen hänvisning") is None
+
+
+def test_med_framdrift_lagger_till_och_ersatter_blocket() -> None:
+    forsta = skript.med_framdrift(ISSUE, (2, 3))
+    assert forsta.startswith(ISSUE)
+    assert "**Framdrift:** 2/3 uppgifter klara" in forsta
+    andra = skript.med_framdrift(forsta, (3, 3))
+    assert "3/3" in andra
+    assert "2/3" not in andra
+    assert andra.count(skript.FRAMDRIFT_START) == 1
+    assert skript.med_framdrift(andra, (3, 3)) == andra
+
+
+def test_tasks_fil_for_issue_hittar_specen(tmp_path: Path) -> None:
+    (tmp_path / "001-webbplats").mkdir()
+    fil = tmp_path / "001-webbplats" / "tasks.md"
+    fil.write_text("")
+    assert skript.tasks_fil_for_issue("[001] US1: Pris", tmp_path) == fil
+    assert skript.tasks_fil_for_issue("[002] US1: Annat", tmp_path) is None
+    assert skript.tasks_fil_for_issue("Bugg utan spec", tmp_path) is None
