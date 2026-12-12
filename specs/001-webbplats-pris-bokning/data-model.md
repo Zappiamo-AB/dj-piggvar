@@ -26,7 +26,7 @@ oförändrade, eftersom priser och förfrågningar aldrig ligger i CMS:et (FR-03
 
 ```text
 Prisregler ──┐
-             ├──> beräkna_prisforslag(Prisforfragan) ──> Prisforslag
+             ├──> berakna_prisforslag(Prisforfragan) ──> Prisforslag
 Kommunkoppling ┘                                            │
                                                             ▼
                                 Bokningsforfragan (kontakt + event + Prisforslag)
@@ -131,7 +131,7 @@ förfrågan.
 ## 4. Prisförslag (utdata från beräkningen)
 
 Python: `@dataclass(frozen=True) class Prisforslag`. Skapas bara av den rena funktionen
-`beräkna_prisforslag(regler, kommunkoppling, forfragan)`.
+`berakna_prisforslag(regler, kommunkoppling, forfragan)`.
 
 | Fält | Typ | Beskrivning |
 |------|-----|-------------|

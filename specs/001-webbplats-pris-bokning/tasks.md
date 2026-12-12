@@ -48,13 +48,13 @@ Ett Python-projekt i repots rot enligt plan.md: `src/djpiggvar/<kontext>/{doman,
 - [X] T006 [P] Skapa `CLAUDE.md` med en kort sammanfattning av constitution 2.1.0, kommandona i Makefile, kontexterna och lagerreglerna (hänvisning till `docs/doman/kontextkarta.md` och `docs/doman/ordlista.md`), testnamn med scenario-id och att domänspråket är svenska
 - [X] T007 [P] Uppdatera `.gitignore` med `dist/`, `dist-dev/`, `.venv/`, `node_modules/`, `cdk.out/`, `.lighthouseci/` och `build/`
 - [X] T008 Skapa `.github/workflows/ci.yml` som på varje PR kör `uv sync`, `npm ci`, ruff, mypy, import-linter, tsc, Biome, pytest med grentäckning och `cdk synth`, utan tillåtna varningar. Senare steg (e2e, sajttester, Lighthouse) läggs till av sina user stories
-- [X] T009 [P] Skapa CDK-appen `infra/app.py` och `infra/cdk.json` med miljöerna eu-north-1 och us-east-1 och `crossRegionReferences` (research R3, R4)
+- [X] T009 [P] Skapa CDK-appen `infra/app.py` och `infra/cdk.json` med miljöerna eu-north-1 och us-east-1 och `crossRegionReferences` (research R3, R4) *(Ändrat 2026-12-12: bara eu-north-1. Projektets regler nekar CloudFormation i us-east-1, constitution VII)*
 - [X] T010 [P] Skapa `infra/stackar/cert_stack.py`: ACM-certifikat för `djpiggvar.zappiamo.se` i us-east-1 med DNS-validering som görs manuellt hos GoDaddy *(Ändrat 2026-12-12: projektets regler nekar CloudFormation i us-east-1. Certifikatet skapas med `scripts/skapa_certifikat.sh` och CertStack är borttagen.)*
 - [X] T011 Skapa `infra/stackar/site_stack.py`: privat S3-bucket, CloudFront med Origin Access Control, alternativt domännamn med certifikatet från T010, en CloudFront Function som skriver om `/sida/` till `/sida/index.html`, 301 från HTTP till HTTPS och en response headers policy med säkerhetshuvudena i `contracts/sajt.md` (CSP utan `frame-src` tills US5)
 - [X] T012 [P] Skapa `infra/stackar/drift_stack.py`: GitHub OIDC-roll som bara får driftsätta CDK, synka S3 och invalidera CloudFront för repot Zappiamo-AB/dj-piggvar, ett SNS-ämne för larm och ett budgetlarm på 5 USD per månad med avisering vid 80 % och 100 % (research R16) *(Ändrat 2026-12-12: budgeten skapas med `scripts/skapa_budget.sh` av samma skäl.)*
 - [X] T013 [P] Skriv CDK assertions-tester i `tests/infra/test_grundstackar.py`: bucketen blockerar publik åtkomst, CloudFront använder OAC, säkerhetshuvudena finns, budgeten är 5 USD och OIDC-rollen litar bara på det här repot
 - [X] T014 Skapa `.github/workflows/deploy.yml` som vid merge till `main` loggar in via OIDC, kör `cdk deploy`, `make build`, synkar `dist/` till S3 och invaliderar CloudFront
-- [X] T015 Skriv engångsstegen för sajten i `docs/drift.md` (bootstrap av CDK i båda regionerna, ACM:s CNAME och CNAME `djpiggvar` hos GoDaddy) enligt quickstart.md §8 steg 1–3, och utför dem
+- [X] T015 Skriv engångsstegen för sajten i `docs/drift.md` (bootstrap av CDK i båda regionerna *(ändrat 2026-12-12: bara eu-north-1, certifikatet skapas med skript)*, ACM:s CNAME och CNAME `djpiggvar` hos GoDaddy) enligt quickstart.md §8 steg 1–3, och utför dem
 
 ---
 
@@ -78,7 +78,7 @@ innehållskällan, den lokala servern och ett spårljus genom hela kedjan (resea
 - [X] T026 Implementera bygget i `src/djpiggvar/webbplats/tillampning/bygg.py` med kommandot `python -m djpiggvar.ingangar.bygg --innehall ogonblicksbild|sanity` i `src/djpiggvar/ingangar/bygg.py`: loopar över publicerade språk (`["sv"]`), renderar sidregistret, kopierar `design-system/tokens.css` och `design-system/components/bundle.css` utan raden med Google Fonts (research R13) och `static/` till `dist/`, och kompilerar `frontend/` med tsc till `dist/js/`. Lägg in startsidan `templates/sidor/start.html.j2` som första sida
 - [X] T027 [P] Skriv grundtester av den byggda sajten i `tests/sajt/conftest.py` (bygger `dist/` från ögonblicksbilden) och `tests/sajt/test_grund.py`: en `<h1>`, unik titel ≤ 60 tecken, beskrivning ≤ 155 tecken, absolut kanonisk URL, inga färgvärden, `rgb(` eller `px` i `templates/` (FR-023) och inga adresser till andra värdar i HTML eller CSS (FR-040)
 - [X] T028 Implementera den lokala servern i `src/djpiggvar/ingangar/dev_server.py`: serverar `dist/` och skickar `/api/*` till registrerade hanterare, med DynamoDB i minnet (moto) och en utkorg för mejl i `dist-dev/utkorg/`. Skapa `tests/e2e/conftest.py` som startar servern för Playwright
-- [X] T029 Spårljus, domän: skriv testet `tests/unit/prissattning/test_sparljus.py` (en prisförfrågan ger grundpaketet 5 000 kr inklusive moms) och en första `beräkna_prisforslag` i `src/djpiggvar/prissattning/doman/berakna.py` som bara räknar grundpaketet, exporterad i `src/djpiggvar/prissattning/__init__.py` (research R28)
+- [X] T029 Spårljus, domän: skriv testet `tests/unit/prissattning/test_sparljus.py` (en prisförfrågan ger grundpaketet 5 000 kr inklusive moms) och en första `berakna_prisforslag` i `src/djpiggvar/prissattning/doman/berakna.py` som bara räknar grundpaketet, exporterad i `src/djpiggvar/prissattning/__init__.py` (research R28)
 - [X] T030 Spårljus, API: skapa `src/djpiggvar/ingangar/lambda_api.py` med `POST /api/prisforslag` som anropar prissättningen och svarar med JSON, `scripts/paketera_lambda.sh` (zip byggd med uv) och en första `infra/stackar/api_stack.py` med HTTP API, API-Lambda (Python 3.13, arm64) och CloudFront-beteendet `/api/*`. Koppla in hanteraren i `src/djpiggvar/ingangar/dev_server.py`
 - [X] T031 Spårljus, sida: ett formulär på `templates/sidor/start.html.j2` som postar till `/api/prisforslag` och en första `frontend/src/kalkylator.ts` som visar priset utan omladdning, med ett e2e-test i `tests/e2e/test_sparljus.py`
 - [X] T032 Lägg till `make build`, sajttesterna och e2e-testerna i `.github/workflows/ci.yml` och driftsätt spårljuset. **Klar när** https://djpiggvar.zappiamo.se visar startsidan, formuläret hämtar "5 000 kr" från API:t i produktion och CI är grön (skiva 0)
@@ -105,7 +105,7 @@ tabellen i data-model.md §4. Gör om US1-1 och US1-9 med JavaScript avstängt.
 - [ ] T036 [P] [US1] Skriv den tabelldrivna testtabellen i `tests/unit/prissattning/test_pristabell.py` som täcker beräkningsreglerna 1–5 i data-model.md §4 och deras kombinationer: extra timmar 0–9, varje tillval, silent disco, varje zon, frakt till Göteborgsregionen med och utan tillval, att extra timmar inte räknas som tillval, att Linköping saknar resarad och att Göteborgsregionen utan tillval har en rad med 0 kr
 - [ ] T037 [P] [US1] Skriv egenskapstester med Hypothesis i `tests/unit/prissattning/test_egenskaper.py`: raderna summerar till totalen, momsen är exakt 25 % av summan exklusive moms, ingen summa är negativ, eventtyp och datum påverkar inte priset (FR-006)
 - [ ] T038 [P] [US1] Skriv tester för postnummerskriptet i `tests/unit/test_bygg_postnummer.py` med en liten GeoNames-fil: kommunkod används när den finns, ortnamnet inom samma län fyller i luckor, manuella tillägg går före, olösta postnummer får `okänd` och hamnar i rapporten (research R8)
-- [ ] T039 [P] [US1] Skriv kontraktstester för `POST /api/prisforslag` i `tests/integration/test_api_prisforslag.py` mot `contracts/api.openapi.yaml` (skapaPrisforslag): 200 med JSON enligt schemat, 422 med fel per fält, formulärdata ger HTML och 429 efter 120 anrop per IP och timme, med DynamoDB via moto
+- [ ] T039 [P] [US1] Skriv kontraktstester för `POST /api/prisforslag` i `tests/integration/test_api_prisforslag.py` mot `contracts/api.openapi.yaml` (skapaPrisforslag): 200 med JSON enligt schemat, 422 med fel per fält, formulärdata ger HTML, 429 efter 120 anrop per IP och timme, 422 för ett datum mer än 24 månader fram, och att ett event som pågår över midnatt (starttid 23:00, 5 timmar) godtas utan att priset påverkas (kantfallen i specen), med DynamoDB via moto
 
 ### Implementation for User Story 1
 
@@ -115,7 +115,7 @@ tabellen i data-model.md §4. Gör om US1-1 och US1-9 med JavaScript avstängt.
 - [ ] T043 [US1] Implementera `scripts/bygg_postnummer.py` (GeoNames SE → `data/postnummer.json` och en rapport) och skapa `config/postnummer_tillagg.toml` enligt `data-model.md §2` Kommunkoppling (nyckel och värde) och research R8
 - [ ] T044 [US1] Kör skriptet, checka in `data/postnummer.json`, gå igenom rapportens luckor i Östergötlands och Västra Götalands län och lägg till manuella kopplingar i `config/postnummer_tillagg.toml`
 - [ ] T045 [US1] Implementera uppslag och normalisering som värdeobjekt i `src/djpiggvar/prissattning/doman/kommuner.py` och läsningen av `data/postnummer.json` i `src/djpiggvar/prissattning/adaptrar/json_kommuner.py`, enligt `data-model.md §2` Kommunkoppling
-- [ ] T046 [US1] Implementera den rena funktionen `beräkna_prisforslag` i `src/djpiggvar/prissattning/doman/berakna.py` enligt beräkningsreglerna 1–5 i data-model.md §4 (ersätter spårljusets version), användningsfallet i `src/djpiggvar/prissattning/tillampning/tjanst.py` med portarna `PrisregelKalla` och `KommunKalla` i `src/djpiggvar/prissattning/tillampning/portar.py`, och det publicerade språket i `src/djpiggvar/prissattning/__init__.py`, så att T033–T037 går igenom med 100 % grentäckning
+- [ ] T046 [US1] Implementera den rena funktionen `berakna_prisforslag` i `src/djpiggvar/prissattning/doman/berakna.py` enligt beräkningsreglerna 1–5 i data-model.md §4 (ersätter spårljusets version), användningsfallet i `src/djpiggvar/prissattning/tillampning/tjanst.py` med portarna `PrisregelKalla` och `KommunKalla` i `src/djpiggvar/prissattning/tillampning/portar.py`, och det publicerade språket i `src/djpiggvar/prissattning/__init__.py`, så att T033–T037 går igenom med 100 % grentäckning
 - [ ] T047 [US1] Implementera kommandot `python -m djpiggvar.ingangar.validera` i `src/djpiggvar/ingangar/validera.py`, som validerar prisregler, företagsuppgifter och att alla text-id finns. Lägg till steget i `.github/workflows/ci.yml`
 - [ ] T048 [P] [US1] Implementera Pydantic-modellen för indata till prisförslag i `src/djpiggvar/prissattning/adaptrar/http_indata.py` enligt `data-model.md §3` Prisforfragan.eventtyp, .datum, .starttid, .timmar, .postnummer och .tillval, med felmeddelanden från `content/sv/ui.toml`
 - [ ] T049 [US1] Implementera begränsning av anrop: porten `Begransning` i `src/djpiggvar/gemensamt/tillampning/begransning.py` och adaptern `src/djpiggvar/gemensamt/adaptrar/dynamodb_begransning.py` (IP från `CloudFront-Viewer-Address` som SHA-256, räknare med atomisk ökning och TTL i posten `GRANS#` enligt `data-model.md §6`), med regeln `pris_ip_timme` (120 per timme, research R7)
@@ -125,7 +125,7 @@ tabellen i data-model.md §4. Gör om US1-1 och US1-9 med JavaScript avstängt.
 - [ ] T053 [US1] Bygg ut `infra/stackar/api_stack.py` från spårljuset: gränsen 20 anrop/s och burst 40 på HTTP API:t, DynamoDB-tabellen `djpiggvar` (on-demand, partitionsnyckel `pk`, TTL `radera_efter`, `data-model.md §6`), CloudFront-beteendet `/api/*` får en origin request policy som skickar vidare `CloudFront-Viewer-Address`, och loggar får 30 dagars retention
 - [ ] T054 [P] [US1] Skriv CDK assertions-tester i `tests/infra/test_api_stack.py`: TTL-attribut, gräns för API:t, header-policy, retention och att API-Lambdan bara får `PutItem`, `GetItem` och `UpdateItem` på tabellen
 - [ ] T055 [US1] Koppla in `/api/prisforslag` i `src/djpiggvar/ingangar/dev_server.py`
-- [ ] T056 [US1] Skriv e2e-testerna i `tests/e2e/test_us1_kalkylator.py`: US1-1 till US1-10 med JavaScript, US1-1 och US1-9 utan JavaScript, och att prisförslaget uppdateras inom 1 s (SC-001)
+- [ ] T056 [US1] Skriv e2e-testerna i `tests/e2e/test_us1_kalkylator.py`: US1-1 till US1-10 med JavaScript (`test_us1_s1_…` till `test_us1_s10_…`), US1-1 och US1-9 utan JavaScript, och att prisförslaget uppdateras inom 1 s (SC-001). Varje acceptanstest anropar `bevis(page, "us1_sN")` i slutet (constitution II, research R30)
 - [ ] T057 [US1] Driftsätt, mät kall start för `/api/prisforslag` i produktion mot SC-001 och anteckna resultatet i `docs/drift.md`
 
 **Checkpoint**: US1 fungerar i produktion och kan lanseras som MVP.
@@ -155,7 +155,7 @@ kontrollera att båda mejlen kommer fram med rätt innehåll och att posten är 
 - [ ] T060 [P] [US2] Skriv tester för dubblettnyckeln i `tests/unit/forfragningar/test_dubbletter.py`: samma normaliserade innehåll ger samma nyckel, ändrat innehåll ger en ny
 - [ ] T061 [P] [US2] Skriv tester för aggregatet i `tests/unit/forfragningar/test_bokningsforfragan.py`: varje invariant i `data-model.md §5a` (fakturering om och bara om företag, omräknat prisförslag med gällande prisversion, samtycke, `radera_efter` uträknat i aggregatet, mejlstatus `vantar`, samma eventuppgifter som i prisförfrågan) och att `ta_emot` ger händelsen `ForfraganMottagen` enligt `data-model.md §5b`
 - [ ] T062 [P] [US2] Skriv kontraktstester för `POST /api/forfragan` i `tests/integration/test_api_forfragan.py` mot `contracts/api.openapi.yaml` (skickaForfragan): 201 med kvitto (`test_us2_s1`), 200 vid dubblett, 409 när priset har ändrats, 422 med fel per fält, 429 vid begränsningarna, att det sparade priset är omräknat (`test_us2_s2`, FR-014), att `radera_efter` är satt (FR-019), att honeypot ger 201 utan att något sparas (`test_us2_s7`) och att faktureringsuppgifter bara sparas för företag (FR-045)
-- [ ] T063 [P] [US2] Skriv mejltester i `tests/integration/test_mejl.py` mot `contracts/mejl.md` med SES via moto: innehåll och Reply-To i båda mejlen (`test_us2_s1`), samma belopp som den sparade posten (`test_us2_s2`), att bekräftelsen säger att det är en förfrågan (`test_us2_s3`), märkningen "Kräver kompletterande offert" (`test_us2_s4`), avsnittet om fakturering (`test_us2_s8`), sidfoten med företagsuppgifter, att ett omförsök inte skickar ett mejl två gånger och `test_us2_s6_mejlfel_larmar`
+- [ ] T063 [P] [US2] Skriv mejltester i `tests/integration/test_mejl.py` mot `contracts/mejl.md` med SES via moto: innehåll och Reply-To i båda mejlen (`test_us2_s1`), samma belopp som den sparade posten (`test_us2_s2`), att bekräftelsen säger att det är en förfrågan (`test_us2_s3`), märkningen "Kräver kompletterande offert" (`test_us2_s4`), avsnittet om fakturering (`test_us2_s8`), svarstiden 48 timmar och länken till bokningsvillkoren i bekräftelsen (FR-048, FR-049), sidfoten med företagsuppgifter, att ett omförsök inte skickar ett mejl två gånger och `test_us2_s6_mejlfel_larmar`
 
 ### Implementation for User Story 2
 
@@ -174,7 +174,7 @@ kontrollera att båda mejlen kommer fram med rätt innehåll och att posten är 
 - [ ] T076 [US2] Implementera adaptern `src/djpiggvar/utskick/adaptrar/dynamodb_strom.py`, som översätter en `INSERT` från DynamoDB Streams till `ForfraganMottagen` (research R27), och Lambda-hanteraren `src/djpiggvar/ingangar/lambda_utskick.py` (sätter `misslyckat` vid sista försöket), så att T063 går igenom
 - [ ] T077 [US2] Utöka `infra/stackar/api_stack.py` med Streams (`NEW_IMAGE`, filter för `INSERT` där `pk` börjar med `FORFRAGAN#`), mejl-Lambdan, event source mapping (10 omförsök, högst 6 timmar, bisect, SQS-kö för misslyckade), CloudWatch-larm när kön inte är tom → SNS, SES-identiteten `zappiamo.se` med DKIM och MAIL FROM `bounce.zappiamo.se` (research R6), och mejl-Lambdans behörigheter enligt `data-model.md §6`. Utöka `tests/infra/test_api_stack.py`
 - [ ] T078 [US2] Koppla in `/api/forfragan` och händelsen `ForfraganMottagen` (anropar `skicka_bekraftelser` direkt efter skrivningen) i `src/djpiggvar/ingangar/dev_server.py`, med mejlen som `.eml` i `dist-dev/utkorg/`
-- [ ] T079 [P] [US2] Skriv e2e-testerna i `tests/e2e/test_us2_forfragan.py`: hela flödet med och utan JavaScript, som privatperson och som företag, och att ett dubbelklick bara ger en förfrågan
+- [ ] T079 [P] [US2] Skriv e2e-testerna i `tests/e2e/test_us2_forfragan.py`: hela flödet med och utan JavaScript, som privatperson (`test_us2_s1_…`) och som företag (`test_us2_s8_…`), fel vid fältet (`test_us2_s5_…`) och att ett dubbelklick bara ger en förfrågan. Varje acceptanstest anropar `bevis(page, "us2_sN")` i slutet (constitution II, research R30)
 - [ ] T080 [US2] Skriv engångsstegen för SES i `docs/drift.md` (DKIM-CNAME, MX och SPF för `bounce.zappiamo.se`, kontroll av DMARC, ansökan om att lämna SES-sandlådan, bekräftelse av SNS) enligt quickstart.md §8 steg 4–6, och utför dem
 - [ ] T081 [US2] Gör den manuella kontrollen i produktion enligt quickstart.md §9 och §10: båda mejlen inom 5 minuter (SC-004), svar går till besökaren och larmet fungerar. Anteckna resultatet i `docs/drift.md`
 
@@ -193,7 +193,7 @@ Lighthouse. Kontrollera att `llms.txt` och sitemap listar alla sidor (quickstart
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T082 [P] [US3] Skriv sajttester i `tests/sajt/test_us3_sidor.py`: alla adresser i `contracts/sajt.md` finns, `test_us3_s1` (allt innehåll läsbart utan JavaScript), `test_us3_s4` (varje eventtypsida länkar till `/pris-och-boka/?eventtyp=<id>`), `test_us3_s5` (sidfoten), `test_us3_s6` (prisexemplet på varje områdessida är lika med `beräkna_prisforslag`), `test_us3_s7` (alla ämnen i FR-047 besvaras), datering (FR-052) och att Kontakt och Integritet innehåller uppgifterna i FR-042 och FR-043
+- [ ] T082 [P] [US3] Skriv sajttester i `tests/sajt/test_us3_sidor.py`: alla adresser i `contracts/sajt.md` finns, `test_us3_s1` (allt innehåll läsbart utan JavaScript), `test_us3_s4` (varje eventtypsida länkar till `/pris-och-boka/?eventtyp=<id>`), `test_us3_s5` (sidfoten), `test_us3_s6` (prisexemplet på varje områdessida är lika med `berakna_prisforslag`), `test_us3_s7` (alla ämnen i FR-047 besvaras), datering (FR-052) och att Kontakt och Integritet innehåller uppgifterna i FR-042 och FR-043
 - [ ] T083 [P] [US3] Skriv valideringen av strukturerad data i `tests/sajt/test_strukturerad_data.py` enligt research R12 (`test_us3_s2`): varje JSON-LD-block går att tolka, alla typer och egenskaper finns i `tests/data/schemaorg-current-https.jsonld` (versionslåst), och de egenskaper Google kräver finns per typ
 - [ ] T084 [P] [US3] Skriv tester för `llms.txt`, sitemap och robots i `tests/sajt/test_llms_sitemap.py` (`test_us3_s3`): varje sida i sitemap finns i `llms.txt`, beloppen i `llms.txt` stämmer med prisreglerna, `<lastmod>` finns och robots spärrar `/api/`
 - [ ] T085 [P] [US3] Skriv tester för byggkontrollerna i `tests/innehall/test_kontroll.py`: eventtyper som saknas i CMS-innehållet, ämnen som saknas i vanliga frågor, områdessidor under 250 ord, okända prisplatshållare, tillval utan beskrivning och bilder utan alternativtext stoppar bygget med svenska fältnamn. Bygget måste stoppa det även om Studio inte gjorde det, eftersom skrivningar via API:t inte valideras (research R31)
@@ -216,7 +216,7 @@ Lighthouse. Kontrollera att `llms.txt` och sitemap listar alla sidor (quickstart
 - [ ] T141 [US3] Skapa den delade mejlkorgen `faktura@zappiamo.se` i Google Workspace (`faktura_epost` i `config/foretag.toml`) och vidarebefordra den till jonas.hangvar@zappiamo.se. Skicka ett testmejl och anteckna stegen i `docs/drift.md`. Blockerar driftsättning av US2 och US3
 - [ ] T142 [US3] Mobilmeny i `templates/delar/sidhuvud.html.j2` enligt designsystemets Header (menyknapp `dp-btn--ghost` som visar `.dp-nav` under 720 px, fungerar utan JavaScript med `<details>`). Ersätter den tillfälliga lösningen i `static/css/sajt.css` som döljer menyn på mobil
 - [X] T143 [US3] Bakgrundsbild på startsidan: fältet `bild` på `Sida` (`contracts/innehallsmodell.md`), `templates/delar/hero.html.j2` med AVIF, WebP och JPEG i flera bredder via `src/djpiggvar/webbplats/tillampning/bilder.py`, tonad med token `overlay`. Bilden i `static/bilder/` utan metadata, med kort skärpedjup så att gästerna inte går att känna igen (`scripts/skarpedjup.py`, `static/bilder/start-hero.toml`, `scripts/bildvarianter.py`)
-- [ ] T099 [US3] Implementera `scripts/indexnow.py` (skickar ändrade adresser till IndexNow, med nyckelfilen i `dist/`) och anropa det i `.github/workflows/deploy.yml` (FR-053)
+- [ ] T099 [US3] Implementera `scripts/indexnow.py` (skickar ändrade adresser till IndexNow, med nyckelfilen i `dist/`) och anropa det i `.github/workflows/deploy.yml` (FR-053). Testet `test_us3_s8_sokmotorer_far_besked` i `tests/unit/test_indexnow.py` kontrollerar med ett fejkat anrop att de ändrade adresserna skickas, och att ett fel från IndexNow syns i loggen utan att stoppa driftsättningen
 - [ ] T100 [US3] Verifiera domänen i Google Search Console och Bing Webmaster Tools med TXT-poster hos GoDaddy, skicka in sitemap och anteckna stegen i `docs/drift.md` (FR-053)
 
 **Checkpoint**: US1–US3 fungerar, och sajten kan lanseras med innehåll från ögonblicksbilden.
@@ -278,7 +278,7 @@ andra värdar förrän besökaren klickar på Spela, och omdömen visas (quickst
 
 ### Tests for User Story 5 ⚠️
 
-- [ ] T121 [P] [US5] Skriv nätverkstestet i `tests/e2e/test_tredje_part.py`: inga anrop till andra värdar på någon sida innan ett klick (`test_us5_s3`, SC-010), och efter ett klick på Spela anropas bara den valda musiktjänsten (`test_us5_s2`)
+- [ ] T121 [P] [US5] Skriv nätverkstestet i `tests/e2e/test_tredje_part.py`: inga anrop till andra värdar på någon sida innan ett klick (`test_us5_s3`, SC-010), och efter ett klick på Spela anropas bara den valda musiktjänsten (`test_us5_s2`). Båda anropar `bevis(page, …)` i slutet (constitution II, research R30)
 - [ ] T122 [P] [US5] Skriv sajttester i `tests/sajt/test_us5.py`: sociala länkar med tjänstens namn och `sameAs` i JSON-LD (`test_us5_s1`), omdömen på startsidan, eventtypsidor och områdessidor utan strukturerad data för omdömen (`test_us5_s4`), och att mixkortet utan JavaScript länkar till tjänsten
 - [ ] T123 [P] [US5] Skriv tester i `tests/unit/webbplats/test_inbaddning.py` för omvandling av länkar från SoundCloud, Mixcloud och Spotify till inbäddningsadresser, och att andra värdar underkänns
 
@@ -310,6 +310,8 @@ andra värdar förrän besökaren klickar på Spela, och omdömen visas (quickst
 - [ ] T138 Kör hela quickstart.md mot produktion, gör den första mätningen av SC-008 och SC-011 och anteckna resultatet i `docs/ai-matning.md`
 - [ ] T139 [P] Gå igenom `docs/doman/ordlista.md` och `docs/doman/kontextkarta.md` mot koden och uppdatera dem där begrepp eller relationer har ändrats (constitution VIII)
 - [ ] T140 [P] Om implementationen har krävt ändringar i komponenterna: uppdatera `design-system/` och publicera samma filer till designsystemets källa på claude.ai
+- [ ] T161 En månad efter lansering: jämför den faktiska kostnaden i AWS Cost Explorer och Sanitys användning med SC-007 (under 50 kr i månaden) och anteckna resultatet i `docs/drift.md`
+- [ ] T162 Kontrollera SC-009 manuellt: en DJ utan teknisk bakgrund följer `docs/redigerare.md`, ändrar sin DJ-sida (text, foto och en mix) och publicerar. Mät tiden mot 10 minuter och anteckna resultatet och DJ:ns synpunkter i `docs/drift.md`
 - [X] T144 Visuellt granskningsunderlag (research R30): `.github/workflows/granskning.yml` bygger `main` och PR:en, tar skärmbilder och video och lägger en kommentar på PR:en med bilderna från grenen `granskning`
 - [X] T145 Fixturen `bevis` i `tests/e2e/conftest.py` som sparar en skärmbild per acceptansscenario med scenariots id som namn, och `tests/e2e/test_granskning.py` med helsidesbilder (dator och mobil) och videoflöden
 - [X] T146 `scripts/granskning.py` som jämför före och efter med Pillow, gör GIF av videorna och skriver kommentaren
@@ -370,11 +372,11 @@ Setup → Foundational ─┬─> US1 (P1) ─┬─> US2 (P2)
 
 ```bash
 # Alla tester för US1 samtidigt (de ska fallera):
-Task: "Tester för prisreglerna i tests/unit/pricing/test_regler.py"
-Task: "Tester för kommunkopplingen i tests/unit/pricing/test_kommuner.py"
-Task: "Acceptanstester US1-1 till US1-10 i tests/unit/pricing/test_acceptans_us1.py"
-Task: "Testtabell i tests/unit/pricing/test_pristabell.py"
-Task: "Egenskapstester i tests/unit/pricing/test_egenskaper.py"
+Task: "Tester för prisreglerna i tests/unit/prissattning/test_regler.py"
+Task: "Tester för kommunkopplingen i tests/unit/prissattning/test_kommuner.py"
+Task: "Acceptanstester US1-1 till US1-10 i tests/unit/prissattning/test_acceptans_us1.py"
+Task: "Testtabell i tests/unit/prissattning/test_pristabell.py"
+Task: "Egenskapstester i tests/unit/prissattning/test_egenskaper.py"
 Task: "Tester för postnummerskriptet i tests/unit/test_bygg_postnummer.py"
 Task: "Kontraktstester för /api/prisforslag i tests/integration/test_api_prisforslag.py"
 
@@ -430,5 +432,5 @@ göras före US2, eftersom de bara beror på prislogiken i US1.
 - [P] = andra filer och inga beroenden till ofärdiga uppgifter
 - [Story] spårar uppgiften till en user story i spec.md
 - Commit efter varje uppgift eller logisk grupp, med Conventional Commits, och en PR som länkar till task-id:na
-- Manuella uppgifter (T015, T044, T057, T080, T081, T098, T100, T104, T118, T120, T136–T138, T141, T154) kräver ägaren eller ett konto och görs inte av en agent ensam
+- Manuella uppgifter (T015, T044, T057, T080, T081, T098, T100, T104, T118, T120, T136–T138, T141, T154, T161, T162) kräver ägaren eller ett konto och görs inte av en agent ensam
 - Undvik: vaga uppgifter, konflikter i samma fil och beroenden mellan stories som bryter oberoendet
