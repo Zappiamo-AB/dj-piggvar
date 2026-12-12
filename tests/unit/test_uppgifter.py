@@ -227,3 +227,9 @@ def test_kort_pa_boarden_tolkar_svaret_fran_github() -> None:
     assert kort == [
         {"id": "KORT_1", "titel": "[001] US1: Pris", "text": "text", "framdrift": "1/3"}
     ]
+
+
+def test_kort_pa_boarden_utan_faltet_framdrift_ger_ett_tydligt_fel() -> None:
+    svar = {"data": {"organization": {"projectV2": {"id": "PVT_1", "field": None}}}}
+    with pytest.raises(skript.FaltetSaknas, match="Framdrift"):
+        skript.kort_pa_boarden(svar)

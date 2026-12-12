@@ -80,6 +80,10 @@ class OtydligtId(Exception):
     """Ett id finns som öppen uppgift i flera specar, så det går inte att veta vilken som avses."""
 
 
+class FaltetSaknas(Exception):
+    """Boarden har inget textfält som heter Framdrift, till exempel för att det har döpts om."""
+
+
 def uppgifter_i_text(text: str) -> set[str]:
     return set(UPPGIFTSRAD.findall(text))
 
@@ -214,6 +218,8 @@ def uppdaterad_issue(issue: dict[str, str]) -> dict[str, str] | None:
 def kort_pa_boarden(svar: dict[str, Any]) -> tuple[str, str, list[Kort]]:
     """Projektets id, fältet Framdrift och korten som är issues, ur svaret på `BOARDEN`."""
     projekt = svar["data"]["organization"]["projectV2"]
+    if not projekt["field"]:
+        raise FaltetSaknas("boarden har inget textfält som heter Framdrift")
     kort: list[Kort] = []
     for nod in projekt["items"]["nodes"]:
         innehall = nod["content"] or {}
@@ -322,6 +328,8 @@ def main() -> None:
             kommandon[argument.kommando]()
     except OtydligtId as fel:
         sys.exit(f"Fel: {fel}. Skriv avbockningen för hand.")
+    except FaltetSaknas as fel:
+        sys.exit(f"Fel: {fel}. Döp tillbaka fältet eller ändra BOARDEN i scripts/uppgifter.py.")
 
 
 if __name__ == "__main__":

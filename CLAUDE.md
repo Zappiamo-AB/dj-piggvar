@@ -90,8 +90,10 @@ Repot äger innehållet: user stories och acceptansscenarier finns i `spec.md`, 
   uppgifter i fasen, till exempel `13/25`.
 - Framdriften skrivs också automatiskt i fasens issue efter varje merge (T178), så att den syns
   i Orca, som visar issuen men inte projektets fält.
-- Agenten uppdaterar Status och Framdrift med `gh project item-edit` när den bockar av uppgifter
-  eller byter steg. Status Done stänger issuen automatiskt.
+- CI skriver också fältet Framdrift på boarden efter varje merge (T173). Uppdatera det för hand
+  bara om arbetsflödet *Bocka av* varnar för att `PROJEKT_TOKEN` saknas eller misslyckas.
+- Agenten uppdaterar Status med `gh project item-edit` när den byter steg. Status Done stänger
+  issuen automatiskt.
 - Nya idéer och buggar läggs som issues utan status (inkorgen). När något ska byggas blir det en
   ny spec eller ett tillägg i en befintlig, och då får det egna fas-kort.
 

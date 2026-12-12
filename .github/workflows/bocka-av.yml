@@ -26,6 +26,13 @@ concurrency:
   group: bocka-av
   cancel-in-progress: false
 
+# Uttryckligen bash, så att GitHub kör med `-eo pipefail`. Utan det blir ett steg som
+# `uppgifter.py ... | tee` grönt även när skriptet misslyckas, till exempel när PROJEKT_TOKEN
+# har gått ut.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   bocka-av:
     runs-on: ubuntu-latest
