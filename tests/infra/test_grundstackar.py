@@ -102,7 +102,7 @@ def test_lambdan_ar_python_313_pa_arm64(mallar: dict[str, Template]) -> None:
     )
 
 
-def test_oidc_rollen_litar_bara_pa_main_i_repot(mallar: dict[str, Template]) -> None:
+def test_oidc_rollen_litar_bara_pa_main_i_repot_med_id(mallar: dict[str, Template]) -> None:
     mallar["drift"].has_resource_properties(
         "AWS::IAM::Role",
         {
@@ -115,13 +115,12 @@ def test_oidc_rollen_litar_bara_pa_main_i_repot(mallar: dict[str, Template]) -> 
                                     "StringEquals": {
                                         "token.actions.githubusercontent.com:aud": (
                                             "sts.amazonaws.com"
-                                        )
-                                    },
-                                    "StringLike": {
+                                        ),
                                         "token.actions.githubusercontent.com:sub": (
-                                            "repo:Zappiamo-AB/dj-piggvar:ref:refs/heads/main"
-                                        )
-                                    },
+                                            "repo:Zappiamo-AB@368043067/dj-piggvar@1493283400"
+                                            ":ref:refs/heads/main"
+                                        ),
+                                    }
                                 }
                             }
                         )

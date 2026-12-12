@@ -1,7 +1,9 @@
 """Drift: GitHub OIDC-roll och larmämne (constitution VII). Budgeten: scripts/skapa_budget.sh.
 
 OIDC-rollen får bara driftsätta via CDK:s bootstrap-roller, synka sajtens bucket och
-invalidera distributionen, och bara från main i repot.
+invalidera distributionen, och bara från main i repot. GitHub anger repot med organisationens
+och repots id-nummer (`Organisation@id/repo@id`), som inte går att återanvända om repot döps
+om eller tas bort. `github_oidc_repo` i cdk.json har det formatet.
 """
 
 from aws_cdk import Stack
@@ -21,7 +23,7 @@ class DriftStack(Stack):
         scope: Construct,
         construct_id: str,
         *,
-        github_repo: str,
+        github_oidc_repo: str,
         larm_epost: str,
         sajt_bucket: s3.IBucket,
         distribution: cloudfront.IDistribution,
@@ -42,8 +44,10 @@ class DriftStack(Stack):
             assumed_by=iam.WebIdentityPrincipal(
                 leverantor.open_id_connect_provider_arn,
                 conditions={
-                    "StringEquals": {f"{GITHUB_OIDC}:aud": "sts.amazonaws.com"},
-                    "StringLike": {f"{GITHUB_OIDC}:sub": f"repo:{github_repo}:ref:refs/heads/main"},
+                    "StringEquals": {
+                        f"{GITHUB_OIDC}:aud": "sts.amazonaws.com",
+                        f"{GITHUB_OIDC}:sub": f"repo:{github_oidc_repo}:ref:refs/heads/main",
+                    },
                 },
             ),
             description="GitHub Actions driftsätter DJ Piggvar från main",

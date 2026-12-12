@@ -34,7 +34,7 @@ site = SiteStack(
 DriftStack(
     app,
     "DjPiggvarDrift",
-    github_repo=str(app.node.try_get_context("github_repo")),
+    github_oidc_repo=str(app.node.try_get_context("github_oidc_repo")),
     larm_epost=str(app.node.try_get_context("larm_epost")),
     sajt_bucket=site.bucket,
     distribution=site.distribution,
