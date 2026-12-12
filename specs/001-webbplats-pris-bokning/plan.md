@@ -4,8 +4,8 @@
 
 **Input**: Feature specification from `specs/001-webbplats-pris-bokning/spec.md`
 
-> **Status**: Planen bygger på spec revision 2 (godkänd 2026-12-12) och constitution 2.1.0 (ny
-> princip VIII om domändriven och pragmatisk design, godkänd 2026-12-12 i PR #2).
+> **Status**: Planen bygger på spec revision 2 (godkänd 2026-12-12) och är kontrollerad mot
+> constitution 2.3.1 (2026-12-12).
 
 ## Summary
 
@@ -95,20 +95,20 @@ engångsstegen i quickstart.
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-Kontrollerad mot constitution **2.1.0**.
+Kontrollerad mot constitution **2.3.1** (2.1.0 vid planeringen, omkontrollerad 2026-12-12).
 
 | Princip | Hur planen uppfyller den | Före research | Efter design |
 |---------|--------------------------|---------------|--------------|
 | **I. Specen styr** | Spec revision 2 godkändes 2026-12-12. Arbetet är uppdelat i skivor om 2–4 timmar (*Leveransskivor*). | ✅ | ✅ |
-| **II. Verifierbar logik** | Prislogiken är ren och reglerna ligger som data i repot, inte i CMS:et (FR-032). Tabelldrivna tester och 100 % grentäckning. Test per scenario-id. Servern räknar om priset. | ✅ | ✅ |
+| **II. Verifierbar logik** | Prislogiken är ren och reglerna ligger som data i repot, inte i CMS:et (FR-032). Tabelldrivna tester och 100 % grentäckning. Test per scenario-id, och acceptanstester i webbläsaren sparar en skärmbild som bevis (R30). Servern räknar om priset. US4-6 testas manuellt, se Complexity Tracking (R31). | ✅ | ✅ |
 | **III. Hög kodhälsa** | ruff, mypy --strict, tsc --strict och Biome, även för `cms/`. CodeScene ≥ 9. Beroenden motiverade i R17. | ✅ | ✅ |
 | **IV. Statiskt först** | Innehållet från CMS:et byggs till statisk HTML (R2, R19). JavaScript bara i kalkylatorn, formuläret och mixspelaren, och alla tre fungerar utan JavaScript. Bilder levereras från sajten (R20), musikspelare laddas efter klick (R22). Ett nätverkstest i CI kontrollerar det (R15). Lighthouse ≥ 95 vid kodändring och vid publicering. | ✅ | ✅ |
 | **V. Hittbar för sökmotorer och AI** | JSON-LD per sida, även `Person` och `ProfilePage` för DJ:arna. Sitemap och `llms.txt` genereras från CMS:et och prisreglerna vid varje bygge. Omdömen märks medvetet inte upp (R12). | ✅ | ✅ |
 | **VI. Utbytbar design och språk** | Tokens oförändrat. Redaktionellt innehåll har fält per språk i CMS:et, och innehållsmodellen är kod i `cms/schemas/`. Systemtexter i `content/sv/ui.toml`. Priser aldrig i CMS:et (R14, contracts/innehallsmodell.md). | ✅ | ✅ |
-| **VII. Enkelt, billigt och kodat** | Det enda undantaget från AWS är Sanity, motiverat i R18 och tillåtet i 2.0.0. GitHub Actions, som redan ingår i arbetsflödet, startar publiceringen. Gmail-API:t valdes bort för att hålla mejlen i AWS (R6). Kostnad cirka 6 kr per månad. Instagram och automatiska omdömen byggs inte (YAGNI, specen). | ✅ | ✅ |
+| **VII. Enkelt, billigt och kodat** | Alla stackar i eu-north-1. Certifikatet och budgeten i us-east-1 skapas som dokumenterade engångssteg med skript (R3, R4). Det enda undantaget från AWS är Sanity, motiverat i R18 och tillåtet i 2.0.0. GitHub Actions, som redan ingår i arbetsflödet, startar publiceringen. Gmail-API:t valdes bort för att hålla mejlen i AWS (R6). Kostnad cirka 6 kr per månad. Instagram och automatiska omdömen byggs inte (YAGNI, specen). | ✅ | ✅ |
 | **Säkerhet, integritet och drift** | Inga besöksuppgifter i Sanity (FR-033). Personliga konton i Sanity. De tre hemligheterna utanför AWS (GitHub-token i Sanity-webhooken med bara rätten att starta arbetsflöden, Sanitys läs-token i en GitHub-miljö och en skriv-token som bara gäller testprojektet i Sanity, R31) är dokumenterade och har minsta möjliga behörighet. Nattliga säkerhetskopior, eftersom alla redigerare är administratörer (R24). | ✅ | ✅ |
 | **VIII. Domändriven och pragmatisk design** | Kontextkarta och ordlista i `docs/doman/`. Lager per kontext, och import-linter i CI kontrollerar beroenden. Värdeobjekt och aggregatet skyddar invarianterna (data-model §5a). Externa tjänster ligger bakom portar. Skiva 0 är ett spårljus från webbläsare till Lambda och prissättning (R27, R28). | ✅ | ✅ |
-| **Arbetsflöde och kvalitetsgrindar** | Kod: PR och `ci.yml` som tidigare. Innehåll: `publicera.yml` kör samma bygge, sajttester och Lighthouse innan driftsättning, och föregående version ligger kvar vid fel (R19). | ✅ | ✅ |
+| **Arbetsflöde och kvalitetsgrindar** | Kod: PR och `ci.yml`, grenskydd på `main` och visuellt granskningsunderlag på PR:er som kan ändra sajten (R30). Innehåll: `publicera.yml` kör samma bygge, sajttester och Lighthouse innan driftsättning, och föregående version ligger kvar vid fel (R19). | ✅ | ✅ |
 
 **Resultat**: Alla grindar är uppfyllda. Inga avvikelser kräver motivering.
 
@@ -167,7 +167,7 @@ src/djpiggvar/
 │   ├── tillampning/            # Port: Begransning, Klocka
 │   └── adaptrar/               # sprak.py, mallar.py (Jinja2), loggning.py, dynamodb_begransning.py
 ├── prissattning/               # KÄRNA
-│   ├── __init__.py             # Publicerat språk: beräkna_prisforslag, Prisforslag, Prisregler
+│   ├── __init__.py             # Publicerat språk: berakna_prisforslag, Prisforslag, Prisregler
 │   ├── doman/                  # modeller.py, regler.py, kommuner.py, berakna.py
 │   ├── tillampning/            # tjanst.py (användningsfall), portar.py (PrisregelKalla, KommunKalla)
 │   └── adaptrar/               # toml_prisregler.py, json_kommuner.py, http_indata.py (Pydantic)
@@ -201,7 +201,7 @@ src/djpiggvar/
     ├── validera.py             # python -m djpiggvar.ingangar.validera
     └── dev_server.py
 
-infra/                          # AWS CDK (Python): cert, site, api, drift
+infra/                          # AWS CDK (Python): site, api, drift, alla i eu-north-1
 scripts/                        # bygg_postnummer.py, paketera_lambda.sh, indexnow.py, publiceringsfel.py
 
 tests/

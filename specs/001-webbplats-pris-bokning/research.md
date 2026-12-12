@@ -769,7 +769,7 @@ kontrollen gör strukturen synlig för en granskare som inte är Python-expert.
 | Ortogonalitet | Kontexterna och lagren i R27. En ändring av mejlinnehåll rör bara Utskick, en prisändring bara konfigurationen |
 | Reversibilitet | AWS-tjänster och Sanity ligger bakom portar. Att byta SES, DynamoDB eller Sanity kräver en ny adapter, inte en ny domän |
 | Spårljus (tracer bullets) | Skiva 0 bygger hela kedjan tunt: statisk sida → CloudFront → HTTP API → Lambda → Prissättning (bara grundpaketet) → svar på sidan, driftsatt i produktion. Senare skivor fyller på kedjan. Samma sak för publiceringsflödet i skiva 6 |
-| Design by contract | Värdeobjekt och aggregatet kontrollerar förvillkor och invarianter när de skapas. Pydantic i adaptrarna översätter fel till fel per fält. Egenskapstester med Hypothesis kontrollerar eftervillkoren för `beräkna_prisforslag` |
+| Design by contract | Värdeobjekt och aggregatet kontrollerar förvillkor och invarianter när de skapas. Pydantic i adaptrarna översätter fel till fel per fält. Egenskapstester med Hypothesis kontrollerar eftervillkoren för `berakna_prisforslag` |
 | Inga krossade fönster | CI tillåter inga varningar från ruff, mypy, tsc, Biome, import-linter eller Lighthouse. En tillfällig lösning får en uppgift i `tasks.md` i samma PR |
 | Programmera inte av en slump | Varje acceptansscenario har ett test som har fallerat först (constitution II) |
 | Automatisering | Bygge, tester, driftsättning, publicering, säkerhetskopior och IndexNow är arbetsflöden. Manuella steg finns bara för konton och DNS hos externa leverantörer och är dokumenterade |

@@ -46,7 +46,7 @@ Utöver kontexterna finns:
 
 | Uppströms → nedströms | Mönster | Vad som går över gränsen |
 |-----------------------|---------|--------------------------|
-| Prissättning → Förfrågningar | Publicerat språk | `beräkna_prisforslag()` och `Prisforslag` (oföränderligt). Förfrågningar räknar alltid om priset själv vid inskick |
+| Prissättning → Förfrågningar | Publicerat språk | `berakna_prisforslag()` och `Prisforslag` (oföränderligt). Förfrågningar räknar alltid om priset själv vid inskick |
 | Prissättning → Webbplats | Publicerat språk | `Prisforslag` för prisexempel och läsning av `Prisregler` för prisavsnitt, platshållare och `llms.txt` |
 | Förfrågningar → Utskick | Domänhändelse | `ForfraganMottagen` (referens). Utskick läser förfrågan via en port och känner inte till DynamoDB-schemat |
 | Företaget → Webbplats, Utskick | Publicerat språk | `Foretagsuppgifter` (oföränderligt) |
