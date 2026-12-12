@@ -45,8 +45,14 @@ Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7
 
 - [x] Lägg in repo-variabeln `AWS_ROLE_ARN` = ARN för rollen `djpiggvar-github-driftsattning` (2026-12-12)
       (Settings → Secrets and variables → Actions → Variables). Ingen hemlighet behövs.
-- [ ] Skydda `main`: kräv PR och grön CI (jobben *Lint, typkontroll, arkitektur och tester*,
-      *Bygge, sajttester och end-to-end* och *Syntes av infrastrukturen*).
+- [x] Skydda `main` (2026-12-12): kräv PR och grön CI (jobben *Lint, typkontroll, arkitektur och
+      tester*, *Bygge, sajttester och end-to-end* och *Syntes av infrastrukturen*). Gäller även
+      administratörer. Inget krav på godkännande från granskare (ensam ägare), inget krav på att
+      grenen är uppdaterad mot `main`, ingen force-push och ingen borttagning av `main`.
+      *Granskning* är medvetet inte ett krav, eftersom det hoppas över för PR:er som inte kan
+      ändra sajten (R30). Satt med `gh api -X PUT repos/Zappiamo-AB/dj-piggvar/branches/main/protection`;
+      se inställningen under Settings → Branches.
+- [x] Ta bort grenar automatiskt efter merge (2026-12-12, Settings → General).
 - [ ] Koppla CodeScene till repot.
 
 ## 4. Larm
@@ -65,3 +71,4 @@ Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7
 | 2026-12-12 | Budget 5 USD skapad | Claude | Larm till djpiggvar@zappiamo.se |
 | 2026-12-12 | CNAME djpiggvar hos GoDaddy | Jonas | https://djpiggvar.zappiamo.se svarar med certifikatet från ACM |
 | 2026-12-12 | Första driftsättningen | Claude | Api, Site och Drift. Sajt och spårljus fungerar via CloudFront, API-svar 0,44 s med kall start. Telefon saknas (T098) |
+| 2026-12-12 | Grenskydd på `main` | Claude | Tre CI-jobb krävs, gäller även administratörer |
