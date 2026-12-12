@@ -378,7 +378,7 @@ gettext (opraktiskt för långa texter).
 | Egenskaper | Hypothesis | Invarianter för prislogiken (raderna summerar till totalen, momsen är exakt 25 %, ingen negativ summa) |
 | Integration | pytest + moto | API-hanterare mot DynamoDB och SES i minnet: spara, dubbletter, begränsning, utskick, omförsök |
 | End-to-end | pytest-playwright | Hela flöden i webbläsare mot `dist/` och en lokal utvecklingsserver. Körs med och utan JavaScript |
-| Tillgänglighet | axe-core i pytest-playwright | Varje byggd sida i båda temana och kalkylatorn efter en beräkning mot WCAG 2.1 AA (T133) |
+| Tillgänglighet | axe-core i pytest-playwright | Varje byggd sida och kalkylatorns svar efter en beräkning, i båda temana, mot WCAG 2.1 AA (T133) |
 | Sajt | pytest | Sitemap, `llms.txt`, unika titlar, kanoniska URL:er, JSON-LD (R12), inga hårdkodade färger i mallarna |
 | Prestanda med mera | Lighthouse CI (`@lhci/cli`) | Alla sidor ≥ 95 i fyra kategorier, mobilprofil |
 | Infrastruktur | `cdk synth`, CDK assertions-tester | Rätt resurser, behörigheter och TTL |
