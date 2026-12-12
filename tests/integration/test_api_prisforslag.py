@@ -260,3 +260,47 @@ def test_ip_adressen_sparas_bara_som_hash(tabell: str) -> None:
     assert nyckel.startswith("GRANS#pris_ip_timme#")
     assert "198.51.100.10" not in nyckel
     assert int(poster[0]["radera_efter"]["N"]) > 0
+
+
+# --- 403: bara via CloudFront (T177, research R7) -------------------------------------------
+
+HEMLIGHET = "test-hemlighet-som-inte-anvands-i-drift"
+
+
+@pytest.fixture
+def kraver_cloudfront(monkeypatch: pytest.MonkeyPatch) -> str:
+    """Som i drift: Lambdan har fått hemligheten som CloudFront skickar i en header."""
+    monkeypatch.setenv(lambda_api.URSPRUNG, HEMLIGHET)
+    return HEMLIGHET
+
+
+def _via_cloudfront(handelse: dict[str, Any], hemlighet: str) -> dict[str, Any]:
+    handelse["headers"][lambda_api.URSPRUNGSHEADER] = hemlighet
+    return handelse
+
+
+def test_t177_anrop_via_cloudfront_godtas(kraver_cloudfront: str) -> None:
+    handelse = _via_cloudfront(_handelse(json.dumps(GILTIG)), kraver_cloudfront)
+    assert lambda_api.hantera(handelse, None)["statusCode"] == 200
+
+
+def test_t177_anrop_utan_headern_ger_403(kraver_cloudfront: str) -> None:
+    status, kropp = _anropa_json(GILTIG)
+    assert status == 403
+    _foljer_schemat(kropp, "Fel")
+
+
+def test_t177_anrop_med_fel_varde_ger_403(kraver_cloudfront: str) -> None:
+    handelse = _via_cloudfront(_handelse(json.dumps(GILTIG)), "gissning")
+    assert lambda_api.hantera(handelse, None)["statusCode"] == 403
+
+
+def test_t177_anrop_som_avvisas_raknas_inte(kraver_cloudfront: str, tabell: str) -> None:
+    """Den som går förbi CloudFront ska inte kunna fylla tabellen med räknare."""
+    _anropa_json(GILTIG)
+    assert boto3.client("dynamodb").scan(TableName=tabell)["Items"] == []
+
+
+def test_t177_utan_hemlighet_godtas_alla_anrop_lokalt() -> None:
+    """Den lokala servern och testerna har ingen CloudFront framför sig."""
+    assert _anropa_json(GILTIG)[0] == 200

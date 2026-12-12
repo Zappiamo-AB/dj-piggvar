@@ -3,9 +3,11 @@
 POST /api/prisforslag tar JSON eller formulär och svarar med JSON eller sidan Pris och boka
 (content negotiation i `http.py`). Varje IP-adress får 120 prisförslag per timme (research R7).
 Räknarna ligger i DynamoDB-tabellen i miljövariabeln DJPIGGVAR_TABELL. Utan den räknas de i
-minnet, vilket den lokala servern och testerna använder.
+minnet, vilket den lokala servern och testerna använder. Anrop som inte kommer via CloudFront
+(utan hemligheten i DJPIGGVAR_URSPRUNG) får 403 innan något räknas (T177).
 """
 
+import hmac
 import os
 from collections.abc import Mapping
 from dataclasses import asdict
@@ -44,6 +46,8 @@ from djpiggvar.webbplats.tillampning.prisvisning import prisvisning, radtext
 from djpiggvar.webbplats.tillampning.sidmiljo import skapa_sidmiljo
 
 TABELL = "DJPIGGVAR_TABELL"
+URSPRUNG = "DJPIGGVAR_URSPRUNG"
+URSPRUNGSHEADER = "x-djpiggvar-ursprung"
 LISTFALT = frozenset({"tillval"})
 
 
@@ -80,9 +84,24 @@ def hantera(handelse: dict[str, Any], kontext: object) -> dict[str, Any]:
     """Ingången för API Gateway HTTP API (payload 2.0)."""
     del kontext
     forfragan = HttpForfragan.fran_handelse(handelse)
+    if not _via_cloudfront(forfragan):
+        logga("inte_via_cloudfront")
+        return json_svar(403, {"meddelande": _sprak().text("fel.allmant")})
     if forfragan.metod == "POST" and forfragan.sokvag == "/api/prisforslag":
         return _prisforslag(forfragan)
     return json_svar(404, {"meddelande": "Finns inte."})
+
+
+def _via_cloudfront(forfragan: HttpForfragan) -> bool:
+    """Om anropet har CloudFronts hemliga header (T177, research R7).
+
+    Utan hemligheten i miljön (den lokala servern och testerna) godtas alla anrop.
+    """
+    hemlighet = os.environ.get(URSPRUNG)
+    if not hemlighet:
+        return True
+    skickad = forfragan.headers.get(URSPRUNGSHEADER, "")
+    return hmac.compare_digest(skickad.encode(), hemlighet.encode())
 
 
 def _prisforslag(forfragan: HttpForfragan) -> dict[str, Any]:
