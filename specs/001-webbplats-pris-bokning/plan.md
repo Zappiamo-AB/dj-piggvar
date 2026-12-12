@@ -5,7 +5,7 @@
 **Input**: Feature specification from `specs/001-webbplats-pris-bokning/spec.md`
 
 > **Status**: Planen bygger på spec revision 2 (godkänd 2026-12-12) och är kontrollerad mot
-> constitution 2.4.0 (2026-12-12).
+> constitution 2.5.0 (2026-12-12).
 
 ## Summary
 
@@ -95,7 +95,7 @@ engångsstegen i quickstart.
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-Kontrollerad mot constitution **2.4.0** (2.1.0 vid planeringen, omkontrollerad 2026-12-12).
+Kontrollerad mot constitution **2.5.0** (2.1.0 vid planeringen, omkontrollerad 2026-12-12).
 
 | Princip | Hur planen uppfyller den | Före research | Efter design |
 |---------|--------------------------|---------------|--------------|

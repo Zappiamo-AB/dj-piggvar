@@ -5,7 +5,8 @@ Sync Impact Report
   filer ≥ 9 och får inte sjunka; kontroll med fullständig granskning före commit)
 - Tillagda sektioner: inga. Borttagna sektioner: inga
 - Mallar som påverkas: plan-template.md, spec-template.md, tasks-template.md ✅ ingen ändring krävs
-- Påverkade artefakter: CLAUDE.md ⚠ (version och regel 9)
+- Påverkade artefakter: CLAUDE.md ⚠ (version och regel 9), plan.md ⚠ (version och princip III
+  i Constitution Check), docs/drift.md ⚠ (CodeScene-grinden i §3)
 - Tidigare: 2.3.1 → 2.4.0 (2026-12-12, PR #24) agentgranskning med frisk kontext;
   2.3.0 → 2.3.1 (2026-12-12) när granskningsunderlaget behövs;
   2.2.0 → 2.3.0 (2026-12-12, PR #4) regler för AWS-regioner i princip VII;

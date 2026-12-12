@@ -108,7 +108,8 @@ Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7
              {"context": "Syntes av infrastrukturen", "integration_id": 15368},
              {"context": "CodeScene Code Health Review (main)", "integration_id": 3755875}]}}]}
       EOF
-      # 3. När rulesetet visar samma krav (gh api $R/rules/branches/main): ta bort det klassiska skyddet.
+      # 3. När rulesetet visar samma krav (gh api $R/rules/branches/main): ta bort det klassiska
+      #    skyddet. Gjort 2026-12-12; PR #30 var blockerad av rulesetet medan kontrollerna körde.
       gh api -X DELETE $R/branches/main/protection
       ```
 
