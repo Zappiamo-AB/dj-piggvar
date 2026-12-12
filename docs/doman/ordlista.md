@@ -1,0 +1,44 @@
+# Ordlista för DJ Piggvar
+
+Domänspråket som används i spec, kod, tester och gränssnitt (constitution VIII). Ett nytt
+begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä och ö.
+
+| Begrepp | Kodnamn | Kontext | Typ | Betydelse |
+|---------|---------|---------|-----|-----------|
+| Prisregler | `Prisregler` | Prissättning | Värdeobjekt | Alla regler för priset: grundpaket, timpris, tillval, moms och resezoner. Läses från `config/prisregler.toml` |
+| Prisversion | `prisversion` | Prissättning | Värde | De första 12 tecknen av SHA-256 av prisreglerna. Visar om reglerna har ändrats |
+| Grundpaket | `grundpaket` | Prissättning | Begrepp | DJ, DJ-bänk och 3 timmars spelning. Ingår alltid |
+| Extra timme | `extra_timmar` | Prissättning | Begrepp | Varje timme utöver de som ingår i grundpaketet |
+| Tillval | `Tillval` | Prissättning | Värdeobjekt | Utrustning som kunden kan välja till, med eller utan fast pris |
+| Kräver | `kraver` | Prissättning | Regel | Att ett tillval bara kan väljas tillsammans med ett annat (baslåda kräver toppar) |
+| Utlöser frakt | `utloser_frakt` | Prissättning | Regel | Att ett tillval räknas som utrustning som ger fraktkostnad till Göteborgsregionen |
+| Resezon | `Zon` | Prissättning | Värdeobjekt | Ett område med samma resekostnad: Linköping, Östergötland, Göteborgsregionen, Övriga Sverige |
+| Kommunkoppling | `Kommunkoppling` | Prissättning | Värdeobjekt | Uppslag från postnummer till kommunkod |
+| Kommunkod | `kommunkod` | Prissättning | Värde | SCB:s fyrsiffriga kod, eller `okänd` |
+| Prisförfrågan | `Prisforfragan` | Prissättning | Värdeobjekt | Besökarens val: eventtyp, datum, starttid, timmar, postnummer och tillval |
+| Prisförslag | `Prisforslag` | Prissättning | Värdeobjekt, publicerat språk | Uträknade prisrader, moms, totalsumma och märkningar. Aldrig bindande |
+| Prisrad | `Prisrad` | Prissättning | Värdeobjekt | En rad i prisförslaget: grundpaket, extra timmar, ett tillval eller resa |
+| Exklusive resa | `exklusive_resa` | Prissättning | Märkning | Resekostnaden lämnas i DJ Piggvars svar |
+| Kräver kompletterande offert | `kraver_kompletterande_offert` | Prissättning | Märkning | Prisförslaget saknar ett belopp (resa eller tillval) |
+| Belopp | `Belopp` | Delad kärna | Värdeobjekt | Ett heltal i kronor, exklusive eller inklusive moms |
+| Bokningsförfrågan | `Bokningsforfragan` | Förfrågningar | Aggregat | En förfrågan med kontakt, event, eventuell fakturering och ett omräknat prisförslag. Inte en bokning |
+| Referens | `Referens` | Förfrågningar | Värdeobjekt | `DP-` och sex tecken, till exempel `DP-7K3M9Q` |
+| Kontaktuppgifter | `Kontaktuppgifter` | Förfrågningar | Värdeobjekt | Namn, e-post, telefon och kundtyp |
+| Kundtyp | `kundtyp` | Förfrågningar | Värde | `privat` eller `foretag` |
+| Faktureringsuppgifter | `Faktureringsuppgifter` | Förfrågningar | Värdeobjekt | Företagsnamn, organisationsnummer, fakturaadress, referens och e-post för faktura. Krävs för företag |
+| Organisationsnummer | `Organisationsnummer` | Delad kärna | Värdeobjekt | `NNNNNN-NNNN` med giltig kontrollsiffra |
+| Eventuppgifter | `Eventuppgifter` | Förfrågningar | Värdeobjekt | Eventtyp, datum, starttid, timmar, adress, postnummer, antal gäster och fritext |
+| Raderingsdatum | `radera_efter` | Förfrågningar | Värde | Eventdatum plus 12 månader. Då raderas förfrågan |
+| Dubblett | `dubblett` | Förfrågningar | Regel | Samma innehåll skickat igen inom 10 minuter. Ger samma referens |
+| Förfrågan mottagen | `ForfraganMottagen` | Förfrågningar | Domänhändelse | En förfrågan har sparats. Startar utskicken |
+| Mejlutskick | `Mejlutskick` | Utskick | Entitet | Ett mejl till DJ Piggvar eller besökaren, med status `vantar`, `skickat` eller `misslyckat` |
+| Bekräftelse | `bekraftelse` | Utskick | Begrepp | Mejlet till besökaren om att förfrågan har tagits emot |
+| Sida | `Sida` | Innehåll | Värdeobjekt | Redaktionellt innehåll för en fast sida |
+| Eventtyp | `Eventtyp` | Innehåll, Prissättning | Värdeobjekt | Bröllop, företagsfest, födelsedag, student, klubb eller privatfest. Samma id i båda kontexterna |
+| Område | `Omrade` | Innehåll | Värdeobjekt | Redaktionellt innehåll för en områdessida, kopplad till en resezon |
+| DJ-profil | `DjProfil` | Innehåll | Värdeobjekt | En DJ:s presentation. Kan inte bokas för sig |
+| Mix | `Mix` | Innehåll | Värdeobjekt | En mix eller spellista hos en musiktjänst |
+| Omdöme | `Omdome` | Innehåll | Värdeobjekt | Ett verkligt omdöme med källa, datum och kundens godkännande |
+| Fråga | `Fraga` | Innehåll | Värdeobjekt | En vanlig fråga med svar och ämne |
+| Företagsuppgifter | `Foretagsuppgifter` | Företaget | Värdeobjekt | Zappiamo AB:s uppgifter som visas på sajten och i mejlen |
+| Publicering | `publicering` | Webbplats | Process | Att bygga, kontrollera och driftsätta sajten efter en ändring i kod eller innehåll |

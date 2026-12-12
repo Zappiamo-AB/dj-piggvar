@@ -8,6 +8,22 @@ konfiguration och API, och samma namn används i Python-koden.
 Revision 2 lägger till det redaktionella innehållet i CMS:et (avsnitt 7). Avsnitt 1–6 är
 oförändrade, eftersom priser och förfrågningar aldrig ligger i CMS:et (FR-032, FR-033).
 
+**Kontexter och taktiska mönster** (constitution VIII, research R27). Begreppen finns i
+`docs/doman/ordlista.md`.
+
+| Avsnitt | Entitet | Kontext | Mönster |
+|---------|---------|---------|---------|
+| 1 | Prisregler, Tillval, Zon | Prissättning | Värdeobjekt |
+| 2 | Kommunkoppling | Prissättning | Värdeobjekt |
+| 3 | Prisforfragan | Prissättning | Värdeobjekt |
+| 4 | Prisforslag, Prisrad | Prissättning | Värdeobjekt, publicerat språk |
+| 5 | Bokningsforfragan | Förfrågningar | Aggregat (invarianter i 5a), med värdeobjekten Referens, Kontaktuppgifter, Faktureringsuppgifter och Eventuppgifter |
+| 5 | Mejlutskick (statusfälten) | Utskick | Entitet inom posten, ändras bara via porten `ForfraganRepository` |
+| 5b | ForfraganMottagen | Förfrågningar | Domänhändelse |
+| 6 | DynamoDB-tabellen | Adaptrar i Förfrågningar, Utskick och gemensamt | Lagring, inte domän |
+| 7 | Redaktionellt innehåll | Innehåll | Värdeobjekt bakom ett skyddslager |
+| 8 | Foretagsuppgifter | Företaget | Värdeobjekt |
+
 ```text
 Prisregler ──┐
              ├──> beräkna_prisforslag(Prisforfragan) ──> Prisforslag
@@ -213,6 +229,30 @@ Python: Pydantic-modell vid API-gränsen, `dataclass` i domänen. Sparas i Dynam
 | `forsok` | heltal | Antal utskicksförsök |
 | `radera_efter` | epoch-sekunder | Eventdatum + 12 månader, 00:00 Europe/Stockholm. DynamoDB TTL (FR-019) |
 
+### 5a. Invarianter i aggregatet Bokningsforfragan
+
+Aggregatet skapas bara via `Bokningsforfragan.ta_emot(...)`, och ett objekt som bryter mot en
+invariant går inte att skapa (design by contract):
+
+1. `kundtyp = foretag` ⇔ `fakturering` finns. En privatperson har aldrig faktureringsuppgifter.
+2. `prisforslag` är räknat av Prissättning i samma anrop och har samma `prisversion` som de
+   gällande reglerna. Ett belopp från klienten blir aldrig ett prisförslag.
+3. `samtycke` är sant.
+4. `radera_efter` = eventdatum + 12 månader, uträknat i aggregatet, aldrig angivet utifrån.
+5. `mejl_dj` och `mejl_besokare` börjar som `vantar`.
+6. Eventdatum, timmar, postnummer och tillval är desamma i `event` och i den `Prisforfragan`
+   som priset räknades från.
+
+### 5b. Domänhändelsen ForfraganMottagen
+
+| Fält | Typ | Beskrivning |
+|------|-----|-------------|
+| `referens` | Referens | Förfrågan som har sparats |
+| `tidpunkt` | tidpunkt (UTC) | När den sparades |
+
+Händelsen innehåller inga personuppgifter. Utskick hämtar förfrågan via porten
+`ForfraganRepository`.
+
 **Tillstånd för ett mejlutskick**
 
 ```text
@@ -254,7 +294,7 @@ DynamoDB Streams med `NEW_IMAGE` och ett filter för `INSERT` där `pk` börjar 
 
 Det redaktionella innehållet ligger i Sanity. Fält och valideringsregler finns i
 [contracts/innehallsmodell.md](./contracts/innehallsmodell.md). Där finns de inte här också.
-I bygget blir varje dokumenttyp en fryst dataclass i `src/djpiggvar/innehall/modeller.py`.
+I bygget blir varje dokumenttyp en fryst dataclass i `src/djpiggvar/innehall/doman/modeller.py`.
 
 | Entitet (spec) | Dokumenttyp | Antal | Relationer |
 |----------------|-------------|-------|------------|

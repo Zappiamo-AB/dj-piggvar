@@ -154,7 +154,7 @@ Studio visar texten "Ange bara verkliga uppgifter" vid fälten.
 
 En GROQ-fråga per dokumenttyp, bara publicerade dokument (utan `drafts.`-prefix), via
 `https://<projekt>.apicdn.sanity.io/v<datum>/data/query/production`. Svaret görs om till
-frysta dataclasses i `src/djpiggvar/innehall/modeller.py`. Fält som saknas eller är fel ger ett
+frysta dataclasses i `src/djpiggvar/innehall/doman/modeller.py`. Fält som saknas eller är fel ger ett
 byggfel med dokumentets namn och fältets svenska etikett, så att felmejlet (research R19) går
 att förstå för en redigerare.
 

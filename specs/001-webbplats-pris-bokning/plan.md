@@ -4,8 +4,8 @@
 
 **Input**: Feature specification from `specs/001-webbplats-pris-bokning/spec.md`
 
-> **Status**: Planen bygger på spec revision 2 och constitution 2.0.0. Båda godkändes av ägaren
-> 2026-12-12. Planen är underlag för `/speckit-tasks`.
+> **Status**: Planen bygger på spec revision 2 (godkänd 2026-12-12) och constitution 2.1.0 (ny
+> princip VIII om domändriven och pragmatisk design, beslutad 2026-12-12, texten granskas i PR).
 
 ## Summary
 
@@ -40,6 +40,11 @@ Tekniskt angreppssätt (detaljer och alternativ i [research.md](./research.md)):
   Målet är att slå Eventzones läns- och Linköpingssidor och nämnas av AI-assistenter (R26).
 - **Hittbarhet**: JSON-LD per sida (`Person` och `ProfilePage` på DJ-sidorna), `sitemap.xml`,
   `robots.txt` och `llms.txt` genereras vid varje bygge (R12).
+- **Arkitektur**: domändriven design med sex avgränsade kontexter (Prissättning som kärna,
+  Förfrågningar, Utskick, Innehåll, Webbplats, Företaget), lagren `doman`, `tillampning` och
+  `adaptrar` per kontext, ett aggregat (`Bokningsforfragan`) och en domänhändelse
+  (`ForfraganMottagen`). Principerna från The Pragmatic Programmer styr arbetssättet, och
+  skiva 0 är ett spårljus genom hela kedjan (R27, R28, `docs/doman/`).
 - **Drift**: AWS i eu-north-1 med CDK i Python. Sanity på gratisplanen. Beräknad kostnad cirka
   6 kr per månad (R16).
 
@@ -89,7 +94,7 @@ engångsstegen i quickstart.
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-Kontrollerad mot constitution **2.0.0** (godkänd 2026-12-12).
+Kontrollerad mot constitution **2.1.0**.
 
 | Princip | Hur planen uppfyller den | Före research | Efter design |
 |---------|--------------------------|---------------|--------------|
@@ -101,6 +106,7 @@ Kontrollerad mot constitution **2.0.0** (godkänd 2026-12-12).
 | **VI. Utbytbar design och språk** | Tokens oförändrat. Redaktionellt innehåll har fält per språk i CMS:et, och innehållsmodellen är kod i `cms/schemas/`. Systemtexter i `content/sv/ui.toml`. Priser aldrig i CMS:et (R14, contracts/innehallsmodell.md). | ✅ | ✅ |
 | **VII. Enkelt, billigt och kodat** | Det enda undantaget från AWS är Sanity, motiverat i R18 och tillåtet i 2.0.0. GitHub Actions, som redan ingår i arbetsflödet, startar publiceringen. Gmail-API:t valdes bort för att hålla mejlen i AWS (R6). Kostnad cirka 6 kr per månad. Instagram och automatiska omdömen byggs inte (YAGNI, specen). | ✅ | ✅ |
 | **Säkerhet, integritet och drift** | Inga besöksuppgifter i Sanity (FR-033). Personliga konton i Sanity. De två hemligheterna utanför AWS (GitHub-token i Sanity-webhooken med bara rätten att starta arbetsflöden, och Sanitys läs-token i en GitHub-miljö) är dokumenterade och har minsta möjliga behörighet. Nattliga säkerhetskopior, eftersom alla redigerare är administratörer (R24). | ✅ | ✅ |
+| **VIII. Domändriven och pragmatisk design** | Kontextkarta och ordlista i `docs/doman/`. Lager per kontext, och import-linter i CI kontrollerar beroenden. Värdeobjekt och aggregatet skyddar invarianterna (data-model §5a). Externa tjänster ligger bakom portar. Skiva 0 är ett spårljus från webbläsare till Lambda och prissättning (R27, R28). | ✅ | ✅ |
 | **Arbetsflöde och kvalitetsgrindar** | Kod: PR och `ci.yml` som tidigare. Innehåll: `publicera.yml` kör samma bygge, sajttester och Lighthouse innan driftsättning, och föregående version ligger kvar vid fel (R19). | ✅ | ✅ |
 
 **Resultat**: Alla grindar är uppfyllda. Inga avvikelser kräver motivering.
@@ -113,7 +119,7 @@ Kontrollerad mot constitution **2.0.0** (godkänd 2026-12-12).
 specs/001-webbplats-pris-bokning/
 ├── spec.md              # Revision 2 (utkast)
 ├── plan.md              # Den här filen
-├── research.md          # Fas 0: R1–R26
+├── research.md          # Fas 0: R1–R28
 ├── benchmark.md         # Jämförelse med konkurrenterna och Eventzone
 ├── data-model.md        # Fas 1: priser, förfrågningar, DynamoDB, redaktionellt innehåll
 ├── quickstart.md        # Fas 1: köra och verifiera, även CMS och publicering
@@ -139,92 +145,83 @@ config/
 data/
 └── postnummer.json             # Genererad från GeoNames, incheckad
 
-content/
-└── sv/
-    └── ui.toml                 # Systemtexter: gränssnitt, fel, prisrader, mejl (FR-024)
-
-cms/                            # Sanity Studio (TypeScript), driftsätts på sanity.studio
-├── schemas/                    # Innehållsmodellen som kod (contracts/innehallsmodell.md)
-├── sanity.config.ts
-└── package.json
-
-templates/                      # Jinja2, delas av bygget och Lambdan
-├── bas.html.j2
-├── sidor/                      # Start, pris, eventtyp, om oss, DJ, frågor, kontakt, integritet
-├── delar/                      # Kalkylator, formulär, prisrader, prisavsnitt, mixkort, omdöme, JSON-LD
-└── mejl/
-
-design-system/                  # Kommer från claude.ai. Bygget läser härifrån
-static/
-├── fonts/                      # WOFF2, egen hosting (R13)
-└── fonts.css
-
-frontend/
-├── src/
-│   ├── kalkylator.ts
-│   ├── forfragan.ts
-│   └── mixspelare.ts           # Fasad: laddar tjänstens spelare vid klick (R22)
-└── tsconfig.json
-
-src/djpiggvar/
-├── pricing/                    # Ren prislogik, inga beroenden (constitution II)
-├── forfragan/                  # Validering, referens, spamskydd, lagring
-├── mejl/                       # Rendering och SES
-├── api/                        # Lambda-hanterare: API och mejl
-├── innehall/                   # Revision 2: hämtning från Sanity eller ögonblicksbild
-│   ├── kalla.py                # GROQ via urllib, eller filer i tests/data/innehall/
-│   ├── modeller.py             # Frysta dataclasses per dokumenttyp
-│   ├── kontroll.py             # Byggkontroller med svenska fältnamn (FR-029)
-│   └── bilder.py               # Bildvarianter och S3-cache (R20)
-├── sajt/
-│   ├── bygg.py                 # dist/: sidor, sitemap, robots, llms.txt
-│   ├── strukturerad_data.py
-│   └── omdirigeringar.py       # Borttagna DJ-sidor → KeyValueStore (R21)
-├── config/
-│   └── validera.py
-└── dev_server.py
-
-infra/                          # AWS CDK (Python)
-├── app.py
-└── stackar/
-    ├── cert_stack.py           # ACM i us-east-1
-    ├── site_stack.py           # S3, CloudFront, Function, KeyValueStore, headers, bildcache
-    ├── api_stack.py            # HTTP API, Lambda, DynamoDB, SES, SQS, larm
-    └── drift_stack.py          # Budget, SNS, OIDC-roller, bucket för säkerhetskopior
-
-scripts/
-└── bygg_postnummer.py
-
-tests/
-├── unit/                       # pricing/, forfragan/
-├── innehall/                   # Mappning och byggkontroller mot ögonblicksbilden
-├── integration/                # API och mejl med moto
-├── e2e/                        # Playwright, med och utan JavaScript, tredjepartsanrop
-├── sajt/                       # Tester av dist/
-├── infra/                      # CDK assertions
-├── smoke/
-└── data/
-    ├── innehall/               # Ögonblicksbild av innehållet (fiktiva DJ:ar, inga riktiga personuppgifter)
-    └── schemaorg-current-https.jsonld
-
-.github/workflows/
-├── ci.yml                      # Alla grindar på varje PR
-├── deploy.yml                  # Kod: vid merge till main
-├── publicera.yml               # Innehåll: webhook från Sanity och varje natt (R19)
-└── sakerhetskopia.yml          # Export av Sanity till S3 varje natt (R24)
+content/sv/ui.toml              # Systemtexter: gränssnitt, fel, prisrader, mejl (FR-024)
 
 docs/
-└── drift.md                    # Engångssteg, tokens, återställning
+├── doman/
+│   ├── kontextkarta.md         # Avgränsade kontexter och relationer (constitution VIII)
+│   └── ordlista.md             # Domänspråket
+├── drift.md                    # Engångssteg, tokens, återställning
+└── redigerare.md
 
-pyproject.toml, uv.lock, package.json, biome.json, lighthouserc.json, Makefile, CLAUDE.md
+cms/                            # Sanity Studio (TypeScript), innehållsmodellen som kod
+templates/                      # Jinja2: sidor, delar och mejl (delas av bygget och Lambdan)
+design-system/                  # Från claude.ai, synkat med källan
+static/                         # Typsnitt (R13)
+frontend/src/                   # kalkylator.ts, forfragan.ts, mixspelare.ts
+
+src/djpiggvar/
+├── gemensamt/                  # Delad kärna och delad teknik
+│   ├── doman/                  # Belopp, Organisationsnummer
+│   ├── tillampning/            # Port: Begransning, Klocka
+│   └── adaptrar/               # sprak.py, mallar.py (Jinja2), loggning.py, dynamodb_begransning.py
+├── prissattning/               # KÄRNA
+│   ├── __init__.py             # Publicerat språk: beräkna_prisforslag, Prisforslag, Prisregler
+│   ├── doman/                  # modeller.py, regler.py, kommuner.py, berakna.py
+│   ├── tillampning/            # tjanst.py (användningsfall), portar.py (PrisregelKalla, KommunKalla)
+│   └── adaptrar/               # toml_prisregler.py, json_kommuner.py, http_indata.py (Pydantic)
+├── forfragningar/
+│   ├── __init__.py             # Publicerat språk: ta_emot_forfragan, ForfraganMottagen
+│   ├── doman/                  # bokningsforfragan.py (aggregat), varden.py, referens.py, handelser.py, dubblett.py
+│   ├── tillampning/            # ta_emot.py (användningsfall), spamskydd.py, portar.py (ForfraganRepository)
+│   └── adaptrar/               # dynamodb_forfragningar.py, http_indata.py (Pydantic)
+├── utskick/
+│   ├── __init__.py
+│   ├── doman/                  # mejlutskick.py (status och övergångar)
+│   ├── tillampning/            # skicka_bekraftelser.py, portar.py (MejlSandare)
+│   └── adaptrar/               # ses.py, jinja_mejl.py, dynamodb_strom.py
+├── innehall/
+│   ├── __init__.py
+│   ├── doman/                  # modeller.py (Sida, Eventtyp, Fraga, Omrade, DjProfil, Mix, Omdome …)
+│   ├── tillampning/            # portar.py (InnehallsKalla), kontroll.py
+│   └── adaptrar/               # sanity.py (skyddslager), ogonblicksbild.py, bilder.py
+├── webbplats/
+│   ├── __init__.py
+│   └── tillampning/            # bygg.py, sidor.py, strukturerad_data.py, platshallare.py,
+│                               # llms.py, omdirigeringar.py, inbaddning.py
+├── foretaget/
+│   ├── __init__.py             # Publicerat språk: Foretagsuppgifter, las_foretagsuppgifter
+│   ├── doman/                  # foretagsuppgifter.py
+│   └── adaptrar/               # toml_foretag.py
+└── ingangar/                   # Kompositionsrot, ingen affärslogik
+    ├── lambda_api.py           # /api/prisforslag och /api/forfragan
+    ├── lambda_utskick.py       # DynamoDB Streams → skicka_bekraftelser
+    ├── bygg.py                 # python -m djpiggvar.ingangar.bygg
+    ├── validera.py             # python -m djpiggvar.ingangar.validera
+    └── dev_server.py
+
+infra/                          # AWS CDK (Python): cert, site, api, drift
+scripts/                        # bygg_postnummer.py, paketera_lambda.sh, indexnow.py, publiceringsfel.py
+
+tests/
+├── arkitektur/                 # import-linter-kontrakten körs här och i CI
+├── unit/<kontext>/             # Domän och användningsfall, utan I/O
+├── innehall/                   # Skyddslagret och byggkontroller
+├── integration/                # Adaptrar och Lambda-hanterare med moto
+├── e2e/                        # Playwright, med och utan JavaScript, tredjepartsanrop
+├── sajt/                       # Tester av dist/
+├── infra/, smoke/, data/
+
+.github/workflows/              # ci.yml, deploy.yml, publicera.yml, sakerhetskopia.yml
+pyproject.toml (med import-linter-kontrakt), uv.lock, package.json, biome.json, lighthouserc.json, Makefile, CLAUDE.md
 ```
 
-**Structure Decision**: Ett Python-projekt (`src/djpiggvar`) för logik, bygge och API, eftersom
-mallar, systemtexter och prisregler delas mellan bygget och Lambdan. Innehållsmodellen för CMS:et
-är en egen liten TypeScript-app i `cms/`, eftersom Sanity Studio kräver det. Bygget hämtar
-innehållet genom ett gränssnitt (`innehall/kalla.py`) med två implementationer, Sanity och
-ögonblicksbild, så att kodtesterna aldrig beror på vad redigerarna har publicerat. `pricing/`
-importerar inget från de andra paketen (importregel i ruff).
+**Structure Decision**: Ett Python-projekt (`src/djpiggvar`) delat i avgränsade kontexter
+enligt `docs/doman/kontextkarta.md`, var och en med lagren `doman`, `tillampning` och
+`adaptrar` (constitution VIII, research R27). `ingangar/` är kompositionsroten. Mallar,
+systemtexter och prisregler delas mellan bygget och Lambdan (DRY, R28). Innehållsmodellen för
+CMS:et är en egen TypeScript-app i `cms/`, och infrastrukturen en egen CDK-app i `infra/`.
+import-linter kontrollerar lager och kontextgränser i CI.
 
 ## Leveransskivor
 
@@ -233,8 +230,8 @@ slutar med något som fungerar och är driftsatt eller driftsättningsbart (cons
 
 | Skiva | Innehåll | Klar när |
 |-------|----------|----------|
-| 0. Gångbart skelett | Repo, uv, ruff, mypy, pytest, Makefile, ci.yml, CDK med Cert- och SiteStack, en startsida med tokens, CLAUDE.md. Engångssteg för DNS och certifikat | https://djpiggvar.zappiamo.se visar en startsida och CI är grön |
-| 1. Prislogik | `config/prisregler.toml`, validering, `pricing/` med tabelltester, postnummerskriptet | 100 % grentäckning, alla prisexempel i specen går igenom |
+| 0. Spårljus | Repo, uv, ruff, mypy, import-linter, pytest, Makefile, ci.yml, CLAUDE.md. Hela kedjan tunt: startsida → CloudFront → HTTP API → Lambda → Prissättning (bara grundpaketet) → svaret visas på sidan. Engångssteg för DNS och certifikat | https://djpiggvar.zappiamo.se visar startsidan, en knapp hämtar "5 000 kr" från API:t i produktion, och CI är grön |
+| 1. Prislogik | `config/prisregler.toml`, validering, `prissattning/` med tabelltester, postnummerskriptet | 100 % grentäckning, alla prisexempel i specen går igenom |
 | 2. Kalkylator | ApiStack med `/api/prisforslag`, sidan Pris och boka, TypeScript, svar utan JavaScript, e2e för US1. Mät kall start | Kalkylatorn fungerar i produktion med och utan JavaScript |
 | 3. Förfrågan | `/api/forfragan`, DynamoDB, validering inklusive organisationsnummer, spamskydd, dubbletter, 409, tack-sida | En förfrågan sparas med TTL. US2-5, US2-7 och US2-8 (validering) går igenom |
 | 4. Mejl | Streams, mejl-Lambda, SES, mallar, omförsök, larm. Engångssteg för SES | Båda mejlen kommer fram. US2-1–US2-4 och US2-6 går igenom |
