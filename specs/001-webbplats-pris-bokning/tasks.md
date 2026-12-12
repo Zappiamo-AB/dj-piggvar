@@ -54,7 +54,7 @@ Ett Python-projekt i repots rot enligt plan.md: `src/djpiggvar/<kontext>/{doman,
 - [X] T012 [P] Skapa `infra/stackar/drift_stack.py`: GitHub OIDC-roll som bara får driftsätta CDK, synka S3 och invalidera CloudFront för repot Zappiamo-AB/dj-piggvar, ett SNS-ämne för larm och ett budgetlarm på 5 USD per månad med avisering vid 80 % och 100 % (research R16) *(Ändrat 2026-12-12: budgeten skapas med `scripts/skapa_budget.sh` av samma skäl.)*
 - [X] T013 [P] Skriv CDK assertions-tester i `tests/infra/test_grundstackar.py`: bucketen blockerar publik åtkomst, CloudFront använder OAC, säkerhetshuvudena finns, budgeten är 5 USD och OIDC-rollen litar bara på det här repot
 - [X] T014 Skapa `.github/workflows/deploy.yml` som vid merge till `main` loggar in via OIDC, kör `cdk deploy`, `make build`, synkar `dist/` till S3 och invaliderar CloudFront
-- [ ] T015 Skriv engångsstegen för sajten i `docs/drift.md` (bootstrap av CDK i båda regionerna, ACM:s CNAME och CNAME `djpiggvar` hos GoDaddy) enligt quickstart.md §8 steg 1–3, och utför dem
+- [X] T015 Skriv engångsstegen för sajten i `docs/drift.md` (bootstrap av CDK i båda regionerna, ACM:s CNAME och CNAME `djpiggvar` hos GoDaddy) enligt quickstart.md §8 steg 1–3, och utför dem
 
 ---
 
@@ -81,7 +81,7 @@ innehållskällan, den lokala servern och ett spårljus genom hela kedjan (resea
 - [X] T029 Spårljus, domän: skriv testet `tests/unit/prissattning/test_sparljus.py` (en prisförfrågan ger grundpaketet 5 000 kr inklusive moms) och en första `beräkna_prisforslag` i `src/djpiggvar/prissattning/doman/berakna.py` som bara räknar grundpaketet, exporterad i `src/djpiggvar/prissattning/__init__.py` (research R28)
 - [X] T030 Spårljus, API: skapa `src/djpiggvar/ingangar/lambda_api.py` med `POST /api/prisforslag` som anropar prissättningen och svarar med JSON, `scripts/paketera_lambda.sh` (zip byggd med uv) och en första `infra/stackar/api_stack.py` med HTTP API, API-Lambda (Python 3.13, arm64) och CloudFront-beteendet `/api/*`. Koppla in hanteraren i `src/djpiggvar/ingangar/dev_server.py`
 - [X] T031 Spårljus, sida: ett formulär på `templates/sidor/start.html.j2` som postar till `/api/prisforslag` och en första `frontend/src/kalkylator.ts` som visar priset utan omladdning, med ett e2e-test i `tests/e2e/test_sparljus.py`
-- [ ] T032 Lägg till `make build`, sajttesterna och e2e-testerna i `.github/workflows/ci.yml` och driftsätt spårljuset. **Klar när** https://djpiggvar.zappiamo.se visar startsidan, formuläret hämtar "5 000 kr" från API:t i produktion och CI är grön (skiva 0)
+- [X] T032 Lägg till `make build`, sajttesterna och e2e-testerna i `.github/workflows/ci.yml` och driftsätt spårljuset. **Klar när** https://djpiggvar.zappiamo.se visar startsidan, formuläret hämtar "5 000 kr" från API:t i produktion och CI är grön (skiva 0)
 
 **Checkpoint**: Grunden är klar. User stories kan börja.
 
