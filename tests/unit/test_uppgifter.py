@@ -147,3 +147,10 @@ def test_tasks_fil_for_issue_hittar_specen(tmp_path: Path) -> None:
     assert skript.tasks_fil_for_issue("[001] US1: Pris", tmp_path) == fil
     assert skript.tasks_fil_for_issue("[002] US1: Annat", tmp_path) is None
     assert skript.tasks_fil_for_issue("Bugg utan spec", tmp_path) is None
+
+
+def test_framdrift_for_avsnitt_skiljer_phase_1_fran_phase_10() -> None:
+    text = "## Phase 10: Sist\n\n- [X] T100 A\n\n## Phase 1: Setup (Shared)\n\n- [ ] T001 B\n"
+    assert skript.framdrift_for_avsnitt(text, "Phase 1") == (0, 1)
+    assert skript.framdrift_for_avsnitt(text, "Phase 1: Setup") == (0, 1)
+    assert skript.framdrift_for_avsnitt(text, "Phase 10") == (1, 1)

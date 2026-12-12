@@ -20,7 +20,6 @@ on:
 permissions:
   contents: read
   pull-requests: read
-  issues: write
 
 concurrency:
   group: bocka-av
@@ -80,6 +79,10 @@ jobs:
     needs: bocka-av
     if: always()
     runs-on: ubuntu-latest
+    # Bara det här jobbet skriver i issues.
+    permissions:
+      contents: read
+      issues: write
     steps:
       # main på nytt, så att avbockningen från jobbet ovan räknas med.
       - uses: actions/checkout@v4

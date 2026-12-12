@@ -108,9 +108,14 @@ def bocka_av_i_filer(filer: list[Path], id_lista: list[str]) -> dict[Path, list[
 
 
 def framdrift_for_avsnitt(text: str, avsnitt: str) -> tuple[int, int] | None:
-    """Klara och alla uppgifter från rubriken `## <avsnitt>` fram till nästa `## `-rubrik."""
+    """Klara och alla uppgifter från rubriken `## <avsnitt>` fram till nästa `## `-rubrik.
+
+    Rubriken får fortsätta efter avsnittet, men bara efter mellanslag, `:`, `-`, `(` eller
+    radslut, så att `Phase 1` inte träffar `Phase 10`.
+    """
     delar = re.split(r"^## ", text, flags=re.MULTILINE)
-    fas = next((del_ for del_ in delar if del_.startswith(avsnitt)), None)
+    rubrik = re.compile(re.escape(avsnitt) + r"(?=[\s:(-]|$)")
+    fas = next((del_ for del_ in delar if rubrik.match(del_)), None)
     if fas is None:
         return None
     rader = [traff.group(0) for traff in UPPGIFTSRAD.finditer(fas)]
