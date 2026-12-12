@@ -258,9 +258,7 @@ före bokningsflödet. Skiva 7 kräver då skiva 5.
    Sanitys svarssidor. De kontrolleras innan projektet skapas.
 3. **Två hemligheter utanför AWS**: en GitHub-token i Sanity-webhooken och en läs-token från
    Sanity i GitHub. Båda har minsta möjliga behörighet och förnyas årligen (R19, R24).
-4. **Designsystemet** saknar DJ-sida, mixkort och omdöme. Antingen läggs de till i källan på
-   claude.ai före skiva 8, eller så byggs de av befintliga delar (`DJCard`, `Tag`, `Button`)
-   och förs in i designsystemet efteråt.
+4. **Designsystemet** har komponenterna för revision 2 sedan 2026-12-12: `DJProfile`, `MixCard`, `Review`, `FAQ`, `Equipment`, `Facts`, `Footer` och fakturering i `BookingForm`. De finns både i `design-system/` och i källan på claude.ai.
 5. **Resaraden** och **postnummer utan känd kommun**: oförändrat från revision 1
    (data-model 4, R8).
 6. **Mejl**: SES rekommenderas framför Gmail-API:t (R6). SES krockar inte med Google Workspace.
