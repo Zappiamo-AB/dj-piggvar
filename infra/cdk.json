@@ -3,6 +3,7 @@
   "context": {
     "doman": "djpiggvar.zappiamo.se",
     "github_repo": "Zappiamo-AB/dj-piggvar",
+    "github_oidc_repo": "Zappiamo-AB@368043067/dj-piggvar@1493283400",
     "larm_epost": "djpiggvar@zappiamo.se",
     "budget_usd": 5,
     "certifikat_arn": "arn:aws:acm:us-east-1:830393773877:certificate/01ccb8c3-807b-4204-b36f-21a329137d51",

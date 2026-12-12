@@ -33,7 +33,7 @@ def _bygg(paket: Path, certifikat_arn: str | None) -> dict[str, Template]:
     drift = DriftStack(
         app,
         "Drift",
-        github_repo="Zappiamo-AB/dj-piggvar",
+        github_oidc_repo="Zappiamo-AB@368043067/dj-piggvar@1493283400",
         larm_epost="larm@exempel.se",
         sajt_bucket=site.bucket,
         distribution=site.distribution,
