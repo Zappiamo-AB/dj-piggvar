@@ -1,6 +1,6 @@
 <!--
 Sync Impact Report
-- Version change: 2.0.0 → 2.1.0 (MINOR: ny princip, beslutad av ägaren 2026-12-12, texten granskas i PR)
+- Version change: 2.0.0 → 2.1.0 (MINOR: ny princip, godkänd av ägaren 2026-12-12 i PR #2)
 - Tillagd princip: VIII. Domändriven och pragmatisk design (DDD, strategisk och lätt taktisk,
   och The Pragmatic Programmer)
 - Ändrade sektioner: Arbetsflöde och kvalitetsgrindar (arkitekturkontroll i CI)
