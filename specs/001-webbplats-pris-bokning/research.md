@@ -61,7 +61,8 @@ utan ramverk och kompileras med `tsc` till en enda ES-modul. Lint och format med
 **Beslut**: S3 (privat bucket) + CloudFront med Origin Access Control för statiska filer.
 CloudFront-beteendet `/api/*` går till en **API Gateway HTTP API** som anropar Lambda. En
 CloudFront Function skriver om `/sida/` till `/sida/index.html`. Region **eu-north-1**
-(Stockholm). ACM-certifikatet för CloudFront ligger i us-east-1 i en separat liten stack.
+(Stockholm). ACM-certifikatet för CloudFront ligger i us-east-1 och skapas med AWS CLI
+(`scripts/skapa_certifikat.sh`) som ett dokumenterat engångssteg (constitution VII, R4).
 
 **Motivering**:
 - Samma ursprung för sidor och API ger ingen CORS och enkla formulär-poster utan JavaScript.
@@ -69,8 +70,8 @@ CloudFront Function skriver om `/sida/` till `/sida/index.html`. Region **eu-nor
   Ett vanligt HTML-formulär kan inte göra det, så formulärposten utan JavaScript skulle inte
   fungera. HTTP API har inte det problemet och kostar 1 USD per miljon anrop.
 - Data om personer stannar i Sverige (GDPR). eu-north-1 har SES, DynamoDB och Lambda.
-- CloudFront kräver certifikat i us-east-1. CDK hanterar det med en stack i den regionen och
-  `crossRegionReferences`.
+- CloudFront kräver certifikat i us-east-1. AWS-projektets regler nekar CloudFormation där,
+  så certifikatet skapas med skript och `SiteStack` läser dess ARN från `infra/cdk.json`.
 
 **Alternativ som övervägdes**:
 - *Lambda Function URL bakom CloudFront*: billigast, men se ovan om POST och OAC. Utan OAC

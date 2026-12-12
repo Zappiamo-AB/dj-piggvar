@@ -1,11 +1,15 @@
 <!--
 Sync Impact Report
-- Version change: 2.1.0 → 2.2.0 (MINOR: utökad princip och sektion, FÖRSLAG som godkänns i PR)
-- Ändrad princip: II. Verifierbar logik (acceptanstester i webbläsare sparar en skärmbild som bevis)
-- Ändrad sektion: Arbetsflöde och kvalitetsgrindar (visuellt granskningsunderlag på varje PR)
+- Version change: 2.2.0 → 2.3.0 (MINOR: princip VII utökas väsentligt med regler för AWS-regioner)
+- Ändrad princip: VII. Enkelt, billigt och kodat (ny punkt om region, engångssteg i us-east-1
+  och lösningar över flera regioner eller konton)
+- Tillagda sektioner: inga. Borttagna sektioner: inga
 - Mallar som påverkas: plan-template.md, spec-template.md, tasks-template.md ✅ ingen ändring krävs
-- Påverkade artefakter: research R30, tasks T144–T147, .github/workflows/granskning.yml ✅
-- Tidigare: 2.0.0 → 2.1.0 (2026-12-12) lade till princip VIII
+  (Constitution Check läser konstitutionen när den körs)
+- Påverkade artefakter: research R3 ✅ (certifikatet som engångsskript), CLAUDE.md ✅ (version),
+  tasks T152 ✅
+- Tidigare: 2.1.0 → 2.2.0 (2026-12-12, PR #7) visuellt granskningsunderlag och bevis per scenario;
+  2.0.0 → 2.1.0 (2026-12-12, PR #2) lade till princip VIII
 - Uppskjutna TODO: inga
 -->
 
@@ -100,6 +104,12 @@ varje rad. Testerna är det kontrakt som visar att specen är uppfylld.
 
 - All infrastruktur finns på AWS och definieras som kod. Inga manuella ändringar görs i
   konsolen, utom engångssteg som är dokumenterade, till exempel DNS hos extern leverantör.
+- Alla resurser skapas i AWS-projektets region, eu-north-1, och alla CDK-stackar driftsätts där.
+  I us-east-1 skapas bara det som globala tjänster kräver där och som AWS regler för projektet
+  tillåter, till exempel certifikatet för CloudFront och budgeten. Det görs som dokumenterade
+  engångssteg med skript i repot och motiveras i planen. Lösningar över flera regioner eller
+  konton (replikering, StackSets, Lambda@Edge, routning per region) används inte. Detaljerna
+  står i AWS-reglerna i `CLAUDE.md`.
 - Undantag: ett headless CMS som tjänst för redaktionellt innehåll, valt med motivering i
   planen. Dess konfiguration och innehållsmodell finns i repot så långt tjänsten tillåter.
   Andra tjänster utanför AWS kräver en motivering i planens tabell för komplexitet.
@@ -175,4 +185,4 @@ Projektet visar också upp etablerade designprinciper.
   väsentligt, PATCH om formuleringar förtydligas.
 - Löpande vägledning för agenten finns i `CLAUDE.md`.
 
-**Version**: 2.2.0 | **Ratified**: 2026-12-11 | **Last Amended**: 2026-12-12
+**Version**: 2.3.0 | **Ratified**: 2026-12-11 | **Last Amended**: 2026-12-12
