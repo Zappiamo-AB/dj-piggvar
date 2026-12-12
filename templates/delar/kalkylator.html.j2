@@ -53,7 +53,13 @@
       <button class="dp-btn dp-btn--primary" type="submit">{{ t("kalkylator.skicka") }}</button>
     </div>
   </div>
-  <div class="dp-calc__summary" aria-live="polite" data-resultat>
+  {#- Texterna som skriptet behöver när det ritar prisförslaget (inga texter i TypeScript). -#}
+  <div class="dp-calc__summary" aria-live="polite" data-resultat
+       data-text-varav-moms="{{ t('pris.varav_moms') }}"
+       data-text-exklusive-resa="{{ t('pris.exklusive_resa') }}"
+       data-text-exklusive-silent-disco="{{ t('pris.exklusive_silent_disco') }}"
+       data-text-ej-bindande="{{ t('pris.ej_bindande') }}"
+       data-text-fel="{{ t('fel.allmant') }}">
     <span class="dp-eyebrow">{{ t("pris.rubrik") }}</span>
     {% if lage.forslag %}
     {% include "delar/prisrader.html.j2" %}
