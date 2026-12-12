@@ -43,7 +43,7 @@ Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7
 
 ## 3. GitHub
 
-- [ ] Lägg in repo-variabeln `AWS_ROLE_ARN` = ARN för rollen `djpiggvar-github-driftsattning`
+- [x] Lägg in repo-variabeln `AWS_ROLE_ARN` = ARN för rollen `djpiggvar-github-driftsattning` (2026-12-12)
       (Settings → Secrets and variables → Actions → Variables). Ingen hemlighet behövs.
 - [ ] Skydda `main`: kräv PR och grön CI (jobben *Lint, typkontroll, arkitektur och tester*,
       *Bygge, sajttester och end-to-end* och *Syntes av infrastrukturen*).
