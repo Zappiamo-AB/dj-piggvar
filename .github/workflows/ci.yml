@@ -42,6 +42,8 @@ jobs:
         run: uv run lint-imports
       - name: Tester med grentäckning
         run: uv run pytest tests/unit tests/integration tests/arkitektur tests/infra --cov --cov-report=term-missing
+      - name: 100 % grentäckning för prisdomänen (constitution II, T165)
+        run: uv run coverage report --include='src/djpiggvar/prissattning/doman/*' --fail-under=100
 
   sajt:
     name: Bygge, sajttester och end-to-end
