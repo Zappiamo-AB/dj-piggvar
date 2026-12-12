@@ -34,6 +34,19 @@ def dist(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 
 @pytest.fixture(scope="session")
+def sidor(dist: Path) -> list[str]:
+    """Adressen till varje byggd sida. 404-sidan nås via en adress som inte finns."""
+    adresser = []
+    for fil in sorted(dist.rglob("*.html")):
+        relativ = fil.relative_to(dist).as_posix()
+        if relativ == "404.html":
+            adresser.append("/finns-inte/")
+        else:
+            adresser.append("/" + relativ.removesuffix("index.html"))
+    return adresser
+
+
+@pytest.fixture(scope="session")
 def bas_url(dist: Path) -> Iterator[str]:
     server = starta_i_bakgrunden(dist)
     yield f"http://127.0.0.1:{server.server_address[1]}"
