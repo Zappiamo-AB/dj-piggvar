@@ -1,0 +1,22 @@
+# Inställningar för startsidans bakgrundsbild (scripts/skarpedjup.py, static/bilder/README.md).
+# Alla positioner är andelar av den beskurna 16:9-bilden: 0 = vänster/överkant, 1 = höger/nederkant.
+
+[beskarning]
+format = "16:9"
+fokus_y = 0.55          # var 16:9-utsnittet ligger i höjdled i originalet
+bredd = 2400
+
+[skarpedjup]
+max_oskarpa = 10        # linsoskärpans största radie, i promille av bildbredden
+hogdager = 6            # hur mycket vita ljuspunkter förstärks till bokeh
+golv_skarpt = 0.70      # golvet är skarpt nedanför den här höjden
+golv_suddigt = 0.40     # och helt suddigt ovanför den här
+kurva = 2.2             # >1 = försiktig oskärpa närmast skärpeplanet
+kant = 2                # mjuk kant runt motivet, i promille av bredden
+nivaer = 8
+
+# Motivet som ska vara skarpt: DJ, högtalare, dator och mixerbord.
+motiv = [
+  [0, 1], [0, 0.21], [0.092, 0.104], [0.192, 0.104], [0.25, 0.222], [0.333, 0.222],
+  [0.338, 0.40], [0.367, 0.43], [0.488, 0.43], [0.488, 0.563], [0.575, 0.637], [0.583, 1],
+]
