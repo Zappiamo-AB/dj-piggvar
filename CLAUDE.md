@@ -63,6 +63,9 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   i beskrivningen så bockar *Bocka av* av efter merge. Nya id tas med
   `uv run python scripts/uppgifter.py nasta <tasks.md>`. Etiketten `konflikt` betyder att CI inte
   körs förrän grenen är ombaserad på `main`.
+- En PR som bygger på en annan PR ombaseras efter squash-mergen med
+  `git rebase --onto origin/main <den mergade grenen>`. Då flyttas bara de egna commitarna,
+  och de gamla commitarna från den mergade PR:en ger inga konflikter.
 - `main` ska alltid gå att driftsätta. Merge till `main` driftsätter.
 - Varje PR granskas av en agent med frisk kontext (research R32): automatiskt i CI, eller med
   `/granska-pr <nummer>` i en ny session. Granska aldrig en PR i samma session som skrev den.
