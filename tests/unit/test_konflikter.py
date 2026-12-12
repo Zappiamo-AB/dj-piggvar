@@ -43,3 +43,7 @@ def test_las_pr_tolkar_gh_json() -> None:
 def test_kommentaren_forklarar_varfor_ci_saknas() -> None:
     assert "kör inte" in skript.KOMMENTAR
     assert "git rebase origin/main" in skript.KOMMENTAR
+
+
+def test_kommentaren_har_receptet_for_en_squash_mergad_bas() -> None:
+    assert "git rebase --onto origin/main" in skript.KOMMENTAR

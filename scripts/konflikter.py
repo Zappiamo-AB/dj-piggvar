@@ -31,6 +31,15 @@ uv run pytest tests/unit/test_uppgifter.py   # fångar dubbla uppgifts-id
 git push --force-with-lease
 ```
 
+**Byggde grenen på en annan PR som nu är squash-mergad?** Då har `main` den PR:en som en enda
+ny commit, och grenen har kvar de gamla commitarna. Flytta bara grenens egna commitar, annars
+blir det onödiga konflikter:
+
+```sh
+git fetch origin
+git rebase --onto origin/main <den-mergade-grenen>   # eller den mergade PR:ens sista commit
+```
+
 Etiketten `konflikt` tas bort automatiskt när konflikten är löst (research R33).
 """
 
