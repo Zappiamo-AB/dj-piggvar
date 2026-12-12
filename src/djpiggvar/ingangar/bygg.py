@@ -61,6 +61,9 @@ def main() -> None:
     if argument.innehall == "sanity":
         raise SystemExit("Sanity som innehållskälla kommer i US4 (T110).")
     foretag = Path(os.environ.get("DJPIGGVAR_FORETAG", rot / "config" / "foretag.toml"))
+    saknas = las_foretagsuppgifter(foretag).saknas_infor_lansering()
+    if saknas:
+        print(f"VARNING: {foretag} saknar {', '.join(saknas)}. Krävs före lansering (T098).")
     sidor = kor_bygget(
         utkatalog=argument.ut,
         innehall_katalog=rot / "tests" / "data" / "innehall",

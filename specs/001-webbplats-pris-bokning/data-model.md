@@ -349,9 +349,9 @@ Fil: `config/foretag.toml`. Läses av bygget och av Lambdan (research R25).
 | `postadress` | objekt | `gata`, `postnummer`, `ort` |
 | `fakturaadress` | objekt eller saknas | Saknas = samma som postadressen |
 | `epost` | text | djpiggvar@zappiamo.se |
-| `telefon` | text | Obligatoriskt |
+| `telefon` | text eller saknas | Får saknas under utvecklingen (bygget varnar), krävs före lansering (T098) |
 | `faktura_epost` | text | Obligatoriskt |
 | `personuppgiftsbitraden` | lista av `{namn, syfte, land}` | AWS, Sanity. Visas på Integritet |
 
-Alla fält utom `fakturaadress` är obligatoriska. Bygget och Lambdan startar inte om något saknas
+Alla fält utom `fakturaadress` och `telefon` är obligatoriska. Bygget och Lambdan startar inte om något saknas
 (FR-044).

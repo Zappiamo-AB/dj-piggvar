@@ -40,12 +40,12 @@ class Foretagsuppgifter:
     postadress: Adress
     fakturaadress: Adress | None
     epost: str
-    telefon: str
+    telefon: str | None
     faktura_epost: str
     personuppgiftsbitraden: tuple[Personuppgiftsbitrade, ...]
 
     def __post_init__(self) -> None:
-        for falt in ("bolagsnamn", "varumarke", "epost", "telefon", "faktura_epost"):
+        for falt in ("bolagsnamn", "varumarke", "epost", "faktura_epost"):
             if not getattr(self, falt).strip():
                 raise FelIForetagsuppgifter(f"Företagsuppgifterna saknar {falt}.")
         if self.momsregistreringsnummer != self.organisationsnummer.momsregistreringsnummer():
@@ -54,3 +54,9 @@ class Foretagsuppgifter:
             )
         if not self.personuppgiftsbitraden:
             raise FelIForetagsuppgifter("Företagsuppgifterna saknar personuppgiftsbitraden.")
+        if self.telefon is not None and not self.telefon.strip():
+            raise FelIForetagsuppgifter("telefon är tomt. Ta bort raden tills numret är beslutat.")
+
+    def saknas_infor_lansering(self) -> list[str]:
+        """Uppgifter som får saknas under utvecklingen men måste finnas vid lansering (T098)."""
+        return ["telefon"] if self.telefon is None else []

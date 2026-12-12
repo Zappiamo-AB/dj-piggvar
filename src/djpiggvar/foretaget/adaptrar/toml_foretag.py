@@ -23,7 +23,6 @@ OBLIGATORISKA = (
     "f_skatt",
     "postadress",
     "epost",
-    "telefon",
     "faktura_epost",
     "personuppgiftsbitraden",
 )
@@ -56,7 +55,7 @@ def las_foretagsuppgifter(fil: Path) -> Foretagsuppgifter:
         postadress=_adress(data["postadress"], "postadress"),
         fakturaadress=_adress(faktura, "fakturaadress") if faktura else None,
         epost=data["epost"],
-        telefon=data["telefon"],
+        telefon=data.get("telefon"),
         faktura_epost=data["faktura_epost"],
         personuppgiftsbitraden=tuple(
             Personuppgiftsbitrade(namn=b["namn"], syfte=b["syfte"], land=b["land"])
