@@ -1,13 +1,18 @@
 <!--
 Sync Impact Report
-- Version change: (mall) → 1.0.0
-- Principer (nya): I. Specen styr, II. Verifierbar logik, III. Hög kodhälsa,
-  IV. Statiskt först, V. Hittbar för sökmotorer och AI, VI. Utbytbar design och språk,
-  VII. Enkelt, billigt och kodat
-- Tillagda sektioner: Säkerhet, integritet och drift; Arbetsflöde och kvalitetsgrindar
-- Borttagna sektioner: inga
-- Mallar som påverkas: plan-template.md (Constitution Check läser principerna dynamiskt) ✅
-  spec-template.md ✅ tasks-template.md ✅ – ingen ändring krävs
+- Version change: 1.0.0 → 2.0.0 (godkänd av ägaren 2026-12-12)
+- Ändrade principer:
+  - IV. Statiskt först: utökad med regel om innehåll från tredje part (laddas först efter
+    aktivt val) och om att innehåll från CMS byggs till statiska sidor.
+  - VI. Utbytbar design och språk: omdefinierad. Redaktionellt innehåll ligger i ett headless
+    CMS med fält per språk; systemtexter ligger kvar i språkfiler.
+  - VII. Enkelt, billigt och kodat: omdefinierad. Undantag för ett headless CMS som tjänst
+    utanför AWS. Kostnadsmålet omfattar CMS:et.
+- Ändrade sektioner: Säkerhet, integritet och drift (CMS-konton, inga besöksuppgifter i CMS);
+  Arbetsflöde och kvalitetsgrindar (publicering från CMS går genom samma kontroller).
+- Orsak: spec 001 revision 2 (redigerbart innehåll, DJ-sidor, integrationer).
+- Mallar som påverkas: plan-template.md, spec-template.md, tasks-template.md ✅ ingen ändring krävs
+- Påverkade artefakter: specs/001-webbplats-pris-bokning/plan.md och research.md ⚠ måste göras om
 - Uppskjutna TODO: inga
 -->
 
@@ -58,6 +63,11 @@ varje rad. Testerna är det kontrakt som visar att specen är uppfylld.
   kräver det, till exempel i priskalkylatorn och bokningsformuläret.
 - Innehållet ska vara läsbart med JavaScript avstängt. Formuläret ska fungera med enbart
   HTML och servervalidering.
+- Innehåll från CMS:et hämtas vid bygget. Sidorna förblir statiska och fungerar även när
+  CMS:et inte går att nå.
+- En sida kontaktar inga andra värdar än sajten förrän besökaren aktivt har valt det, till
+  exempel genom att klicka på Spela. Material från tredje part som ska visas direkt hämtas vid
+  bygget och levereras från sajten.
 - Varje sida ska nå minst 95 i Lighthouse för Performance, Accessibility, Best Practices och
   SEO, mätt i CI.
 - Tillgänglighet följer WCAG 2.1 AA.
@@ -82,8 +92,12 @@ varje rad. Testerna är det kontrakt som visar att specen är uppfylld.
   Hårdkodade stilvärden i komponenter är inte tillåtna.
 - Designsystemet tas fram separat och ska kunna bytas genom att ersätta tokenfilen, utan
   ändringar i komponenterna.
-- All text som visas för användaren ligger i språkfiler. Svenska är standardspråk. Strukturen
-  (URL:er, språkfiler, hreflang) förbereds för engelska från början.
+- Redaktionellt innehåll (sidtexter, DJ-sidor, vanliga frågor, omdömen, bilder) redigeras i ett
+  headless CMS med ett fält per språk. CMS:ets innehållsmodell definieras som kod i repot.
+- Övrig text som visas för användaren (gränssnitt, felmeddelanden, mejl) ligger i språkfiler i
+  repot. Affärsregler som priser redigeras aldrig i CMS:et.
+- Svenska är standardspråk. Strukturen (URL:er, språkfält, språkfiler, hreflang) förbereds för
+  engelska från början.
 
 **Motivering:** Designen och språkstödet kommer att ändras utan att funktionen ändras.
 
@@ -91,8 +105,11 @@ varje rad. Testerna är det kontrakt som visar att specen är uppfylld.
 
 - All infrastruktur finns på AWS och definieras som kod. Inga manuella ändringar görs i
   konsolen, utom engångssteg som är dokumenterade, till exempel DNS hos extern leverantör.
+- Undantag: ett headless CMS som tjänst för redaktionellt innehåll, valt med motivering i
+  planen. Dess konfiguration och innehållsmodell finns i repot så långt tjänsten tillåter.
+  Andra tjänster utanför AWS kräver en motivering i planens tabell för komplexitet.
 - Serverlösa tjänster som betalas per användning väljs före tjänster som alltid är igång.
-- Ett budgetlarm finns. Målet är en löpande kostnad under 50 kr i månaden, exklusive domän.
+- Ett budgetlarm finns. Målet är en löpande kostnad under 50 kr i månaden, inklusive CMS och exklusive domän.
 - YAGNI: bygg inte för behov som inte finns i en godkänd spec.
 
 **Motivering:** Låg kostnad och full spårbarhet. Projektet är också en övningsplattform inför
@@ -106,6 +123,8 @@ AWS-certifiering.
   har minsta möjliga behörighet.
 - Formulär skyddas mot spam och missbruk, till exempel med honeypot och begränsning av antal
   anrop.
+- Besökarnas personuppgifter lagras aldrig i CMS:et. Varje redigerare har ett personligt konto,
+  och åtkomst tas bort när den inte längre behövs.
 - Fel i bakändan loggas strukturerat. Misslyckade mejlutskick leder till larm och gör aldrig att
   en förfrågan går förlorad.
 
@@ -116,6 +135,8 @@ AWS-certifiering.
   Lighthouse, validering av strukturerad data, CodeScene och syntes av infrastrukturen.
 - Commit-meddelanden följer Conventional Commits.
 - Merge till `main` driftsätter automatiskt.
+- Publicering i CMS:et driftsätter utan PR, men genom samma bygge och samma kontroller av
+  sajten. Om en kontroll fallerar ligger föregående version kvar och redigeraren får besked.
 - Varje PR länkar till de task-id:n i `tasks.md` som den uppfyller.
 
 ## Governance
@@ -127,4 +148,4 @@ AWS-certifiering.
   väsentligt, PATCH om formuleringar förtydligas.
 - Löpande vägledning för agenten finns i `CLAUDE.md`.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-11 | **Last Amended**: 2026-12-11
+**Version**: 2.0.0 | **Ratified**: 2026-12-11 | **Last Amended**: 2026-12-12

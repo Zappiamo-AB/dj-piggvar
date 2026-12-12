@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://djpiggvar.zappiamo.se/kontrakt/prisregler.schema.json",
+  "title": "Prisregler för DJ Piggvar (FR-011)",
+  "description": "Struktur för config/prisregler.toml. Regler som går utöver JSON Schema (delbarhet med momsen, unika kommunkoder, att text-id finns i språkfilen, att 'kraver' saknar cykler) kontrolleras av valideringen i koden, se data-model.md avsnitt 1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["valuta", "momssats_procent", "grundpaket", "timmar", "tillval", "zoner", "eventtyper"],
+  "properties": {
+    "valuta": { "const": "SEK" },
+    "momssats_procent": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "grundpaket": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pris", "ingaende_timmar", "ingar"],
+      "properties": {
+        "pris": { "type": "integer", "exclusiveMinimum": 0 },
+        "ingaende_timmar": { "type": "integer", "minimum": 1 },
+        "ingar": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+      }
+    },
+    "timmar": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min", "max", "pris_per_extra_timme"],
+      "properties": {
+        "min": { "type": "integer", "minimum": 1 },
+        "max": { "type": "integer", "minimum": 1 },
+        "pris_per_extra_timme": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "tillval": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "utloser_frakt"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z_]+$" },
+          "pris": { "type": "integer", "minimum": 0, "description": "Saknas = pris på förfrågan" },
+          "kraver": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+          "utloser_frakt": { "type": "boolean" }
+        }
+      }
+    },
+    "zoner": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kommuner", "rad_text_id"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z_]+$" },
+          "kommuner": { "type": "array", "items": { "type": "string", "pattern": "^[0-9]{4}$" }, "uniqueItems": true },
+          "pris": { "type": "integer", "minimum": 0, "description": "Saknas = resekostnad lämnas i svaret" },
+          "pris_med_utrustning": { "type": "integer", "minimum": 0 },
+          "rad_text_id": { "type": "string" },
+          "rad_text_id_med_utrustning": { "type": "string", "description": "Radtext när pris_med_utrustning gäller" }
+        }
+      }
+    },
+    "eventtyper": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z_]+$" }
+    }
+  },
+  "examples": [
+    {
+      "valuta": "SEK",
+      "momssats_procent": 25,
+      "grundpaket": { "pris": 4000, "ingaende_timmar": 3, "ingar": ["ingar_dj", "ingar_djbank"] },
+      "timmar": { "min": 3, "max": 12, "pris_per_extra_timme": 1000 },
+      "tillval": [
+        { "id": "toppar", "pris": 1000, "utloser_frakt": true },
+        { "id": "baslada", "pris": 500, "kraver": ["toppar"], "utloser_frakt": true },
+        { "id": "discoljus", "pris": 500, "utloser_frakt": true },
+        { "id": "stroboskop", "pris": 500, "utloser_frakt": true },
+        { "id": "mikrofon", "pris": 500, "utloser_frakt": true },
+        { "id": "mixer", "pris": 500, "utloser_frakt": true },
+        { "id": "silent_disco", "utloser_frakt": true }
+      ],
+      "zoner": [
+        { "id": "linkoping", "kommuner": ["0580"], "pris": 0, "rad_text_id": "resa_linkoping" },
+        { "id": "ostergotland", "kommuner": ["0509", "0512", "0513", "0560", "0561", "0562", "0563", "0581", "0582", "0583", "0584", "0586"], "pris": 1000, "rad_text_id": "resa_ostergotland" },
+        { "id": "goteborgsregionen", "kommuner": ["1384", "1401", "1402", "1407", "1415", "1419", "1440", "1441", "1462", "1480", "1481", "1482", "1489"], "pris": 0, "pris_med_utrustning": 2000, "rad_text_id": "resa_goteborgsregionen", "rad_text_id_med_utrustning": "frakt_goteborgsregionen" },
+        { "id": "ovriga_sverige", "kommuner": [], "rad_text_id": "resa_ovriga" }
+      ],
+      "eventtyper": ["brollop", "foretagsfest", "fodelsedag", "student", "klubb", "privatfest"]
+    }
+  ]
+}

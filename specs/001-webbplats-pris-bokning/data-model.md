@@ -1,0 +1,317 @@
+# Data Model: DJ Piggvar webbplats – pris online och bokningsförfrågan
+
+**Fas**: 1 (Design) | **Datum**: 2026-12-12 | **Plan**: [plan.md](./plan.md)
+
+Entiteterna kommer från specens avsnitt *Key Entities*. Fältnamnen är på svenska i
+konfiguration och API, och samma namn används i Python-koden.
+
+Revision 2 lägger till det redaktionella innehållet i CMS:et (avsnitt 7). Avsnitt 1–6 är
+oförändrade, eftersom priser och förfrågningar aldrig ligger i CMS:et (FR-032, FR-033).
+
+```text
+Prisregler ──┐
+             ├──> beräkna_prisforslag(Prisforfragan) ──> Prisforslag
+Kommunkoppling ┘                                            │
+                                                            ▼
+                                Bokningsforfragan (kontakt + event + Prisforslag)
+                                         │ sparas i DynamoDB
+                                         ▼
+                                Mejlutskick (status per mottagare)
+```
+
+---
+
+## 1. Prisregler (konfiguration)
+
+Fil: `config/prisregler.toml`. Kontrakt: [contracts/prisregler.schema.json](./contracts/prisregler.schema.json).
+Läses en gång när Lambdan startar och när bygget kör.
+
+| Fält | Typ | Regel |
+|------|-----|-------|
+| `valuta` | text | Alltid `"SEK"` |
+| `momssats_procent` | heltal | 0–100. I dag 25 |
+| `grundpaket.pris` | heltal (kr exkl. moms) | > 0. I dag 4 000 |
+| `grundpaket.ingaende_timmar` | heltal | ≥ 1. I dag 3 |
+| `grundpaket.ingar` | lista av text-id | Det som ingår (DJ, DJ-bänk). Texterna finns i språkfilen |
+| `timmar.min` / `timmar.max` | heltal | `min` = `ingaende_timmar`, `max` ≥ `min`. I dag 3 och 12 |
+| `timmar.pris_per_extra_timme` | heltal | ≥ 0. I dag 1 000 |
+| `tillval[]` | lista | Se nedan. Ordningen i listan är visningsordningen |
+| `zoner[]` | lista | Se nedan. Utvärderas i ordning, första träff gäller |
+| `eventtyper[]` | lista av id | `brollop`, `foretagsfest`, `fodelsedag`, `student`, `klubb`, `privatfest` |
+
+**Tillval**
+
+| Fält | Typ | Regel |
+|------|-----|-------|
+| `id` | text | Unikt. `toppar`, `baslada`, `discoljus`, `stroboskop`, `mikrofon`, `mixer`, `silent_disco` |
+| `pris` | heltal eller saknas | Saknas = "pris på förfrågan" (silent disco) |
+| `kraver` | lista av tillvals-id | Varje id måste finnas. Inga cykler. `baslada` kräver `toppar` |
+| `utloser_frakt` | sant/falskt | Om tillvalet räknas som utrustning för frakt. I dag sant för alla |
+
+**Zon**
+
+| Fält | Typ | Regel |
+|------|-----|-------|
+| `id` | text | `linkoping`, `ostergotland`, `goteborgsregionen`, `ovriga_sverige` |
+| `kommuner` | lista av fyrsiffriga kommunkoder | Tom bara för den sista zonen, som fångar allt annat |
+| `pris` | heltal eller saknas | Saknas = "resekostnad lämnas i vårt svar" |
+| `pris_med_utrustning` | heltal eller saknas | Om det finns: gäller i stället för `pris` när minst ett tillval med `utloser_frakt` är valt |
+| `rad_text_id` | text | Id för radtexten i språkfilen, till exempel "Resa inom Östergötland" |
+| `rad_text_id_med_utrustning` | text eller saknas | Radtext när `pris_med_utrustning` gäller, till exempel "Frakt av utrustning till Göteborgsregionen" |
+
+**Valideringsregler för hela filen** (fel stoppar bygget och Lambdans start):
+- Varje pris `p` uppfyller att `p × (100 + momssats_procent)` är delbart med 100 (R9).
+- Varje kommunkod finns i högst en zon.
+- Exakt en zon har tom `kommuner`, och den ligger sist.
+- Alla text-id finns i `content/sv/ui.toml`.
+
+**Nuvarande zoner (FR-007)**
+
+| Zon | Kommuner (kod) | `pris` | `pris_med_utrustning` |
+|-----|----------------|--------|-----------------------|
+| `linkoping` | 0580 | 0 | – |
+| `ostergotland` | 0509, 0512, 0513, 0560, 0561, 0562, 0563, 0581, 0582, 0583, 0584, 0586 | 1 000 | – |
+| `goteborgsregionen` | 1384, 1401, 1402, 1407, 1415, 1419, 1440, 1441, 1462, 1480, 1481, 1482, 1489 | 0 | 2 000 |
+| `ovriga_sverige` | (alla andra, även `okänd`) | saknas | – |
+
+---
+
+## 2. Kommunkoppling (data)
+
+Fil: `data/postnummer.json`, genererad av `scripts/bygg_postnummer.py` från GeoNames och
+`config/postnummer_tillagg.toml` (se research R8).
+
+| Fält | Typ | Regel |
+|------|-----|-------|
+| nyckel | text, 5 siffror utan mellanslag | `"58222"` |
+| värde | text, 4 siffror eller `"okänd"` | SCB:s kommunkod |
+
+Filen innehåller också `kalla`, `hamtad` (datum) och `antal`.
+
+**Normalisering av postnummer** (kantfall i specen): ta bort alla blanksteg. Resultatet ska vara
+exakt 5 siffror. `"582 22"`, `"58222"` och `" 582 22 "` ger alla `"58222"`. Saknas postnumret
+i filen gäller felet "postnumret finns inte" (US1-9).
+
+---
+
+## 3. Prisförfrågan (indata till beräkningen)
+
+Python: `@dataclass(frozen=True) class Prisforfragan`. Skapas efter validering vid API-gränsen.
+
+| Fält | Typ | Validering |
+|------|-----|------------|
+| `eventtyp` | text | En av `eventtyper` |
+| `datum` | datum | ≥ dagens datum och ≤ dagens datum + 24 månader, båda i tidszonen Europe/Stockholm (US1-10) |
+| `starttid` | tid (HH:MM) | 00:00–23:59. Ett event får pågå över midnatt |
+| `timmar` | heltal | `timmar.min`–`timmar.max` |
+| `postnummer` | text | Normaliserat enligt 2. Måste finnas i kommunkopplingen |
+| `tillval` | mängd av tillvals-id | Varje id finns. Varje `kraver` är uppfyllt (US1-8). Dubbletter ignoreras |
+
+Eventtyp, datum och starttid påverkar inte priset (FR-006). De valideras och följer med till
+förfrågan.
+
+---
+
+## 4. Prisförslag (utdata från beräkningen)
+
+Python: `@dataclass(frozen=True) class Prisforslag`. Skapas bara av den rena funktionen
+`beräkna_prisforslag(regler, kommunkoppling, forfragan)`.
+
+| Fält | Typ | Beskrivning |
+|------|-----|-------------|
+| `rader` | lista av `Prisrad` | I ordningen grundpaket, extra timmar (om fler än ingående), tillval i konfigurationens ordning, resa |
+| `summa_exkl_moms` | heltal | Summan av rader med belopp |
+| `moms` | heltal | `summa_inkl_moms − summa_exkl_moms` |
+| `summa_inkl_moms` | heltal | Summan av radernas `belopp_inkl_moms` |
+| `exklusive_resa` | sant/falskt | Zonen saknar pris (US1-6) |
+| `exklusive_silent_disco` | sant/falskt | Silent disco är valt (US1-7). Allmänt: ett valt tillval saknar pris |
+| `kraver_kompletterande_offert` | sant/falskt | `exklusive_resa` eller ett valt tillval saknar pris (US2-4) |
+| `zon` | zon-id | För mejlet till DJ Piggvar |
+| `kommunkod` | text | För mejlet till DJ Piggvar |
+| `prisversion` | text | Version av prisreglerna (R9) |
+
+**Prisrad**
+
+| Fält | Typ | Beskrivning |
+|------|-----|-------------|
+| `typ` | `grundpaket` \| `extra_timmar` \| `tillval` \| `resa` | |
+| `id` | text | Tillvals- eller zon-id |
+| `text_id` | text | Id för texten i språkfilen. Mallen sätter in antal, till exempel "2 extra timmar" |
+| `antal` | heltal | Antal extra timmar, annars 1 |
+| `belopp_exkl_moms` | heltal eller saknas | Saknas = "lämnas i vårt svar" |
+| `belopp_inkl_moms` | heltal eller saknas | `belopp_exkl_moms × (100 + moms) / 100`, exakt heltal enligt R9 |
+
+**Beräkningsregler** (varje regel får egna rader i testtabellen):
+
+1. Grundpaket: alltid en rad med `grundpaket.pris`.
+2. Extra timmar: om `timmar > ingaende_timmar`, en rad med `antal = timmar − ingaende_timmar`
+   och belopp `antal × pris_per_extra_timme`.
+3. Tillval: en rad per valt tillval. Utan pris blir beloppet tomt.
+4. Resa: zonen hittas via kommunkoden. Om zonen har `pris_med_utrustning` och minst ett valt
+   tillval har `utloser_frakt` används det, annars `pris`. Extra timmar räknas inte som
+   tillval. Raden visas även när beloppet är 0 kr (så att besökaren ser att resan ingår), med
+   undantag för zonen `linkoping`, där raden utelämnas.
+5. Moms och summor: enligt tabellen ovan. Rader utan belopp räknas inte med.
+
+**Spårning till acceptansscenarier** (förväntat i testtabellen):
+
+| Scenario | Indata | Summa inkl. moms | Flaggor |
+|----------|--------|------------------|---------|
+| US1-1 | 3 h, inga tillval, 582 22 | 5 000 (moms 1 000) | – |
+| US1-2 | 5 h, toppar + baslåda, 582 22 | 9 375 | – |
+| US1-3 | 3 h, inga tillval, 602 22 | 6 250 | – |
+| US1-4 | 4 h, inga tillval, 431 30 | 6 250 | – |
+| US1-5 | 3 h, toppar, 411 05 | 8 750 | – |
+| US1-6 | 3 h, inga tillval, 111 20 | 5 000 | exklusive resa, kompletterande offert |
+| US1-7 | 3 h, silent disco, 582 22 | 5 000 | exklusive silent disco, kompletterande offert |
+
+> Tolkning att bekräfta vid granskning: FR-009 nämner en resarad, men US1-2 (Linköping) räknar
+> upp raderna utan resa, och US1-4 (Mölndal) säger att resekostnaden är 0 kr. Regel 4 förenar
+> dem: i Linköping visas ingen resarad, i övriga zoner med pris visas raden även när den är 0 kr.
+
+---
+
+## 5. Bokningsförfrågan
+
+Python: Pydantic-modell vid API-gränsen, `dataclass` i domänen. Sparas i DynamoDB.
+
+**Indata från besökaren (FR-012, FR-013)**
+
+| Fält | Typ | Obligatoriskt | Validering |
+|------|-----|---------------|------------|
+| `namn` | text | ja | 1–100 tecken efter trimning |
+| `epost` | text | ja | Giltig e-postadress (syntax), högst 254 tecken |
+| `telefon` | text | ja | 7–20 tecken, bara siffror, blanksteg, `+`, `-`, `(`, `)` |
+| `kundtyp` | `privat` \| `foretag` | ja | |
+| `foretagsnamn` | text | ja om `foretag` | 1–100 tecken |
+| `organisationsnummer` | text | ja om `foretag` | `NNNNNN-NNNN` eller tio siffror, rätt kontrollsiffra (Luhn). Sparas som `NNNNNN-NNNN` |
+| `fakturaadress` | text | ja om `foretag` | 1–300 tecken |
+| `fakturareferens` | text | nej | Högst 100 tecken |
+| `faktura_epost` | text | nej | Giltig e-postadress |
+| `eventtyp`, `datum`, `starttid`, `timmar`, `tillval` | | ja (utom tillval) | Som i Prisförfrågan |
+| `adress` | text | ja | 1–200 tecken (gata och ort) |
+| `postnummer` | text | ja | Som i Prisförfrågan |
+| `antal_gaster` | heltal | nej | 1–2 000 |
+| `fritext` | text | nej | Högst 2 000 tecken |
+| `samtycke` | sant | ja | Måste vara sant (FR-013) |
+| `visad_summa_inkl_moms` | heltal eller saknas | nej | Används bara för att jämföra (R10) |
+| `prisversion` | text | nej | Används bara för att jämföra (R10) |
+| `webbplats` | text | – | Honeypot. Måste vara tom, annars spam (R7) |
+
+**Sparad post**
+
+| Fält | Typ | Beskrivning |
+|------|-----|-------------|
+| `referens` | text | `DP-` + 6 tecken i Crockford Base32, till exempel `DP-7K3M9Q`. Skapas slumpmässigt, unikt med villkorad skrivning |
+| `skapad` | tidpunkt (UTC, ISO 8601) | |
+| `kontakt` | objekt | `namn`, `epost`, `telefon`, `kundtyp` |
+| `fakturering` | objekt eller saknas | Bara för företag: `foretagsnamn`, `organisationsnummer`, `fakturaadress`, `fakturareferens`, `faktura_epost`. Raderas med posten (FR-045) |
+| `event` | objekt | `eventtyp`, `datum`, `starttid`, `timmar`, `adress`, `postnummer`, `antal_gaster`, `fritext` |
+| `prisforslag` | objekt | Hela Prisförslaget, omräknat av servern (FR-014) |
+| `mejl_dj` | status | `vantar` → `skickat` \| `misslyckat` |
+| `mejl_besokare` | status | `vantar` → `skickat` \| `misslyckat` |
+| `forsok` | heltal | Antal utskicksförsök |
+| `radera_efter` | epoch-sekunder | Eventdatum + 12 månader, 00:00 Europe/Stockholm. DynamoDB TTL (FR-019) |
+
+**Tillstånd för ett mejlutskick**
+
+```text
+vantar ──(SES ok)──> skickat
+   │
+   └──(fel)──> vantar (omförsök, forsok + 1)
+                  └──(sista försöket)──> misslyckat ──> SQS-kö för misslyckade ──> larm
+```
+
+En övergång till `skickat` görs med villkoret att statusen fortfarande är `vantar`. Därför
+skickas inget mejl två gånger vid omförsök.
+
+---
+
+## 6. DynamoDB-tabell `djpiggvar`
+
+En tabell, partitionsnyckel `pk`, ingen sorteringsnyckel. TTL-attribut `radera_efter`.
+DynamoDB Streams med `NEW_IMAGE` och ett filter för `INSERT` där `pk` börjar med `FORFRAGAN#`.
+
+| Post | `pk` | Övriga attribut | TTL |
+|------|------|-----------------|-----|
+| Förfrågan | `FORFRAGAN#DP-7K3M9Q` | Se 5 | Eventdatum + 12 månader |
+| Dubblettnyckel | `DUBBLETT#<sha256>` | `referens` | 10 minuter |
+| Begränsning | `GRANS#<regel>#<sha256 av ip eller e-post>#<fönster>` | `antal` (atomisk ökning) | Fönstrets slut |
+
+`<regel>` är till exempel `ip_timme`, `ip_dygn`, `epost_dygn` eller `pris_ip_timme`.
+`<fönster>` är början på tidsfönstret, till exempel `2027-06-14T20`.
+
+**Åtkomst per komponent (minsta behörighet)**
+
+| Komponent | Rättigheter |
+|-----------|-------------|
+| API-Lambda | `PutItem`, `GetItem`, `UpdateItem` på tabellen |
+| Mejl-Lambda | `UpdateItem` på tabellen, läsa strömmen, `ses:SendEmail` från identiteten `zappiamo.se`, `sqs:SendMessage` till kön för misslyckade |
+
+---
+
+## 7. Redaktionellt innehåll (revision 2)
+
+Det redaktionella innehållet ligger i Sanity. Fält och valideringsregler finns i
+[contracts/innehallsmodell.md](./contracts/innehallsmodell.md). Där finns de inte här också.
+I bygget blir varje dokumenttyp en fryst dataclass i `src/djpiggvar/innehall/modeller.py`.
+
+| Entitet (spec) | Dokumenttyp | Antal | Relationer |
+|----------------|-------------|-------|------------|
+| Sida | `sida` | 6, fasta id | – |
+| Sida (eventtyp) | `eventtyp` | 6, fasta id = eventtyperna i prisreglerna | Används av `dj` och `omdome` |
+| – | `installningar` | 1 | – |
+| – | `fraga` | 0–n | – |
+| DJ-profil | `dj` | 0–n | `eventtyper` → `eventtyp` (0–n). Innehåller `mixar` |
+| Mix | objekt i `dj` | 0–6 per DJ | – |
+| Omdöme | `omdome` | 0–n | `eventtyp` → `eventtyp` (exakt 1) |
+| Redigerare | medlem i Sanity-projektet | högst 20 (gratisplanen) | Hanteras i Sanity, inte i koden |
+
+**Kontroller som går över flera källor** (gör bygget, inte Studio):
+- Id:na för `eventtyp` i CMS:et och `eventtyper` i `config/prisregler.toml` måste vara samma.
+  Saknas en eventtyp i CMS:et stoppas bygget.
+- `dj.slug` får inte krocka med en fast sida.
+
+**Livscykel för ett dokument**
+
+```text
+             spara                publicera                  bygget godkänt
+(nytt) ──────────> utkast ───────────────────> publicerat ─────────────────> synligt på sajten
+                     ▲                              │  │
+                     └──────── ny ändring ──────────┘  └── bygget underkänt ──> föregående version
+                                                                               ligger kvar, mejl
+                                                                               till PUBLICERING_MOTTAGARE
+avpublicera / ta bort (dj) ──> sidan tas bort vid nästa bygge ──> 301 till /om-oss/ (research R21)
+```
+
+**Härledd data i bygget**
+
+| Data | Källa | Var |
+|------|-------|-----|
+| Bildvarianter (AVIF, WebP, 3 bredder) | Sanitys bild-API | `dist/bilder/`, cache i S3 (research R20) |
+| Inbäddnings-URL för mix | `mix.url` | DJ-sidan, används först vid klick (research R22) |
+| Omdirigeringar | Föregående sitemap jämfört med den nya | CloudFront KeyValueStore (research R21) |
+| Prisavsnitt på sidorna och i `llms.txt` | `config/prisregler.toml` | Mallarna (FR-032) |
+
+---
+
+## 8. Företagsuppgifter (revision 2)
+
+Fil: `config/foretag.toml`. Läses av bygget och av Lambdan (research R25).
+
+| Fält | Typ | Regel |
+|------|-----|-------|
+| `bolagsnamn` | text | `"Zappiamo AB"` |
+| `varumarke` | text | `"DJ Piggvar"` |
+| `organisationsnummer` | text | `NNNNNN-NNNN`, rätt kontrollsiffra |
+| `momsregistreringsnummer` | text | `SE` + organisationsnumrets siffror + `01` |
+| `f_skatt` | sant/falskt | Godkänd för F-skatt |
+| `postadress` | objekt | `gata`, `postnummer`, `ort` |
+| `fakturaadress` | objekt eller saknas | Saknas = samma som postadressen |
+| `epost` | text | djpiggvar@zappiamo.se |
+| `telefon` | text | Obligatoriskt |
+| `faktura_epost` | text | Obligatoriskt |
+| `personuppgiftsbitraden` | lista av `{namn, syfte, land}` | AWS, Sanity. Visas på Integritet |
+
+Alla fält utom `fakturaadress` är obligatoriska. Bygget och Lambdan startar inte om något saknas
+(FR-044).

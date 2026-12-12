@@ -1,0 +1,690 @@
+# Research: DJ Piggvar webbplats – pris online och bokningsförfrågan
+
+**Fas**: 0 (Outline & Research) | **Datum**: 2026-12-12 | **Plan**: [plan.md](./plan.md)
+
+Varje avsnitt följer formatet *Beslut – Motivering – Alternativ som övervägdes*. Alla punkter som
+var "NEEDS CLARIFICATION" i Technical Context är lösta här.
+
+**Revision 2** (spec rev. 2, constitution 2.0.0): R2, R6, R12–R17 är uppdaterade. R18–R24 är nya
+och gäller CMS, publicering, bilder, DJ-sidor, musik, omdömen och säkerhetskopior.
+
+---
+
+## R1. Var prisberäkningen körs
+
+**Beslut**: Prislogiken finns bara på ett ställe, i Python på serversidan. Kalkylatorn i
+webbläsaren anropar `POST /api/prisforslag` (med 250 ms debounce) och visar svaret. Utan
+JavaScript skickas samma formulär som vanlig HTML-post och servern svarar med en renderad sida.
+
+**Motivering**:
+- Constitution II kräver att priset alltid räknas om på servern. Med en enda implementation kan
+  priset på skärmen och priset i mejlet aldrig skilja sig åt (US2-2).
+- Postnummertabellen (cirka 19 000 rader) behöver inte skickas till webbläsaren.
+- Ägaren granskar en implementation och en testtabell, inte två.
+- SC-001 (under 1 s) klaras: en varm Lambda svarar på cirka 50–150 ms och en kall start med små
+  beroenden på cirka 0,5–0,8 s. Kall start mäts i slutet av skiva 2 (se plan.md).
+
+**Alternativ som övervägdes**:
+- *Dubbel implementation (TypeScript i webbläsaren och Python på servern) med gemensam testtabell*:
+  ger omedelbar respons, men två implementationer att hålla i synk, och postnummerdata måste
+  skickas till klienten.
+- *Python i webbläsaren via Pyodide*: flera megabyte JavaScript och WebAssembly. Lighthouse-målet
+  blir omöjligt.
+- *Allt i TypeScript (Node-Lambda)*: går emot projektets val av Python och ägarens lärandemål.
+
+---
+
+## R2. Sajtgenerator och frontend
+
+**Beslut**: En egen liten byggprocess i Python med **Jinja2** genererar statisk HTML från
+mallar, språkfiler och redaktionellt innehåll som hämtas från CMS:et vid bygget (R18, R19). Den interaktiva delen (kalkylator och formulär) skrivs i **TypeScript**
+utan ramverk och kompileras med `tsc` till en enda ES-modul. Lint och format med **Biome**.
+
+**Motivering**:
+- Samma Jinja2-mallar och språkfiler används av bygget (statiska sidor) och av Lambda (svar utan
+  JavaScript och mejl). Då finns en enda källa för text och markup.
+- Ett språk (Python) för bygget, logiken och infrastrukturen. TypeScript bara där det behövs.
+- Sajten har cirka 12 sidor. Ett fullständigt ramverk tillför mer än det sparar.
+- Biome ersätter ESLint och Prettier med ett verktyg. Det ger färre beroenden.
+
+**Alternativ som övervägdes**:
+- *Astro*: bra på statiska sidor med "öar" och har i18n och sitemap inbyggt. Men mallarna kan
+  inte delas med Python-Lambdan, och projektet får två mallspråk.
+- *Eleventy, Hugo*: samma problem med delade mallar. Hugo är dessutom ännu ett språk (Go-mallar).
+- *Pelican/MkDocs*: byggda för bloggar och dokumentation. De passar dåligt för formulär och
+  strukturerad data per sida.
+
+---
+
+## R3. Hosting och routning på AWS
+
+**Beslut**: S3 (privat bucket) + CloudFront med Origin Access Control för statiska filer.
+CloudFront-beteendet `/api/*` går till en **API Gateway HTTP API** som anropar Lambda. En
+CloudFront Function skriver om `/sida/` till `/sida/index.html`. Region **eu-north-1**
+(Stockholm). ACM-certifikatet för CloudFront ligger i us-east-1 i en separat liten stack.
+
+**Motivering**:
+- Samma ursprung för sidor och API ger ingen CORS och enkla formulär-poster utan JavaScript.
+- Lambda Function URL med OAC kräver att klienten skickar `x-amz-content-sha256` för POST.
+  Ett vanligt HTML-formulär kan inte göra det, så formulärposten utan JavaScript skulle inte
+  fungera. HTTP API har inte det problemet och kostar 1 USD per miljon anrop.
+- Data om personer stannar i Sverige (GDPR). eu-north-1 har SES, DynamoDB och Lambda.
+- CloudFront kräver certifikat i us-east-1. CDK hanterar det med en stack i den regionen och
+  `crossRegionReferences`.
+
+**Alternativ som övervägdes**:
+- *Lambda Function URL bakom CloudFront*: billigast, men se ovan om POST och OAC. Utan OAC
+  måste en hemlig header kontrolleras, vilket är en hemlighet att hantera.
+- *REST API (v1)*: dyrare och fler funktioner än vad som behövs.
+- *Amplify Hosting*: mindre kontroll och sämre övning inför certifiering.
+
+---
+
+## R4. Infrastruktur som kod
+
+**Beslut**: **AWS CDK v2 i Python**. Tre stackar: `CertStack` (us-east-1), `SiteStack`
+(S3, CloudFront, CloudFront Function, svarshuvuden) och `ApiStack` (HTTP API, Lambda, DynamoDB,
+SES-konfiguration, larm, budget). Lambda paketeras med `uv` till en zip i en byggkatalog och
+anges med `Code.from_asset`.
+
+**Motivering**: Samma språk som resten. `cdk synth` ger den "syntes av infrastrukturen" som
+CI-grinden i constitution kräver. CDK är också vanligt i AWS-certifieringarnas övningsmaterial.
+
+**Alternativ som övervägdes**: Terraform (ännu ett språk, HCL, och state som måste lagras),
+SAM (bra för Lambda men klumpigt för CloudFront och certifikat i annan region), `aws-lambda-python-alpha`
+(kräver Docker i CI, och modulen är fortfarande alpha).
+
+---
+
+## R5. Lagring, retention och dubbletter
+
+**Beslut**: En DynamoDB-tabell (on-demand) med tre sorters poster: förfrågningar,
+anropsräknare för begränsning och dubblettnycklar. Allt rensas med DynamoDB TTL.
+
+- Förfrågan: TTL = eventdatum + 12 månader (FR-019).
+- Anropsräknare: TTL = slutet av tidsfönstret.
+- Dubblettnyckel: SHA-256 av normaliserat innehåll (e-post, datum, starttid, timmar,
+  postnummer, tillval), TTL 10 minuter. Skrivs med villkor `attribute_not_exists`. Om nyckeln
+  redan finns returneras samma referensnummer och inget nytt sparas.
+
+**Motivering**: Inget som körs hela tiden, kostar nästan inget vid den här volymen, och TTL ger
+radering utan schemalagt jobb. Dubblettnyckeln på innehåll fungerar både med och utan
+JavaScript, så ingen nyckel behöver skapas i webbläsaren.
+
+**Att veta**: TTL raderar oftast inom ett par dygn efter utgångstiden, inte på sekunden. Det
+uppfyller FR-019 ("automatiskt") och dokumenteras på integritetssidan.
+
+**Alternativ som övervägdes**: S3 med livscykelregler (klumpigt för villkorade skrivningar),
+Aurora Serverless eller RDS (kostar även när den står still), dubblettnyckel från klienten
+(fungerar inte utan JavaScript).
+
+---
+
+## R6. Mejlutskick, omförsök och larm
+
+**Beslut**: **Amazon SES** i eu-north-1 med domänidentiteten `zappiamo.se` (Easy DKIM) och en
+egen MAIL FROM-domän `bounce.zappiamo.se`. Utskicket följer outbox-mönstret med
+**DynamoDB Streams**:
+
+1. API-Lambdan sparar förfrågan och svarar besökaren direkt (US2-6).
+2. Strömmen (filter: bara `INSERT` av förfrågningar) startar mejl-Lambdan.
+3. Mejl-Lambdan skickar mejlet till DJ Piggvar och bekräftelsen till besökaren och sparar status
+   för vart och ett med villkorad uppdatering, så att ett omförsök aldrig skickar samma mejl två
+   gånger.
+4. Om utskicket misslyckas gör Lambda om det (upp till 10 gånger, max 6 timmar gammal post).
+   Därefter hamnar posten i en SQS-kö för misslyckade utskick, och ett CloudWatch-larm på kön
+   skickar e-post via SNS till ägaren.
+
+**Motivering**:
+- Det finns ingen dubbelskrivning ("spara och lägg på kö"), som kan gå sönder halvvägs. Att
+  posten sparas är det som startar utskicket, så ingen förfrågan går förlorad (FR-017).
+- Lambdans läsningar från DynamoDB Streams är gratis.
+- Reply-To i mejlet till DJ Piggvar sätts till besökarens adress (FR-015).
+- En egen MAIL FROM-domän gör att SPF-posten för zappiamo.se inte behöver ändras.
+
+**Engångssteg (manuella, dokumenteras i quickstart)**: DKIM-CNAME-poster och MX/SPF för
+`bounce.zappiamo.se` hos GoDaddy, och att be AWS lyfta SES ur sandlådan (annars kan mejl bara
+skickas till verifierade adresser).
+
+**Google Workspace** (revision 2): zappiamo.se har sin e-post i Google Workspace. SES påverkar
+inte den. SES-identiteten får egna DKIM-nycklar med egna selektorer, mottagning (MX) ändras inte,
+och SPF för zappiamo.se rörs inte tack vare MAIL FROM-subdomänen. DMARC går igenom eftersom
+DKIM-signaturen gäller `zappiamo.se`.
+
+**Alternativ som övervägdes**: Spara och sedan skicka direkt i samma Lambda (förfrågan finns
+kvar, men inget gör om utskicket), SQS mellan API och mejl (två skrivningar som kan gå isär),
+EventBridge Pipes (fungerar men kostar och tillför en tjänst till).
+
+*Gmail-API:t via Google Workspace* (revision 2) övervägdes och valdes bort:
+- Att skicka i namnet på `djpiggvar@zappiamo.se` utan inloggning kräver ett tjänstekonto med
+  domain-wide delegation. OAuth-scope begränsar vilka *data* kontot når men inte vilka
+  *användare* det kan agera som. Ett tjänstekonto med `gmail.send` kan alltså skicka som vem som
+  helst i domänen. Google rekommenderar att undvika domain-wide delegation när det går.
+- Alternativet, en OAuth-token för en enda användare, är en långlivad hemlighet som slutar
+  fungera om lösenordet byts eller åtkomsten återkallas.
+- Det kräver ett Google Cloud-projekt och administratörssteg i Workspace, utöver AWS.
+- Fördelarna är att ingen DNS behöver ändras och att skickade mejl syns i Skickat. De väger
+  lättare än säkerhetsrisken och att allt annat ligger i AWS och i kod (constitution VII).
+
+---
+
+## R7. Skydd mot spam och missbruk
+
+**Beslut**:
+- **Honeypot**-fält som är dolt för människor (och hjälpmedel via `aria-hidden` och
+  `tabindex="-1"`). Är det ifyllt svarar servern som vid lyckat inskick men sparar inget och
+  skickar inget.
+- **Begränsning per avsändare** i DynamoDB: högst 5 förfrågningar per IP-adress och timme,
+  högst 20 per dygn, och högst 3 per e-postadress och dygn. Prisförslag: högst 120 per IP och
+  timme. Överskridet ger HTTP 429 och en vänlig text.
+- IP-adressen tas från headern `CloudFront-Viewer-Address`. Den skickas vidare via en origin
+  request policy, eftersom API Gateway annars bara ser CloudFronts adress. Den sparas bara som
+  SHA-256-hash och raderas med TTL efter högst 24 timmar.
+- API Gatewayns gräns för hela API:t (till exempel 20 anrop/s, burst 40) skyddar mot
+  kostnadsattacker.
+
+**Motivering**: Täcker FR-018 utan tjänster som kostar varje månad. AWS WAF kostar minst
+cirka 6 USD per månad och spräcker budgeten på 50 kr.
+
+**Alternativ som övervägdes**: AWS WAF (kostnad), Cloudflare Turnstile eller reCAPTCHA (tredje
+part, cookies och mer integritetstext), tidsfälla (kräver tid från servern, och sidan är statisk).
+
+---
+
+## R8. Postnummer till kommun
+
+**Beslut**: **GeoNames postnummerdata för Sverige** (CC BY 4.0, källa nämns på
+integritets- eller kontaktsidan). Ett skript, `scripts/bygg_postnummer.py`, gör om den till
+`data/postnummer.json` (postnummer → kommunkod) och skriver en rapport. Kommunkod saknas för
+vissa postnummer. Då används i tur och ordning:
+
+1. Ortnamnet: om alla postnummer med samma ort och län som har kommunkod pekar på samma kommun,
+   används den.
+2. En manuell fil, `config/postnummer_tillagg.toml`, för fall som inte går att lösa automatiskt.
+3. Annars sparas postnumret med kommunkod `okänd`. Det är ett giltigt postnummer i zonen
+   "Övriga Sverige" (prisförslaget märks "exklusive resa"), så kunden får aldrig ett för lågt pris.
+
+Rapporten listar varje postnummer i Östergötlands och Västra Götalands län som fortfarande
+saknar kommun, så att de kan läggas till manuellt.
+
+**Fakta från kontrollen 2026-12-12**: Filen har 18 887 unika postnummer och inga dubbletter.
+3 055 saknar kommunkod, varav 49 i Östergötland och 439 i Västra Götaland (mest Göteborg och
+Borås). Steg 1 löser 1 894 av de 3 055. Kontrollerade exempel: 582 22 → 0580 Linköping,
+602 22 → 0581 Norrköping, 431 30 → 1481 Mölndal, 411 05 → 1480 Göteborg, 111 20 → 0180 Stockholm.
+
+**Motivering**: Öppen licens, en fil, en kolumn per postnummer. Specens antagande om "öppen
+datakälla som uppdateras manuellt" uppfylls. Postnummer som spänner över flera kommuner har en
+rad i GeoNames, vilket motsvarar "den kommun som postnumret främst hör till".
+
+**Alternativ som övervägdes**: PostNords postnummerfil (licensavgift), punkt-i-polygon mot
+Lantmäteriets kommungränser med postnumrets koordinater (mer data och mer kod; kan bli ett
+senare steg om rapporten visar många luckor), extern API vid varje anrop (beroende, latens,
+integritet).
+
+---
+
+## R9. Prisregler som konfiguration och avrundning
+
+**Beslut**: Prisreglerna ligger i `config/prisregler.toml` (läses med `tomllib` i
+standardbiblioteket). Filen valideras mot kontraktet i
+[contracts/prisregler.schema.json](./contracts/prisregler.schema.json) i CI och när Lambdan
+startar. Alla belopp är heltal i kronor exklusive moms. Momsen anges i procent som heltal.
+
+Avrundningsregel: varje rad räknas om till inklusive moms. Valideringen kräver att
+`pris × (100 + moms) / 100` blir ett heltal för varje pris i filen, annars underkänns filen.
+Totalsumman är summan av raderna inklusive moms, och momsbeloppet är totalsumma inklusive moms
+minus totalsumma exklusive moms. Då stämmer raderna alltid med summan, och momsen är exakt 25 %.
+
+Prisreglerna får en version, de första 12 tecknen av SHA-256 av filinnehållet. Den skickas med
+i prisförslaget och används för att upptäcka att reglerna har ändrats (se R10).
+
+**Motivering**: FR-008 och FR-011. Med heltal och regeln ovan finns inga öresavrundningar att
+diskutera, och alla nuvarande priser (4 000, 1 000, 500, 2 000) uppfyller den. Regeln kan lättas
+upp i en senare spec om ett pris behöver det.
+
+**Alternativ som övervägdes**: YAML (kräver ett beroende), JSON (inga kommentarer, svårare att
+redigera för hand), `Decimal` med avrundning per rad (raderna och summan kan skilja sig med en
+krona).
+
+---
+
+## R10. Ändrade prisregler mellan prisförslag och inskick
+
+**Beslut**: Klienten skickar med `prisversion` och den totalsumma som visades. Servern räknar
+alltid om. Om den omräknade totalsumman skiljer sig från den visade svarar servern
+`409 Conflict` med det nya prisförslaget och sparar inget. Sidan visar det nya priset med texten
+"Priset har ändrats" och besökaren skickar igen. Den visade summan används bara för att jämföra,
+aldrig som pris.
+
+**Motivering**: Uppfyller kantfallet i specen utan att lita på webbläsarens pris
+(constitution II).
+
+---
+
+## R11. Validering av indata
+
+**Beslut**: **Pydantic v2** vid API-gränsen (förfrågan och prisförslag). Prislogiken tar emot
+färdigvaliderade `dataclass`-objekt och har inga beroenden.
+
+**Motivering**: Deklarativa modeller är lätta att granska, ger fel per fält (US2-5), och fungerar
+med `mypy --strict` via pluginet. Kärnan förblir ren Python som är enkel att testa.
+
+**Alternativ som övervägdes**: Egna valideringsfunktioner med standardbiblioteket (mer kod att
+granska och testa), AWS Lambda Powertools (bra men stort, de flesta delar behövs inte).
+
+---
+
+## R12. Strukturerad data och validering i CI
+
+**Beslut**:
+
+| Sida | JSON-LD |
+|------|---------|
+| Alla | `EntertainmentBusiness` (namn, url, logotyp, e-post, `areaServed`, `priceRange`), `BreadcrumbList` utom på Start |
+| Start | `WebSite` |
+| Pris och boka | `Service` med `offers` (grundpaket, extra timme, tillval) och `PriceSpecification` med `valueAddedTaxIncluded: true`, `priceCurrency: SEK` |
+| Eventtypsidor | `Service` med `serviceType` för eventtypen och `provider` |
+| Vanliga frågor | `FAQPage` |
+| Om oss | `AboutPage` med en lista av `Person` |
+| DJ-sida (revision 2) | `ProfilePage` med `mainEntity` av typen `Person`: `name`, `image`, `description`, `sameAs` (sociala länkar), `knowsAbout` (genrer), `worksFor` → `EntertainmentBusiness` |
+| Kontakt | `ContactPage` |
+
+`EntertainmentBusiness` får `sameAs` med verksamhetens sociala länkar (FR-036).
+
+**Omdömen** (revision 2) märks inte upp som `Review` eller `AggregateRating`. Enligt Googles
+regler räknas omdömen som en verksamhet visar om sig själv på sin egen sajt som
+"self-serving". De ger inga utökade sökresultat och kan bedömas som vilseledande. Omdömena
+finns som vanlig text, och AI-assistenter kan läsa dem ändå.
+
+Adressen var i revision 1 bara ort och län. I revision 2 är den Zappiamo AB:s postadress från
+`config/foretag.toml` (R25). `EntertainmentBusiness` får även `legalName`, `vatID` och
+`taxID` (organisationsnummer).
+
+Validering i CI med ett eget Python-test (`tests/sajt/test_strukturerad_data.py`):
+1. Varje sida har minst ett JSON-LD-block som går att tolka.
+2. Varje `@type` och egenskap finns i schema.org-vokabulären (`schemaorg-current-https.jsonld`,
+   versionslåst fil i `tests/data/`).
+3. Egenskaper som Google kräver eller rekommenderar för respektive typ finns (egen tabell i
+   testet).
+
+"0 fel" i SC-006 betyder att alla tre kontroller går igenom. Inför lansering körs också
+Googles Rich Results Test och validator.schema.org manuellt (se quickstart).
+
+**Motivering**: Det finns inget officiellt API för Googles validering. Testet ovan är
+deterministiskt, körs utan nätverk och fångar de vanligaste felen (stavfel i typer och
+egenskaper, saknade fält).
+
+**Att veta**: Google visar sedan 2023 FAQ-resultat bara för vissa myndighets- och vårdsajter.
+`FAQPage` används ändå, eftersom den är giltig och hjälper AI-assistenter att tolka sidan.
+
+**Alternativ som övervägdes**: `LocalBusiness` med gatuadress (verksamheten har ingen publik
+adress), npm-verktyget `structured-data-testing-tool` (inte underhållet).
+
+---
+
+## R13. Typsnitt och tredjepartsanrop
+
+**Beslut**: Typsnitten (Space Grotesk, IBM Plex Sans, IBM Plex Mono, alla SIL OFL) hostas på
+sajten som WOFF2 med latinska tecken. Bygget tar bort raden `@import url("https://fonts.googleapis.com/...")`
+ur `design-system/components/bundle.css` när filen kopieras, och lägger till en egen
+`fonts.css`. Filerna i `design-system/` ändras inte.
+
+**Motivering**: Inget anrop till Google (GDPR-risk enligt praxis i EU) och ingen extra
+DNS-uppslagning (bättre Lighthouse). Content Security Policy kan då vara `default-src 'self'`, med undantaget `frame-src` för
+musiktjänsterna, som bara används efter ett klick (R22).
+Designsystemet kan fortfarande bytas ut genom att filerna ersätts (FR-023).
+
+**Alternativ som övervägdes**: Google Fonts direkt (enklast, men se ovan), att ändra
+`bundle.css` i designsystemet (skrivs över vid nästa export).
+
+---
+
+## R14. Språk och URL:er
+
+**Beslut** (ändrat i revision 2): Redaktionellt innehåll ligger i CMS:et med ett fält per språk
+(`{sv, en}`), se R18 och [contracts/innehallsmodell.md](./contracts/innehallsmodell.md).
+Systemtexter ligger i `content/sv/ui.toml`: gränssnitt, felmeddelanden, prisradstexter och
+mejltexter. De används både av bygget och av Lambdan, och Lambdan är inte beroende av CMS:et. Svenska ligger i
+roten (`/pris-och-boka/`). Ett framtida engelskt språk läggs i `/en/` med egna sluggar i
+`content/en/`. Bygget loopar över en lista med publicerade språk (i dag bara `sv`) och skriver
+`hreflang` och `x-default` när det finns mer än ett språk.
+
+**Motivering**: FR-024 och constitution VI. Strukturerad TOML kräver inget Markdown-beroende,
+och mallarna bestämmer markup och semantik.
+
+**Alternativ som övervägdes**: Allt i TOML (revision 1, går inte att redigera utan Git),
+dokument per språk i CMS:et (svårare att hålla språkversionerna i synk än fält per språk),
+gettext (opraktiskt för långa texter).
+
+---
+
+## R15. Tester och CI
+
+**Beslut**:
+
+| Nivå | Verktyg | Vad |
+|------|---------|-----|
+| Enhet | pytest, pytest-cov (`--cov-branch`, krav 100 % för `pricing/`) | Prislogik med tabelldrivna tester, validering, referensnummer, mejlinnehåll |
+| Egenskaper | Hypothesis | Invarianter för prislogiken (raderna summerar till totalen, momsen är exakt 25 %, ingen negativ summa) |
+| Integration | pytest + moto | API-hanterare mot DynamoDB och SES i minnet: spara, dubbletter, begränsning, utskick, omförsök |
+| End-to-end | pytest-playwright | Hela flöden i webbläsare mot `dist/` och en lokal utvecklingsserver. Körs med och utan JavaScript |
+| Sajt | pytest | Sitemap, `llms.txt`, unika titlar, kanoniska URL:er, JSON-LD (R12), inga hårdkodade färger i mallarna |
+| Prestanda med mera | Lighthouse CI (`@lhci/cli`) | Alla sidor ≥ 95 i fyra kategorier, mobilprofil |
+| Infrastruktur | `cdk synth`, CDK assertions-tester | Rätt resurser, behörigheter och TTL |
+| Kodhälsa | ruff, mypy --strict, tsc --strict, Biome, CodeScene (GitHub-app) | Grindar enligt constitution III |
+
+Varje acceptanstest namnges med scenariots id, till exempel `test_us1_s3_resa_inom_ostergotland`,
+så att spårbarheten syns i testrapporten.
+
+**Innehåll i tester** (revision 2): Tester av kod på PR:er bygger sajten från en fast
+ögonblicksbild av innehållet i `tests/data/innehall/`. Då beror resultatet inte på vad
+redigerarna har publicerat. Publiceringsflödet (R19) kör sajttesterna och Lighthouse mot det
+riktiga innehållet.
+
+**Nätverkstest för FR-040 och SC-010**: Playwright laddar varje sida och kontrollerar att inga
+anrop görs till andra värdar än sajten. Testet klickar sedan på Spela och kontrollerar att
+bara den valda musiktjänsten anropas.
+
+Pipeline: `ci.yml` på varje PR (allt ovan). `deploy.yml` vid merge till `main`: `cdk deploy`,
+synk till S3, CloudFront-invalidering och ett röktest mot produktion. AWS nås via OIDC och en
+roll som bara får göra det som deploy kräver.
+
+**Motivering**: Python-verktyg där det går, så att ägaren läser ett språk. Playwright finns för
+Python. Lighthouse CI är Node-baserat men körs bara i CI via `npx`.
+
+---
+
+## R16. Kostnad (SC-007)
+
+Uppskattning vid 1 000 besök och 50 förfrågningar per månad, efter gratisnivåer:
+
+| Tjänst | Kostnad |
+|--------|---------|
+| CloudFront (1 TB och 10 M anrop gratis varje månad) | 0 |
+| S3 (< 10 MB) | < 0,01 USD |
+| API Gateway HTTP API (cirka 10 000 anrop) | 0,01 USD |
+| Lambda (gratis nivå 1 M anrop) | 0 |
+| DynamoDB on-demand (< 1 MB, < 50 000 skrivningar) | < 0,10 USD |
+| SES (cirka 100 mejl) | 0,01 USD |
+| CloudWatch Logs (30 dagars retention), ett larm | < 0,20 USD |
+| SNS e-post, Budgets (ett budgetlarm) | 0 |
+| Sanity Free (revision 2, upp till 20 platser, 10 000 dokument) | 0 |
+| GitHub Actions (publikt repo) | 0 |
+| S3 för säkerhetskopior och bildcache (< 1 GB) | < 0,05 USD |
+| **Summa** | **under 0,60 USD (cirka 6 kr) per månad** |
+
+Nästa nivå hos Sanity (Growth) kostar 15 USD per plats och månad. Den behövs bara om roller
+som begränsar redigerare blir ett krav (R18). Det ryms inte i målet på 50 kr.
+
+Budgetlarm i AWS Budgets på 5 USD per månad, med avisering vid 80 % och 100 %.
+
+---
+
+## R17. Beroenden (constitution III)
+
+| Beroende | Var | Motivering |
+|----------|-----|------------|
+| Jinja2 | bygge, Lambda | Delade mallar för sidor, svar utan JavaScript och mejl (R2) |
+| Pydantic v2 | Lambda | Validering vid API-gränsen med fel per fält (R11) |
+| boto3 | Lambda (finns i körmiljön) | DynamoDB och SES |
+| aws-cdk-lib, constructs | infrastruktur | IaC (R4) |
+| pytest, pytest-cov, hypothesis, moto, pytest-playwright | utveckling | Tester (R15) |
+| ruff, mypy | utveckling | Constitution III |
+| typescript, @biomejs/biome | utveckling (Node) | Kalkylatorns skript, lint och format |
+| @lhci/cli | CI (via npx) | Lighthouse-grinden |
+| uv | verktyg | Snabb och låst Python-miljö, paketerar Lambdan |
+| sanity (Sanity Studio, React) | `cms/` (Node, revision 2) | Redigeringsverktyget och innehållsmodellen som kod (R18). Körs inte på sajten |
+| @sanity/cli | CI (via npx) | Driftsätta Studio och exportera dataset (R24) |
+
+Hämtningen från Sanity görs med `urllib` i standardbiblioteket, och bildstorlekar tas fram
+med Sanitys bild-API vid bygget. Inga nya Python-beroenden behövs för CMS:et.
+
+---
+
+## R18. Val av headless CMS
+
+**Beslut**: **Sanity**, med gratisplanen (Free).
+
+- **Platser**: upp till 20, vilket räcker för "under 10 redigerare" (SC-007).
+- **Roller**: gratisplanen har bara Administratör och Läsare, så alla redigerare blir
+  administratörer. Det stämmer med specens "alla redigerar allt" (FR-027), men varje redigerare
+  kan då också bjuda in och ta bort andra och ändra projektets inställningar. Risken hanteras med
+  nattliga säkerhetskopior (R24) och med att ägaren ser över medlemslistan. Roller som begränsar
+  kräver Growth (15 USD per plats och månad).
+- **Innehållsmodell som kod**: Sanity Studio är en TypeScript-app i repot (`cms/`) där
+  dokumenttyper, fält och valideringsregler definieras. Det uppfyller constitution VII.
+  Studio driftsätts gratis på `<namn>.sanity.studio`.
+- **Validering vid publicering**: obligatoriska fält, alternativtext för bilder (FR-030) och
+  källa och datum för omdömen (FR-039) är valideringsregler i Studio som stoppar publiceringen.
+- **Samtidig redigering**: Studio redigerar i realtid och visar vem som redigerar. Ändringar
+  slås ihop, och historik finns (kantfallet i specen).
+- **Datalagring**: enligt Sanitys egna svarssidor ligger Content Lake hos Google Cloud i
+  europe-west1 (Belgien). Ett personuppgiftsbiträdesavtal (DPA) finns. *Kontrolleras mot
+  Sanitys aktuella dokumentation innan DJ:arnas uppgifter läggs in.* Endast DJ:arnas egna
+  uppgifter, som de har godkänt, och omdömen lagras där. Besökarnas uppgifter lagras aldrig i
+  Sanity (FR-033).
+- **Publika dataset**: gratisplanens dataset är publika. Publicerat innehåll går alltså att
+  läsa via API:t utan inloggning, men det publiceras ändå på sajten. Utkast är inte publika.
+  Bygget behöver därför ingen hemlig token.
+
+**Motivering**: Den enda vanliga molnbaserade CMS-tjänsten vars gratisplan räcker för flera
+redigerare (enligt jämförelser 2026), med innehållsmodellen som kod och data i EU.
+
+**Alternativ som övervägdes**:
+
+| CMS | Gratis platser | Varför inte |
+|-----|----------------|-------------|
+| Contentful | 10 | Innehållsmodellen är inte kod på samma sätt (migreringsskript), och lagring i EU bara i Enterprise |
+| Hygraph | 3 | För få platser |
+| Storyblok, Prismic, DatoCMS | 1–2 | För få platser |
+| Payload eller Directus på AWS | obegränsat | Kräver en server och databas som alltid är igång. Det spräcker budgeten och strider mot "serverlöst först" |
+| Decap, Keystatic (Git-baserade) | – | Valdes bort av ägaren: redigerare behöver GitHub-konto |
+
+*Prisuppgifterna kommer från tredjepartsjämförelser 2026 och ska kontrolleras på
+sanity.io/pricing innan projektet skapas.*
+
+---
+
+## R19. Publiceringsflödet: från CMS till sajt (FR-028, FR-029)
+
+**Beslut**:
+
+1. En redigerare publicerar i Studio.
+2. En **Sanity-webhook** (filter: publicerade dokument) anropar GitHub API:t
+   `POST /repos/Zappiamo-AB/dj-piggvar/actions/workflows/publicera.yml/dispatches` med
+   `{"ref": "main"}`. Tokenen är en finkornig GitHub-token som bara får starta arbetsflöden i
+   det här repot (`Actions: write`). Den ligger i webhookens header-inställning i Sanity och
+   förnyas en gång per år.
+3. Arbetsflödet `publicera.yml` hämtar innehållet, bygger `dist/`, kör sajttesterna och
+   Lighthouse på en sida per sidtyp, och driftsätter (S3-synk och CloudFront-invalidering).
+4. GitHub Actions `concurrency: publicera` utan `cancel-in-progress`: en körning åt gången, och
+   bara den senaste väntande körningen behålls. Den hämtar det senaste innehållet, så ingen
+   publicering försvinner (kantfallet "många publiceringar i snabb följd").
+5. Om en kontroll fallerar driftsätts inget och föregående version ligger kvar. Arbetsflödet
+   skickar ett mejl via SES till adresserna i GitHub-variabeln `PUBLICERING_MOTTAGARE` (som
+   standard djpiggvar@zappiamo.se), med vilken sida och vilket fält som är fel, på svenska.
+6. Ett schemalagt körning varje natt fångar en webhook som inte gick fram.
+
+Beräknad tid från publicering till synlig ändring: cirka 4–6 minuter (hämtning och bygge under
+1 min, tester 1 min, Lighthouse 2–3 min, driftsättning 1 min). Kravet är 10 minuter.
+
+**Motivering**: Inget körs hela tiden. Kodändringar och innehållsändringar går genom samma
+bygge och samma kontroller (constitution, Arbetsflöde). Token kan bara starta arbetsflöden, inte
+ändra kod.
+
+**Alternativ som övervägdes**:
+- *Webhook till en egen Lambda som startar bygget*: ännu en komponent och ändå en GitHub-token.
+- *Schemalagd kontroll var 5:e minut*: ingen hemlighet i Sanity, men GitHub kan försena
+  schemalagda körningar med flera minuter, vilket hotar 10-minuterskravet.
+- *`repository_dispatch`*: kräver `Contents: write`, alltså rätt att ändra koden.
+- *Bygge i AWS CodeBuild*: fungerar, men ger två CI-system.
+
+---
+
+## R20. Bilder (FR-030, FR-040)
+
+**Beslut**: Bilderna laddas upp i Sanity. Vid bygget hämtas varje bild i några bredder (till
+exempel 400, 800 och 1 200 px) i formaten AVIF och WebP via Sanitys bild-API (`?w=800&fm=webp`).
+Bilderna sparas i `dist/bilder/` med bildens id och storlek i filnamnet och levereras från
+CloudFront med `<picture>`, `srcset`, `width`, `height` och `loading="lazy"` utom för den första
+bilden på sidan. En cache i S3 (nyckel: bild-id och storlek) gör att bilder som inte har ändrats
+inte hämtas igen.
+
+**Motivering**: Besökarens webbläsare kontaktar aldrig `cdn.sanity.io` (FR-040). Sanity gör
+storleksändringen, så inget bildbibliotek behöver läggas till (som Pillow). Rätt storlek och
+format krävs för Lighthouse ≥ 95.
+
+**Alternativ som övervägdes**: Sanitys CDN direkt (anrop till tredje part), Pillow i bygget
+(ett beroende till och långsammare), Lambda för bildbehandling vid varje anrop (onödigt för
+statiska bilder).
+
+---
+
+## R21. DJ-sidor, adresser och omdirigering
+
+**Beslut**: Varje publicerad DJ får sidan `/dj/<slug>/`. Slug skapas i Studio från namnet och
+får inte ändras efter publicering (en valideringsregel varnar). När en DJ avpubliceras eller tas
+bort lägger bygget in `/dj/<slug>/ → /om-oss/` (301) i en **CloudFront KeyValueStore**. Den
+CloudFront Function som redan skriver om URL:er läser den. Bygget jämför med föregående
+driftsättnings sitemap (sparad i S3) för att hitta borttagna sidor.
+
+**Motivering**: US4-7. KeyValueStore kan ändras utan att funktionen driftsätts om, och läsningar
+ingår i funktionens pris.
+
+**Alternativ som övervägdes**: En HTML-sida med meta refresh (ingen riktig 301, sämre för SEO),
+omdirigeringar i S3 (fungerar bara med S3:s webbplatsläge, inte med OAC), att lägga in
+omdirigeringarna i funktionens kod (kräver en CDK-driftsättning vid varje innehållsändring).
+
+---
+
+## R22. Musik på DJ-sidorna (FR-037, FR-040)
+
+**Beslut**: En **fasad** som laddar spelaren först vid klick.
+- I Studio anger redigeraren titel och länk. En valideringsregel tillåter bara länkar till
+  `soundcloud.com`, `mixcloud.com` och `open.spotify.com`.
+- Bygget gör om länken till tjänstens inbäddnings-URL och renderar ett kort med titel, tjänstens
+  namn, texten "Spelas via SoundCloud. När du klickar laddas SoundClouds spelare, som kan sätta
+  cookies." och en Spela-knapp.
+- Utan JavaScript är Spela-knappen en vanlig länk till mixen hos tjänsten.
+- Med JavaScript ersätter ett litet skript (`frontend/src/mixspelare.ts`) kortet med tjänstens
+  `<iframe>` och startar uppspelningen när det går.
+- CSP: `frame-src https://w.soundcloud.com https://www.mixcloud.com https://open.spotify.com`.
+  Inga skript från tjänsterna laddas i sajtens egen sida.
+
+**Motivering**: Inga anrop eller cookies från tredje part innan besökaren väljer det
+(constitution IV). Lighthouse påverkas inte, eftersom spelaren inte laddas vid sidvisning.
+
+**Alternativ som övervägdes**: Inbäddning direkt (anrop och cookies vid sidvisning, sämre
+prestanda), en egen spelare med ljudfiler (upphovsrätt och lagring, YAGNI), att hämta titeln
+via oEmbed vid bygget (ännu ett beroende till tjänsterna; titeln skriver redigeraren in).
+
+---
+
+## R23. Omdömen (FR-039)
+
+**Beslut**: Omdömen är ett eget dokument i Sanity med text, namn (som kunden har godkänt),
+eventtyp, datum, källa (Google, Facebook, mejl, annat) och valfri länk. Källa och datum är
+obligatoriska enligt valideringen. Startsidan visar de tre senaste, och varje eventtypsida
+visar de senaste för sin typ. Ingen strukturerad data för omdömen (R12).
+
+**Motivering**: Enklast möjliga lösning som uppfyller kravet på verkliga omdömen med källa.
+
+**Alternativ som övervägdes**: Hämta omdömen automatiskt från Google via Places API. Enligt
+Googles regler får innehåll från Places API i stort sett inte sparas (bara plats-id:t), och
+omdömen måste visas med författarens namn och Googles attribution. Det skulle kräva ett anrop
+till Google vid varje sidvisning eller i en Lambda, och verksamheten behöver en Google-profil.
+Specen utesluter det i den här versionen.
+
+---
+
+## R24. Säkerhetskopior av innehållet
+
+**Beslut**: Ett schemalagt arbetsflöde (`sakerhetskopia.yml`, varje natt) exporterar
+produktionsdatasetet med `sanity dataset export`, med bilder, till en S3-bucket med
+versionshantering och en livscykelregel på 90 dagar. Återställning görs med `sanity dataset
+import` och är dokumenterad i `docs/drift.md`. Exporten kräver en läs-token från Sanity, som
+lagras som en hemlighet i GitHub (miljön `sakerhetskopia`).
+
+**Motivering**: Alla redigerare är administratörer (R18) och kan radera innehåll. Gratisplanens
+historik är kort. Kopior i S3 kostar nästan inget och ger en återställningspunkt som Sanity
+inte kontrollerar.
+
+**Alternativ som övervägdes**: Bara Sanitys historik (för kort på gratisplanen och ligger hos
+samma leverantör), att checka in exporten i Git (personuppgifter och bilder i ett publikt repo).
+
+---
+
+## R25. Företagsuppgifter och faktureringsuppgifter (FR-041–FR-045)
+
+**Beslut**:
+- Zappiamo AB:s uppgifter ligger i **`config/foretag.toml`** i repot, inte i CMS:et. Filen
+  valideras i CI och när Lambdan startar: alla fält i FR-042 är obligatoriska,
+  organisationsnumret har formen `NNNNNN-NNNN` och rätt kontrollsiffra (Luhn), och
+  momsregistreringsnumret är `SE` + organisationsnumrets tio siffror + `01`. Saknas något
+  stoppas bygget (FR-044).
+- Samma fil används av mallarna (sidfot, Kontakt, Integritet), av JSON-LD och av mejlen i
+  Lambdan. Det är det enda stället där uppgifterna finns.
+- Organisationsnumret från företagskunder kontrolleras på samma sätt (form och Luhn, i
+  `forfragan/validering.py`). Systemet slår inte upp numret hos Bolagsverket. Fakturaadressen
+  är en fritext på högst 300 tecken.
+- Integritetssidans text är redaktionell och ligger i CMS:et, men mallen lägger in uppgifterna om
+  den personuppgiftsansvarige från `foretag.toml` och lagringstiden från koden. Listan över
+  leverantörer som behandlar uppgifter (AWS för förfrågningar och mejl, Sanity för DJ:arnas
+  uppgifter och omdömen, GitHub för källkod utan personuppgifter) finns i `foretag.toml` så att
+  den granskas i PR:er.
+
+**Motivering**: Uppgifterna är juridiskt obligatoriska och ändras sällan. De behövs av Lambdan,
+som inte får bero på CMS:et (R14). En ändring av organisationsnummer eller momsnummer ska gå
+genom granskning, inte publiceras direkt av en redigerare.
+
+**Alternativ som övervägdes**: Dokumentet `installningar` i CMS:et (Lambdan skulle bli beroende
+av CMS:et, eller få en kopia som kan bli inaktuell), uppslag av organisationsnummer via
+Bolagsverkets API (en extern tjänst för ett fel som DJ Piggvar ändå upptäcker när fakturan
+ställs ut, YAGNI).
+
+---
+
+## R26. Lokal synlighet och AI-synlighet (FR-046–FR-053, SC-008, SC-011)
+
+Underlag: [benchmark.md](./benchmark.md).
+
+**Beslut**:
+- **Områdessidor**: `/dj-linkoping/`, `/dj-norrkoping/`, `/dj-ostergotland/` och
+  `/dj-goteborg/`, med sökordet i adressen och rubriken. De mappas mot zonerna i prisreglerna
+  och genereras från dokumenttypen `omrade` i CMS:et. Mallen lägger in resekostnad och ett
+  prisexempel (grundpaket och 4 timmar, plus resa) från prisreglerna, omdömen märkta med
+  området och lokala frågor. JSON-LD: `Service` med `areaServed` (`City` eller
+  `AdministrativeArea`) och `offers`. Bygget stoppas om en områdessida har mindre än 250 ord
+  egen text. Det skyddar mot tunna "doorway pages".
+- **Vanliga frågor**: dokumenttypen `fraga` får fältet `amne` med de obligatoriska ämnena i
+  FR-047. Bygget stoppas om ett ämne saknar en publicerad fråga. Svar om priser använder
+  platshållare som mallen fyller i från prisreglerna, till exempel `{pris:grundpaket}` och
+  `{pris:tillval.toppar}`. Okända platshållare stoppar bygget. Frågorna kopplas till områden
+  och eventtyper och visas också där. `FAQPage` på sidan Vanliga frågor.
+- **Datering**: "Senast uppdaterad" kommer från dokumentets `_updatedAt` i Sanity. För sidor
+  med genererade priser används det senaste av det datumet och datumet för den senaste ändringen
+  av `prisregler.toml`. Samma datum skrivs i `dateModified` och i sitemapens `<lastmod>`.
+- **Anmälan till sökmotorer**: domänen verifieras i Google Search Console och Bing Webmaster
+  Tools med en TXT-post i DNS (engångssteg hos GoDaddy). `publicera.yml` och `deploy.yml`
+  skickar ändrade adresser till **IndexNow** (Bing, Yandex med flera). Nyckelfilen ligger i
+  `dist/`. Google har inget motsvarande API för vanliga sidor, så Google läser sitemapen.
+- **Mätning av AI-synlighet (SC-011)**: en fast fil, `docs/ai-fragor.md`, med 10 frågor. De
+  ställs manuellt en gång per månad till fyra assistenter, och resultatet loggas i
+  `docs/ai-matning.md` (nämns DJ Piggvar, med rätt pris, vilka källor citeras). Det görs manuellt
+  eftersom svaren beror på konto, plats och tid, och en automatisk mätning via API:er ger inte
+  samma svar som besökarna får.
+- **Rankning (SC-008)**: Search Console ger position per sökord för DJ Piggvar. Eventzones
+  position kontrolleras manuellt en gång per månad i ett inkognitofönster med svensk plats.
+- **Ingen spårning av besökare**: inga analysverktyg med cookies. Search Console, Bing
+  Webmaster Tools och CloudFronts standardstatistik räcker för målen. Det håller FR-040 och
+  slipper en cookiebanner.
+
+**Motivering**: Eventzone vinner på storlek och intern länkning. DJ Piggvar kan vinna på det
+Eventzone saknar: lokala DJ:ar, exakta priser med moms, konkreta svar på vanliga frågor,
+snabba sidor, en svensk `llms.txt` och aktuell datering. Det är just det AI-assistenter och
+Googles riktlinjer för hjälpsamt innehåll belönar.
+
+**Alternativ som övervägdes**: En sida per kommun i länet (tunna sidor som riskerar
+nedgradering), stjärnbetyg i den strukturerade datan som Eventzone (strider mot Googles regler
+för omdömen om den egna verksamheten, R12), automatisk AI-mätning med API:er (ger inte samma svar
+som besökarna får), Google Analytics (cookies och tredjepartsanrop).
