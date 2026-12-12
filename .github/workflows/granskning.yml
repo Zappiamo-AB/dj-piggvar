@@ -1,11 +1,28 @@
-# Visuellt granskningsunderlag för varje PR (research R30, constitution: Arbetsflöde).
-# Bevis per acceptansscenario, skärmbilder före (main) och efter (PR) på dator och mobil,
-# och video av flödena. Bilderna publiceras på grenen `granskning` och visas i en kommentar.
+# Visuellt granskningsunderlag för PR:er som kan ändra det som syns på sajten (research R30,
+# constitution: Arbetsflöde). Bevis per acceptansscenario, skärmbilder före (main) och efter (PR)
+# på dator och mobil, och video av flödena. Bilderna publiceras på grenen `granskning` och visas
+# i en kommentar.
 name: Granskning
 
 on:
   pull_request:
     types: [opened, synchronize, reopened, closed]
+    # Hoppa över PR:er där alla ändrade filer finns här. Listan räknar upp det som säkert inte
+    # påverkar sajten; allt annat ger en körning.
+    paths-ignore:
+      - "specs/**"
+      - ".specify/**"
+      - "docs/**"
+      - "**/*.md"
+      - "infra/**"
+      - ".claude/**"
+      - ".mcp.json"
+      - "tests/unit/**"
+      - "tests/integration/**"
+      - "tests/arkitektur/**"
+      - "tests/infra/**"
+      - ".github/workflows/ci.yml"
+      - ".github/workflows/deploy.yml"
 
 permissions:
   contents: write
