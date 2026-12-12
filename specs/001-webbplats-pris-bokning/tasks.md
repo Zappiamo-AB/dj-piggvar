@@ -335,7 +335,7 @@ andra värdar förrän besökaren klickar på Spela, och omdömen visas (quickst
 - [X] T175 Byt `pull_request_target` mot `push` till `main` i `.github/workflows/bocka-av.yml` (PR:en hittas via commiten) och mot `pull_request` i `.github/workflows/konflikter.yml`. GitHub stänger av `pull_request_target` för publika repon, så T170 och T171 startade aldrig (research R33) *(Tillagd 2026-12-12.)*
 - [X] T178 Framdrift i fasernas issues: `scripts/uppgifter.py framdrift` och jobbet `framdrift` i `.github/workflows/bocka-av.yml` skriver klara/alla uppgifter i varje fas-issue efter varje push till `main`, så att framdriften syns i Orca, som visar issuen men inte projektets fält (research R33) *(Tillagd 2026-12-12.)*
 - [X] T179 Receptet för en PR som byggde på en annan, squash-mergad PR (research R33): konfliktkommentaren i `scripts/konflikter.py` och CLAUDE.md visar `git rebase --onto origin/main <den mergade grenen>`, så att bara de egna commitarna flyttas *(Tillagd 2026-12-12.)*
-- [ ] T180 Framdriften på korten i Orca: `scripts/uppgifter.py framdrift` skriver också klara/alla sist i fas-issuens titel (`[001] US1: … · 13/25`), eftersom Orca-korten bara visar titeln (research R33) *(Tillagd 2026-12-12.)*
+- [X] T180 Framdriften på korten i Orca: `scripts/uppgifter.py framdrift` skriver också klara/alla sist i fas-issuens titel (`[001] US1: … · 13/25`), eftersom Orca-korten bara visar titeln (research R33) *(Tillagd 2026-12-12.)*
 - [ ] T181 Research R33 punkt 5 (`research.md`) nämner att framdriften också står sist i fas-issuens titel (T180), eftersom Orca-korten bara visar titeln, så att beslutet går att spåra från research (förslag i granskningen av #36) *(Tillagd 2026-12-12.)*
 
 ---
