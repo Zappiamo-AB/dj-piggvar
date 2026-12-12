@@ -66,6 +66,11 @@
 .dp-field { display: flex; flex-direction: column; gap: var(--space-2); }
 .dp-label { font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); }
 .dp-input, .dp-select, .dp-textarea { width: 100%; height: var(--control-height); padding: 0 var(--space-4); background: var(--surface-raised); color: var(--ink); border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-sm); font-family: var(--font-sans); font-size: 16px; }
+/* Webbläsarens egna ikoner (kalender, klocka) följer temat: ljusa i Klubb, mörka i Dag. */
+.dp-input, .dp-select, .dp-textarea { color-scheme: dark; }
+[data-theme="dag"] .dp-input, [data-theme="dag"] .dp-select, [data-theme="dag"] .dp-textarea { color-scheme: light; }
+.dp-select { appearance: none; -webkit-appearance: none; padding-right: calc(var(--space-4) * 2 + var(--space-2)); background-image: linear-gradient(45deg, transparent 50%, var(--ink-muted) 50%), linear-gradient(135deg, var(--ink-muted) 50%, transparent 50%); background-position: calc(100% - var(--space-4) - 5px) 50%, calc(100% - var(--space-4)) 50%; background-size: 5px 5px; background-repeat: no-repeat; cursor: pointer; }
+.dp-select:hover { background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%); }
 .dp-textarea { height: auto; min-height: 112px; padding: var(--space-3) var(--space-4); resize: vertical; }
 .dp-input::placeholder, .dp-textarea::placeholder { color: var(--ink-muted); }
 .dp-input:hover, .dp-select:hover, .dp-textarea:hover { border-color: var(--ink-muted); }
