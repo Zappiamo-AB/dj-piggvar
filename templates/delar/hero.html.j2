@@ -1,0 +1,16 @@
+{#- Startsidans första vy (designsystemets Hero). Bakgrundsbilden tonas med token overlay. -#}
+<section class="sajt-hero{% if sida.bild %} sajt-hero--bild{% endif %}">
+  {% if sida.bild %}
+  {% set kallor = bildkallor(sida.bild.fil) %}
+  <picture class="sajt-hero__bild">
+    {% for typ in ("avif", "webp") if typ in kallor.srcset %}
+    <source type="image/{{ typ }}" srcset="{{ kallor.srcset[typ] }}" sizes="100vw">
+    {% endfor %}
+    <img src="{{ kallor.src }}" srcset="{{ kallor.srcset['jpg'] }}" sizes="100vw" alt="{{ sida.bild.alt.sv }}" width="{{ kallor.bredd }}" height="{{ kallor.hojd }}" fetchpriority="high" decoding="async">
+  </picture>
+  {% endif %}
+  <div class="dp-hero">
+    <h1 class="dp-hero__title">{{ sida.rubrik.sv }}<span class="dp-dot">.</span></h1>
+    {% if sida.ingress %}<p class="dp-hero__lead">{{ sida.ingress.sv }}</p>{% endif %}
+  </div>
+</section>

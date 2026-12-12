@@ -5,4 +5,18 @@
 .sajt-kalkylator { margin-top: var(--space-7); }
 .sajt-kalkylator__falt { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-4); }
 .sajt-kalkylator__resultat { display: block; margin-top: var(--space-5); }
+/* Hero med bakgrundsbild i full bredd. Tonas med --overlay så att texten klarar WCAG AA. */
+.sajt-hero { position: relative; isolation: isolate; }
+.sajt-hero--bild { margin-inline: calc(50% - 50vw); min-height: 72vh; display: flex; align-items: flex-end; }
+.sajt-hero__bild, .sajt-hero__bild img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 30% 50%; z-index: -2; }
+.sajt-hero--bild::after { content: ""; position: absolute; inset: 0; background: var(--overlay); z-index: -1; }
+.sajt-hero--bild .dp-hero { width: 100%; max-width: var(--container); margin: 0 auto; padding-block: var(--space-9); }
+.sajt-hero--bild .dp-hero__lead { color: var(--ink); }
 @media (max-width: 720px) { .sajt-huvud { padding: 0 var(--space-4) var(--space-8); } }
+/* Mobil: menyn döljs och länkarna finns i sidfoten (designsystemets Header). En riktig
+   mobilmeny med knapp är en egen uppgift i tasks.md (T142). */
+@media (max-width: 720px) {
+  .dp-header { padding: 0 var(--space-4); }
+  .dp-header .dp-nav { display: none; }
+  .dp-header .dp-logo { height: var(--space-7); }
+}
