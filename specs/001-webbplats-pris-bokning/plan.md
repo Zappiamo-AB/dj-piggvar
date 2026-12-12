@@ -65,7 +65,8 @@ båda i repot. S3 för sajten, bildcache och säkerhetskopior av innehållet.
 **Testing**: pytest (enhet, egenskaper, integration med moto, innehållsmappning), pytest-playwright
 (end-to-end med och utan JavaScript, nätverkstest för tredje part), tester av den byggda sajten,
 Lighthouse CI och CDK assertions. Kodtester bygger från en ögonblicksbild av innehållet, och
-publiceringsflödet testar det riktiga innehållet (R15).
+publiceringsflödet testar det riktiga innehållet (R15). Tester mot Sanity körs mot ett eget
+testprojekt och testmiljön (R31).
 
 **Target Platform**: Moderna webbläsare på mobil och dator. AWS: S3, CloudFront (Functions och
 KeyValueStore), API Gateway HTTP API, Lambda (Python 3.13, arm64), DynamoDB, SES, SQS, SNS,
@@ -105,7 +106,7 @@ Kontrollerad mot constitution **2.1.0**.
 | **V. Hittbar för sökmotorer och AI** | JSON-LD per sida, även `Person` och `ProfilePage` för DJ:arna. Sitemap och `llms.txt` genereras från CMS:et och prisreglerna vid varje bygge. Omdömen märks medvetet inte upp (R12). | ✅ | ✅ |
 | **VI. Utbytbar design och språk** | Tokens oförändrat. Redaktionellt innehåll har fält per språk i CMS:et, och innehållsmodellen är kod i `cms/schemas/`. Systemtexter i `content/sv/ui.toml`. Priser aldrig i CMS:et (R14, contracts/innehallsmodell.md). | ✅ | ✅ |
 | **VII. Enkelt, billigt och kodat** | Det enda undantaget från AWS är Sanity, motiverat i R18 och tillåtet i 2.0.0. GitHub Actions, som redan ingår i arbetsflödet, startar publiceringen. Gmail-API:t valdes bort för att hålla mejlen i AWS (R6). Kostnad cirka 6 kr per månad. Instagram och automatiska omdömen byggs inte (YAGNI, specen). | ✅ | ✅ |
-| **Säkerhet, integritet och drift** | Inga besöksuppgifter i Sanity (FR-033). Personliga konton i Sanity. De två hemligheterna utanför AWS (GitHub-token i Sanity-webhooken med bara rätten att starta arbetsflöden, och Sanitys läs-token i en GitHub-miljö) är dokumenterade och har minsta möjliga behörighet. Nattliga säkerhetskopior, eftersom alla redigerare är administratörer (R24). | ✅ | ✅ |
+| **Säkerhet, integritet och drift** | Inga besöksuppgifter i Sanity (FR-033). Personliga konton i Sanity. De tre hemligheterna utanför AWS (GitHub-token i Sanity-webhooken med bara rätten att starta arbetsflöden, Sanitys läs-token i en GitHub-miljö och en skriv-token som bara gäller testprojektet i Sanity, R31) är dokumenterade och har minsta möjliga behörighet. Nattliga säkerhetskopior, eftersom alla redigerare är administratörer (R24). | ✅ | ✅ |
 | **VIII. Domändriven och pragmatisk design** | Kontextkarta och ordlista i `docs/doman/`. Lager per kontext, och import-linter i CI kontrollerar beroenden. Värdeobjekt och aggregatet skyddar invarianterna (data-model §5a). Externa tjänster ligger bakom portar. Skiva 0 är ett spårljus från webbläsare till Lambda och prissättning (R27, R28). | ✅ | ✅ |
 | **Arbetsflöde och kvalitetsgrindar** | Kod: PR och `ci.yml` som tidigare. Innehåll: `publicera.yml` kör samma bygge, sajttester och Lighthouse innan driftsättning, och föregående version ligger kvar vid fel (R19). | ✅ | ✅ |
 
@@ -209,10 +210,11 @@ tests/
 ├── innehall/                   # Skyddslagret och byggkontroller
 ├── integration/                # Adaptrar och Lambda-hanterare med moto
 ├── e2e/                        # Playwright, med och utan JavaScript, tredjepartsanrop
+├── sanity/                     # Mot testprojektet i Sanity och testmiljön (R31)
 ├── sajt/                       # Tester av dist/
 ├── infra/, smoke/, data/
 
-.github/workflows/              # ci.yml, deploy.yml, publicera.yml, sakerhetskopia.yml
+.github/workflows/              # ci.yml, deploy.yml, publicera.yml, sakerhetskopia.yml, sanity.yml
 pyproject.toml (med import-linter-kontrakt), uv.lock, package.json, biome.json, lighthouserc.json, Makefile, CLAUDE.md
 ```
 
@@ -236,7 +238,7 @@ slutar med något som fungerar och är driftsatt eller driftsättningsbart (cons
 | 3. Förfrågan | `/api/forfragan`, DynamoDB, validering inklusive organisationsnummer, spamskydd, dubbletter, 409, tack-sida | En förfrågan sparas med TTL. US2-5, US2-7 och US2-8 (validering) går igenom |
 | 4. Mejl | Streams, mejl-Lambda, SES, mallar, omförsök, larm. Engångssteg för SES | Båda mejlen kommer fram. US2-1–US2-4 och US2-6 går igenom |
 | 5. CMS-grund | Sanity-projekt, `cms/` med `sida`, `eventtyp`, `fraga`, `installningar`, `innehall/` med två källor, ögonblicksbild, Studio driftsatt | Bygget hämtar sidtexter från Sanity. Kodtester körs mot ögonblicksbilden |
-| 6. Publicering | `publicera.yml`, webhook, concurrency, felmejl, `sakerhetskopia.yml` | US4-1, US4-2, US4-5 och US4-8 går igenom i produktion |
+| 6. Publicering | `publicera.yml`, webhook, concurrency, felmejl, `sakerhetskopia.yml`, testprojektet i Sanity och `sanity.yml` (R31) | US4-1, US4-2, US4-5 och US4-8 går igenom automatiskt |
 | 7. Innehåll och hittbarhet | Alla fasta sidor, `foretag.toml`, sidfot, Kontakt, Integritet, Bokningsvillkor, vanliga frågor med ämnen och prisplatshållare, beskrivningar av tillval, JSON-LD, sitemap, robots, `llms.txt`, datering, sajttester, Lighthouse, typsnitt | US3-1–US3-5 och US3-7 går igenom. Lighthouse ≥ 95 |
 | 7b. Lokal synlighet | Områdessidor, omdömen och frågor per område, fakta och kundlogotyper, IndexNow, Search Console, Bing Webmaster Tools, `docs/ai-fragor.md` | US3-6 och US3-8 går igenom. Första mätningen av SC-008 och SC-011 är loggad |
 | 8. DJ-sidor och bilder | Dokumenttypen `dj`, bilder via Sanity till S3, `/dj/<slug>/`, Om oss, omdirigeringar | US4-3, US4-4 och US4-7 går igenom |
@@ -253,8 +255,9 @@ före bokningsflödet. Skiva 7 kräver då skiva 5.
    Growth (15 USD per plats och månad) ryms inte i budgeten (R18).
 2. **Sanity-villkoren** (20 gratisplatser, lagring i EU) kommer från tredjepartskällor och
    Sanitys svarssidor. De kontrolleras innan projektet skapas.
-3. **Två hemligheter utanför AWS**: en GitHub-token i Sanity-webhooken och en läs-token från
-   Sanity i GitHub. Båda har minsta möjliga behörighet och förnyas årligen (R19, R24).
+3. **Tre hemligheter utanför AWS**: en GitHub-token i Sanity-webhooken, en läs-token från
+   Sanity i GitHub och en skriv-token för testprojektet i Sanity (R31). Alla har minsta
+   möjliga behörighet och förnyas årligen (R19, R24).
 4. **Designsystemet** har komponenterna för revision 2 sedan 2026-12-12: `DJProfile`, `MixCard`, `Review`, `FAQ`, `Equipment`, `Facts`, `Footer` och fakturering i `BookingForm`. De finns både i `design-system/` och i källan på claude.ai.
 5. **Resaraden** och **postnummer utan känd kommun**: oförändrat från revision 1
    (data-model 4, R8).
@@ -272,4 +275,6 @@ före bokningsflödet. Skiva 7 kräver då skiva 5.
 
 ## Complexity Tracking
 
-Inga avvikelser från constitution 2.0.0. Tabellen behövs inte.
+| Avvikelse | Varför den behövs | Enklare alternativ som valdes bort |
+|-----------|-------------------|-------------------------------------|
+| US4-6 (en borttagen redigerare kan inte logga in) har inget automatiserat test, trots constitution II | Scenariot prövar Sanitys inloggning och medlemshantering, inte projektets kod. API:t för medlemmar kräver en personlig inloggning och kan inte nås med en robot-token (R31) | Ett automatiskt test med en personlig token i CI: en hemlighet med full åtkomst till ägarens Sanity-konto. Scenariot kontrolleras i stället manuellt vid lansering (T120) |

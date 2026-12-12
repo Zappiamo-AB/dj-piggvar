@@ -380,6 +380,7 @@ gettext (opraktiskt för långa texter).
 | Infrastruktur | `cdk synth`, CDK assertions-tester | Rätt resurser, behörigheter och TTL |
 | Kodhälsa | ruff, mypy --strict, tsc --strict, Biome, CodeScene (GitHub-app) | Grindar enligt constitution III |
 | Arkitektur | import-linter | Lager och kontextgränser enligt constitution VIII (R27) |
+| Sanity | pytest mot testprojektet i Sanity, `sanity documents validate` | Utkast, publicering, innehållsfel och DJ-sidor mot ett riktigt Content Lake (R31) |
 
 Varje acceptanstest namnges med scenariots id, till exempel `test_us1_s3_resa_inom_ostergotland`,
 så att spårbarheten syns i testrapporten.
@@ -387,7 +388,8 @@ så att spårbarheten syns i testrapporten.
 **Innehåll i tester** (revision 2): Tester av kod på PR:er bygger sajten från en fast
 ögonblicksbild av innehållet i `tests/data/innehall/`. Då beror resultatet inte på vad
 redigerarna har publicerat. Publiceringsflödet (R19) kör sajttesterna och Lighthouse mot det
-riktiga innehållet.
+riktiga innehållet. Tester mot Sanity körs i ett eget arbetsflöde mot ett separat testprojekt
+(R31).
 
 **Nätverkstest för FR-040 och SC-010**: Playwright laddar varje sida och kontrollerar att inga
 anrop görs till andra värdar än sajten. Testet klickar sedan på Spela och kontrollerar att
@@ -466,6 +468,8 @@ med Sanitys bild-API vid bygget. Inga nya Python-beroenden behövs för CMS:et.
   Studio driftsätts gratis på `<namn>.sanity.studio`.
 - **Validering vid publicering**: obligatoriska fält, alternativtext för bilder (FR-030) och
   källa och datum för omdömen (FR-039) är valideringsregler i Studio som stoppar publiceringen.
+  Content Lake kontrollerar inte reglerna vid skrivningar via API:t, så bygget gör samma
+  kontroller igen (R31).
 - **Samtidig redigering**: Studio redigerar i realtid och visar vem som redigerar. Ändringar
   slås ihop, och historik finns (kantfallet i specen).
 - **Datalagring**: enligt Sanitys egna svarssidor ligger Content Lake hos Google Cloud i
@@ -476,6 +480,10 @@ med Sanitys bild-API vid bygget. Inga nya Python-beroenden behövs för CMS:et.
 - **Publika dataset**: gratisplanens dataset är publika. Publicerat innehåll går alltså att
   läsa via API:t utan inloggning, men det publiceras ändå på sajten. Utkast är inte publika.
   Bygget behöver därför ingen hemlig token.
+- **Två projekt** *(ändrat 2026-12-12, R31)*: `djpiggvar` för produktion och `djpiggvar-test`
+  för testmiljön och automatiska tester, båda på gratisplanen. Gratisplanen har bara publika
+  dataset och inga egna roller, så en token med skrivrätt gäller alla dataset i ett projekt.
+  Ett eget testprojekt gör att CI:s token inte kan ändra produktionsinnehållet.
 
 **Motivering**: Den enda vanliga molnbaserade CMS-tjänsten vars gratisplan räcker för flera
 redigerare (enligt jämförelser 2026), med innehållsmodellen som kod och data i EU.
@@ -612,7 +620,7 @@ Specen utesluter det i den här versionen.
 **Beslut**: Ett schemalagt arbetsflöde (`sakerhetskopia.yml`, varje natt) exporterar
 produktionsdatasetet med `sanity dataset export`, med bilder, till en S3-bucket med
 versionshantering och en livscykelregel på 90 dagar. Återställning görs med `sanity dataset
-import` och är dokumenterad i `docs/drift.md`. Exporten kräver en läs-token från Sanity, som
+import` och är dokumenterad i `docs/drift.md`. Återställningen provas i testprojektet (R31). Exporten kräver en läs-token från Sanity, som
 lagras som en hemlighet i GitHub (miljön `sakerhetskopia`).
 
 **Motivering**: Alla redigerare är administratörer (R18) och kan radera innehåll. Gratisplanens
@@ -776,7 +784,7 @@ i varje PR.
 ## R29. Testmiljö (beslut 2026-12-12)
 
 **Beslut**: Ett teststeg i samma AWS-projekt, före produktion. Egna stackar (`DjPiggvarTest*`)
-med egen DynamoDB-tabell, eget Sanity-dataset (`test`) och adressen
+med egen DynamoDB-tabell, eget Sanity-projekt (`djpiggvar-test`, R31) och adressen
 `test.djpiggvar.zappiamo.se`. Merge till `main` driftsätter först till test, kör röktesterna
 där och driftsätter sedan automatiskt till produktion om de går igenom. Testmiljön skickar
 `X-Robots-Tag: noindex` och har en `robots.txt` som stänger ute sökmotorer. SES-sandlådan
@@ -825,3 +833,65 @@ scenario i specen till något som syns.
 bilder i S3 bakom testmiljön (kräver en AWS-roll för PR:er), bildjämförelse som stoppar CI
 (för känsligt för små skillnader i rendering; jämförelsen visar i stället skillnaderna för en
 människa).
+
+---
+
+## R31. Automatiska tester mot Sanity (beslut 2026-12-12)
+
+**Bakgrund**: `/speckit-analyze` (fynd K1) visade att US4-1, US4-2, US4-5, US4-6 och US4-8 bara
+hade manuella kontroller i produktion (T120), trots att constitution II kräver ett automatiserat
+test per acceptansscenario. Sanitys dokumentation visar att det mesta går att automatisera:
+
+- Actions API (`POST /data/actions/{dataset}`, `sanity.action.document.publish`) skapar och
+  publicerar dokument. Parametern `perspective` (`published` eller `drafts`) avgör om utkast
+  syns i en fråga. Ett test kan alltså skapa innehåll, publicera, bygga och kontrollera.
+- Content Lake kontrollerar inte Studios valideringsregler vid skrivningar via API:t. Reglerna
+  testas därför för sig med `sanity documents validate`, och bygget måste stoppa ogiltigt
+  innehåll även om Studio har släppt igenom det.
+- Sanity rekommenderar snabba tester utan nätverk på varje ändring och tester mot ett riktigt
+  dataset i ett separat jobb som kräver hemligheter.
+- Gratisplanen: 2 dataset, båda publika, 2 webhooks, 10 000 dokument och inga egna roller.
+- Medlemmar hanteras med `/projects/{id}/acl`, som kräver en personlig inloggning och inte går
+  att nå med en robot-token.
+
+**Beslut**:
+
+1. **Ett eget Sanity-projekt för test**, `djpiggvar-test`, med samma schema från `cms/`
+   (projekt-id via miljövariabel). Testmiljön (R29) bygger från det. CI har en robot-token med
+   skrivrätt till testprojektet i GitHub-miljön `sanity-test`. Den kan inte röra produktionen.
+   Testinnehållet är påhittat, eftersom datasetet är publikt.
+2. **Tester per nivå**:
+
+| Nivå | Vad | Scenarier | När |
+|------|-----|-----------|-----|
+| Studio-regler | `sanity documents validate --file` på påhittade dokument i `tests/data/sanity/` | US4-3 (alternativtext), US5-4 (källa och datum), FR-037 (tillåtna värdar) | Varje PR (`ci.yml`) |
+| Bygget | Byggkontrollerna stoppar samma fel när innehållet kommer via API:t | US4-3, US4-5, US5-4 | Varje PR |
+| Utan CMS | Playwright blockerar `*.sanity.io` mot den byggda sajten, och import-linter förbjuder Lambdan att importera `innehall` | US4-8, FR-031 | Varje PR |
+| Integration | pytest mot testprojektet: utkast, publicering, mappning och bygge med `INNEHALL=sanity` | US4-2, US4-4 | `sanity.yml` på PR:er som ändrar innehållskedjan, varje natt och manuellt |
+| Testmiljö | pytest mot `test.djpiggvar.zappiamo.se`: publicering via Actions API startar `publicera.yml` för test | US4-1 (tid mätt), US4-5 (sajten oförändrad och felmejl), US4-7 (301) | `sanity.yml` varje natt och manuellt |
+
+3. **Städning**: testdokument får id med prefixet `test-<körning>-` och tas bort i slutet av
+   testet. Ett städsteg i varje körning tar bort rester äldre än ett dygn.
+   `concurrency: sanity-test` gör att två körningar inte krockar.
+4. **Inte ett krav för merge**: `sanity.yml` har sökvägsfilter och hemligheter, så det läggs
+   inte till i grenskyddet. Ett fel syns i PR:en och i den nattliga körningen.
+5. **US4-6 förblir manuellt** (borttagen redigerare kan inte logga in). Det prövar Sanitys
+   inloggning, inte projektets kod, och ett automatiskt test skulle kräva en personlig token i CI.
+   Avvikelsen står i planens tabell Complexity Tracking.
+
+**Att kontrollera när testprojektet skapas** (T154): att gratisplanen tillåter ett andra
+projekt, vilka roller en robot-token kan få, och att `sanity documents validate --file` fungerar
+utan inloggning. Fungerar det inte valideras reglerna med enhetstester i Vitest i `cms/`, med
+motivering i R17.
+
+**Alternativ som övervägdes**: datasetet `test` i produktionsprojektet (enklare, men CI:s token
+skulle kunna skriva i `production`), bara uppspelade API-svar (prövar inte publicering,
+perspektiv och webhook), och manuella kontroller (bryter mot constitution II).
+
+**Källor**: Sanitys dokumentation om
+[Actions API](https://www.sanity.io/docs/http-reference/actions),
+[perspektiv](https://www.sanity.io/docs/content-lake/perspectives),
+[schemavalidering och Content Lake](https://www.sanity.io/docs/content-lake/schema-validation-and-the-content-lake),
+[testning av Studio](https://www.sanity.io/learn/course/testing-sanity-studio),
+[Roles API](https://www.sanity.io/docs/http-reference/roles) och
+[priser](https://www.sanity.io/pricing), lästa 2026-12-12.

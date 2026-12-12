@@ -109,7 +109,8 @@ cd cms && npm ci && npx sanity dev     # Studio på http://localhost:3333
 uv run pytest tests/innehall -v        # Hämtning, mappning och byggfel med svenska fältnamn
 ```
 
-**Manuell kontroll i Studio** (mot ett testdataset, inte `production`):
+**Kontroll i Studio** (mot testprojektet `djpiggvar-test`, inte produktionen). Reglerna testas också
+automatiskt med `uv run pytest tests/innehall/test_studioregler.py` (research R31):
 
 | Steg | Förväntat |
 |------|-----------|
@@ -119,7 +120,15 @@ uv run pytest tests/innehall -v        # Hämtning, mappning och byggfel med sve
 | Skriv "5 000 kr" i en sidtext | Varning om att priser inte skrivs i fri text (FR-032) |
 | Ändra samma DJ i två webbläsare samtidigt | Båda ser varandras ändringar, inget försvinner |
 
-**Publiceringsflödet i produktion** (research R19):
+**Tester mot Sanity** (research R31). Kräver en token till testprojektet:
+
+```bash
+SANITY_TEST_TOKEN=... make test-sanity       # US4-2 och US4-4 mot testprojektet
+gh workflow run sanity.yml                   # Även US4-1, US4-5 och US4-7 mot testmiljön
+```
+
+**Publiceringsflödet i produktion** (research R19). Scenarierna testas automatiskt mot testmiljön.
+Tabellen visar vad som kan kontrolleras för hand i produktion:
 
 | Steg | Förväntat |
 |------|-----------|
@@ -128,8 +137,8 @@ uv run pytest tests/innehall -v        # Hämtning, mappning och byggfel med sve
 | Publicera tre ändringar inom en minut | Högst två körningar, och sajten visar alla tre ändringarna |
 | Lägg till en ny DJ | Ny sida, med i Om oss, `sitemap.xml` och `llms.txt` (US4-4) |
 | Avpublicera DJ:n | `/dj/<slug>/` ger 301 till `/om-oss/` efter nästa bygge (US4-7) |
-| Gör ett innehållsfel som Studio inte stoppar (via API i testdataset) | Ingen driftsättning. Ett mejl till `PUBLICERING_MOTTAGARE` med sida och fält (US4-5) |
-| Ta bort en redigerare i Sanitys medlemslista | Personen kan inte logga in i Studio (US4-6) |
+| Gör ett innehållsfel som Studio inte stoppar (via API i testprojektet) | Ingen driftsättning. Ett mejl till `PUBLICERING_MOTTAGARE` med sida och fält (US4-5) |
+| Ta bort en redigerare i Sanitys medlemslista | Personen kan inte logga in i Studio (US4-6, bara manuellt) |
 
 **Sökmotorer (FR-053, US3-8):** efter en publicering visar loggen i `publicera.yml` att IndexNow
 svarade 200 eller 202 för de ändrade adresserna. Search Console och Bing Webmaster Tools visar
@@ -147,7 +156,7 @@ uv run pytest tests/e2e/test_tredje_part.py -v
 **Förväntat**: inga anrop till andra värdar på någon sida förrän besökaren har klickat. Efter
 ett klick på Spela anropas bara den valda musiktjänsten (US5-2, US5-3).
 
-**Sajten utan CMS** (US4-8): blockera `*.sanity.io` lokalt och kör `make dev`. **Förväntat**: den
+**Sajten utan CMS** (US4-8, automatiskt i `tests/e2e/test_us4_s8_utan_cms.py`): blockera `*.sanity.io` lokalt och kör `make dev`. **Förväntat**: den
 senast byggda sajten, kalkylatorn och förfrågan fungerar. `make build INNEHALL=sanity` fallerar
 med ett tydligt fel, och inget driftsätts.
 
@@ -176,8 +185,10 @@ Stegen görs en gång och dokumenteras i `docs/drift.md` när de är gjorda.
 5. Be AWS lyfta SES ur sandlådan (Support → SES production access). Tills dess går mejl bara till
    verifierade adresser.
 6. Bekräfta prenumerationen på SNS-larmet och budgetlarmet i mejlen som kommer.
-7. Sanity (revision 2): skapa projektet med datasetet `production` på gratisplanen och
+7. Sanity (revision 2): skapa projektet `djpiggvar` med datasetet `production` på gratisplanen och
    kontrollera var datan lagras och att personuppgiftsbiträdesavtalet gäller (research R18).
+   Skapa testprojektet `djpiggvar-test` och lägg dess skriv-token i GitHub-miljön `sanity-test`
+   (research R31).
    Driftsätt Studio med `npx sanity deploy`. Bjud in redigerarna.
 8. Skapa en finkornig GitHub-token (bara det här repot, `Actions: write`, ett års giltighet) och
    lägg in den i Sanity-webhooken mot `publicera.yml` (research R19). Lägg in en påminnelse om
@@ -207,5 +218,5 @@ testmiljö, eller kör integrationstestet `test_us2_s6_mejlfel_larmar`. **Förv�
 finns sparad med status `misslyckat` efter sista försöket, posten ligger i kön för misslyckade,
 och larmet går till ägarens e-post.
 
-Återställ innehåll från en säkerhetskopia till ett testdataset enligt `docs/drift.md`.
-**Förväntat**: alla dokument och bilder finns kvar, och ett bygge mot testdatasetet går igenom.
+Återställ innehåll från en säkerhetskopia till testprojektet enligt `docs/drift.md`.
+**Förväntat**: alla dokument och bilder finns kvar, och ett bygge mot testprojektet går igenom.
