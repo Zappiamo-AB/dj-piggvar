@@ -1,0 +1,209 @@
+openapi: 3.1.0
+info:
+  title: DJ Piggvar API
+  version: 1.0.0
+  description: |
+    API för prisförslag och bokningsförfrågan. Nås på samma ursprung som sajten,
+    https://djpiggvar.zappiamo.se/api/..., via CloudFront och API Gateway HTTP API.
+
+    Båda endpoints tar emot två format:
+    - `application/json` från kalkylatorns skript. Svaret är JSON.
+    - `application/x-www-form-urlencoded` från formuläret utan JavaScript. Svaret är en
+      renderad HTML-sida (`text/html`) med samma innehåll och fel som JSON-svaret.
+
+    Servern räknar alltid om priset. Inga belopp från klienten används som pris.
+    Felmeddelanden är på svenska och kommer från språkfilen.
+servers:
+  - url: https://djpiggvar.zappiamo.se
+paths:
+  /api/prisforslag:
+    post:
+      operationId: skapaPrisforslag
+      summary: Beräkna ett prisförslag (US1, FR-001–FR-010)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Prisforfragan' }
+          application/x-www-form-urlencoded:
+            schema: { $ref: '#/components/schemas/Prisforfragan' }
+      responses:
+        '200':
+          description: Prisförslag
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Prisforslag' }
+            text/html:
+              schema: { type: string, description: Sidan Pris och boka med prisförslaget och kontaktfälten }
+        '422':
+          description: Ogiltig indata. Inget prisförslag (US1-9, US1-10)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Valideringsfel' }
+            text/html:
+              schema: { type: string }
+        '429':
+          description: För många anrop från samma avsändare (FR-018)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Fel' }
+  /api/forfragan:
+    post:
+      operationId: skickaForfragan
+      summary: Skicka en bokningsförfrågan (US2, FR-012–FR-018)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Bokningsforfragan' }
+          application/x-www-form-urlencoded:
+            schema: { $ref: '#/components/schemas/Bokningsforfragan' }
+      responses:
+        '201':
+          description: |
+            Förfrågan är sparad. Mejlen skickas asynkront, så svaret kommer även om
+            utskicket senare misslyckas (US2-6). Samma svar ges för honeypot-spam,
+            men då sparas och skickas inget (US2-7).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Kvitto' }
+            text/html:
+              schema: { type: string, description: Bekräftelsesida med referensnummer }
+        '200':
+          description: |
+            Dubblett. Samma innehåll skickades inom 10 minuter. Det tidigare
+            referensnumret returneras och inget nytt sparas eller skickas.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Kvitto' }
+        '409':
+          description: |
+            Priset har ändrats sedan besökaren såg det (prisreglerna har uppdaterats).
+            Inget sparas. Svaret innehåller det nya prisförslaget, som visas innan
+            besökaren skickar igen.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PrisAndrat' }
+            text/html:
+              schema: { type: string }
+        '422':
+          description: Ogiltig indata. Felen anges per fält och inget sparas (US2-5)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Valideringsfel' }
+            text/html:
+              schema: { type: string }
+        '429':
+          description: För många förfrågningar från samma avsändare (FR-018)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Fel' }
+            text/html:
+              schema: { type: string }
+components:
+  schemas:
+    Eventtyp:
+      type: string
+      enum: [brollop, foretagsfest, fodelsedag, student, klubb, privatfest]
+    TillvalId:
+      type: string
+      description: Id från prisreglerna. I dag toppar, baslada, discoljus, stroboskop, mikrofon, mixer, silent_disco
+    Prisforfragan:
+      type: object
+      required: [eventtyp, datum, starttid, timmar, postnummer]
+      properties:
+        eventtyp: { $ref: '#/components/schemas/Eventtyp' }
+        datum: { type: string, format: date, description: 'Idag till idag + 24 månader, Europe/Stockholm' }
+        starttid: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' }
+        timmar: { type: integer, minimum: 3, maximum: 12, description: Gränserna kommer från prisreglerna }
+        postnummer: { type: string, description: '5 siffror, blanksteg tillåtna ("582 22")' }
+        tillval:
+          type: array
+          items: { $ref: '#/components/schemas/TillvalId' }
+          uniqueItems: true
+          description: I formulärformat skickas fältet en gång per valt tillval
+    Prisrad:
+      type: object
+      required: [typ, id, text, antal, belopp_inkl_moms]
+      properties:
+        typ: { type: string, enum: [grundpaket, extra_timmar, tillval, resa] }
+        id: { type: string }
+        text: { type: string, description: 'Färdig text från språkfilen, t.ex. "2 extra timmar"' }
+        antal: { type: integer, minimum: 1 }
+        belopp_exkl_moms: { type: [integer, 'null'] }
+        belopp_inkl_moms:
+          type: [integer, 'null']
+          description: 'null betyder "lämnas i vårt svar"'
+    Prisforslag:
+      type: object
+      required: [rader, summa_exkl_moms, moms, summa_inkl_moms, exklusive_resa, exklusive_silent_disco, kraver_kompletterande_offert, prisversion]
+      properties:
+        rader: { type: array, items: { $ref: '#/components/schemas/Prisrad' } }
+        summa_exkl_moms: { type: integer }
+        moms: { type: integer }
+        summa_inkl_moms: { type: integer }
+        exklusive_resa: { type: boolean }
+        exklusive_silent_disco: { type: boolean }
+        kraver_kompletterande_offert: { type: boolean }
+        prisversion: { type: string, description: De första 12 tecknen av SHA-256 av prisreglerna }
+      example:
+        rader:
+          - { typ: grundpaket, id: grundpaket, text: 'Grundpaket: DJ, DJ-bänk och 3 timmar', antal: 1, belopp_exkl_moms: 4000, belopp_inkl_moms: 5000 }
+          - { typ: resa, id: ostergotland, text: Resa inom Östergötland, antal: 1, belopp_exkl_moms: 1000, belopp_inkl_moms: 1250 }
+        summa_exkl_moms: 5000
+        moms: 1250
+        summa_inkl_moms: 6250
+        exklusive_resa: false
+        exklusive_silent_disco: false
+        kraver_kompletterande_offert: false
+        prisversion: 3f9a1c0b7d2e
+    Bokningsforfragan:
+      allOf:
+        - $ref: '#/components/schemas/Prisforfragan'
+        - type: object
+          required: [namn, epost, telefon, kundtyp, adress, samtycke]
+          properties:
+            namn: { type: string, minLength: 1, maxLength: 100 }
+            epost: { type: string, format: email, maxLength: 254 }
+            telefon: { type: string, pattern: '^[0-9 +()\-]{7,20}$' }
+            kundtyp: { type: string, enum: [privat, foretag] }
+            foretagsnamn: { type: string, maxLength: 100, description: Obligatoriskt när kundtyp är foretag }
+            organisationsnummer: { type: string, pattern: '^[0-9]{6}-?[0-9]{4}$', description: Obligatoriskt när kundtyp är foretag. Kontrollsiffran kontrolleras (Luhn) }
+            fakturaadress: { type: string, maxLength: 300, description: Obligatoriskt när kundtyp är foretag }
+            fakturareferens: { type: string, maxLength: 100 }
+            faktura_epost: { type: string, format: email, maxLength: 254 }
+            adress: { type: string, minLength: 1, maxLength: 200 }
+            antal_gaster: { type: integer, minimum: 1, maximum: 2000 }
+            fritext: { type: string, maxLength: 2000 }
+            samtycke: { type: boolean, const: true, description: 'FR-013. I formulärformat: "on"' }
+            visad_summa_inkl_moms: { type: integer, description: Jämförs med omräknat pris, används aldrig som pris (R10) }
+            prisversion: { type: string }
+            webbplats: { type: string, maxLength: 0, description: Honeypot. Ska vara tomt }
+    Kvitto:
+      type: object
+      required: [referens, prisforslag]
+      properties:
+        referens: { type: string, pattern: '^DP-[0-9A-HJKMNP-TV-Z]{6}$', example: DP-7K3M9Q }
+        prisforslag: { $ref: '#/components/schemas/Prisforslag' }
+    PrisAndrat:
+      type: object
+      required: [meddelande, prisforslag]
+      properties:
+        meddelande: { type: string, example: Priset har ändrats. Kontrollera det nya priset och skicka igen. }
+        prisforslag: { $ref: '#/components/schemas/Prisforslag' }
+    Valideringsfel:
+      type: object
+      required: [fel]
+      properties:
+        fel:
+          type: object
+          description: Fältnamn till felmeddelande. Nyckeln "_" används för fel som inte hör till ett fält
+          additionalProperties: { type: string }
+          example:
+            postnummer: Postnumret finns inte. Kontrollera att du har skrivit fem siffror.
+            datum: Datumet har redan passerat.
+    Fel:
+      type: object
+      required: [meddelande]
+      properties:
+        meddelande: { type: string }

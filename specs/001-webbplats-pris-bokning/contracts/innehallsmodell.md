@@ -1,0 +1,164 @@
+# Kontrakt: innehållsmodellen i CMS:et (Sanity)
+
+Det här kontraktet gäller mellan redigerarna, Sanity Studio (`cms/schemas/`) och bygget
+(`src/djpiggvar/innehall/`). Det täcker FR-026–FR-039, och besluten finns i
+[research.md R18–R23](../research.md#r18-val-av-headless-cms).
+
+- Studio *tillämpar* reglerna: ett dokument som bryter mot en regel med nivån **fel** kan inte
+  publiceras.
+- Bygget *kontrollerar* samma regler igen. Om innehåll ändå är fel stoppas driftsättningen
+  (FR-029). Det täcker till exempel innehåll som har ändrats via API:t.
+
+## Gemensamt
+
+**Språkfält.** All text som visas på sajten är ett objekt `{sv, en}`. Svenska är obligatoriskt
+(nivå **fel**). Engelska är valfritt och visas inte förrän engelska publiceras (FR-024).
+
+**Bild.** En Sanity-bild med `alt: {sv, en}`. Svensk alternativtext är obligatorisk (FR-030).
+Bilden måste vara minst 1 200 px bred, annars ges en **varning**.
+
+**Social länk.**
+
+| Fält | Typ | Regel |
+|------|-----|-------|
+| `tjanst` | lista | `instagram`, `facebook`, `tiktok`, `youtube`, `soundcloud`, `mixcloud`, `spotify`, `annan` |
+| `url` | URL | `https`. Värden ska matcha tjänsten utom för `annan` (**fel**) |
+
+Begränsningar för texterna nedan anges i tecken.
+
+## Dokumenttyper
+
+### `installningar` (ett enda dokument)
+
+| Fält | Typ | Regel |
+|------|-----|-------|
+| `sociala_lankar` | lista av social länk | Verksamhetens länkar (FR-036) |
+
+Företagsuppgifter, kontaktuppgifter och faktureringsuppgifter ligger inte i CMS:et utan i
+`config/foretag.toml` (research R25, FR-044).
+
+### `sida` (ett dokument per fast sida)
+
+Id:t är fast: `start`, `pris-och-boka`, `om-oss`, `vanliga-fragor`, `kontakt`, `integritet`.
+Sidorna kan inte skapas eller tas bort i Studio, bara redigeras. Adresserna styrs av koden.
+
+| Fält | Typ | Regel |
+|------|-----|-------|
+| `titel` | språkfält | 1–60 (**fel**) |
+| `beskrivning` | språkfält | 50–155 (**fel**). Används som meta-beskrivning |
+| `rubrik` | språkfält | 1–80 (**fel**). Sidans `<h1>` |
+| `ingress` | språkfält | Högst 300 |
+| `sektioner` | lista av `{rubrik, text, bild?}` | Texten är begränsad rik text: stycken, fetstil, länkar och punktlistor. Inga rubriker inne i texten och inga inbäddningar |
+
+Priser skrivs aldrig i texten. Prisavsnitten på Start, Pris och boka och Vanliga frågor
+genereras av mallarna från prisreglerna (FR-032). Studio visar en **varning** om texten
+innehåller ett belopp ("kr" efter en siffra).
+
+### `eventtyp` (sex dokument)
+
+Id:t är fast och samma som i prisreglerna: `brollop`, `foretagsfest`, `fodelsedag`, `student`,
+`klubb`, `privatfest`. Adresserna är fasta enligt [sajt.md](./sajt.md).
+
+Fälten är desamma som för `sida`, plus `kort_text` (språkfält, högst 160), som används i listor
+och i `llms.txt`.
+
+### `fraga` (vanliga frågor)
+
+| Fält | Typ | Regel |
+|------|-----|-------|
+| `fraga` | språkfält | 1–150 (**fel**) |
+| `svar` | språkfält, begränsad rik text | Obligatoriskt (**fel**) |
+| `amne` | lista | Ett av ämnena i FR-047: `ingar`, `uppsattning`, `speltid`, `musik`, `formote`, `framforhallning`, `svarstid`, `betalning`, `avbokning`, `reserv`, `resor`, `forfragan`, `ovrigt` (**fel** om det saknas) |
+| `omraden`, `eventtyper` | referenser | Valfritt. Frågan visas också på de sidorna |
+| `ordning` | heltal | Sorteringsordning |
+
+Priser skrivs som platshållare, till exempel `{pris:grundpaket}`, `{pris:extra_timme}` och
+`{pris:tillval.toppar}`. Mallen fyller i dem från prisreglerna (research R26). Okända
+platshållare ger **fel**.
+
+### `dj` (FR-034, FR-035)
+
+| Fält | Typ | Regel |
+|------|-----|-------|
+| `namn` | text | 1–60 (**fel**) |
+| `slug` | slug från namnet | Unik, `[a-z0-9-]`. **Varning** om den ändras efter publicering (R21) |
+| `foto` | bild | Valfritt. Utan foto visas vinylplatshållaren |
+| `kort_presentation` | språkfält | 1–160 (**fel**). Används på Om oss och som meta-beskrivning |
+| `presentation` | språkfält, begränsad rik text | Obligatoriskt (**fel**). CV: erfarenhet, typer av event |
+| `eventtyper` | lista av referenser till `eventtyp` | Valfritt |
+| `genrer` | lista av text | Högst 10, högst 30 tecken var |
+| `spelar_sedan` | årtal | Valfritt, 1970–innevarande år. Visas som "DJ sedan 2009" (FR-034) |
+| `sociala_lankar` | lista av social länk | Valfritt |
+| `mixar` | lista av mix | Högst 6 |
+| `ordning` | heltal | Ordning på Om oss |
+
+Fält för pris, tillgänglighet eller bokning av en enskild DJ finns inte (FR-035).
+
+**Mix** (FR-037)
+
+| Fält | Typ | Regel |
+|------|-----|-------|
+| `titel` | text | 1–100 (**fel**) |
+| `url` | URL | Värden `soundcloud.com`, `mixcloud.com` eller `open.spotify.com` (**fel**) |
+
+Tjänsten bestäms av värden. Spelaren laddas först vid klick ([sajt.md](./sajt.md#musik-på-dj-sidorna)).
+
+### `omdome` (FR-039)
+
+| Fält | Typ | Regel |
+|------|-----|-------|
+| `text` | språkfält | 1–600 (**fel**) |
+| `namn` | text | 1–60 (**fel**). Som kunden har godkänt, till exempel "Anna och Erik" |
+| `eventtyp` | referens till `eventtyp` | Obligatoriskt (**fel**) |
+| `datum` | datum | Obligatoriskt (**fel**) och inte i framtiden |
+| `kalla` | lista | `google`, `facebook`, `mejl`, `annan`. Obligatoriskt (**fel**) |
+| `lank` | URL | Valfritt. Visas som "Läs på Google" och så vidare |
+| `samtycke` | sant/falskt | Måste vara sant (**fel**): "Kunden har godkänt att omdömet visas" |
+| `omrade` | referens till `omrade` | Valfritt. Omdömet visas också på områdessidan |
+
+### `omrade` (fyra dokument, FR-046)
+
+Id:t är fast: `linkoping`, `norrkoping`, `ostergotland`, `goteborgsregionen`. Varje id kopplas i
+koden till en zon i prisreglerna och till en adress enligt [sajt.md](./sajt.md).
+
+Fälten är desamma som för `sida`, plus `lokalt` (språkfält, begränsad rik text), som till
+exempel tar upp lokaler där DJ Piggvar har spelat. Bygget kräver minst 250 ord egen text per sida.
+
+### `tillval_text` (ett per tillval i prisreglerna, och ett för grundpaketet, FR-050)
+
+| Fält | Typ | Regel |
+|------|-----|-------|
+| `tillval_id` | lista, id från prisreglerna | Unikt (**fel**). Bygget stoppas om ett tillval i prisreglerna saknar text |
+| `beskrivning` | språkfält | 1–300 (**fel**) |
+| `foto` | bild | Valfritt |
+
+Priset finns aldrig här.
+
+### `bokningsvillkor` (ett enda dokument, FR-048)
+
+| Fält | Typ | Regel |
+|------|-----|-------|
+| `text` | språkfält, begränsad rik text | Obligatoriskt (**fel**) |
+| `galler_fran` | datum | Obligatoriskt (**fel**). Visas på sidan och i bekräftelsemejlet |
+
+### `fakta` (ett enda dokument, FR-051)
+
+| Fält | Typ | Regel |
+|------|-----|-------|
+| `siffror` | lista av `{varde, etikett}` | Till exempel `{varde: "120", etikett: "bröllop sedan 2015"}`. Högst 4 |
+| `kunder` | lista av `{namn, logotyp, tillstand}` | `tillstand` måste vara sant (**fel**): "Kunden har godkänt att logotypen visas" |
+
+Studio visar texten "Ange bara verkliga uppgifter" vid fälten.
+
+## Vad bygget hämtar
+
+En GROQ-fråga per dokumenttyp, bara publicerade dokument (utan `drafts.`-prefix), via
+`https://<projekt>.apicdn.sanity.io/v<datum>/data/query/production`. Svaret görs om till
+frysta dataclasses i `src/djpiggvar/innehall/modeller.py`. Fält som saknas eller är fel ger ett
+byggfel med dokumentets namn och fältets svenska etikett, så att felmejlet (research R19) går
+att förstå för en redigerare.
+
+## Det som aldrig finns i CMS:et
+
+Prisregler, zoner och moms (FR-032), företagsuppgifter (FR-044), bokningsförfrågningar och andra uppgifter om besökare
+(FR-033), systemtexter som knappar, fel och mejl (FR-024), samt adresser till fasta sidor.

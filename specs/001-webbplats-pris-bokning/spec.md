@@ -4,12 +4,24 @@
 
 **Created**: 2026-12-11
 
-**Status**: Approved (2026-12-11)
+**Status**: Approved, revision 2 (2026-12-12). Revision 1 godkändes 2026-12-11.
 
 **Input**: User description: "Webbplats för DJ Piggvar på djpiggvar.zappiamo.se där besökaren får ett
 prisförslag direkt utifrån eventtyp, datum, längd, plats och tillval, kan skicka en
 bokningsförfrågan med mejlbekräftelse, och där sajten är lätt att hitta för både sökmotorer och
 AI-assistenter."
+
+**Revision 2**: "Innehållet på sajten ska vara redigerbart på ett enkelt sätt med ett CMS. DJ:arna
+ska kunna redigera sina CV-sidor, och det ska vara enkelt att lägga upp och ändra innehåll.
+Sajten ska ha integrationer med sociala medier och annat som är intressant för en
+DJ-verksamhet."
+
+## Revisionshistorik
+
+| Revision | Datum | Ändring |
+|----------|-------|---------|
+| 1 | 2026-12-11 | Första godkända versionen: prisförslag, bokningsförfrågan, hittbarhet |
+| 2 | 2026-12-12 | Redigerbart innehåll i ett headless CMS (US4), en sida per DJ, musik, omdömen och sociala länkar (US5). Nya krav FR-026–FR-040, SC-009–SC-010. Ändrade FR-020, FR-021, FR-024, SC-007 och antaganden. Instagramflödet (FR-038) skjuts upp eftersom DJ Piggvar inte har något Instagramkonto än. Företagsuppgifter för Zappiamo AB, innehåll på integritetssidan och faktureringsuppgifter för företagskunder (FR-041–FR-045, ändrad FR-012 och FR-016, US2-8, US3-5). Efter en jämförelse med konkurrenterna ([benchmark.md](./benchmark.md)) tillkommer sidor per område, krav på ämnen för vanliga frågor, bokningsvillkor, svarstid, beskrivning av utrustningen, verifierbara siffror, datering och anmälan till sökmotorer (FR-046–FR-053, US3-6–US3-8, ändrade FR-020, FR-034, SC-008, nytt SC-011) |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -86,6 +98,10 @@ fram med korrekt innehåll och att förfrågan finns sparad.
    ändå sparad, besökaren får bekräftelsen på skärmen, och utskicket görs om eller larmar.
 7. **Given** ett automatiserat spamutskick, **When** det skickas, **Then** avvisas det utan att
    något mejl skickas.
+8. **Given** besökaren väljer företag, **When** organisationsnummer eller fakturaadress saknas,
+   eller organisationsnumret är ogiltigt, **Then** markeras felet vid fältet och inget skickas.
+   **Given** giltiga uppgifter, **When** förfrågan skickas, **Then** innehåller mejlet till DJ
+   Piggvar företagsnamn, organisationsnummer, fakturaadress och fakturareferens.
 
 ---
 
@@ -105,13 +121,86 @@ data och prestandamätning, och kontrollera att `llms.txt` och sitemap listar al
 1. **Given** sajten är publicerad, **When** en sida hämtas utan JavaScript, **Then** är allt
    innehåll läsbart.
 2. **Given** vilken sida som helst, **When** den strukturerade datan valideras, **Then** finns
-   inga fel. Verksamheten beskrivs med tjänster, serviceområde och priser, och FAQ-sidan som
-   frågor och svar.
+   inga fel. Verksamheten beskrivs med tjänster, serviceområde och priser, FAQ-sidan som
+   frågor och svar, och varje DJ-sida som en person som är knuten till verksamheten.
 3. **Given** sajten är publicerad, **When** `/llms.txt` hämtas, **Then** sammanfattar den
-   verksamheten, tjänsterna, prisreglerna, serviceområdet och länkar till alla sidor.
+   verksamheten, tjänsterna, prisreglerna, serviceområdet och DJ:arna och länkar till alla sidor.
 4. **Given** varje eventtyp (bröllop, företagsfest, födelsedag, student, klubb, privatfest),
    **When** besökaren navigerar, **Then** finns en egen sida med anpassad text och en länk till
    kalkylatorn med eventtypen förvald.
+5. **Given** vilken sida som helst, **When** besökaren läser sidfoten, **Then** framgår att DJ
+   Piggvar drivs av Zappiamo AB, med organisationsnummer och en länk till Kontakt, där alla
+   företags- och faktureringsuppgifter finns.
+6. **Given** sidan för ett område (till exempel Norrköping), **When** den läses, **Then** visar
+   den resekostnaden till området, ett prisexempel inklusive moms som stämmer med kalkylatorn,
+   och text och omdömen som gäller området.
+7. **Given** sidan Vanliga frågor, **When** den läses, **Then** besvaras varje ämne i FR-047.
+8. **Given** en ny eller ändrad sida har publicerats, **When** publiceringen är klar, **Then**
+   har sökmotorerna fått besked om ändringen, och sidan visar när den senast uppdaterades.
+
+---
+
+### User Story 4 - Redigera innehållet och DJ-sidorna (Priority: P4)
+
+En redigerare, till exempel ägaren eller en av DJ:arna, loggar in i ett webbaserat
+redigeringsverktyg och ändrar texter, bilder, vanliga frågor, omdömen eller en DJ-sida. Hen
+sparar utkast och publicerar när det är klart. Ändringen syns på sajten efter några minuter,
+utan att någon behöver röra koden.
+
+**Why this priority**: Gör att innehållet kan hållas aktuellt och växa utan utvecklare. Det
+förutsätter sidorna i US3, men P1–P3 kan lanseras med innehåll som läggs in vid lanseringen.
+
+**Independent Test**: Logga in som redigerare, ändra en DJ-sida och publicera. Kontrollera att
+ändringen syns på sajten inom 10 minuter och att ett utkast inte syns.
+
+**Acceptance Scenarios**:
+
+1. **Given** en inloggad redigerare, **When** hen ändrar texten på en DJ-sida och publicerar,
+   **Then** syns ändringen på sajten inom 10 minuter.
+2. **Given** en redigerare sparar en ändring som utkast, **When** sajten visas, **Then** syns
+   inte ändringen.
+3. **Given** en redigerare laddar upp ett foto, **When** hen försöker publicera utan
+   alternativtext, **Then** går det inte. Med alternativtext visas fotot i en storlek och ett
+   format som är anpassade för snabb visning.
+4. **Given** en redigerare lägger till en ny DJ och publicerar, **When** sajten har
+   uppdaterats, **Then** finns en ny DJ-sida, och DJ:n finns med på Om oss, i sitemap, i
+   `llms.txt` och i den strukturerade datan.
+5. **Given** publicerat innehåll som inte klarar sajtens kontroller, till exempel ett tomt
+   obligatoriskt fält, **When** sajten ska uppdateras, **Then** ligger den föregående versionen
+   kvar, och redigeraren och ägaren får besked om vad som är fel.
+6. **Given** en person som inte längre ska redigera, **When** ägaren tar bort personens
+   åtkomst, **Then** kan personen inte logga in och ändra något.
+7. **Given** en DJ-sida avpubliceras, **When** någon besöker dess adress, **Then** leds
+   besökaren till Om oss.
+8. **Given** redigeringsverktyget inte går att nå, **When** en besökare använder sajten,
+   **Then** fungerar sajten, kalkylatorn och bokningsförfrågan som vanligt.
+
+---
+
+### User Story 5 - Lyssna på DJ:arna och se vad de gör (Priority: P5)
+
+En besökare som vill veta mer om en DJ läser DJ-sidan, lyssnar på en mix, följer länkar till
+DJ:ns sociala medier och läser omdömen från tidigare kunder.
+
+**Why this priority**: Bygger förtroende och skiljer DJ Piggvar från konkurrenter, men sajten
+fungerar och säljer utan det.
+
+**Independent Test**: Öppna en DJ-sida och startsidan med nätverksövervakning. Kontrollera att
+inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, och att omdömen visas.
+
+**Acceptance Scenarios**:
+
+1. **Given** en DJ-sida med länkar till sociala medier, **When** den visas, **Then** finns
+   länkarna med tjänstens namn, och de beskrivs också i den strukturerade datan.
+2. **Given** en DJ-sida med en mix från SoundCloud, Mixcloud eller Spotify, **When** sidan
+   laddas, **Then** visas mixens titel och en Spela-knapp, och sidan har inte kontaktat
+   musiktjänsten. **When** besökaren klickar på Spela, **Then** laddas tjänstens spelare och
+   mixen spelas. Det framgår före klicket att innehållet kommer från den tjänsten.
+3. **Given** vilken sida som helst, **When** den har laddats och besökaren inte har klickat på
+   något, **Then** har webbläsaren inte kontaktat någon annan värd än sajten.
+4. **Given** ett omdöme med text, namn, eventtyp, datum och källa, **When** det publiceras,
+   **Then** visas det på startsidan och på sidan för eventtypen. **Given** ett omdöme utan
+   källa eller datum, **When** redigeraren försöker publicera, **Then** går det inte.
 
 ---
 
@@ -128,6 +217,16 @@ data och prestandamätning, och kontrollera att `llms.txt` och sitemap listar al
   och om priset har ändrats visas det nya priset innan förfrågan skickas.
 - Besökaren skickar samma förfrågan två gånger, till exempel genom dubbelklick: endast en
   förfrågan registreras.
+- Två redigerare ändrar samma innehåll samtidigt: ingen ändring får försvinna utan att
+  redigeraren märker det.
+- En redigerare skriver ett pris i en fri text som inte stämmer med prisreglerna: sajten kan
+  inte upptäcka det. Därför genereras alla prisuppgifter från prisreglerna (FR-032), och
+  redigeringsinstruktionen säger att priser inte skrivs i fri text.
+- En DJ saknar foto: designsystemets vinylplatshållare visas.
+- En mixlänk slutar fungera hos musiktjänsten: sajten visar fortfarande titeln, och felet syns
+  först när besökaren klickar på Spela. Det är godtagbart i den här versionen.
+- Många publiceringar i snabb följd: sajten uppdateras med den senaste versionen, och ingen
+  publicering hoppas över utan att den senare versionen innehåller den.
 
 ## Requirements *(mandatory)*
 
@@ -168,9 +267,12 @@ data och prestandamätning, och kontrollera att `llms.txt` och sitemap listar al
 **Bokningsförfrågan**
 
 - **FR-012**: Besökaren MÅSTE kunna skicka en bokningsförfrågan från prisförslaget med följande
-  uppgifter: namn*, e-post*, telefon*, privat eller företag* (vid företag även företagsnamn),
-  eventtyp*, datum*, starttid*, antal timmar*, eventadress* med postnummer*, ungefärligt antal
-  gäster och fritext. Fält markerade med * är obligatoriska.
+  uppgifter: namn*, e-post*, telefon*, privat eller företag*, eventtyp*, datum*, starttid*,
+  antal timmar*, eventadress* med postnummer*, ungefärligt antal gäster och fritext. Vid
+  företag även företagsnamn*, organisationsnummer*, fakturaadress*, fakturareferens och
+  e-postadress för faktura. Fält markerade med * är obligatoriska. Organisationsnumret MÅSTE
+  kontrolleras så att det har rätt form och kontrollsiffra. *(Ändrad i revision 2:
+  faktureringsuppgifter för företag.)*
 - **FR-013**: Besökaren MÅSTE godkänna hanteringen av personuppgifter innan förfrågan skickas,
   med en länk till integritetsinformationen.
 - **FR-014**: Systemet MÅSTE räkna om priset vid inskick och använda det omräknade priset i
@@ -180,7 +282,8 @@ data och prestandamätning, och kontrollera att `llms.txt` och sitemap listar al
   Mejlet ska gå att besvara direkt till besökaren.
 - **FR-016**: Systemet MÅSTE skicka ett bekräftelsemejl till besökaren från
   djpiggvar@zappiamo.se med sammanfattning, referensnummer och tydlig information om att det är
-  en förfrågan.
+  en förfrågan. Mejlet MÅSTE avslutas med företagsuppgifterna enligt FR-041. *(Ändrad i
+  revision 2.)*
 - **FR-017**: Systemet MÅSTE spara varje förfrågan innan mejlen skickas, så att ingen förfrågan
   går förlorad om ett mejlutskick misslyckas. Misslyckade utskick MÅSTE göras om och, om de
   fortfarande misslyckas, larma.
@@ -190,17 +293,122 @@ data och prestandamätning, och kontrollera att `llms.txt` och sitemap listar al
 
 **Innehåll, hittbarhet och anpassningsbarhet**
 
-- **FR-020**: Sajten MÅSTE ha sidorna Start, Pris och boka, en sida per eventtyp, Om oss och våra
-  DJ:ar, Vanliga frågor, Kontakt och Integritet.
-- **FR-021**: Varje sida MÅSTE ha relevant strukturerad data, unik titel och beskrivning, och
-  finnas med i sitemap och `llms.txt`.
+- **FR-020**: Sajten MÅSTE ha sidorna Start, Pris och boka, en sida per eventtyp, en sida per
+  område (FR-046), Om oss och våra DJ:ar, en sida per DJ, Vanliga frågor, Bokningsvillkor,
+  Kontakt och Integritet. *(Ändrad i revision 2.)*
+- **FR-021**: Varje sida, även sidor som skapas i redigeringsverktyget, MÅSTE ha relevant
+  strukturerad data, unik titel och beskrivning, och finnas med i sitemap och `llms.txt`.
+  *(Ändrad i revision 2.)*
 - **FR-022**: Serviceområdet (Linköping, Östergötland, Göteborgsregionen, övriga Sverige på
   förfrågan) och prismodellen MÅSTE beskrivas i klartext på sajten.
 - **FR-023**: Sajtens utseende (färger, typsnitt, avstånd med mera) MÅSTE kunna bytas genom att
   ersätta designtokens, utan att sidor eller komponenter ändras.
-- **FR-024**: All text MÅSTE ligga i språkfiler. Svenska är det enda publicerade språket i den
-  här versionen, men strukturen MÅSTE tillåta att engelska läggs till utan omstrukturering.
+- **FR-024**: Redaktionellt innehåll (FR-026) MÅSTE lagras med ett fält per språk. Övrig text,
+  som knappar, felmeddelanden och mejltexter, MÅSTE ligga i språkfiler. Svenska är det enda
+  publicerade språket i den här versionen, men strukturen MÅSTE tillåta att engelska läggs till
+  utan omstrukturering. *(Ändrad i revision 2.)*
 - **FR-025**: Sajten MÅSTE nås på djpiggvar.zappiamo.se via HTTPS.
+
+**Redigering av innehåll** *(ny i revision 2)*
+
+- **FR-026**: Redaktionellt innehåll MÅSTE kunna skapas, ändras och tas bort i ett webbaserat
+  redigeringsverktyg, utan teknisk kunskap och utan ändringar i koden. Redaktionellt innehåll
+  är sidornas texter och bilder, eventtypsidorna, vanliga frågor, DJ-sidorna, omdömen och
+  verksamhetens länkar till sociala medier.
+- **FR-027**: Varje redigerare MÅSTE ha ett eget konto. Alla redigerare får ändra allt
+  redaktionellt innehåll. Ägaren MÅSTE kunna lägga till och ta bort redigerare.
+- **FR-028**: Ändringar MÅSTE kunna sparas som utkast utan att publiceras. Publicerade ändringar
+  MÅSTE synas på sajten inom 10 minuter.
+- **FR-029**: Publicerat innehåll MÅSTE klara samma kontroller av sajten som en kodändring
+  (till exempel obligatoriska fält, strukturerad data, länkar och prestanda) innan det når
+  sajten. Om kontrollerna inte går igenom MÅSTE föregående version ligga kvar, och redigeraren
+  och ägaren MÅSTE få besked om vad som är fel.
+- **FR-030**: Uppladdade bilder MÅSTE automatiskt anpassas i storlek och format för snabb
+  visning. Varje bild MÅSTE ha en alternativtext innan den kan publiceras.
+- **FR-031**: Sajten, kalkylatorn och bokningsförfrågan MÅSTE fungera även när
+  redigeringsverktyget inte går att nå.
+- **FR-032**: Priser, tillval, moms och zoner MÅSTE inte redigeras i redigeringsverktyget. De
+  ändras enligt FR-011, så att varje prisändring testas. Alla prisuppgifter på sajten och i
+  `llms.txt` MÅSTE genereras från prisreglerna.
+- **FR-033**: Besökarnas personuppgifter, till exempel bokningsförfrågningar, MÅSTE aldrig
+  lagras i redigeringsverktyget.
+
+**DJ-sidor** *(ny i revision 2)*
+
+- **FR-034**: Varje DJ MÅSTE ha en egen sida med namn, foto, kort presentation, längre
+  presentation (erfarenhet, typer av event och genrer), vilket år DJ:n började spela, länkar
+  till sociala medier och mixar.
+  Om oss MÅSTE visa alla publicerade DJ:ar med en länk till deras sida.
+- **FR-035**: En DJ-sida MÅSTE inte visa tillgänglighet, eget pris eller bokning av en enskild
+  DJ. Kunden bokar DJ Piggvar och kan önska en DJ i fritextfältet.
+
+**Integrationer** *(ny i revision 2)*
+
+- **FR-036**: Verksamheten och varje DJ MÅSTE kunna ha länkar till sociala medier och
+  musiktjänster (till exempel Instagram, Facebook, TikTok, YouTube, SoundCloud, Mixcloud och
+  Spotify). Länkarna visas med tjänstens namn och beskrivs i den strukturerade datan.
+- **FR-037**: En DJ-sida MÅSTE kunna visa mixar och spellistor från SoundCloud, Mixcloud eller
+  Spotify, som redigeraren anger med en länk. Spelaren MÅSTE laddas först när besökaren klickar
+  på Spela. Före klicket MÅSTE det framgå vilken tjänst innehållet kommer från.
+- **FR-038**: *Utgår i den här versionen.* Ett automatiskt flöde med inlägg från DJ Piggvars
+  Instagramkonto blir en framtida utökning när kontot finns. Fram till dess kan en länk till
+  Instagram läggas in enligt FR-036.
+- **FR-039**: Omdömen MÅSTE läggas in i redigeringsverktyget med text, kundens namn i den form
+  kunden har godkänt, eventtyp, datum och källa (till exempel Google, Facebook eller mejl), med
+  länk när det finns en. Ett omdöme utan källa eller datum MÅSTE inte kunna publiceras. Omdömen
+  visas på startsidan och på sidan för respektive eventtyp. Automatisk hämtning av omdömen från
+  andra tjänster ingår inte i den här versionen.
+- **FR-040**: Ingen sida får kontakta en annan värd än sajten innan besökaren aktivt har valt
+  det, till exempel genom att klicka på Spela eller på en länk.
+
+**Företagsuppgifter och juridisk information** *(ny i revision 2)*
+
+- **FR-041**: Varje sida MÅSTE i sidfoten visa att DJ Piggvar drivs av Zappiamo AB, med
+  organisationsnummer och en länk till Kontakt.
+- **FR-042**: Kontakt MÅSTE visa de uppgifter som lagen om elektronisk handel kräver och som en
+  företagskund behöver för att lägga upp DJ Piggvar som leverantör: bolagsnamn (Zappiamo AB),
+  att DJ Piggvar är ett varumärke hos bolaget, organisationsnummer, momsregistreringsnummer,
+  att bolaget är godkänt för F-skatt, postadress, fakturaadress (om den skiljer sig från
+  postadressen), e-post, telefon och e-post för fakturafrågor.
+- **FR-043**: Integritet MÅSTE ange Zappiamo AB som personuppgiftsansvarig, med kontaktuppgifter.
+  Sidan MÅSTE beskriva vilka uppgifter som samlas in, varför, med vilken rättslig grund, hur
+  länge de sparas, vilka leverantörer som behandlar dem, och den registrerades rättigheter,
+  även rätten att klaga hos Integritetsskyddsmyndigheten (IMY).
+- **FR-044**: Företagsuppgifterna MÅSTE finnas på ett enda ställe och visas likadant i sidfoten,
+  på Kontakt, på Integritet, i mejlen och i den strukturerade datan. Om en obligatorisk uppgift
+  saknas MÅSTE sajten inte kunna publiceras.
+- **FR-045**: Faktureringsuppgifter från företagskunder MÅSTE hanteras som övriga uppgifter i
+  förfrågan: de skickas i mejlet till DJ Piggvar och raderas enligt FR-019.
+
+**Lokal synlighet och förtroende** *(ny i revision 2, från [benchmark.md](./benchmark.md))*
+
+- **FR-046**: Sajten MÅSTE ha en sida per område där DJ Piggvar har pris: Linköping,
+  Norrköping, Östergötland och Göteborgsregionen. Varje sida MÅSTE ha egen text, resekostnaden
+  till området och minst ett prisexempel inklusive moms, båda genererade från prisreglerna,
+  samt omdömen från området om sådana finns och en länk till kalkylatorn. Sidor för enskilda
+  kommuner utan eget innehåll MÅSTE inte skapas.
+- **FR-047**: Vanliga frågor MÅSTE minst besvara: vad grundpaketet och varje tillval innehåller,
+  när utrustningen ställs upp och tas ner och vad som behövs på plats, speltid och förlängning,
+  musikönskemål och låtar som inte ska spelas, om ett förmöte ingår, hur långt i förväg man bör
+  höra av sig, hur snabbt DJ Piggvar svarar, betalning för privatpersoner och företag,
+  avbokning, vad som händer om utrustning eller DJ fallerar, resor utanför prisområdena, och
+  att förfrågan inte är en bokning. Svar som innehåller priser MÅSTE genereras från
+  prisreglerna (FR-032).
+- **FR-048**: Sidan Bokningsvillkor MÅSTE beskriva hur en bokning blir bindande, betalning,
+  avbokning, ångerrätt för konsumenter och ansvar. Formuläret för förfrågan och
+  bekräftelsemejlet MÅSTE länka till den.
+- **FR-049**: Den tid inom vilken DJ Piggvar svarar på en förfrågan MÅSTE visas vid formuläret
+  och i bekräftelsemejlet.
+- **FR-050**: Grundpaketet och varje tillval MÅSTE beskrivas med text och, när det finns, foto.
+  Beskrivningarna redigeras i redigeringsverktyget, och priserna kommer från prisreglerna.
+- **FR-051**: Verifierbara uppgifter om verksamheten, till exempel antal spelningar och kunder
+  som har gett tillstånd att visas med logotyp, MÅSTE kunna läggas in i redigeringsverktyget och
+  visas på Start och Om oss. Uppgifterna MÅSTE vara verkliga.
+- **FR-052**: Varje sida MÅSTE visa när innehållet senast uppdaterades. Samma datum MÅSTE finnas i
+  den strukturerade datan och i sitemap.
+- **FR-053**: Sajten MÅSTE vara verifierad i Google Search Console och Bing Webmaster Tools med
+  sitemap inskickad. Sökmotorer som stöder det MÅSTE få besked om ändrade sidor vid varje
+  publicering.
 
 ### Key Entities
 
@@ -211,9 +419,21 @@ data och prestandamätning, och kontrollera att `llms.txt` och sitemap listar al
   tillval).
 - **Prisförslag**: beräknade rader, moms, totalsumma och flaggor ("exklusive resa", "exklusive
   silent disco", "kräver kompletterande offert").
-- **Bokningsförfrågan**: referensnummer, tidpunkt, kontaktuppgifter, eventuppgifter,
-  prisförslag, status för mejlutskick och raderingsdatum.
+- **Bokningsförfrågan**: referensnummer, tidpunkt, kontaktuppgifter, faktureringsuppgifter
+  (företag), eventuppgifter, prisförslag, status för mejlutskick och raderingsdatum.
+- **Område** *(ny)*: namn, resezon i prisreglerna, text, lokala frågor och omdömen.
+- **Bokningsvillkor** *(ny)*: villkorstext med datum och version.
+- **Företagsuppgifter** *(ny)*: bolagsnamn, varumärke, organisationsnummer,
+  momsregistreringsnummer, F-skatt, postadress, fakturaadress, e-post, telefon och e-post för
+  fakturafrågor.
 - **Kommunkoppling**: postnummer till kommun, och kommun till resezon.
+- **Sida** *(ny)*: redaktionellt innehåll för en sida: titel, beskrivning, rubriker, texter och
+  bilder, per språk.
+- **DJ-profil** *(ny)*: namn, adress på sajten, foto med alternativtext, kort och lång
+  presentation, typer av event, genrer, länkar till sociala medier, mixar och publiceringsstatus.
+- **Mix** *(ny)*: titel, musiktjänst och länk.
+- **Omdöme** *(ny)*: text, kundens namn, eventtyp, datum, källa, länk och publiceringsstatus.
+- **Redigerare** *(ny)*: personligt konto i redigeringsverktyget.
 
 ## Success Criteria *(mandatory)*
 
@@ -228,10 +448,21 @@ data och prestandamätning, och kontrollera att `llms.txt` och sitemap listar al
 - **SC-005**: Varje sida laddas färdigt på under 2 sekunder på en mobil med 4G, och når minst
   95/100 i oberoende mätningar av prestanda, tillgänglighet och sökoptimering.
 - **SC-006**: Validering av den strukturerade datan ger 0 fel på alla sidor.
-- **SC-007**: Den löpande driftskostnaden är under 50 kr i månaden vid upp till 1 000 besök och
-  50 förfrågningar per månad.
+- **SC-007**: Den löpande driftskostnaden, inklusive redigeringsverktyget, är under 50 kr i
+  månaden vid upp till 1 000 besök, 50 förfrågningar och 10 redigerare per månad.
+  *(Ändrad i revision 2.)*
 - **SC-008**: Inom 3 månader efter lansering hittas sajten på förstasidan i Google för minst
-  en av sökningarna "DJ Linköping", "bröllops-DJ Linköping" eller "DJ Östergötland".
+  en av sökningarna "DJ Linköping", "bröllops-DJ Linköping" eller "DJ Östergötland". Inom 6
+  månader rankar sajten högre än eventzone.se/djs/oestergoetlands-laen för "DJ Östergötland"
+  och högre än eventzone.se/djs/linkoeping för "DJ Linköping". *(Ändrad i revision 2.)*
+- **SC-009** *(ny)*: En DJ utan teknisk bakgrund kan, efter en instruktion på högst en sida,
+  ändra sin DJ-sida (text, foto och en mix) och publicera den på under 10 minuter.
+- **SC-010** *(ny)*: En automatisk mätning av alla sidor visar 0 anrop till andra värdar än
+  sajten innan besökaren har klickat på något.
+- **SC-011** *(ny)*: Inom 6 månader efter lansering nämns DJ Piggvar i minst hälften av svaren när
+  en fast uppsättning med 10 frågor (till exempel "Vilken DJ kan jag boka till ett bröllop i
+  Linköping, och vad kostar det?") ställs till ChatGPT, Claude, Gemini och Perplexity. När
+  priset nämns stämmer det med prisreglerna. Mätningen görs varje månad.
 
 ## Assumptions
 
@@ -239,14 +470,35 @@ data och prestandamätning, och kontrollera att `llms.txt` och sitemap listar al
   den här versionen.
 - Sajten visar ingen tillgänglighet och kopplas inte till DJ:arnas kalendrar. Det är en
   framtida utökning.
-- Kunden bokar "DJ Piggvar". Fördelningen mellan DJ:ar görs manuellt och syns inte på sajten.
+- Kunden bokar "DJ Piggvar". Fördelningen mellan DJ:ar görs manuellt. DJ-sidorna presenterar
+  DJ:arna, men en DJ kan inte bokas för sig.
 - Alla tillval, även silent disco, räknas som utrustning som utlöser frakt till
   Göteborgsregionen.
 - Kopplingen mellan postnummer och kommun bygger på en öppen datakälla som uppdateras manuellt
   vid behov.
-- Ingen inloggning eller administrationsvy behövs. DJ Piggvar hanterar förfrågningarna via mejl.
+- Redaktionellt innehåll redigeras i ett externt redigeringsverktyg (headless CMS). Ingen egen
+  administrationsvy byggs. Bokningsförfrågningar hanteras via mejl. *(Ändrad i revision 2:
+  ersätter "Ingen inloggning eller administrationsvy behövs".)*
+- Redigerarna är få (under 10) och betrodda. Därför behövs inga roller som begränsar en DJ till
+  sin egen sida.
+- Varje DJ har gett sitt samtycke till att namn, foto och presentation publiceras och kan be att
+  tas bort.
+- DJ Piggvar har inget Instagramkonto i dag. Ett automatiskt Instagramflöde är en framtida
+  utökning (FR-038).
+- Omdömen läggs bara in om de är verkliga och kunden har godkänt att de visas.
 - Designsystem och logotyp finns i `design-system/`. Texter och foton från spelningar saknas än
   så länge. Platshållare används tills de finns, för foton designsystemets vinylplatshållare.
+  Designsystemet saknar i dag komponenter för DJ-sida, mixspelare och omdömen.
+- Ägaren skapar en Google-företagsprofil för DJ Piggvar som verksamhet som åker till kunden.
+  Den behövs för lokala sökträffar (SC-008) men ligger utanför sajten.
+- Svarstid (FR-049), bokningsvillkor (FR-048) och svaren i vanliga frågor (FR-047) beslutas av
+  ägaren före lansering. Bokningsvillkoren granskas juridiskt.
+- Ljud till vigsel och mingel, karaoke och musikquiz erbjuds konkurrenter men ingår inte i den
+  här versionen. De kan läggas till som tillval genom prisreglerna (FR-011).
+- DJ Piggvar är ett varumärke hos Zappiamo AB, som är juridisk person, personuppgiftsansvarig
+  och leverantör. Bolagets uppgifter fylls i före lansering.
+- E-post för zappiamo.se, även djpiggvar@zappiamo.se, finns i Google Workspace. Hur sajten
+  skickar mejl från adressen bestäms i planen.
 - DNS för zappiamo.se hanteras hos GoDaddy. Poster för subdomänen, certifikatet och
   mejlverifiering läggs in där manuellt enligt dokumenterade steg.
 - Lagringstiden 12 månader efter eventet räcker för uppföljning. Fakturering sker i ett annat
