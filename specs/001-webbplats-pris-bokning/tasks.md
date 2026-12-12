@@ -304,7 +304,7 @@ andra värdar förrän besökaren klickar på Spela, och omdömen visas (quickst
 **Purpose**: Röktest, mätning, tillgänglighet och lansering (skiva 10)
 
 - [ ] T132 [P] Skriv röktestet i `tests/smoke/test_produktion.py` enligt quickstart.md §9 (alla sidor 200 över HTTPS, `/llms.txt`, `/sitemap.xml` och US1-1 via API:t) och kör det efter driftsättning i `deploy.yml` och `publicera.yml`
-- [ ] T133 [P] Lägg till kontroller av tillgänglighet med axe i Playwright i `tests/e2e/test_tillganglighet.py` för varje sidtyp (WCAG 2.1 AA)
+- [X] T133 [P] Lägg till kontroller av tillgänglighet med axe i Playwright i `tests/e2e/test_tillganglighet.py` för varje sidtyp (WCAG 2.1 AA)
 - [X] T134 [P] Skapa `docs/ai-fragor.md` med 10 fasta frågor och mallen `docs/ai-matning.md` för den månatliga mätningen (SC-011, research R26)
 - [ ] T135 Säkerställ grindarna före lansering: att `.github/workflows/ci.yml` och grenskyddet på `main` innehåller alla steg som constitution räknar upp (lint, typkontroll, arkitekturkontroll, enhetstester, end-to-end, Lighthouse från T097, validering av strukturerad data, täckningsgrinden från T165, CodeScene och syntes av infrastrukturen), och att CodeScene-kontrollen är ett krav för merge. Förutsätter att ägaren har kopplat CodeScene till repot (`docs/drift.md` §3) *(Ändrad 2026-12-12: täckningsgrinden flyttad till T165 i US1.)*
 - [ ] T136 Gå igenom ägarens beslut före lansering och lägg in dem: bokningsvillkor (juridiskt granskade), svaren i vanliga frågor, beskrivningar av utrustningen och verkliga siffror i Sanity (plan.md, öppen punkt 8)
