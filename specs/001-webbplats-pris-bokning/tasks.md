@@ -323,6 +323,7 @@ andra värdar förrän besökaren klickar på Spela, och omdömen visas (quickst
 - [X] T163 Constitution 2.4.0 (förslag): agentgranskning med frisk kontext på varje PR (research R32): `.claude/skills/granska-pr/SKILL.md` och `.github/workflows/agentgranskning.yml`
 - [X] T164 Ägaren installerar Claude GitHub App på repot och lägger in hemligheten `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`), se `docs/drift.md` §3
 - [X] T166 Mobillayout (FR-054, SC-012): `tests/e2e/test_mobil.py` öppnar varje sida i WebKit (iPhone) och Chromium (Android) i 320 och 390 px och båda temana och kräver 0 element utanför skärmen. Testet mäter också kalkylatorn efter en beräkning och innehåll som klipps av. Rättat i `design-system/components/bundle.css`: datum- och tidsfält i Safari på iPhone och rubriken i hjältesektionen. WebKit installeras i `make install` och CI. Kontrollen på en riktig iPhone efter driftsättning: issue #26
+- [X] T168 Agentgranskningen väntar på grenskyddets obligatoriska kontroller och hoppar över granskningen när någon är röd (research R32 punkt 6): `.github/workflows/agentgranskning.yml`
 
 ---
 

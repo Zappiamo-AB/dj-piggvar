@@ -1,6 +1,7 @@
 # Agentgranskning med frisk kontext (constitution 2.4.0: Arbetsflöde, research R32).
 # En ny Claude Code-session granskar PR:en enligt .claude/skills/granska-pr/SKILL.md och skriver
-# fynden som kommentarer. Rådgivande: inget krav i grenskyddet. Ägarens Claude-abonnemang via
+# fynden som kommentarer. Granskningen startar först när de obligatoriska kontrollerna är
+# gröna (T168), så att granskaren ser färdiga resultat. Rådgivande: inget krav i grenskyddet. Ägarens Claude-abonnemang via
 # hemligheten CLAUDE_CODE_OAUTH_TOKEN (`claude setup-token`) och Claude GitHub App på repot.
 name: Agentgranskning
 
@@ -12,6 +13,8 @@ permissions:
   contents: read
   pull-requests: write
   id-token: write
+  checks: read
+  statuses: read
 
 concurrency:
   group: agentgranskning-${{ github.event.pull_request.number }}
@@ -22,7 +25,7 @@ jobs:
     # Utkast granskas inte. PR:er från forkar hoppas över av action:en själv.
     if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     env:
       HAR_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
     steps:
@@ -30,13 +33,31 @@ jobs:
         if: env.HAR_TOKEN != 'true'
         run: echo "::notice::CLAUDE_CODE_OAUTH_TOKEN saknas, ingen agentgranskning (docs/drift.md §3)."
 
-      - uses: actions/checkout@v4
+      # Vänta på grenskyddets obligatoriska kontroller (CI-jobben och CodeScene). Kontrollerna
+      # registreras när deras körningar startar, därav pausen först. Röd CI ger ingen granskning:
+      # rätta först, nästa push granskas.
+      - name: Vänta på de obligatoriska kontrollerna
+        id: ci
         if: env.HAR_TOKEN == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          sleep 30
+          if gh pr checks "$PR" --repo "$GITHUB_REPOSITORY" --required --watch --fail-fast --interval 20; then
+            echo "gron=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::En obligatorisk kontroll är röd. Ingen agentgranskning förrän CI är grön."
+            echo "gron=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: env.HAR_TOKEN == 'true' && steps.ci.outputs.gron == 'true'
         with:
           fetch-depth: 0
 
       - uses: anthropics/claude-code-action@v1
-        if: env.HAR_TOKEN == 'true'
+        if: env.HAR_TOKEN == 'true' && steps.ci.outputs.gron == 'true'
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # Klassningen av radkommentarer kräver en API-nyckel. Granskaren bekräftar sina egna.
@@ -44,6 +65,7 @@ jobs:
           prompt: |
             Du granskar PR #${{ github.event.pull_request.number }} i ${{ github.repository }},
             commit ${{ github.event.pull_request.head.sha }}. PR:en är utcheckad i arbetskatalogen.
+            De obligatoriska kontrollerna (CI och CodeScene) är redan gröna.
             Läs .claude/skills/granska-pr/SKILL.md och följ den exakt. Du kör i CI: posta
             sammanfattningen med `gh pr comment` och svara inte med granskningen som meddelande.
           # Bara läsning och kommentarer. --permission-mode default gör listan strikt.

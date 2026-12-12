@@ -28,7 +28,8 @@ PR-numret är `$ARGUMENTS` (eller står i uppdraget du fick).
 
 1. `gh pr view <nr> --json title,body,baseRefName,headRefName,files,commits` och
    `gh pr diff <nr>`. Notera vilka task-id (`T0xx`) och vilken issue (`Refs #n`) PR:en anger.
-2. `gh pr checks <nr>`: vilka kontroller är gröna, röda eller pågår.
+2. `gh pr checks <nr>`: vilka kontroller är gröna, röda eller pågår. I CI är de obligatoriska
+   kontrollerna redan gröna när du startar. Lokalt kan de fortfarande pågå: säg det i så fall.
 3. Läs de styrande dokumenten:
    - `.specify/memory/constitution.md` hela.
    - `CLAUDE.md`.

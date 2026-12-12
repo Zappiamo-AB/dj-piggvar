@@ -925,7 +925,11 @@ på ett sätt som verktygen inte ser, eller om ett kantfall saknas.
 5. **Rådgivande**: granskningen är inget krav i grenskyddet, eftersom abonnemangets gränser kan
    göra att den uteblir. Ägaren fattar beslutet. Fynden markeras med allvarsgrad: *Blockerande*
    (fel beteende, säkerhet, bruten regel i konstitutionen), *Bör åtgärdas* och *Förslag*.
-6. **Manuellt**: i en ny lokal session körs `/granska-pr <nummer>` med samma instruktion, till
+6. **Efter CI** *(ändrat 2026-12-12, T168)*: jobbet väntar först på grenskyddets obligatoriska
+   kontroller (`gh pr checks --required --watch`). Är någon röd hoppas granskningen över med en
+   notis, eftersom det inte är värt abonnemangets gränser att granska en PR som ändå ska ändras.
+   Granskaren ser alltså färdiga testresultat. Det kostar några minuter väntetid på en runner.
+7. **Manuellt**: i en ny lokal session körs `/granska-pr <nummer>` med samma instruktion, till
    exempel för att ställa följdfrågor eller när CI-granskningen inte kördes.
 
 Granskningen motsvarar steget Review på projektboarden.
