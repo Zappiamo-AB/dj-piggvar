@@ -6,11 +6,12 @@ Safari på en iPhone. Kontrollera därför rättningar av mobilfel även på en 
 """
 
 from collections.abc import Iterator
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import pytest
-from playwright.sync_api import Browser, Page, Playwright
+from playwright.sync_api import Browser, BrowserContext, Page, Playwright
 
 pytestmark = pytest.mark.e2e
 
@@ -67,23 +68,33 @@ def _sidor(dist: Path) -> list[str]:
     return adresser
 
 
+@dataclass(frozen=True)
+class Mobil:
+    """En webbläsare med telefonemulering. `ny_kontext(bredd)` öppnar en skärm med den bredden."""
+
+    motor: str
+    webblasare: Browser
+    enhet: dict[str, Any]
+
+    def ny_kontext(self, bredd: int) -> BrowserContext:
+        return self.webblasare.new_context(
+            **{**self.enhet, "viewport": {"width": bredd, "height": 844}}
+        )
+
+
 @pytest.fixture(scope="module", params=list(MOTORER))
-def motor(request: pytest.FixtureRequest, playwright: Playwright) -> Iterator[tuple[str, Browser]]:
-    namn: str = request.param
-    webblasare = getattr(playwright, namn).launch()
-    yield namn, webblasare
+def mobil(request: pytest.FixtureRequest, playwright: Playwright) -> Iterator[Mobil]:
+    motor: str = request.param
+    enhet: dict[str, Any] = dict(playwright.devices[MOTORER[motor]])
+    enhet.pop("default_browser_type", None)
+    webblasare = getattr(playwright, motor).launch()
+    yield Mobil(motor, webblasare, enhet)
     webblasare.close()
 
 
 @pytest.mark.parametrize("bredd", BREDDER)
-def test_inga_element_utanfor_skarmen(
-    motor: tuple[str, Browser], playwright: Playwright, bas_url: str, dist: Path, bredd: int
-) -> None:
-    namn, webblasare = motor
-    enhet: dict[str, Any] = dict(playwright.devices[MOTORER[namn]])
-    enhet.pop("default_browser_type", None)
-    enhet["viewport"] = {"width": bredd, "height": 844}
-    kontext = webblasare.new_context(**enhet)
+def test_inga_element_utanfor_skarmen(mobil: Mobil, bas_url: str, dist: Path, bredd: int) -> None:
+    kontext = mobil.ny_kontext(bredd)
     sida = kontext.new_page()
     fel = []
     for adress in _sidor(dist):
@@ -92,7 +103,7 @@ def test_inga_element_utanfor_skarmen(
             if resultat["rullar_i_sidled"] or resultat["utanfor"]:
                 fel.append(f"{adress} ({tema}): {', '.join(resultat['utanfor']) or 'rullar'}")
     kontext.close()
-    assert fel == [], f"{namn} i {bredd} px:\n" + "\n".join(fel)
+    assert fel == [], f"{mobil.motor} i {bredd} px:\n" + "\n".join(fel)
 
 
 def _kontrollera(sida: Page, url: str, tema: str) -> dict[str, Any]:
