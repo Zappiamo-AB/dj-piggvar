@@ -26,8 +26,8 @@ def _skriv(tmp_path: Path, text: str) -> Path:
 
 
 def test_obligatoriskt_falt_som_saknas_stoppar(tmp_path: Path) -> None:
-    text = TESTFIL.read_text(encoding="utf-8").replace('telefon = "013-00 00 00"\n', "")
-    with pytest.raises(FelIForetagsuppgifter, match="telefon"):
+    text = TESTFIL.read_text(encoding="utf-8").replace('faktura_epost = "faktura@exempel.se"\n', "")
+    with pytest.raises(FelIForetagsuppgifter, match="faktura_epost"):
         las_foretagsuppgifter(_skriv(tmp_path, text))
 
 
@@ -50,3 +50,10 @@ def test_fakturaadress_far_finnas(tmp_path: Path) -> None:
     uppgifter = las_foretagsuppgifter(_skriv(tmp_path, text))
     assert uppgifter.fakturaadress is not None
     assert uppgifter.fakturaadress.gata == "Box 1"
+
+
+def test_telefon_far_saknas_tills_den_ar_beslutad(tmp_path: Path) -> None:
+    text = TESTFIL.read_text(encoding="utf-8").replace('telefon = "013-00 00 00"\n', "")
+    uppgifter = las_foretagsuppgifter(_skriv(tmp_path, text))
+    assert uppgifter.telefon is None
+    assert "telefon" in uppgifter.saknas_infor_lansering()
