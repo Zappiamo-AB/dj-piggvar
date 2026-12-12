@@ -143,8 +143,7 @@ def test_sc012_kalkylatorn_efter_berakning(mobil: Mobil, bas_url: str, postnumme
     sida.get_by_role("checkbox", name=re.compile("^Toppar")).check()
     sida.get_by_role("checkbox", name=re.compile("^Baslåda")).check()
     sida.get_by_role("button", name="Räkna ut pris").last.click()
-    # Spårljusets skript visar ett allmänt fel. Fel per fält kommer med T052.
-    expect(sida.locator("[data-resultat]")).to_contain_text(re.compile(r"kr|Postnumret|gick fel"))
+    expect(sida.locator(".dp-calc__amount, [data-fel]").first).to_be_visible()
     resultat = _mat(sida)
     kontext.close()
     assert not resultat["rullar_i_sidled"], f"{mobil.motor}: sidan rullar i sidled"
