@@ -115,7 +115,7 @@ def test_200_med_json_enligt_schemat() -> None:
     _foljer_schemat(kropp, "Prisforslag")
     for rad in kropp["rader"]:
         _foljer_schemat(rad, "Prisrad")
-    assert kropp["summa_inkl_moms"] == 9375
+    assert kropp["summa_inkl_moms"] == 7875
     assert [rad["text"] for rad in kropp["rader"]] == [
         "Grundpaket: DJ, DJ-bänk och 3 timmar",
         "2 extra timmar",
@@ -137,7 +137,7 @@ def test_formulardata_ger_html_med_prisforslaget() -> None:
     assert svar["statusCode"] == 200
     assert svar["headers"]["content-type"].startswith("text/html")
     assert "Resa inom Östergötland" in svar["body"]
-    assert "7 500 kr" in svar["body"]
+    assert "6 500 kr" in svar["body"]
     assert 'value="602 22"' in svar["body"]
     assert 'value="toppar" checked' in svar["body"]
 
@@ -148,7 +148,7 @@ def test_formulardata_i_base64_avkodas() -> None:
     handelse["isBase64Encoded"] = True
     svar = lambda_api.hantera(handelse, None)
     assert svar["statusCode"] == 200
-    assert "5 000 kr" in svar["body"]
+    assert "4 000 kr" in svar["body"]
 
 
 # --- 422 ------------------------------------------------------------------------------------

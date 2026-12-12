@@ -175,11 +175,11 @@ components:
         prisversion: { type: string, description: De första 12 tecknen av SHA-256 av prisreglerna }
       example:
         rader:
-          - { typ: grundpaket, id: grundpaket, text: 'Grundpaket: DJ, DJ-bänk och 3 timmar', antal: 1, belopp_exkl_moms: 4000, belopp_inkl_moms: 5000 }
+          - { typ: grundpaket, id: grundpaket, text: 'Grundpaket: DJ, DJ-bänk och 3 timmar', antal: 1, belopp_exkl_moms: 3200, belopp_inkl_moms: 4000 }
           - { typ: resa, id: ostergotland, text: Resa inom Östergötland, antal: 1, belopp_exkl_moms: 1000, belopp_inkl_moms: 1250 }
-        summa_exkl_moms: 5000
-        moms: 1250
-        summa_inkl_moms: 6250
+        summa_exkl_moms: 4200
+        moms: 1050
+        summa_inkl_moms: 5250
         exklusive_resa: false
         exklusive_silent_disco: false
         kraver_kompletterande_offert: false

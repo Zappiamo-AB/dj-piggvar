@@ -73,8 +73,8 @@
     {
       "valuta": "SEK",
       "momssats_procent": 25,
-      "grundpaket": { "pris": 4000, "ingaende_timmar": 3, "ingar": ["prisrader.ingar_dj", "prisrader.ingar_djbank"] },
-      "timmar": { "min": 3, "max": 12, "pris_per_extra_timme": 1000 },
+      "grundpaket": { "pris": 3200, "ingaende_timmar": 3, "ingar": ["prisrader.ingar_dj", "prisrader.ingar_djbank"] },
+      "timmar": { "min": 3, "max": 12, "pris_per_extra_timme": 800 },
       "tillval": [
         { "id": "toppar", "pris": 1000, "utloser_frakt": true },
         { "id": "baslada", "pris": 500, "kraver": ["toppar"], "utloser_frakt": true },

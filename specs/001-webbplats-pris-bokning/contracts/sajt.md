@@ -55,7 +55,8 @@ Testerna i `tests/sajt/` kontrollerar varje punkt mot den byggda katalogen `dist
 ## Pris och boka (`/pris-och-boka/`)
 
 - Ett enda `<form method="post" action="/api/prisforslag">` med kalkylatorns fält.
-  Knappen "Räkna ut pris" skickar formuläret utan JavaScript.
+  Knappen "Räkna ut pris" skickar formuläret utan JavaScript. När förfrågan finns (US2) heter
+  knappen "Skicka bokningsförfrågan" (FR-055).
 - Med JavaScript: prisförslaget uppdateras efter varje ändring utan att sidan laddas om
   (FR-010). Sammanfattningen har `aria-live="polite"`.
 - Frågesträngen `?eventtyp=<id>` förväljer eventtypen när JavaScript är på (US3-4). Utan
@@ -63,13 +64,15 @@ Testerna i `tests/sajt/` kontrollerar varje punkt mot den byggda katalogen `dist
 - Baslådan är `disabled` med texten "Kräver toppar" tills toppar är valt, och avmarkeras när
   toppar avmarkeras (US1-8). Servern underkänner också kombinationen.
 - Under kalkylatorn står att längre event än 12 timmar kan beskrivas i fritextfältet.
-- Prismodellen och serviceområdet beskrivs i klartext på sidan (FR-022).
+- Prismodellen och serviceområdet beskrivs i klartext på sidan (FR-022). Tillvalen listas inte
+  där, eftersom kalkylatorn visar dem med pris.
 
 ## Områdessidor (FR-046, research R26)
 
 Rubriken är till exempel "DJ i Norrköping". Sidan har egen text från CMS:et, ett genererat avsnitt
 med resekostnaden och ett prisexempel inklusive moms, omdömen från området, frågor kopplade
-till området och en länk till kalkylatorn. Startsidan och sidfoten länkar till alla fyra.
+till området och en länk till kalkylatorn. Startsidan länkar till alla fyra. Sidfoten länkar bara till Östergötland och Göteborgsregionen
+(FR-046).
 
 ## Datering (FR-052)
 
@@ -135,8 +138,8 @@ synk. Format enligt llmstxt.org:
 > och privatfester i Östergötland och Göteborgsregionen. Pris direkt på sajten.
 
 ## Priser (inkl. 25 % moms)
-- Grundpaket: DJ, DJ-bänk och 3 timmar – 5 000 kr
-- Extra timme – 1 250 kr (3–12 timmar)
+- Grundpaket: DJ, DJ-bänk och 3 timmar – 4 000 kr
+- Extra timme – 1 000 kr (3–12 timmar)
 - Tillval: toppar 1 250 kr, baslåda 625 kr (kräver toppar), ...
 - Silent disco – pris på förfrågan
 

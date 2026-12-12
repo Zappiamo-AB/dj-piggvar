@@ -41,7 +41,7 @@ def test_saknad_text_rapporteras(kopia: Path) -> None:
 def test_fel_i_prisreglerna_rapporteras(kopia: Path) -> None:
     regler = kopia / "config" / "prisregler.toml"
     regler.write_text(
-        regler.read_text(encoding="utf-8").replace("pris = 4000", "pris = 4001"), encoding="utf-8"
+        regler.read_text(encoding="utf-8").replace("pris = 3200", "pris = 3201"), encoding="utf-8"
     )
     fel = validera(kopia, kopia / "config" / "foretag.toml")
     assert len(fel) == 1
