@@ -913,7 +913,9 @@ på ett sätt som verktygen inte ser, eller om ett kantfall saknas.
    läser (diffen, specen, `tasks.md`, konstitutionen, `CLAUDE.md`, ordlistan), vad den
    kontrollerar och hur fynden rapporteras. Samma instruktion används i CI och lokalt.
 2. **Automatiskt i CI**: `.github/workflows/agentgranskning.yml` kör `anthropics/claude-code-action@v1`
-   på `pull_request` (opened, synchronize, ready_for_review, reopened). Inloggningen är ägarens
+   på `pull_request` (opened, ready_for_review, reopened och etiketten `granska-igen`). Inte vid
+   varje push: en rättelse gav annars en ny granskning med nya småförslag, och varje granskning
+   tar abonnemangstid (T176, ändrat 2026-12-12). Inloggningen är ägarens
    Claude-abonnemang via hemligheten `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`). Action:en
    kräver Claude GitHub App på repot.
 3. **Bara läsning och kommentarer**: verktygen begränsas med `--allowedTools` och
