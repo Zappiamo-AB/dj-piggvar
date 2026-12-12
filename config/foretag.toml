@@ -24,8 +24,3 @@ land = "Sverige (eu-north-1)"
 namn = "Sanity"
 syfte = "Redigeringsverktyg för DJ:arnas presentationer och omdömen"
 land = "Belgien (EU)"
-
-[[personuppgiftsbitraden]]
-namn = "GitHub"
-syfte = "Källkod och versionshistorik, med namn och e-post för de som ändrar sajten"
-land = "USA (EU:s standardavtalsklausuler)"
