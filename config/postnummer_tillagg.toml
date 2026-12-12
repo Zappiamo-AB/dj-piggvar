@@ -1,0 +1,25 @@
+# Manuella kopplingar från postnummer till kommunkod (research R8, data-model §2).
+# Används av scripts/bygg_postnummer.py och går före GeoNames. Lägg till postnummer som
+# rapporten listar som olösta, med SCB:s fyrsiffriga kommunkod och en kort källa i en kommentar.
+
+[postnummer]
+# Granskat 2026-12-12 (T044). Alla är boxnummer (…20) i tätorten, där övriga postnummer för
+# orten hör till kommunen nedan. Avvikande kommuner i GeoNames gäller bara 9xx-nummer på
+# landsbygden runt orten.
+
+# Östergötlands län
+"591 20" = "0583"  # Motala, Motala kommun
+
+# Västra Götalands län
+"427 20" = "1480"  # Billdal, Göteborgs kommun
+"427 24" = "1480"  # Billdal, Göteborgs kommun
+"435 20" = "1401"  # Mölnlycke, Härryda kommun
+"438 20" = "1401"  # Landvetter, Härryda kommun
+"449 20" = "1440"  # Nödinge, Ale kommun
+"449 35" = "1440"  # Nödinge, Ale kommun
+"449 36" = "1440"  # Nödinge, Ale kommun
+"465 20" = "1445"  # Nossebro, Essunga kommun
+"473 20" = "1421"  # Henån, Orust kommun
+"474 20" = "1421"  # Ellös, Orust kommun
+"548 20" = "1447"  # Hova, Gullspångs kommun
+"668 20" = "1438"  # Ed, Dals-Eds kommun
