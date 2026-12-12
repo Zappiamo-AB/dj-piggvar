@@ -45,19 +45,20 @@ Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7
 
 - [x] Lägg in repo-variabeln `AWS_ROLE_ARN` = ARN för rollen `djpiggvar-github-driftsattning` (2026-12-12)
       (Settings → Secrets and variables → Actions → Variables). Ingen hemlighet behövs.
-- [x] Skydda `main` (2026-12-12): kräv PR och grön CI (jobben *Lint, typkontroll, arkitektur och
+- [x] Skydda `main` (2026-12-12). **Ersatt samma dag av rulesetet *main* (se T172 nedan).**
+      Punkten och PUT-kommandot står kvar som historik för det klassiska grenskyddet. Kräv PR och grön CI (jobben *Lint, typkontroll, arkitektur och
       tester*, *Bygge, sajttester och end-to-end* och *Syntes av infrastrukturen*). Gäller även
       administratörer. Inget krav på godkännande från granskare (ensam ägare), inget krav på att
       grenen är uppdaterad mot `main`, ingen force-push och ingen borttagning av `main`.
       *Granskning* är medvetet inte ett krav, eftersom det hoppas över för PR:er som inte kan
       ändra sajten (R30). Satt med `gh api -X PUT repos/Zappiamo-AB/dj-piggvar/branches/main/protection`;
-      se inställningen under Settings → Branches.
+      inställningen låg under Settings → Branches.
 - [x] Ta bort grenar automatiskt efter merge (2026-12-12, Settings → General).
 - [x] Koppla CodeScene till repot (2026-12-12): GitHub-appen *CodeScene Access* installerad för
       `dj-piggvar`, projekt på codescene.io och PR-integrationen påslagen med profilen
       *Clean Code Collective* (ingen fil får sjunka i kodhälsa, constitution III). *Pay down tech
       debt* valdes bort tills det finns hotspots med refaktoreringsmål. Kontrollen
-      *CodeScene Code Health Review (main)* är ett krav i grenskyddet på `main`, utöver de tre
+      *CodeScene Code Health Review (main)* är ett krav i rulesetet *main*, utöver de tre
       CI-jobben. Grinden kräver 10,0 och inga kritiska regler för nya filer, så kör `code_health_review` med
       CodeScene-MCP:n före commit (constitution III).
 - [x] Agentgranskning (research R32, T164, 2026-12-12): installera Claude GitHub App på repot

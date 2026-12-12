@@ -330,6 +330,7 @@ andra värdar förrän besökaren klickar på Spela, och omdömen visas (quickst
 - [X] T171 Märk PR:er med konflikt (research R33): `.github/workflows/konflikter.yml` och `scripts/konflikter.py` sätter etiketten `konflikt` med en kommentar och tar bort den när konflikten är löst *(Tillagd 2026-12-12.)*
 - [ ] T172 Ägaren lägger in deploy-nyckeln `BOCKA_AV_NYCKEL` i miljön `bocka-av` och flyttar grenskyddet på `main` till en ruleset med undantag för deploy-nycklar, se `docs/drift.md` §3 *(Tillagd 2026-12-12.)*
 - [ ] T173 Låt `.github/workflows/bocka-av.yml` också uppdatera Framdrift på projektboarden. Kräver en token med skrivrätt till organisationens projekt, eftersom `GITHUB_TOKEN` inte når det *(Tillagd 2026-12-12.)*
+- [ ] T175 Byt `pull_request_target` mot `push` till `main` i `.github/workflows/bocka-av.yml` (PR:en hittas via commiten) och mot `pull_request` i `.github/workflows/konflikter.yml`. GitHub stänger av `pull_request_target` för publika repon, så T170 och T171 startade aldrig (research R33) *(Tillagd 2026-12-12.)*
 
 ---
 

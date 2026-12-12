@@ -961,7 +961,8 @@ rader och nya uppgifter som läggs sist i samma fas.
 
 1. **Avbockning efter merge** (T170): PR:en skriver `Klara uppgifter: T169, T170` i
    beskrivningen i stället för att bocka av. `.github/workflows/bocka-av.yml` bockar av på `main`
-   efter merge, ett jobb i taget. Pushen görs med en deploy-nyckel i miljön `bocka-av` som bara
+   efter merge, ett jobb i taget. Det körs vid push till `main` och hittar PR:en via commiten.
+   Pushen görs med en deploy-nyckel i miljön `bocka-av` som bara
    `main` får använda, och grenskyddet är en ruleset där bara deploy-nycklar får gå förbi (T172).
    Commiten har `[skip ci]`, så den driftsätter inte igen. Kopplingen mellan uppgift och PR finns
    kvar i PR-texten och i commitmeddelandet.
@@ -969,8 +970,12 @@ rader och nya uppgifter som läggs sist i samma fas.
    arbetskopian och de uppgifter som öppna PR:er lägger till. Ett test på merge-resultatet fångar
    dubbla id, som annars kan uppstå utan textkonflikt.
 3. **Konflikter märks** (T171): `.github/workflows/konflikter.yml` körs när `main` ändras och när
-   en PR uppdateras. Det använder `pull_request_target`, som körs även när PR:en har konflikt,
-   och kör bara kod från `main`.
+   en PR uppdateras, och kör bara skriptet från `main`. En PR med konflikt kör inga
+   `pull_request`-arbetsflöden, men den märks vid nästa push till `main`. När konflikten är löst
+   körs `pull_request` igen, och etiketten tas bort.
+4. **Inget `pull_request_target`** (T175): GitHub stänger av triggern för publika repon som
+   standard, och den behövs inte. Den första versionen av arbetsflödena använde den och startade
+   aldrig.
 
 Squash är standard vid merge. Det minskar inte antalet konflikter, men en konflikt löses med en
 ombasning utan att historiken på `main` skrivs om.
