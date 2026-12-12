@@ -24,6 +24,10 @@ on:
       - ".github/workflows/ci.yml"
       - ".github/workflows/deploy.yml"
       - ".github/workflows/agentgranskning.yml"
+      - ".github/workflows/bocka-av.yml"
+      - ".github/workflows/konflikter.yml"
+      - "scripts/uppgifter.py"
+      - "scripts/konflikter.py"
 
 permissions:
   contents: write

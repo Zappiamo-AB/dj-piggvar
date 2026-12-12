@@ -55,8 +55,12 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
 ## Arbetsflöde
 
 - Korta grenar och PR:er mot `main`. Conventional Commits. Varje PR länkar till task-id i
-  `tasks.md`, och klara uppgifter bockas av där. PR:en refererar också till fasens issue med
-  `Refs #n`, eller `Closes #n` när PR:en gör fasen klar.
+  `tasks.md` och refererar till fasens issue med `Refs #n`, eller `Closes #n` när PR:en gör
+  fasen klar.
+- Parallella sessioner (research R33): bocka inte av i PR:en, skriv `Klara uppgifter: T169, T170`
+  i beskrivningen så bockar *Bocka av* av efter merge. Nya id tas med
+  `uv run python scripts/uppgifter.py nasta <tasks.md>`. Etiketten `konflikt` betyder att CI inte
+  körs förrän grenen är ombaserad på `main`.
 - `main` ska alltid gå att driftsätta. Merge till `main` driftsätter.
 - Varje PR granskas av en agent med frisk kontext (research R32): automatiskt i CI, eller med
   `/granska-pr <nummer>` i en ny session. Granska aldrig en PR i samma session som skrev den.
