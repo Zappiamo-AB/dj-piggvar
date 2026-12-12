@@ -213,6 +213,36 @@ def test_inga_fel_medan_besokaren_skriver_speltiden(sida: Page) -> None:
     expect(sida.locator("#fel-timmar")).to_have_count(0)
 
 
-def test_forval_av_eventtyp_fran_adressen(page: Page, bas_url: str) -> None:
+LANGSAMT_API = """
+const vanlig = window.fetch.bind(window);
+window.fetch = async (...argument) => {
+  const svar = await vanlig(...argument);
+  await new Promise((klar) => setTimeout(klar, 200));
+  return svar;
+};
+"""
+
+
+def test_svar_for_gamla_val_ritas_inte_ut(page: Page, bas_url: str) -> None:
+    """FR-010: en ny ändring avbryter anropet för de förra valen, även inom fördröjningen."""
+    page.add_init_script(LANGSAMT_API)
+    page.goto(f"{bas_url}/pris-och-boka/")
+    _fyll_i(page, Val())
+    belopp = page.locator("[data-resultat] .dp-calc__amount")
+    expect(belopp).to_have_text("5 000 kr")
+    # Tidslinje: anropet för "bara toppar" går vid 250 ms och svaret kommer vid ungefär 450 ms.
+    # Baslådan kryssas vid ungefär 300 ms, så nästa anrop går först vid 550 ms. Däremellan får
+    # svaret för "bara toppar" (6 250 kr) inte ritas ut.
+    _ruta(page, "Toppar").check()
+    page.wait_for_timeout(300)
+    _ruta(page, "Baslåda").check()
+    page.wait_for_timeout(250)
+    expect(belopp).not_to_have_text("6 250 kr", timeout=1)
+    expect(belopp).to_have_text("6 875 kr")
+
+
+def test_us3_s4_kalkylatorn_forvaljer_eventtypen(page: Page, bas_url: str, bevis: Bevis) -> None:
+    """Kalkylatorns del av US3-4. Länken från eventtypsidorna testas i T082."""
     page.goto(f"{bas_url}/pris-och-boka/?eventtyp=brollop")
     expect(page.get_by_label("Typ av event")).to_have_value("brollop")
+    bevis(page, "us3_s4_forval")

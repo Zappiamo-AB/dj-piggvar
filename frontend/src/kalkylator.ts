@@ -203,11 +203,11 @@ function kalkylator(formular: HTMLFormElement, resultat: HTMLElement): void {
   function andrat(): void {
     uppdateraKrav(formular);
     window.clearTimeout(timer);
+    pagaende?.abort(); // svaret gäller val som inte längre stämmer (FR-010)
     if (ifylltNog(formular)) {
       timer = window.setTimeout(() => void raknaUt(), FORDROJNING_MS);
       return;
     }
-    pagaende?.abort();
     visaTomt(resultat);
   }
 
