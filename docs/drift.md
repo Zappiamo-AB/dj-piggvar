@@ -53,8 +53,13 @@ Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7
       ändra sajten (R30). Satt med `gh api -X PUT repos/Zappiamo-AB/dj-piggvar/branches/main/protection`;
       se inställningen under Settings → Branches.
 - [x] Ta bort grenar automatiskt efter merge (2026-12-12, Settings → General).
-- [ ] Koppla CodeScene till repot.
-- [ ] Agentgranskning (research R32, T164): installera Claude GitHub App på repot
+- [x] Koppla CodeScene till repot (2026-12-12): GitHub-appen *CodeScene Access* installerad för
+      `dj-piggvar`, projekt på codescene.io och PR-integrationen påslagen med profilen
+      *Clean Code Collective* (ingen fil får sjunka i kodhälsa, constitution III). *Pay down tech
+      debt* valdes bort tills det finns hotspots med refaktoreringsmål. Kontrollen
+      *CodeScene Code Health Review (main)* är ett krav i grenskyddet på `main`, utöver de tre
+      CI-jobben. Kravet på kodhälsa ≥ 9 för ny kod kontrolleras lokalt med CodeScene-MCP:n.
+- [x] Agentgranskning (research R32, T164, 2026-12-12): installera Claude GitHub App på repot
       (https://github.com/apps/claude, kräver administratör) och lägg in hemligheten
       `CLAUDE_CODE_OAUTH_TOKEN` (Settings → Secrets and variables → Actions → Secrets) med en
       token från `claude setup-token` på ägarens Claude-abonnemang. Utan hemligheten hoppar
@@ -78,3 +83,5 @@ Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7
 | 2026-12-12 | CNAME djpiggvar hos GoDaddy | Jonas | https://djpiggvar.zappiamo.se svarar med certifikatet från ACM |
 | 2026-12-12 | Första driftsättningen | Claude | Api, Site och Drift. Sajt och spårljus fungerar via CloudFront, API-svar 0,44 s med kall start. Telefon saknas (T098) |
 | 2026-12-12 | Grenskydd på `main` | Claude | Tre CI-jobb krävs, gäller även administratörer |
+| 2026-12-12 | CodeScene kopplat | Jonas | GitHub-appen, projekt och PR-integration med Clean Code Collective |
+| 2026-12-12 | CodeScene i grenskyddet | Claude | *CodeScene Code Health Review (main)* krävs, första körningen grön på #23 |

@@ -53,7 +53,7 @@ Tekniskt angreppssätt (detaljer och alternativ i [research.md](./research.md)):
 **Language/Version**: Python 3.13 (bygge, Lambda, CDK, tester). TypeScript 5 i strikt läge för
 kalkylatorn, formuläret och mixspelaren, samt för innehållsmodellen i Sanity Studio.
 
-**Primary Dependencies**: Jinja2, Pydantic v2, boto3, aws-cdk-lib, Sanity Studio (bara i
+**Primary Dependencies**: Jinja2, Pydantic v2, tzdata, boto3, aws-cdk-lib, Sanity Studio (bara i
 `cms/`). Utveckling: pytest, pytest-cov, Hypothesis, moto, pytest-playwright, ruff, mypy,
 typescript, Biome, Lighthouse CI, uv. Motivering per beroende i
 [research.md R17](./research.md#r17-beroenden-constitution-iii).

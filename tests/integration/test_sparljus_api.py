@@ -1,6 +1,7 @@
-"""Spårljuset genom Lambda-hanteraren (research R28). Byggs ut i US1 (T039, T050)."""
+"""Spårljuset genom Lambda-hanteraren (research R28). Ersätts av kontraktstesterna i T039."""
 
 import json
+from datetime import date, timedelta
 from typing import Any
 
 from djpiggvar.ingangar.lambda_api import hantera
@@ -20,7 +21,7 @@ def _handelse(metod: str, sokvag: str, kropp: dict[str, Any] | None = None) -> d
 
 GILTIG = {
     "eventtyp": "privatfest",
-    "datum": "2027-06-12",
+    "datum": (date.today() + timedelta(days=60)).isoformat(),
     "starttid": "20:00",
     "timmar": 3,
     "postnummer": "582 22",
@@ -45,3 +46,20 @@ def test_trasig_json_ger_400() -> None:
     handelse = _handelse("POST", "/api/prisforslag")
     handelse["body"] = "{inte json"
     assert hantera(handelse, None)["statusCode"] == 400
+
+
+def test_extra_timmar_far_sin_text() -> None:
+    svar = hantera(_handelse("POST", "/api/prisforslag", {**GILTIG, "timmar": 5}), None)
+    kropp = json.loads(svar["body"])
+    assert kropp["summa_inkl_moms"] == 7500
+    assert kropp["rader"][1]["text"] == "2 extra timmar"
+
+
+def test_postnummer_som_inte_finns_ger_422_med_fel_per_falt() -> None:
+    fel = {**GILTIG, "postnummer": "000 00", "timmar": 20}
+    svar = hantera(_handelse("POST", "/api/prisforslag", fel), None)
+    assert svar["statusCode"] == 422
+    assert json.loads(svar["body"])["fel"] == {
+        "timmar": "Välj mellan 3 och 12 timmar.",
+        "postnummer": "Postnumret finns inte. Kontrollera att det stämmer.",
+    }

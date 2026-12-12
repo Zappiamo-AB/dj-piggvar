@@ -436,6 +436,7 @@ Budgetlarm i AWS Budgets på 5 USD per månad, med avisering vid 80 % och 100 %.
 |----------|-----|------------|
 | Jinja2 | bygge, Lambda | Delade mallar för sidor, svar utan JavaScript och mejl (R2) |
 | Pydantic v2 | Lambda | Validering vid API-gränsen med fel per fält (R11) |
+| tzdata | Lambda | Tidszonen Europe/Stockholm för datumgränserna (US1-10). `zoneinfo` använder paketet när systemet saknar tidszonsdata, vilket inte är garanterat i Lambdas körmiljö. Bara data, underhålls av Pythons kärnutvecklare |
 | boto3 | Lambda (finns i körmiljön) | DynamoDB och SES |
 | aws-cdk-lib, constructs | infrastruktur | IaC (R4) |
 | pytest, pytest-cov, hypothesis, moto, pytest-playwright | utveckling | Tester (R15) |
