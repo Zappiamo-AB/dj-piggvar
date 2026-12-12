@@ -59,6 +59,12 @@ Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7
       debt* valdes bort tills det finns hotspots med refaktoreringsmål. Kontrollen
       *CodeScene Code Health Review (main)* är ett krav i grenskyddet på `main`, utöver de tre
       CI-jobben. Kravet på kodhälsa ≥ 9 för ny kod kontrolleras lokalt med CodeScene-MCP:n.
+- [x] Agentgranskning (research R32, T164, 2026-12-12): installera Claude GitHub App på repot
+      (https://github.com/apps/claude, kräver administratör) och lägg in hemligheten
+      `CLAUDE_CODE_OAUTH_TOKEN` (Settings → Secrets and variables → Actions → Secrets) med en
+      token från `claude setup-token` på ägarens Claude-abonnemang. Utan hemligheten hoppar
+      arbetsflödet *Agentgranskning* över granskningen med en notis. Det är medvetet inget krav i
+      grenskyddet. Token är långlivad: byt den om den kan ha läckt, och när den går ut.
 
 ## 4. Larm
 
