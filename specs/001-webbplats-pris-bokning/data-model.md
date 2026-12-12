@@ -351,7 +351,7 @@ Fil: `config/foretag.toml`. Läses av bygget och av Lambdan (research R25).
 | `epost` | text | djpiggvar@zappiamo.se |
 | `telefon` | text | Obligatoriskt |
 | `faktura_epost` | text | Obligatoriskt |
-| `personuppgiftsbitraden` | lista av `{namn, syfte, land}` | AWS, Sanity, GitHub. Visas på Integritet |
+| `personuppgiftsbitraden` | lista av `{namn, syfte, land}` | AWS, Sanity. Visas på Integritet |
 
 Alla fält utom `fakturaadress` är obligatoriska. Bygget och Lambdan startar inte om något saknas
 (FR-044).

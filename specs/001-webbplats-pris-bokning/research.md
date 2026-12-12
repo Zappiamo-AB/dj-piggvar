@@ -638,8 +638,10 @@ samma leverantör), att checka in exporten i Git (personuppgifter och bilder i e
 - Integritetssidans text är redaktionell och ligger i CMS:et, men mallen lägger in uppgifterna om
   den personuppgiftsansvarige från `foretag.toml` och lagringstiden från koden. Listan över
   leverantörer som behandlar uppgifter (AWS för förfrågningar och mejl, Sanity för DJ:arnas
-  uppgifter och omdömen, GitHub för källkod och versionshistorik, där namn och e-post för de som ändrar sajten finns) finns i `foretag.toml` så att
-  den granskas i PR:er.
+  uppgifter och omdömen) finns i `foretag.toml` så att den granskas i PR:er. GitHub står inte
+  med: besökarnas och kundernas uppgifter når aldrig repot, eftersom testdata är fiktiv (T019,
+  T086). Commit-uppgifterna gäller teamet och hör till Zappiamos interna register, inte
+  integritetssidan.
 
 **Motivering**: Uppgifterna är juridiskt obligatoriska och ändras sällan. De behövs av Lambdan,
 som inte får bero på CMS:et (R14). En ändring av organisationsnummer eller momsnummer ska gå

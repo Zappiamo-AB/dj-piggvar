@@ -22,12 +22,13 @@ Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas 
 - [x] Certifikatet för CloudFront i us-east-1: `AWS_PROFILE=zappiamo scripts/skapa_certifikat.sh`.
       ARN: `arn:aws:acm:us-east-1:830393773877:certificate/01ccb8c3-807b-4204-b36f-21a329137d51`
       (begärt 2026-12-12).
-- [ ] Lägg in valideringsposten hos GoDaddy för zappiamo.se (typ CNAME). Skriptet visar namn och
+- [x] Lägg in valideringsposten hos GoDaddy för zappiamo.se (typ CNAME), 2026-12-12. Skriptet visar namn och
       värde. Namnet skrivs utan `.zappiamo.se` eftersom GoDaddy lägger till domänen:
       `_699f72ebe22d3a169b73ba880392c10c.djpiggvar` →
       `_4d68871b916f45f5ae140ec1a5726814.wzccmgtwzk.acm-validations.aws.`
-- [ ] Vänta tills certifikatet har status ISSUED (kör skriptet igen) och skriv in ARN:en under
-      `certifikat_arn` i `infra/cdk.json`.
+- [x] Certifikatet utfärdat (ISSUED) 2026-12-12 och inskrivet under `certifikat_arn` i
+      `infra/cdk.json`. ACM förnyar det automatiskt så länge valideringsposten finns kvar hos
+      GoDaddy: ta inte bort den.
 - [x] Budgetlarm 5 USD per månad: `AWS_PROFILE=zappiamo scripts/skapa_budget.sh` (2026-12-12).
 - [ ] Driftsätt: `scripts/paketera_lambda.sh` och sedan
       `cd infra && AWS_PROFILE=zappiamo npx aws-cdk@2 deploy --all --app "uv run python app.py"`.
@@ -56,4 +57,5 @@ Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas 
 | 2026-12-12 | AWS CLI och profil `zappiamo` | Jonas | Konto 830393773877, eu-north-1 |
 | 2026-12-12 | CDK-bootstrap eu-north-1 | Claude | Stacken CDKToolkit skapad |
 | 2026-12-12 | Certifikat begärt i us-east-1 | Claude | Väntar på CNAME hos GoDaddy |
+| 2026-12-12 | CNAME för validering hos GoDaddy | Jonas | Certifikatet utfärdat efter cirka 3 minuter |
 | 2026-12-12 | Budget 5 USD skapad | Claude | Larm till djpiggvar@zappiamo.se |
