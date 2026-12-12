@@ -32,8 +32,24 @@ jobs:
         run: |
           uv run ruff check .
           uv run ruff format --check .
+      # Nästan hela mypys tid går till typerna för aws_cdk. Cachen sparas bara från main, så att
+      # varje PR inte lägger en egen kopia, och PR:er återställer den senaste (T167).
+      - name: Återställ mypy-cachen
+        uses: actions/cache/restore@v4
+        with:
+          path: .mypy_cache
+          key: mypy-${{ runner.os }}-${{ hashFiles('uv.lock', 'pyproject.toml') }}-${{ github.sha }}
+          restore-keys: |
+            mypy-${{ runner.os }}-${{ hashFiles('uv.lock', 'pyproject.toml') }}-
+            mypy-${{ runner.os }}-
       - name: mypy --strict
         run: uv run mypy
+      - name: Spara mypy-cachen
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v4
+        with:
+          path: .mypy_cache
+          key: mypy-${{ runner.os }}-${{ hashFiles('uv.lock', 'pyproject.toml') }}-${{ github.sha }}
       - name: TypeScript och Biome
         run: |
           npx tsc -p frontend/tsconfig.json --noEmit
@@ -59,7 +75,7 @@ jobs:
           cache: npm
       - run: uv sync --locked
       - run: npm ci
-      - run: uv run playwright install --with-deps chromium
+      - uses: ./.github/actions/chromium
       - name: Bygg dist/ från ögonblicksbilden
         # Fiktiva företagsuppgifter tills config/foretag.toml är ifylld (T098)
         env:

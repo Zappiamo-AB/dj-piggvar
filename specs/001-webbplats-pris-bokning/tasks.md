@@ -313,6 +313,7 @@ andra värdar förrän besökaren klickar på Spela, och omdömen visas (quickst
 - [ ] T140 [P] Om implementationen har krävt ändringar i komponenterna: uppdatera `design-system/` och publicera samma filer till designsystemets källa på claude.ai
 - [ ] T161 En månad efter lansering: jämför den faktiska kostnaden i AWS Cost Explorer och Sanitys användning med SC-007 (under 50 kr i månaden) och anteckna resultatet i `docs/drift.md`
 - [ ] T162 Kontrollera SC-009 manuellt: en DJ utan teknisk bakgrund följer `docs/redigerare.md`, ändrar sin DJ-sida (text, foto och en mix) och publicerar. Mät tiden mot 10 minuter och anteckna resultatet och DJ:ns synpunkter i `docs/drift.md`
+- [X] T167 Korta byggtiderna i CI: cachea `.mypy_cache` i `.github/workflows/ci.yml` (sparas från `main`, återställs på PR:er) och Chromium för Playwright per version i `.github/actions/chromium/`, som `ci.yml` och `granskning.yml` använder. *(Tillagd 2026-12-12. Före: mypy 54 s, Playwright 19–27 s.)*
 - [X] T144 Visuellt granskningsunderlag (research R30): `.github/workflows/granskning.yml` bygger `main` och PR:en, tar skärmbilder och video och lägger en kommentar på PR:en med bilderna från grenen `granskning`
 - [X] T145 Fixturen `bevis` i `tests/e2e/conftest.py` som sparar en skärmbild per acceptansscenario med scenariots id som namn, och `tests/e2e/test_granskning.py` med helsidesbilder (dator och mobil) och videoflöden
 - [X] T146 `scripts/granskning.py` som jämför före och efter med Pillow, gör GIF av videorna och skriver kommentaren
