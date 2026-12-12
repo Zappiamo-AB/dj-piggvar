@@ -337,6 +337,7 @@ andra värdar förrän besökaren klickar på Spela, och omdömen visas (quickst
 - [X] T179 Receptet för en PR som byggde på en annan, squash-mergad PR (research R33): konfliktkommentaren i `scripts/konflikter.py` och CLAUDE.md visar `git rebase --onto origin/main <den mergade grenen>`, så att bara de egna commitarna flyttas *(Tillagd 2026-12-12.)*
 - [X] T180 Framdriften på korten i Orca: `scripts/uppgifter.py framdrift` skriver också klara/alla sist i fas-issuens titel (`[001] US1: … · 13/25`), eftersom Orca-korten bara visar titeln (research R33) *(Tillagd 2026-12-12.)*
 - [X] T181 Research R33 punkt 5 (`research.md`) nämner att framdriften också står sist i fas-issuens titel (T180), eftersom Orca-korten bara visar titeln, så att beslutet går att spåra från research (förslag i granskningen av #36) *(Tillagd 2026-12-12.)*
+- [ ] T182 Felmeddelandets punkt står i höjd med första raden när meddelandet bryts på flera rader (issue #42): `.dp-error` i `design-system/components/bundle.css` justerar mot överkanten och punkten centreras i första radens höjd. `tests/e2e/test_felmeddelande.py` mäter punkten i en skärmbild *(Tillagd 2026-12-13.)*
 
 ---
 
