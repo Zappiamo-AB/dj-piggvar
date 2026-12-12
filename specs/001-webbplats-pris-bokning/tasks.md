@@ -313,7 +313,7 @@ andra värdar förrän besökaren klickar på Spela, och omdömen visas (quickst
 - [ ] T140 [P] Om implementationen har krävt ändringar i komponenterna: uppdatera `design-system/` och publicera samma filer till designsystemets källa på claude.ai
 - [ ] T161 En månad efter lansering: jämför den faktiska kostnaden i AWS Cost Explorer och Sanitys användning med SC-007 (under 50 kr i månaden) och anteckna resultatet i `docs/drift.md`
 - [ ] T162 Kontrollera SC-009 manuellt: en DJ utan teknisk bakgrund följer `docs/redigerare.md`, ändrar sin DJ-sida (text, foto och en mix) och publicerar. Mät tiden mot 10 minuter och anteckna resultatet och DJ:ns synpunkter i `docs/drift.md`
-- [X] T167 Korta byggtiderna i CI: cachea `.mypy_cache` i `.github/workflows/ci.yml` (sparas från `main`, återställs på PR:er) och Chromium för Playwright per version i `.github/actions/chromium/`, som `ci.yml` och `granskning.yml` använder. *(Tillagd 2026-12-12. Före: mypy 54 s, Playwright 19–27 s.)*
+- [X] T167 Korta byggtiderna i CI: cachea `.mypy_cache` i `.github/workflows/ci.yml` (sparas från `main`, återställs på PR:er) och Chromium för Playwright per version i `.github/actions/chromium/` (sedan T166 `.github/actions/playwright/`, med WebKit), som `ci.yml` och `granskning.yml` använder. *(Tillagd 2026-12-12. Före: mypy 54 s, Playwright 19–27 s.)*
 - [X] T144 Visuellt granskningsunderlag (research R30): `.github/workflows/granskning.yml` bygger `main` och PR:en, tar skärmbilder och video och lägger en kommentar på PR:en med bilderna från grenen `granskning`
 - [X] T145 Fixturen `bevis` i `tests/e2e/conftest.py` som sparar en skärmbild per acceptansscenario med scenariots id som namn, och `tests/e2e/test_granskning.py` med helsidesbilder (dator och mobil) och videoflöden
 - [X] T146 `scripts/granskning.py` som jämför före och efter med Pillow, gör GIF av videorna och skriver kommentaren
@@ -322,6 +322,7 @@ andra värdar förrän besökaren klickar på Spela, och omdömen visas (quickst
 - [X] T153 Constitution 2.3.1 (förslag): granskningsunderlaget bara när PR:en kan ändra det som syns; `paths-ignore` i `.github/workflows/granskning.yml` (R30)
 - [X] T163 Constitution 2.4.0 (förslag): agentgranskning med frisk kontext på varje PR (research R32): `.claude/skills/granska-pr/SKILL.md` och `.github/workflows/agentgranskning.yml`
 - [X] T164 Ägaren installerar Claude GitHub App på repot och lägger in hemligheten `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`), se `docs/drift.md` §3
+- [X] T166 Mobillayout (FR-054, SC-012): `tests/e2e/test_mobil.py` öppnar varje sida i WebKit (iPhone) och Chromium (Android) i 320 och 390 px och båda temana och kräver 0 element utanför skärmen. Testet mäter också kalkylatorn efter en beräkning och innehåll som klipps av. Rättat i `design-system/components/bundle.css`: datum- och tidsfält i Safari på iPhone och rubriken i hjältesektionen. WebKit installeras i `make install` och CI. Kontrollen på en riktig iPhone efter driftsättning: issue #26
 
 ---
 

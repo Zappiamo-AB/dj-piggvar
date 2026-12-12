@@ -6,10 +6,10 @@ INNEHALL ?= ogonblicksbild
 help:  ## Visa kommandona
 	@grep -E '^[a-z]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
 
-install:  ## Installera Python- och Node-beroenden och Chromium för Playwright
+install:  ## Installera Python- och Node-beroenden och Chromium och WebKit för Playwright
 	uv sync
 	npm ci
-	uv run playwright install chromium
+	uv run playwright install chromium webkit
 
 lint:  ## ruff och Biome
 	uv run ruff check .
@@ -41,7 +41,7 @@ check: lint typecheck arkitektur test sajttest  ## Allt som CI kör, utom e2e oc
 dev: build  ## Lokal server på http://localhost:8000 med API och utkorg för mejl
 	uv run python -m djpiggvar.ingangar.dev_server
 
-e2e: build  ## End-to-end-tester i Chromium mot den lokala servern
+e2e: build  ## End-to-end-tester i Chromium och WebKit mot den lokala servern
 	uv run pytest tests/e2e
 
 lighthouse: build  ## Lighthouse CI på dist/

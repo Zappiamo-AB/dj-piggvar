@@ -75,7 +75,7 @@ jobs:
           cache: npm
       - run: uv sync --locked
       - run: npm ci
-      - uses: ./.github/actions/chromium
+      - uses: ./.github/actions/playwright
       - name: Bygg dist/ från ögonblicksbilden
         # Fiktiva företagsuppgifter tills config/foretag.toml är ifylld (T098)
         env:

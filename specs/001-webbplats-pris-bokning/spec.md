@@ -410,6 +410,9 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
 - **FR-053**: Sajten MÅSTE vara verifierad i Google Search Console och Bing Webmaster Tools med
   sitemap inskickad. Sökmotorer som stöder det MÅSTE få besked om ändrade sidor vid varje
   publicering.
+- **FR-054** *(ny 2026-12-12)*: Varje sida MÅSTE fungera på skärmar från 320 px bredd i de
+  vanligaste mobilwebbläsarna (Safari på iPhone och Chrome på Android), i båda temana: inget
+  element hamnar utanför skärmen och sidan går inte att rulla i sidled.
 
 ### Key Entities
 
@@ -464,6 +467,8 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   en fast uppsättning med 10 frågor (till exempel "Vilken DJ kan jag boka till ett bröllop i
   Linköping, och vad kostar det?") ställs till ChatGPT, Claude, Gemini och Perplexity. När
   priset nämns stämmer det med prisreglerna. Mätningen görs varje månad.
+- **SC-012** *(ny 2026-12-12)*: Ett automatiskt test öppnar varje sida i WebKit och Chromium i
+  bredderna 320 och 390 px och hittar 0 element utanför skärmen (FR-054).
 
 ## Assumptions
 

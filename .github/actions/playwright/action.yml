@@ -1,0 +1,30 @@
+# Installerar Chromium och WebKit för Playwright med cache (T167, T166). Webbläsarna laddas bara
+# ner när Playwright-versionen i uv.lock har ändrats. Systempaketen installeras alltid, eftersom
+# de inte ligger i cachen. Förutsätter att `uv sync` redan har körts.
+name: Webbläsare för Playwright
+description: Installerar Chromium och WebKit (Safaris motor) och deras systempaket, med webbläsarna cachade per Playwright-version
+
+runs:
+  using: composite
+  steps:
+    - name: Läs Playwright-versionen
+      id: version
+      shell: bash
+      run: echo "playwright=$(uv run python -c 'import importlib.metadata as m; print(m.version("playwright"))')" >> "$GITHUB_OUTPUT"
+
+    - name: Cache för webbläsarna
+      id: cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: chromium-webkit-${{ runner.os }}-${{ steps.version.outputs.playwright }}
+
+    - name: Installera webbläsarna och systempaket
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: uv run playwright install --with-deps chromium webkit
+
+    - name: Installera bara systempaket (webbläsarna från cachen)
+      if: steps.cache.outputs.cache-hit == 'true'
+      shell: bash
+      run: uv run playwright install-deps chromium webkit
