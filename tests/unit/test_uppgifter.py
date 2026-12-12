@@ -184,3 +184,46 @@ def test_uppdaterad_issue_andrar_titel_och_text(
     assert "**Framdrift:** 2/3" in ny["body"]
     assert skript.uppdaterad_issue(ny) is None
     assert skript.uppdaterad_issue({"title": "Bugg utan spec", "body": ISSUE}) is None
+
+
+def test_andringar_pa_boarden_bara_fas_kort_som_avviker(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "specs" / "001-webbplats").mkdir(parents=True)
+    (tmp_path / "specs" / "001-webbplats" / "tasks.md").write_text(FASER)
+    monkeypatch.chdir(tmp_path)
+    kort = [
+        {"id": "inaktuellt", "titel": "[001] US1: Pris", "text": ISSUE, "framdrift": "1/3"},
+        {"id": "aktuellt", "titel": "[001] US1: Pris", "text": ISSUE, "framdrift": "2/3"},
+        {"id": "tomt", "titel": "[001] US1: Pris", "text": ISSUE, "framdrift": None},
+        {"id": "bugg", "titel": "Bugg utan spec", "text": ISSUE, "framdrift": None},
+    ]
+    assert skript.andringar_pa_boarden(kort) == [("inaktuellt", "2/3"), ("tomt", "2/3")]
+
+
+def test_kort_pa_boarden_tolkar_svaret_fran_github() -> None:
+    svar = {
+        "data": {
+            "organization": {
+                "projectV2": {
+                    "id": "PVT_1",
+                    "field": {"id": "FALT_1"},
+                    "items": {
+                        "nodes": [
+                            {
+                                "id": "KORT_1",
+                                "content": {"title": "[001] US1: Pris", "body": "text"},
+                                "framdrift": {"text": "1/3"},
+                            },
+                            {"id": "UTKAST", "content": {}, "framdrift": None},
+                        ]
+                    },
+                }
+            }
+        }
+    }
+    projekt_id, falt_id, kort = skript.kort_pa_boarden(svar)
+    assert (projekt_id, falt_id) == ("PVT_1", "FALT_1")
+    assert kort == [
+        {"id": "KORT_1", "titel": "[001] US1: Pris", "text": "text", "framdrift": "1/3"}
+    ]
