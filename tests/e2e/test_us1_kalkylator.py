@@ -77,8 +77,8 @@ def utan_js(browser: Browser, bas_url: str) -> Iterator[Page]:
 
 def test_us1_s1_tre_timmar_i_linkoping(sida: Page, bevis: Bevis) -> None:
     resultat = _rakna_ut(sida, Val())
-    expect(resultat.locator(".dp-calc__amount")).to_have_text("5 000 kr")
-    expect(resultat).to_contain_text("varav moms 1 000 kr")
+    expect(resultat.locator(".dp-calc__amount")).to_have_text("4 000 kr")
+    expect(resultat).to_contain_text("varav moms 800 kr")
     expect(resultat.locator(".dp-calc__row")).to_have_count(1)  # ingen resarad i Linköping
     bevis(sida, "us1_s1")
 
@@ -87,34 +87,34 @@ def test_us1_s2_fem_timmar_med_toppar_och_baslada(sida: Page, bevis: Bevis) -> N
     resultat = _rakna_ut(sida, Val(timmar=5, tillval=("Toppar", "Baslåda")))
     expect(resultat.locator(".dp-calc__row")).to_have_text(
         [
-            re.compile("Grundpaket.*5 000 kr"),
-            re.compile("2 extra timmar.*2 500 kr"),
+            re.compile("Grundpaket.*4 000 kr"),
+            re.compile("2 extra timmar.*2 000 kr"),
             re.compile("Toppar.*1 250 kr"),
             re.compile("Baslåda.*625 kr"),
         ]
     )
-    expect(resultat.locator(".dp-calc__amount")).to_have_text("9 375 kr")
+    expect(resultat.locator(".dp-calc__amount")).to_have_text("7 875 kr")
     bevis(sida, "us1_s2")
 
 
 def test_us1_s3_resa_inom_ostergotland(sida: Page, bevis: Bevis) -> None:
     resultat = _rakna_ut(sida, Val(postnummer="602 22"))
     expect(_rad(resultat, "Resa inom Östergötland")).to_contain_text("1 250 kr")
-    expect(resultat.locator(".dp-calc__amount")).to_have_text("6 250 kr")
+    expect(resultat.locator(".dp-calc__amount")).to_have_text("5 250 kr")
     bevis(sida, "us1_s3")
 
 
 def test_us1_s4_goteborgsregionen_utan_tillval_ar_resan_0_kr(sida: Page, bevis: Bevis) -> None:
     resultat = _rakna_ut(sida, Val(timmar=4, postnummer="431 30"))
     expect(_belopp(resultat, "Göteborgsregionen")).to_have_text("0 kr")
-    expect(resultat.locator(".dp-calc__amount")).to_have_text("6 250 kr")
+    expect(resultat.locator(".dp-calc__amount")).to_have_text("5 000 kr")
     bevis(sida, "us1_s4")
 
 
 def test_us1_s5_frakt_av_utrustning_till_goteborgsregionen(sida: Page, bevis: Bevis) -> None:
     resultat = _rakna_ut(sida, Val(postnummer="411 05", tillval=("Toppar",)))
     expect(_rad(resultat, "Frakt av utrustning")).to_contain_text("2 500 kr")
-    expect(resultat.locator(".dp-calc__amount")).to_have_text("8 750 kr")
+    expect(resultat.locator(".dp-calc__amount")).to_have_text("7 750 kr")
     bevis(sida, "us1_s5")
 
 
@@ -165,7 +165,7 @@ def test_us1_s10_passerat_datum(sida: Page, bevis: Bevis) -> None:
 
 def test_us1_s1_utan_javascript(utan_js: Page, bevis: Bevis) -> None:
     resultat = _rakna_ut(utan_js, Val())
-    expect(resultat.locator(".dp-calc__amount")).to_have_text("5 000 kr")
+    expect(resultat.locator(".dp-calc__amount")).to_have_text("4 000 kr")
     expect(utan_js.get_by_label("Postnummer")).to_have_value("582 22")
     bevis(utan_js, "us1_s1_utan_js")
 
@@ -183,16 +183,16 @@ def test_us1_s9_utan_javascript(utan_js: Page, bevis: Bevis) -> None:
 def test_sc001_priset_uppdateras_inom_en_sekund_utan_knapp(sida: Page) -> None:
     _fyll_i(sida, Val())
     belopp = sida.locator("[data-resultat] .dp-calc__amount")
-    expect(belopp).to_have_text("5 000 kr", timeout=1000)
+    expect(belopp).to_have_text("4 000 kr", timeout=1000)
     _ruta(sida, "Toppar").check()
-    expect(belopp).to_have_text("6 250 kr", timeout=1000)
+    expect(belopp).to_have_text("5 250 kr", timeout=1000)
 
 
 def test_gammalt_prisforslag_forsvinner_nar_valen_inte_racker(sida: Page) -> None:
     """FR-010: ett belopp för val som inte längre gäller får inte stå kvar."""
     _fyll_i(sida, Val())
     belopp = sida.locator("[data-resultat] .dp-calc__amount")
-    expect(belopp).to_have_text("5 000 kr")
+    expect(belopp).to_have_text("4 000 kr")
     sida.get_by_label("Postnummer").press("End")
     sida.get_by_label("Postnummer").press("Backspace")
     sida.get_by_label("Speltid (timmar)").fill("6")
@@ -209,7 +209,7 @@ def test_inga_fel_medan_besokaren_skriver_speltiden(sida: Page) -> None:
     sida.wait_for_timeout(600)  # längre än fördröjningen på 250 ms
     expect(sida.locator("#fel-timmar")).to_have_count(0)
     timmar.press_sequentially("2")
-    expect(sida.locator("[data-resultat] .dp-calc__amount")).to_have_text("16 250 kr")
+    expect(sida.locator("[data-resultat] .dp-calc__amount")).to_have_text("13 000 kr")
     expect(sida.locator("#fel-timmar")).to_have_count(0)
 
 
@@ -229,16 +229,16 @@ def test_svar_for_gamla_val_ritas_inte_ut(page: Page, bas_url: str) -> None:
     page.goto(f"{bas_url}/pris-och-boka/")
     _fyll_i(page, Val())
     belopp = page.locator("[data-resultat] .dp-calc__amount")
-    expect(belopp).to_have_text("5 000 kr")
+    expect(belopp).to_have_text("4 000 kr")
     # Tidslinje: anropet för "bara toppar" går vid 250 ms och svaret kommer vid ungefär 450 ms.
     # Baslådan kryssas vid ungefär 300 ms, så nästa anrop går först vid 550 ms. Däremellan får
-    # svaret för "bara toppar" (6 250 kr) inte ritas ut.
+    # svaret för "bara toppar" (5 250 kr) inte ritas ut.
     _ruta(page, "Toppar").check()
     page.wait_for_timeout(300)
     _ruta(page, "Baslåda").check()
     page.wait_for_timeout(250)
-    expect(belopp).not_to_have_text("6 250 kr", timeout=1)
-    expect(belopp).to_have_text("6 875 kr")
+    expect(belopp).not_to_have_text("5 250 kr", timeout=1)
+    expect(belopp).to_have_text("5 875 kr")
 
 
 def test_us3_s4_kalkylatorn_forvaljer_eventtypen(page: Page, bas_url: str, bevis: Bevis) -> None:

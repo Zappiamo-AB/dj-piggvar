@@ -61,9 +61,9 @@ def _fel(berakning: Prisberakning, forfragan: Prisforfragan) -> tuple[Faltfel, .
 
 def test_us1_s1_tre_timmar_i_linkoping(berakning: Prisberakning, fraga: Fraga) -> None:
     forslag = berakning.rakna_ut(fraga(timmar=3, postnummer="582 22"))
-    assert forslag.summa_inkl_moms == 5000
-    assert forslag.moms == 1000
-    assert _belopp(forslag) == [("grundpaket", 5000)]
+    assert forslag.summa_inkl_moms == 4000
+    assert forslag.moms == 800
+    assert _belopp(forslag) == [("grundpaket", 4000)]
 
 
 def test_us1_s2_fem_timmar_med_toppar_och_baslada(berakning: Prisberakning, fraga: Fraga) -> None:
@@ -71,13 +71,13 @@ def test_us1_s2_fem_timmar_med_toppar_och_baslada(berakning: Prisberakning, frag
         fraga(timmar=5, tillval=frozenset({"toppar", "baslada"}), postnummer="582 22")
     )
     assert _belopp(forslag) == [
-        ("grundpaket", 5000),
-        ("extra_timmar", 2500),
+        ("grundpaket", 4000),
+        ("extra_timmar", 2000),
         ("toppar", 1250),
         ("baslada", 625),
     ]
     assert forslag.rader[1].antal == 2
-    assert forslag.summa_inkl_moms == 9375
+    assert forslag.summa_inkl_moms == 7875
 
 
 def test_us1_s3_resa_inom_ostergotland(berakning: Prisberakning, fraga: Fraga) -> None:
@@ -88,7 +88,7 @@ def test_us1_s3_resa_inom_ostergotland(berakning: Prisberakning, fraga: Fraga) -
         "prisrader.resa_ostergotland",
         1250,
     )
-    assert forslag.summa_inkl_moms == 6250
+    assert forslag.summa_inkl_moms == 5250
 
 
 def test_us1_s4_goteborgsregionen_utan_tillval_ar_resan_0_kr(
@@ -97,7 +97,7 @@ def test_us1_s4_goteborgsregionen_utan_tillval_ar_resan_0_kr(
     forslag = berakning.rakna_ut(fraga(timmar=4, postnummer="431 30"))
     resa = forslag.rader[-1]
     assert (resa.typ, resa.id, resa.belopp_inkl_moms) == ("resa", "goteborgsregionen", 0)
-    assert forslag.summa_inkl_moms == 6250
+    assert forslag.summa_inkl_moms == 5000
 
 
 def test_us1_s5_frakt_av_utrustning_till_goteborgsregionen(
@@ -106,14 +106,14 @@ def test_us1_s5_frakt_av_utrustning_till_goteborgsregionen(
     forslag = berakning.rakna_ut(fraga(tillval=frozenset({"toppar"}), postnummer="411 05"))
     resa = forslag.rader[-1]
     assert (resa.text_id, resa.belopp_inkl_moms) == ("prisrader.frakt_goteborgsregionen", 2500)
-    assert forslag.summa_inkl_moms == 8750
+    assert forslag.summa_inkl_moms == 7750
 
 
 def test_us1_s6_stockholm_ar_exklusive_resa(berakning: Prisberakning, fraga: Fraga) -> None:
     forslag = berakning.rakna_ut(fraga(postnummer="111 20"))
     resa = forslag.rader[-1]
     assert (resa.text_id, resa.belopp_inkl_moms) == ("prisrader.resa_ovriga", None)
-    assert forslag.summa_inkl_moms == 5000
+    assert forslag.summa_inkl_moms == 4000
     assert forslag.exklusive_resa
     assert forslag.kraver_kompletterande_offert
 
@@ -124,7 +124,7 @@ def test_us1_s7_silent_disco_ar_exklusive_silent_disco(
     forslag = berakning.rakna_ut(fraga(tillval=frozenset({"silent_disco"})))
     rad = forslag.rader[-1]
     assert (rad.text_id, rad.belopp_inkl_moms) == ("prisrader.silent_disco", None)
-    assert forslag.summa_inkl_moms == 5000
+    assert forslag.summa_inkl_moms == 4000
     assert forslag.exklusive_silent_disco
     assert not forslag.exklusive_resa
     assert forslag.kraver_kompletterande_offert

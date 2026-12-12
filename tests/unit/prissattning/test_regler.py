@@ -48,7 +48,7 @@ def _underkanns(data: dict[str, Any], orsak: str) -> None:
 
 def test_de_riktiga_prisreglerna_ar_giltiga(regler: Prisregler) -> None:
     assert regler.momssats_procent == 25
-    assert regler.grundpaket.pris == 4000
+    assert regler.grundpaket.pris == 3200
     assert [t.id for t in regler.tillval][:2] == ["toppar", "baslada"]
     assert [z.id for z in regler.zoner][-1] == "ovriga_sverige"
 
@@ -255,7 +255,7 @@ def test_text_som_ar_tom_eller_inte_text_underkanns(data: dict[str, Any], fel_te
 def test_kontraktets_exempel_godkanns() -> None:
     exempel = json.loads(SCHEMA.read_text(encoding="utf-8"))["examples"][0]
     regler = prisregler_fran_data(exempel, prisversion="exempel")
-    assert regler.grundpaket.pris == 4000
+    assert regler.grundpaket.pris == 3200
 
 
 def _schemadelar() -> list[tuple[str, dict[str, Any]]]:
@@ -320,7 +320,7 @@ def test_prisversion_andras_nar_filen_andras(tmp_path: Path) -> None:
     fil = tmp_path / "prisregler.toml"
     fil.write_text(text, encoding="utf-8")
     fore = las_prisregler(fil).prisversion
-    fil.write_text(text.replace("pris = 4000", "pris = 4400"), encoding="utf-8")
+    fil.write_text(text.replace("pris = 3200", "pris = 3600"), encoding="utf-8")
     assert las_prisregler(fil).prisversion != fore
 
 
@@ -336,4 +336,4 @@ def test_kallan_laser_filen_en_gang(tmp_path: Path) -> None:
     fil.write_text(PRISREGLER.read_text(encoding="utf-8"), encoding="utf-8")
     kalla = TomlPrisregelKalla(fil)
     fil.write_text("trasig", encoding="utf-8")
-    assert kalla.prisregler().grundpaket.pris == 4000
+    assert kalla.prisregler().grundpaket.pris == 3200

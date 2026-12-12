@@ -59,8 +59,8 @@ DynamoDB och SES ersätts av versioner i minnet. Mejl sparas som `.eml`-filer i 
 
 | Steg | Förväntat |
 |------|-----------|
-| 3 timmar, inga tillval, postnummer `582 22` | Totalsumma 5 000 kr, varav moms 1 000 kr (US1-1) |
-| Ändra till 5 timmar, välj toppar och baslåda | Uppdateras inom 1 s utan omladdning: 9 375 kr (US1-2, SC-001) |
+| 3 timmar, inga tillval, postnummer `582 22` | Totalsumma 4 000 kr, varav moms 800 kr (US1-1) |
+| Ändra till 5 timmar, välj toppar och baslåda | Uppdateras inom 1 s utan omladdning: 7 875 kr (US1-2, SC-001) |
 | Avmarkera toppar | Baslådan avmarkeras och blir otillgänglig med texten "Kräver toppar" (US1-8) |
 | Postnummer `111 20` | Raden "Resekostnad lämnas i vårt svar", totalen märkt "exklusive resa" (US1-6) |
 | Postnummer `99999` | Felmeddelande vid fältet, inget pris (US1-9) |
@@ -205,7 +205,7 @@ uv run pytest tests/smoke --base-url https://djpiggvar.zappiamo.se
 ```
 
 **Förväntat**: alla sidor svarar 200 över HTTPS, `/llms.txt` och `/sitemap.xml` finns, och
-`POST /api/prisforslag` för US1-1 ger 5 000 kr. Testet skickar ingen förfrågan.
+`POST /api/prisforslag` för US1-1 ger 4 000 kr. Testet skickar ingen förfrågan.
 
 Ett fullständigt test av förfrågan i produktion görs manuellt vid lansering: skicka en förfrågan
 med egen e-postadress och kontrollera att båda mejlen kommer fram inom 5 minuter (SC-004), att

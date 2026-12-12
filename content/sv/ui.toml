@@ -95,9 +95,8 @@ ingress = "Välj vad du behöver så ser du priset direkt, med varje del och mom
 # Prismodellen i klartext under kalkylatorn (FR-022). Beloppen kommer från prisreglerna.
 [prismodell]
 rubrik = "Så räknar vi priset"
-grundpaket = "Grundpaketet kostar {pris} och innehåller DJ, DJ-bänk och {timmar} timmar musik."
+grundpaket = "Grundpaketet kostar {pris} och innehåller DJ, DJ-bänk och {timmar} timmars spelning."
 extra_timme = "Varje timme utöver det kostar {pris}. Ni kan boka {min}–{max} timmar."
-tillval = "Utrustning ni kan lägga till:"
 omraden = "Resa och frakt beror på var festen är:"
 moms = "Alla priser är inklusive {procent} % moms."
 zon_linkoping = "Linköpings kommun: resan ingår."

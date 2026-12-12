@@ -44,7 +44,7 @@ def test_regel_1_grundpaketet_finns_alltid_forst(rakna: Callable[..., Prisforsla
         "prisrader.grundpaket",
         1,
     )
-    assert (rad.belopp_exkl_moms, rad.belopp_inkl_moms) == (4000, 5000)
+    assert (rad.belopp_exkl_moms, rad.belopp_inkl_moms) == (3200, 4000)
 
 
 # --- Regel 2: extra timmar 0–9 -------------------------------------------------------
@@ -59,8 +59,8 @@ def test_regel_2_extra_timmar(rakna: Callable[..., Prisforslag], extra: int) -> 
     else:
         (rad,) = extrarader
         assert (rad.antal, rad.text_id) == (extra, "prisrader.extra_timmar")
-        assert (rad.belopp_exkl_moms, rad.belopp_inkl_moms) == (extra * 1000, extra * 1250)
-    assert forslag.summa_inkl_moms == 5000 + extra * 1250
+        assert (rad.belopp_exkl_moms, rad.belopp_inkl_moms) == (extra * 800, extra * 1000)
+    assert forslag.summa_inkl_moms == 4000 + extra * 1000
 
 
 # --- Regel 3: tillval ---------------------------------------------------------------
@@ -102,7 +102,7 @@ def test_regel_3_tillvalen_kommer_i_konfigurationens_ordning(
 def test_regel_3_alla_tillval_med_pris(rakna: Callable[..., Prisforslag]) -> None:
     alla = frozenset({"toppar", "baslada", "discoljus", "stroboskop", "mikrofon", "mixer"})
     forslag = rakna(tillval=alla)
-    assert forslag.summa_inkl_moms == 5000 + 1250 + 5 * 625
+    assert forslag.summa_inkl_moms == 4000 + 1250 + 5 * 625
     assert not forslag.kraver_kompletterande_offert
 
 
@@ -159,7 +159,7 @@ def test_regel_4_goteborgsregionen_utan_tillval_har_en_rad_med_0_kr(
     rakna: Callable[..., Prisforslag],
 ) -> None:
     forslag = rakna(postnummer=MOLNDAL)
-    assert _rader(forslag) == [("grundpaket", "grundpaket", 5000), ("resa", "goteborgsregionen", 0)]
+    assert _rader(forslag) == [("grundpaket", "grundpaket", 4000), ("resa", "goteborgsregionen", 0)]
     assert not forslag.exklusive_resa
 
 
@@ -173,15 +173,15 @@ def test_regel_4_zon_och_kommunkod_foljer_med(rakna: Callable[..., Prisforslag])
 
 def test_regel_5_summor_och_moms(rakna: Callable[..., Prisforslag]) -> None:
     forslag = rakna(timmar=5, tillval=frozenset({"toppar", "baslada"}), postnummer=NORRKOPING)
-    assert forslag.summa_exkl_moms == 4000 + 2000 + 1000 + 500 + 1000
-    assert forslag.summa_inkl_moms == 5000 + 2500 + 1250 + 625 + 1250
+    assert forslag.summa_exkl_moms == 3200 + 1600 + 1000 + 500 + 1000
+    assert forslag.summa_inkl_moms == 4000 + 2000 + 1250 + 625 + 1250
     assert forslag.moms == forslag.summa_inkl_moms - forslag.summa_exkl_moms
 
 
 def test_regel_5_rader_utan_belopp_raknas_inte(rakna: Callable[..., Prisforslag]) -> None:
     forslag = rakna(tillval=frozenset({"silent_disco", "toppar"}), postnummer=STOCKHOLM)
-    assert forslag.summa_exkl_moms == 5000
-    assert forslag.summa_inkl_moms == 6250
+    assert forslag.summa_exkl_moms == 4200
+    assert forslag.summa_inkl_moms == 5250
     assert forslag.exklusive_resa
     assert forslag.exklusive_silent_disco
     assert forslag.kraver_kompletterande_offert

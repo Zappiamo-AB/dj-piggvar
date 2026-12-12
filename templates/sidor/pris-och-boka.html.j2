@@ -14,10 +14,6 @@
   <h2 class="h2" id="prismodell">{{ t("prismodell.rubrik") }}</h2>
   <p>{{ prismodell.grundpaket }}</p>
   <p>{{ prismodell.extra_timme }}</p>
-  <p>{{ t("prismodell.tillval") }}</p>
-  <ul>
-    {% for val in tillval %}<li>{{ val.text }}: {{ val.pris }}</li>{% endfor %}
-  </ul>
   <p>{{ t("prismodell.omraden") }}</p>
   <ul>
     {% for omrade in prismodell.omraden %}<li>{{ omrade }}</li>{% endfor %}

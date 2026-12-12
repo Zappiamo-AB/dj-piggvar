@@ -4,7 +4,8 @@
 
 **Created**: 2026-12-11
 
-**Status**: Approved, revision 2 (2026-12-12). Revision 1 godkändes 2026-12-11.
+**Status**: Approved, revision 3 (2026-12-13). Revision 2 godkändes 2026-12-12 och revision 1
+2026-12-11.
 
 **Input**: User description: "Webbplats för DJ Piggvar på djpiggvar.zappiamo.se där besökaren får ett
 prisförslag direkt utifrån eventtyp, datum, längd, plats och tillval, kan skicka en
@@ -22,6 +23,7 @@ DJ-verksamhet."
 |----------|-------|---------|
 | 1 | 2026-12-11 | Första godkända versionen: prisförslag, bokningsförfrågan, hittbarhet |
 | 2 | 2026-12-12 | Redigerbart innehåll i ett headless CMS (US4), en sida per DJ, musik, omdömen och sociala länkar (US5). Nya krav FR-026–FR-040, SC-009–SC-010. Ändrade FR-020, FR-021, FR-024, SC-007 och antaganden. Instagramflödet (FR-038) skjuts upp eftersom DJ Piggvar inte har något Instagramkonto än. Företagsuppgifter för Zappiamo AB, innehåll på integritetssidan och faktureringsuppgifter för företagskunder (FR-041–FR-045, ändrad FR-012 och FR-016, US2-8, US3-5). Efter en jämförelse med konkurrenterna ([benchmark.md](./benchmark.md)) tillkommer sidor per område, krav på ämnen för vanliga frågor, bokningsvillkor, svarstid, beskrivning av utrustningen, verifierbara siffror, datering och anmälan till sökmotorer (FR-046–FR-053, US3-6–US3-8, ändrade FR-020, FR-034, SC-008, nytt SC-011) |
+| 3 | 2026-12-13 | Ägarens beslut i issue #43: grundpaketet kostar 3 200 kr och extra timme 800 kr exkl. moms (ändrade FR-002, FR-003 och beloppen i US1-1–US1-7). Sidfoten länkar bara till områdessidorna för Östergötland och Göteborgsregionen (ändrad FR-046). Prismodellen listar inte tillvalen, eftersom kalkylatorn visar dem med pris (förtydligad FR-022). Knappen heter "Skicka bokningsförfrågan" när förfrågan finns (ny FR-055) |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -40,18 +42,18 @@ nedan och jämföra resultatet med förväntade belopp.
 **Acceptance Scenarios**:
 
 1. **Given** besökaren väljer 3 timmar, inga tillval och postnummer i Linköpings kommun,
-   **When** prisförslaget visas, **Then** totalsumman är 5 000 kr inkl. moms (varav moms 1 000 kr).
+   **When** prisförslaget visas, **Then** totalsumman är 4 000 kr inkl. moms (varav moms 800 kr).
 2. **Given** 5 timmar, toppar och baslåda, postnummer i Linköpings kommun, **When** prisförslaget
-   visas, **Then** raderna är grundpaket 5 000 kr, 2 extra timmar 2 500 kr, toppar 1 250 kr,
-   baslåda 625 kr och totalsumman 9 375 kr inkl. moms.
+   visas, **Then** raderna är grundpaket 4 000 kr, 2 extra timmar 2 000 kr, toppar 1 250 kr,
+   baslåda 625 kr och totalsumman 7 875 kr inkl. moms.
 3. **Given** 3 timmar, inga tillval och postnummer i Norrköpings kommun, **When** prisförslaget
    visas, **Then** en reserad "Resa inom Östergötland" på 1 250 kr ingår och totalsumman är
-   6 250 kr.
+   5 250 kr.
 4. **Given** 4 timmar, inga tillval och postnummer i Mölndals kommun (Göteborgsregionen),
-   **When** prisförslaget visas, **Then** resekostnaden är 0 kr och totalsumman är 6 250 kr.
+   **When** prisförslaget visas, **Then** resekostnaden är 0 kr och totalsumman är 5 000 kr.
 5. **Given** 3 timmar, toppar och postnummer i Göteborgs kommun, **When** prisförslaget visas,
    **Then** en reserad "Frakt av utrustning till Göteborgsregionen" på 2 500 kr ingår och
-   totalsumman är 8 750 kr.
+   totalsumman är 7 750 kr.
 6. **Given** postnummer i Stockholms kommun, **When** prisförslaget visas, **Then** ingen
    resekostnad anges i kronor, raden visar "Resekostnad lämnas i vårt svar" och totalsumman är
    märkt "exklusive resa".
@@ -236,9 +238,9 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
 
 - **FR-001**: Systemet MÅSTE beräkna ett prisförslag utifrån eventtyp, datum, starttid, antal
   timmar, postnummer och valda tillval.
-- **FR-002**: Grundpaketet MÅSTE kosta 4 000 kr exkl. moms och omfatta DJ, DJ-bänk och 3 timmars
+- **FR-002**: Grundpaketet MÅSTE kosta 3 200 kr exkl. moms och omfatta DJ, DJ-bänk och 3 timmars
   spelning. Kunden väljer inte DJ-bänk.
-- **FR-003**: Varje timme utöver 3 MÅSTE kosta 1 000 kr exkl. moms. Längden anges i hela timmar,
+- **FR-003**: Varje timme utöver 3 MÅSTE kosta 800 kr exkl. moms. Längden anges i hela timmar,
   minst 3 och högst 12. Önskemål om längre spelning anges i fritextfältet och prissätts i DJ
   Piggvars svar.
 - **FR-004**: Följande tillval MÅSTE finnas, med pris exkl. moms: toppar 1 000 kr, baslåda 500 kr,
@@ -301,6 +303,8 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   *(Ändrad i revision 2.)*
 - **FR-022**: Serviceområdet (Linköping, Östergötland, Göteborgsregionen, övriga Sverige på
   förfrågan) och prismodellen MÅSTE beskrivas i klartext på sajten.
+  Tillvalen och deras priser står i kalkylatorn och upprepas inte i prismodellen. *(Förtydligat
+  2026-12-13.)*
 - **FR-023**: Sajtens utseende (färger, typsnitt, avstånd med mera) MÅSTE kunna bytas genom att
   ersätta designtokens, utan att sidor eller komponenter ändras.
 - **FR-024**: Redaktionellt innehåll (FR-026) MÅSTE lagras med ett fält per språk. Övrig text,
@@ -387,7 +391,8 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   Norrköping, Östergötland och Göteborgsregionen. Varje sida MÅSTE ha egen text, resekostnaden
   till området och minst ett prisexempel inklusive moms, båda genererade från prisreglerna,
   samt omdömen från området om sådana finns och en länk till kalkylatorn. Sidor för enskilda
-  kommuner utan eget innehåll MÅSTE inte skapas.
+  kommuner utan eget innehåll MÅSTE inte skapas. Sidfoten länkar bara till Östergötland och
+  Göteborgsregionen, eftersom Linköping och Norrköping ingår i Östergötland. *(Ändrat 2026-12-13.)*
 - **FR-047**: Vanliga frågor MÅSTE minst besvara: vad grundpaketet och varje tillval innehåller,
   när utrustningen ställs upp och tas ner och vad som behövs på plats, speltid och förlängning,
   musikönskemål och låtar som inte ska spelas, om ett förmöte ingår, hur långt i förväg man bör
@@ -413,6 +418,10 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
 - **FR-054** *(ny 2026-12-12)*: Varje sida MÅSTE fungera på skärmar från 320 px bredd i de
   vanligaste mobilwebbläsarna (Safari på iPhone och Chrome på Android), i båda temana: inget
   element hamnar utanför skärmen och sidan går inte att rulla i sidled.
+- **FR-055** *(ny 2026-12-13)*: När bokningsförfrågan finns (US2) MÅSTE knappen i formuläret på
+  Pris och boka heta "Skicka bokningsförfrågan" och skicka förfrågan. Priset räknas ut direkt när
+  besökaren ändrar ett val (FR-010), så formuläret har ingen egen knapp för att räkna ut priset
+  med JavaScript påslaget.
 
 ### Key Entities
 

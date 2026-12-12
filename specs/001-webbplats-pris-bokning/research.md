@@ -268,7 +268,7 @@ Prisreglerna får en version, de första 12 tecknen av SHA-256 av filinnehållet
 i prisförslaget och används för att upptäcka att reglerna har ändrats (se R10).
 
 **Motivering**: FR-008 och FR-011. Med heltal och regeln ovan finns inga öresavrundningar att
-diskutera, och alla nuvarande priser (4 000, 1 000, 500, 2 000) uppfyller den. Regeln kan lättas
+diskutera, och alla nuvarande priser (3 200, 1 000, 800, 500, 2 000) uppfyller den. Regeln kan lättas
 upp i en senare spec om ett pris behöver det.
 
 **Alternativ som övervägdes**: YAML (kräver ett beroende), JSON (inga kommentarer, svårare att

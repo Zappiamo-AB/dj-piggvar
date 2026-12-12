@@ -11,14 +11,14 @@ momssats_procent = 25
 eventtyper = ["brollop", "foretagsfest", "fodelsedag", "student", "klubb", "privatfest"]
 
 [grundpaket]
-pris = 4000
+pris = 3200  # ägarens beslut 2026-12-13 (issue #43)
 ingaende_timmar = 3
 ingar = ["prisrader.ingar_dj", "prisrader.ingar_djbank"]
 
 [timmar]
 min = 3
 max = 12
-pris_per_extra_timme = 1000
+pris_per_extra_timme = 800  # ägarens beslut 2026-12-13 (issue #43)
 
 # Tillvalen visas i den här ordningen. Ett tillval utan pris har "pris på förfrågan".
 

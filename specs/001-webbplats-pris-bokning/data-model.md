@@ -46,11 +46,11 @@ Läses en gång när Lambdan startar och när bygget kör.
 |------|-----|-------|
 | `valuta` | text | Alltid `"SEK"` |
 | `momssats_procent` | heltal | 0–100. I dag 25 |
-| `grundpaket.pris` | heltal (kr exkl. moms) | > 0. I dag 4 000 |
+| `grundpaket.pris` | heltal (kr exkl. moms) | > 0. I dag 3 200 |
 | `grundpaket.ingaende_timmar` | heltal | ≥ 1. I dag 3 |
 | `grundpaket.ingar` | lista av text-id | Det som ingår (DJ, DJ-bänk). Texterna finns i språkfilen |
 | `timmar.min` / `timmar.max` | heltal | `min` = `ingaende_timmar`, `max` ≥ `min`. I dag 3 och 12 |
-| `timmar.pris_per_extra_timme` | heltal | ≥ 0. I dag 1 000 |
+| `timmar.pris_per_extra_timme` | heltal | ≥ 0. I dag 800 |
 | `tillval[]` | lista | Se nedan. Ordningen i listan är visningsordningen |
 | `zoner[]` | lista | Se nedan. Utvärderas i ordning, första träff gäller |
 | `eventtyper[]` | lista av id | `brollop`, `foretagsfest`, `fodelsedag`, `student`, `klubb`, `privatfest` |
@@ -176,13 +176,13 @@ Python: `@dataclass(frozen=True) class Prisforslag`. Skapas bara av den rena fun
 
 | Scenario | Indata | Summa inkl. moms | Flaggor |
 |----------|--------|------------------|---------|
-| US1-1 | 3 h, inga tillval, 582 22 | 5 000 (moms 1 000) | – |
-| US1-2 | 5 h, toppar + baslåda, 582 22 | 9 375 | – |
-| US1-3 | 3 h, inga tillval, 602 22 | 6 250 | – |
-| US1-4 | 4 h, inga tillval, 431 30 | 6 250 | – |
-| US1-5 | 3 h, toppar, 411 05 | 8 750 | – |
-| US1-6 | 3 h, inga tillval, 111 20 | 5 000 | exklusive resa, kompletterande offert |
-| US1-7 | 3 h, silent disco, 582 22 | 5 000 | exklusive silent disco, kompletterande offert |
+| US1-1 | 3 h, inga tillval, 582 22 | 4 000 (moms 800) | – |
+| US1-2 | 5 h, toppar + baslåda, 582 22 | 7 875 | – |
+| US1-3 | 3 h, inga tillval, 602 22 | 5 250 | – |
+| US1-4 | 4 h, inga tillval, 431 30 | 5 000 | – |
+| US1-5 | 3 h, toppar, 411 05 | 7 750 | – |
+| US1-6 | 3 h, inga tillval, 111 20 | 4 000 | exklusive resa, kompletterande offert |
+| US1-7 | 3 h, silent disco, 582 22 | 4 000 | exklusive silent disco, kompletterande offert |
 
 > Beslut 2026-12-12 (ägaren): i Linköping visas ingen resarad. I övriga zoner med pris visas
 > raden även när den är 0 kr (US1-4), så att besökaren ser att resan ingår. Se FR-009.
