@@ -13,11 +13,10 @@ from pathlib import Path
 
 from djpiggvar.foretaget import las_foretagsuppgifter
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
-from djpiggvar.ingangar.sokvagar import projektrot
+from djpiggvar.ingangar.sokvagar import BAS_URL, projektrot
 from djpiggvar.innehall import las_ogonblicksbild
+from djpiggvar.prissattning import las_prisregler
 from djpiggvar.webbplats.tillampning.bygg import Kallor, bygg_sajt
-
-BAS_URL = "https://djpiggvar.zappiamo.se"
 
 
 def kor_bygget(
@@ -29,6 +28,7 @@ def kor_bygget(
     kallor = Kallor(
         innehall=las_ogonblicksbild(innehall_katalog),
         foretag=las_foretagsuppgifter(foretag_fil),
+        prisregler=las_prisregler(rot / "config" / "prisregler.toml"),
         sprak=Sprakfil.las(rot / "content" / "sv" / "ui.toml"),
         mallar=rot / "templates",
         designsystem=rot / "design-system",

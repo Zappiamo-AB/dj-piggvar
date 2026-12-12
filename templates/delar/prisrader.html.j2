@@ -1,0 +1,12 @@
+{#- Prisförslagets rader och summa (designsystemets Calculator). `lage.forslag` är en Prisvisning. -#}
+{% set forslag = lage.forslag %}
+{% for rad in forslag.rader %}
+<div class="dp-calc__row"><span>{{ rad.text }}</span><span>{% if rad.belopp_inkl_moms is not none %}{{ rad.belopp_inkl_moms | kronor }}{% endif %}</span></div>
+{% endfor %}
+<div class="dp-calc__total">
+  <div class="dp-calc__amount">{{ forslag.summa_inkl_moms | kronor }}</div>
+  <div class="dp-hint">{{ t("pris.varav_moms", moms=forslag.moms | kronor) }}</div>
+  {% if forslag.exklusive_resa %}<div class="dp-hint">{{ t("pris.exklusive_resa") }}</div>{% endif %}
+  {% if forslag.exklusive_silent_disco %}<div class="dp-hint">{{ t("pris.exklusive_silent_disco") }}</div>{% endif %}
+  <div class="dp-hint">{{ t("pris.ej_bindande") }}</div>
+</div>

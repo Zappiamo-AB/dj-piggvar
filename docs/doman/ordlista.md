@@ -24,6 +24,9 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | Fältfel | `Faltfel` | Prissättning | Värdeobjekt | Ett fel i ett fält i prisförfrågan, med id för felmeddelandet i språkfilen |
 | Ogiltig prisförfrågan | `OgiltigPrisforfragan` | Prissättning | Undantag | Prisförfrågan bryter mot en eller flera regler, med alla fältfel. Inget prisförslag räknas ut |
 | Prisberäkning | `Prisberakning` | Prissättning | Användningsfall | Kontrollerar prisförfrågan och räknar ut prisförslaget. Används av API:t och förfrågningarna |
+| Prisvisning | `Prisvisning` | Webbplats | Värdeobjekt | Prisförslaget med färdiga texter från språkfilen, som sidan och API:ts HTML-svar visar |
+| Kalkylatorläge | `Kalkylatorlage` | Webbplats | Värdeobjekt | Besökarens val, prisvisningen och felen, när kalkylatorn renderas på servern |
+| Begränsning | `Begransning` | Delad kärna | Port | Räknar anrop per avsändare och tidsfönster (FR-018). En regel, till exempel `pris_ip_timme`, anger högsta antal |
 | Belopp | `Belopp` | Delad kärna | Värdeobjekt | Ett heltal i kronor, exklusive eller inklusive moms |
 | Bokningsförfrågan | `Bokningsforfragan` | Förfrågningar | Aggregat | En förfrågan med kontakt, event, eventuell fakturering och ett omräknat prisförslag. Inte en bokning |
 | Referens | `Referens` | Förfrågningar | Värdeobjekt | `DP-` och sex tecken, till exempel `DP-7K3M9Q` |

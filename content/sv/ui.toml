@@ -32,6 +32,11 @@ rubrik = "Ditt prisförslag"
 rakna_ut = "Räkna ut pris"
 inkl_moms = "inkl. moms"
 ej_bindande = "Prisförslaget blir bindande först när vi har bekräftat."
+varav_moms = "inkl. moms, varav moms {moms}"
+exklusive_resa = "exklusive resa"
+exklusive_silent_disco = "exklusive silent disco"
+pa_forfragan = "Pris på förfrågan"
+tomt = "Fyll i uppgifterna så räknar vi ut priset."
 
 # Rader i prisförslaget. Id:n används i config/prisregler.toml. Tillvalens rader har
 # tillvalets id som nyckel.
@@ -62,6 +67,9 @@ timmar_utanfor = "Välj mellan {min} och {max} timmar."
 postnummer_ogiltigt = "Skriv postnumret med fem siffror, till exempel 582 22."
 postnummer_finns_inte = "Postnumret finns inte. Kontrollera att det stämmer."
 tillval_okant = "Ett av tillvalen finns inte längre. Ladda om sidan och försök igen."
+datum_ogiltigt = "Välj ett datum."
+starttid_ogiltig = "Skriv starttiden som tt:mm, till exempel 20:00."
+for_manga = "Du har räknat ut många priser på kort tid. Vänta en stund och försök igen."
 
 # Fel när ett tillval väljs utan det som det kräver. Nyckeln är tillvalets id.
 [fel.kraver]
@@ -74,7 +82,38 @@ starttid = "Starttid"
 timmar = "Speltid (timmar)"
 timmar_hjalp = "3–12 timmar"
 postnummer = "Postnummer"
+tillval = "Tillval"
 skicka = "Räkna ut pris"
+langre_event = "Ska ni ha DJ längre än {max} timmar? Skriv det i meddelandet när du skickar förfrågan."
+
+[pris_och_boka]
+titel = "Pris och boka DJ | DJ Piggvar"
+beskrivning = "Räkna ut priset för DJ till din fest direkt, inklusive moms, resa och tillval. DJ Piggvar spelar i Östergötland och Göteborgsregionen."
+rubrik = "Pris och boka"
+ingress = "Välj vad du behöver så ser du priset direkt, med varje del och momsen utskrivna."
+
+# Prismodellen i klartext under kalkylatorn (FR-022). Beloppen kommer från prisreglerna.
+[prismodell]
+rubrik = "Så räknar vi priset"
+grundpaket = "Grundpaketet kostar {pris} och innehåller DJ, DJ-bänk och {timmar} timmar musik."
+extra_timme = "Varje timme utöver det kostar {pris}. Ni kan boka {min}–{max} timmar."
+tillval = "Utrustning ni kan lägga till:"
+omraden = "Resa och frakt beror på var festen är:"
+moms = "Alla priser är inklusive {procent} % moms."
+zon_linkoping = "Linköpings kommun: resan ingår."
+zon_ostergotland = "Övriga Östergötland: resan kostar {pris}."
+zon_goteborgsregionen = "Göteborgsregionen: resan ingår. Med utrustning tillkommer frakt för {frakt}."
+zon_ovriga_sverige = "Övriga Sverige: resekostnaden lämnas i vårt svar."
+
+# Tillvalens namn i kalkylatorn och prismodellen. Nyckeln är tillvalets id.
+[tillvalsnamn]
+toppar = "Toppar (högtalare)"
+baslada = "Baslåda"
+discoljus = "Discoljus"
+stroboskop = "Stroboskop"
+mikrofon = "Mikrofon"
+mixer = "Mixer"
+silent_disco = "Silent disco"
 
 [eventtyper]
 brollop = "Bröllop"

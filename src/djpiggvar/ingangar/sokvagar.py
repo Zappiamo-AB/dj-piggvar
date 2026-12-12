@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+BAS_URL = "https://djpiggvar.zappiamo.se"
+
 
 def projektrot() -> Path:
     """Första katalogen uppåt som har content/sv/ui.toml (repots rot eller /var/task)."""

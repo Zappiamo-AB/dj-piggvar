@@ -23,7 +23,7 @@ function formularTillJson(formular: HTMLFormElement): Record<string, unknown> {
   };
 }
 
-async function raknaUt(formular: HTMLFormElement, resultat: HTMLOutputElement): Promise<void> {
+async function raknaUt(formular: HTMLFormElement, resultat: HTMLElement): Promise<void> {
   const svar = await fetch(formular.action, {
     method: "POST",
     headers: { "content-type": "application/json", accept: "application/json" },
@@ -38,7 +38,7 @@ async function raknaUt(formular: HTMLFormElement, resultat: HTMLOutputElement): 
 }
 
 for (const formular of document.querySelectorAll<HTMLFormElement>("form[data-kalkylator]")) {
-  const resultat = formular.querySelector<HTMLOutputElement>("output[data-resultat]");
+  const resultat = formular.querySelector<HTMLElement>("[data-resultat]");
   if (resultat === null) continue;
   formular.addEventListener("submit", (handelse) => {
     handelse.preventDefault();

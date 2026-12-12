@@ -56,6 +56,8 @@ jobs:
           npx biome check frontend/src
       - name: Arkitekturkontroll (import-linter)
         run: uv run lint-imports
+      - name: Validera prisregler, företagsuppgifter och text-id (T047)
+        run: uv run python -m djpiggvar.ingangar.validera
       - name: Tester med grentäckning
         run: uv run pytest tests/unit tests/integration tests/arkitektur tests/infra --cov --cov-report=term-missing
       - name: 100 % grentäckning för prisdomänen (constitution II, T165)

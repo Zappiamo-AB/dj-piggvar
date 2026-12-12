@@ -1,30 +1,45 @@
 """Lambda-hanteraren för /api/* (kompositionsrot, contracts/api.openapi.yaml).
 
-Just nu: POST /api/prisforslag med JSON, med fel per fält (422). Formulärdata, HTML-svar och
-begränsning av anrop kommer i T049 och T050.
+POST /api/prisforslag tar JSON eller formulär och svarar med JSON eller sidan Pris och boka
+(content negotiation i `http.py`). Varje IP-adress får 120 prisförslag per timme (research R7).
+Räknarna ligger i DynamoDB-tabellen i miljövariabeln DJPIGGVAR_TABELL. Utan den räknas de i
+minnet, vilket den lokala servern och testerna använder.
 """
 
-import json
+import os
+from collections.abc import Mapping
 from dataclasses import asdict
-from datetime import date, time
+from datetime import UTC, datetime
 from functools import cache
+from pathlib import Path
 from typing import Any
 
+from jinja2 import Environment
+
+from djpiggvar.foretaget import las_foretagsuppgifter
+from djpiggvar.gemensamt.adaptrar.dynamodb_begransning import DynamoDbBegransning
 from djpiggvar.gemensamt.adaptrar.klocka import idag_i_stockholm
 from djpiggvar.gemensamt.adaptrar.loggning import logga
+from djpiggvar.gemensamt.adaptrar.minne_begransning import MinnesBegransning
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
-from djpiggvar.ingangar.sokvagar import projektrot
+from djpiggvar.gemensamt.tillampning.begransning import PRIS_IP_TIMME, Begransning, inom_gransen
+from djpiggvar.ingangar.http import HttpForfragan, html_svar, json_svar
+from djpiggvar.ingangar.sokvagar import BAS_URL, projektrot
 from djpiggvar.prissattning import (
     Faltfel,
     JsonKommunKalla,
     OgiltigPrisforfragan,
     Prisberakning,
-    Prisforfragan,
     Prisforslag,
     TomlPrisregelKalla,
+    las_prisforfragan,
 )
+from djpiggvar.webbplats.tillampning import pris_och_boka
+from djpiggvar.webbplats.tillampning.prisvisning import prisvisning, radtext
+from djpiggvar.webbplats.tillampning.sidmiljo import skapa_sidmiljo
 
-JSON = {"content-type": "application/json; charset=utf-8", "cache-control": "no-store"}
+TABELL = "DJPIGGVAR_TABELL"
+LISTFALT = frozenset({"tillval"})
 
 
 @cache
@@ -43,68 +58,82 @@ def _berakning() -> Prisberakning:
     )
 
 
-def _text(text_id: str, **varden: object) -> str:
-    """Texten från språkfilen, med prisreglernas värden för timmar insatta."""
-    regler = _berakning().prisregler()
-    return _sprak().text(
-        text_id,
-        timmar=regler.grundpaket.ingaende_timmar,
-        min=regler.timmar.min,
-        max=regler.timmar.max,
-        **varden,
-    )
+@cache
+def _begransning() -> Begransning:
+    tabell = os.environ.get(TABELL)
+    return DynamoDbBegransning(tabell) if tabell else MinnesBegransning()
 
 
-def _svar(status: int, kropp: dict[str, Any]) -> dict[str, Any]:
-    return {"statusCode": status, "headers": JSON, "body": json.dumps(kropp, ensure_ascii=False)}
-
-
-def _prisforfragan(data: dict[str, Any]) -> Prisforfragan:
-    return Prisforfragan(
-        eventtyp=str(data["eventtyp"]),
-        datum=date.fromisoformat(str(data["datum"])),
-        starttid=time.fromisoformat(str(data["starttid"])),
-        timmar=int(data["timmar"]),
-        postnummer=str(data["postnummer"]),
-        tillval=frozenset(str(t) for t in data.get("tillval", [])),
-    )
-
-
-def _som_json(forslag: Prisforslag) -> dict[str, Any]:
-    data = asdict(forslag)
-    for rad, original in zip(data["rader"], forslag.rader, strict=True):
-        rad["text"] = _text(original.text_id, antal=original.antal)
-        del rad["text_id"]
-    return data
-
-
-def _som_valideringsfel(fel: tuple[Faltfel, ...]) -> dict[str, Any]:
-    """Fältnamn till felmeddelande. Det första felet per fält visas."""
-    per_falt: dict[str, str] = {}
-    for faltfel in fel:
-        per_falt.setdefault(faltfel.falt, _text(faltfel.text_id))
-    return {"fel": per_falt}
-
-
-def _prisforslag(kropp: str | None) -> dict[str, Any]:
-    try:
-        data = json.loads(kropp or "")
-        forfragan = _prisforfragan(data)
-    except (ValueError, KeyError, TypeError):
-        return _svar(400, {"meddelande": _sprak().text("fel.allmant")})
-    try:
-        forslag = _berakning().rakna_ut(forfragan)
-    except OgiltigPrisforfragan as ogiltig:
-        return _svar(422, _som_valideringsfel(ogiltig.fel))
-    logga("prisforslag", summa=forslag.summa_inkl_moms, prisversion=forslag.prisversion)
-    return _svar(200, _som_json(forslag))
+@cache
+def _sidmiljo() -> Environment:
+    rot = projektrot()
+    foretag = Path(os.environ.get("DJPIGGVAR_FORETAG", rot / "config" / "foretag.toml"))
+    return skapa_sidmiljo(rot / "templates", _sprak(), las_foretagsuppgifter(foretag), BAS_URL)
 
 
 def hantera(handelse: dict[str, Any], kontext: object) -> dict[str, Any]:
     """Ingången för API Gateway HTTP API (payload 2.0)."""
     del kontext
-    metod = handelse["requestContext"]["http"]["method"]
-    sokvag = handelse.get("rawPath", "")
-    if metod == "POST" and sokvag == "/api/prisforslag":
-        return _prisforslag(handelse.get("body"))
-    return _svar(404, {"meddelande": "Finns inte."})
+    forfragan = HttpForfragan.fran_handelse(handelse)
+    if forfragan.metod == "POST" and forfragan.sokvag == "/api/prisforslag":
+        return _prisforslag(forfragan)
+    return json_svar(404, {"meddelande": "Finns inte."})
+
+
+def _prisforslag(forfragan: HttpForfragan) -> dict[str, Any]:
+    if not inom_gransen(_begransning(), PRIS_IP_TIMME, forfragan.avsandare, datetime.now(UTC)):
+        logga("begransning", regel=PRIS_IP_TIMME.namn)
+        return _allmant_fel(forfragan, 429, "fel.for_manga")
+    try:
+        data = forfragan.data(LISTFALT)
+    except ValueError:
+        return _allmant_fel(forfragan, 400, "fel.allmant")
+    try:
+        forslag = _berakning().rakna_ut(las_prisforfragan(data))
+    except OgiltigPrisforfragan as ogiltig:
+        return _valideringsfel(forfragan, data, ogiltig.fel)
+    logga("prisforslag", summa=forslag.summa_inkl_moms, prisversion=forslag.prisversion)
+    if forfragan.vill_ha_html:
+        lage = pris_och_boka.Kalkylatorlage(
+            varden=data, forslag=prisvisning(forslag, _berakning().prisregler(), _sprak())
+        )
+        return html_svar(200, _sida(lage))
+    return json_svar(200, _som_json(forslag))
+
+
+def _allmant_fel(forfragan: HttpForfragan, status: int, text_id: str) -> dict[str, Any]:
+    meddelande = _sprak().text(text_id)
+    if forfragan.vill_ha_html:
+        return html_svar(status, _sida(pris_och_boka.Kalkylatorlage(fel={"_": meddelande})))
+    return json_svar(status, {"meddelande": meddelande})
+
+
+def _valideringsfel(
+    forfragan: HttpForfragan, data: Mapping[str, object], fel: tuple[Faltfel, ...]
+) -> dict[str, Any]:
+    """Fältnamn till felmeddelande. Det första felet per fält visas."""
+    per_falt: dict[str, str] = {}
+    for faltfel in fel:
+        per_falt.setdefault(faltfel.falt, _text(faltfel.text_id))
+    if forfragan.vill_ha_html:
+        return html_svar(422, _sida(pris_och_boka.Kalkylatorlage(varden=data, fel=per_falt)))
+    return json_svar(422, {"fel": per_falt})
+
+
+def _text(text_id: str) -> str:
+    """Texten från språkfilen, med prisreglernas gränser för timmar insatta."""
+    timmar = _berakning().prisregler().timmar
+    return _sprak().text(text_id, min=timmar.min, max=timmar.max)
+
+
+def _sida(lage: pris_och_boka.Kalkylatorlage) -> str:
+    return pris_och_boka.rendera(_sidmiljo(), _berakning().prisregler(), _sprak(), lage)
+
+
+def _som_json(forslag: Prisforslag) -> dict[str, Any]:
+    regler = _berakning().prisregler()
+    data = asdict(forslag)
+    for rad, original in zip(data["rader"], forslag.rader, strict=True):
+        rad["text"] = radtext(original, regler, _sprak())
+        del rad["text_id"]
+    return data

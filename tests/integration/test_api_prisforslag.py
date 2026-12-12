@@ -1,0 +1,227 @@
+"""Kontraktstester för POST /api/prisforslag (T039, contracts/api.openapi.yaml, skapaPrisforslag).
+
+Lambda-hanteraren anropas med händelser i formatet från API Gateway HTTP API (payload 2.0).
+Begränsningen av anrop räknas i en DynamoDB-tabell som moto låtsas vara.
+"""
+
+import base64
+import json
+from collections.abc import Iterator
+from datetime import date, timedelta
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlencode
+
+import boto3
+import pytest
+import yaml
+from moto import mock_aws
+
+from djpiggvar.ingangar import lambda_api
+
+KONTRAKT = Path(__file__).resolve().parents[2] / "specs/001-webbplats-pris-bokning/contracts"
+SCHEMAN = yaml.safe_load((KONTRAKT / "api.openapi.yaml").read_text(encoding="utf-8"))["components"][
+    "schemas"
+]
+JSON_TYPER: dict[str, type | tuple[type, ...]] = {
+    "integer": int,
+    "string": str,
+    "boolean": bool,
+    "array": list,
+    "object": dict,
+}
+
+GILTIG: dict[str, Any] = {
+    "eventtyp": "privatfest",
+    "datum": (date.today() + timedelta(days=60)).isoformat(),
+    "starttid": "20:00",
+    "timmar": 3,
+    "postnummer": "582 22",
+    "tillval": [],
+}
+
+
+@pytest.fixture(autouse=True)
+def tabell(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
+    """Tabellen `djpiggvar` som i data-model §6, med en ny räknare för varje test."""
+    with mock_aws():
+        monkeypatch.setenv("AWS_DEFAULT_REGION", "eu-north-1")
+        boto3.client("dynamodb").create_table(
+            TableName="djpiggvar",
+            KeySchema=[{"AttributeName": "pk", "KeyType": "HASH"}],
+            AttributeDefinitions=[{"AttributeName": "pk", "AttributeType": "S"}],
+            BillingMode="PAY_PER_REQUEST",
+        )
+        monkeypatch.setenv(lambda_api.TABELL, "djpiggvar")
+        lambda_api._begransning.cache_clear()
+        yield "djpiggvar"
+        lambda_api._begransning.cache_clear()
+
+
+def _handelse(
+    kropp: str, content_type: str = "application/json", ip: str = "198.51.100.10"
+) -> dict[str, Any]:
+    accept = "application/json" if content_type == "application/json" else "text/html"
+    return {
+        "version": "2.0",
+        "rawPath": "/api/prisforslag",
+        "headers": {
+            "content-type": content_type,
+            "accept": accept,
+            "cloudfront-viewer-address": f"{ip}:46532",
+        },
+        "requestContext": {"http": {"method": "POST", "path": "/api/prisforslag"}},
+        "body": kropp,
+        "isBase64Encoded": False,
+    }
+
+
+def _anropa_json(data: dict[str, Any], ip: str = "198.51.100.10") -> tuple[int, dict[str, Any]]:
+    svar = lambda_api.hantera(_handelse(json.dumps(data), ip=ip), None)
+    assert svar["headers"]["content-type"].startswith("application/json")
+    return svar["statusCode"], json.loads(svar["body"])
+
+
+def _formular(data: dict[str, Any]) -> str:
+    return urlencode(data, doseq=True)
+
+
+def _foljer_schemat(varde: dict[str, Any], schema_namn: str) -> None:
+    """Obligatoriska fält, typer och enum enligt kontraktets schema (en nivå djupt)."""
+    schema = SCHEMAN[schema_namn]
+    assert set(schema["required"]) <= set(varde), f"{schema_namn} saknar fält"
+    for namn, egenskap in schema["properties"].items():
+        if namn not in varde or "type" not in egenskap:
+            continue
+        typer = egenskap["type"] if isinstance(egenskap["type"], list) else [egenskap["type"]]
+        tillatna = tuple(JSON_TYPER[t] for t in typer if t != "null")
+        assert (varde[namn] is None and "null" in typer) or isinstance(varde[namn], tillatna), namn
+        if "enum" in egenskap:
+            assert varde[namn] in egenskap["enum"], namn
+
+
+# --- 200 ------------------------------------------------------------------------------------
+
+
+def test_200_med_json_enligt_schemat() -> None:
+    status, kropp = _anropa_json({**GILTIG, "timmar": 5, "tillval": ["toppar", "baslada"]})
+    assert status == 200
+    _foljer_schemat(kropp, "Prisforslag")
+    for rad in kropp["rader"]:
+        _foljer_schemat(rad, "Prisrad")
+    assert kropp["summa_inkl_moms"] == 9375
+    assert [rad["text"] for rad in kropp["rader"]] == [
+        "Grundpaket: DJ, DJ-bänk och 3 timmar",
+        "2 extra timmar",
+        "Toppar (högtalare)",
+        "Baslåda",
+    ]
+
+
+def test_event_over_midnatt_godtas_och_priset_paverkas_inte() -> None:
+    _, fore = _anropa_json({**GILTIG, "timmar": 5})
+    status, over_midnatt = _anropa_json({**GILTIG, "timmar": 5, "starttid": "23:00"})
+    assert status == 200
+    assert over_midnatt["summa_inkl_moms"] == fore["summa_inkl_moms"]
+
+
+def test_formulardata_ger_html_med_prisforslaget() -> None:
+    data = {**GILTIG, "postnummer": "602 22", "tillval": ["toppar"]}  # Norrköping
+    svar = lambda_api.hantera(_handelse(_formular(data), "application/x-www-form-urlencoded"), None)
+    assert svar["statusCode"] == 200
+    assert svar["headers"]["content-type"].startswith("text/html")
+    assert "Resa inom Östergötland" in svar["body"]
+    assert "7 500 kr" in svar["body"]
+    assert 'value="602 22"' in svar["body"]
+    assert 'value="toppar" checked' in svar["body"]
+
+
+def test_formulardata_i_base64_avkodas() -> None:
+    kropp = base64.b64encode(_formular(GILTIG).encode()).decode()
+    handelse = _handelse(kropp, "application/x-www-form-urlencoded")
+    handelse["isBase64Encoded"] = True
+    svar = lambda_api.hantera(handelse, None)
+    assert svar["statusCode"] == 200
+    assert "5 000 kr" in svar["body"]
+
+
+# --- 422 ------------------------------------------------------------------------------------
+
+
+def test_422_med_fel_per_falt_enligt_schemat() -> None:
+    status, kropp = _anropa_json({**GILTIG, "postnummer": "000 00", "timmar": 20})
+    assert status == 422
+    _foljer_schemat(kropp, "Valideringsfel")
+    assert kropp["fel"] == {
+        "timmar": "Välj mellan 3 och 12 timmar.",
+        "postnummer": "Postnumret finns inte. Kontrollera att det stämmer.",
+    }
+
+
+def test_422_for_datum_mer_an_24_manader_fram() -> None:
+    langt_fram = (date.today() + timedelta(days=2 * 366 + 1)).isoformat()
+    status, kropp = _anropa_json({**GILTIG, "datum": langt_fram})
+    assert status == 422
+    assert kropp["fel"] == {"datum": "Vi tar emot förfrågningar upp till två år framåt."}
+
+
+def test_422_for_falt_som_saknas_eller_har_fel_format() -> None:
+    status, kropp = _anropa_json({"eventtyp": "privatfest", "datum": "i morgon", "timmar": "tre"})
+    assert status == 422
+    assert set(kropp["fel"]) == {"datum", "starttid", "timmar", "postnummer"}
+
+
+def test_422_for_baslada_utan_toppar() -> None:
+    status, kropp = _anropa_json({**GILTIG, "tillval": ["baslada"]})
+    assert status == 422
+    assert kropp["fel"] == {"tillval": "Baslådan kräver toppar."}
+
+
+def test_422_i_formular_ger_sidan_med_felen_och_valen_kvar() -> None:
+    data = {**GILTIG, "postnummer": "000 00"}
+    svar = lambda_api.hantera(_handelse(_formular(data), "application/x-www-form-urlencoded"), None)
+    assert svar["statusCode"] == 422
+    assert svar["headers"]["content-type"].startswith("text/html")
+    assert "Postnumret finns inte." in svar["body"]
+    assert 'aria-describedby="fel-postnummer"' in svar["body"]
+    assert 'value="000 00"' in svar["body"]
+
+
+# --- 400, 404 och 429 -----------------------------------------------------------------------
+
+
+def test_trasig_json_ger_400() -> None:
+    svar = lambda_api.hantera(_handelse("{inte json"), None)
+    assert svar["statusCode"] == 400
+    _foljer_schemat(json.loads(svar["body"]), "Fel")
+
+
+def test_json_som_inte_ar_ett_objekt_ger_400() -> None:
+    assert lambda_api.hantera(_handelse("[1, 2]"), None)["statusCode"] == 400
+
+
+def test_okand_sokvag_ger_404() -> None:
+    handelse = _handelse("")
+    handelse["rawPath"] = "/api/finns-inte"
+    assert lambda_api.hantera(handelse, None)["statusCode"] == 404
+
+
+def test_429_efter_120_anrop_per_ip_och_timme() -> None:
+    for _ in range(120):
+        status, _ = _anropa_json(GILTIG)
+        assert status == 200
+    status, kropp = _anropa_json(GILTIG)
+    assert status == 429
+    _foljer_schemat(kropp, "Fel")
+    assert "Vänta en stund" in kropp["meddelande"]
+    assert _anropa_json(GILTIG, ip="203.0.113.7")[0] == 200, "en annan IP-adress påverkas inte"
+
+
+def test_ip_adressen_sparas_bara_som_hash(tabell: str) -> None:
+    _anropa_json(GILTIG)
+    poster = boto3.client("dynamodb").scan(TableName=tabell)["Items"]
+    assert len(poster) == 1
+    nyckel = poster[0]["pk"]["S"]
+    assert nyckel.startswith("GRANS#pris_ip_timme#")
+    assert "198.51.100.10" not in nyckel
+    assert int(poster[0]["radera_efter"]["N"]) > 0
