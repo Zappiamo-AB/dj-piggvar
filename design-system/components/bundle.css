@@ -68,6 +68,11 @@
 .dp-input, .dp-select, .dp-textarea { width: 100%; height: var(--control-height); padding: 0 var(--space-4); background: var(--surface-raised); color: var(--ink); border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-sm); font-family: var(--font-sans); font-size: 16px; }
 /* Webbläsarens egna ikoner (kalender, klocka) följer temat: ljusa i Klubb, mörka i Dag. */
 .dp-input, .dp-select, .dp-textarea { color-scheme: dark; }
+/* Safari på iPhone ger datum- och tidsfält en egen minsta bredd och centrerar värdet, så att
+   fälten sticker ut ur kolumnen. Fälten får krympa och värdet står till vänster som i andra fält. */
+.dp-input, .dp-select, .dp-textarea { min-width: 0; }
+.dp-input[type="date"], .dp-input[type="time"] { -webkit-appearance: none; appearance: none; display: block; }
+.dp-input::-webkit-date-and-time-value { text-align: left; }
 [data-theme="dag"] .dp-input, [data-theme="dag"] .dp-select, [data-theme="dag"] .dp-textarea { color-scheme: light; }
 .dp-select { appearance: none; -webkit-appearance: none; padding-right: calc(var(--space-4) * 2 + var(--space-2)); background-image: linear-gradient(45deg, transparent 50%, var(--ink-muted) 50%), linear-gradient(135deg, var(--ink-muted) 50%, transparent 50%); background-position: calc(100% - var(--space-4) - 5px) 50%, calc(100% - var(--space-4)) 50%; background-size: 5px 5px; background-repeat: no-repeat; cursor: pointer; }
 .dp-select:hover { background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%); }
@@ -154,7 +159,8 @@
 .dp-hero__title { font-family: var(--font-display); font-weight: 700; font-size: 88px; line-height: .92; letter-spacing: -0.03em; text-transform: uppercase; margin: 0; max-width: 12ch; }
 .dp-hero__lead { font-size: 18px; line-height: 1.55; color: var(--ink-muted); max-width: 52ch; margin: 0; }
 .dp-hero__actions { display: flex; gap: var(--space-3); flex-wrap: wrap; }
-@media (max-width: 720px) { .dp-hero__title { font-size: 52px; } }
+/* Smala skärmar: rubriken krymper med bredden så att långa ord (DANSGOLVET) ryms från 320 px. */
+@media (max-width: 720px) { .dp-hero__title { font-size: clamp(36px, 12.5vw, 52px); } }
 
 /* Hjälpklasser */
 .dp-visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

@@ -44,7 +44,7 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
 
 | Kommando | Vad |
 |----------|-----|
-| `make install` | Installera allt (uv, npm, Chromium) |
+| `make install` | Installera allt (uv, npm, Chromium och WebKit) |
 | `make check` | Lint, typkontroll, arkitektur, tester och sajttester |
 | `make test` | Enhets-, integrations- och arkitekturtester med täckning |
 | `make build` | Bygg `dist/` från ögonblicksbilden (`INNEHALL=sanity` för Sanity) |

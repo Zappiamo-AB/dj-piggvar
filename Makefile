@@ -6,10 +6,10 @@ INNEHALL ?= ogonblicksbild
 help:  ## Visa kommandona
 	@grep -E '^[a-z]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
 
-install:  ## Installera Python- och Node-beroenden och Chromium för Playwright
+install:  ## Installera Python- och Node-beroenden och Chromium och WebKit för Playwright
 	uv sync
 	npm ci
-	uv run playwright install chromium
+	uv run playwright install chromium webkit
 
 lint:  ## ruff och Biome
 	uv run ruff check .
