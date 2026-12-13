@@ -2177,6 +2177,25 @@ Rättat i agentdefinitionerna efter provet:
 - `testskrivare` och `implementerare` vet att huvudagenten kan skicka ett tillägg medan de
   arbetar.
 
+**Prov av specens belopp och texter** (T221, PR #92, 2026-12-13). Testerna för T062 och T219
+skrevs med ett uppdrag som bara pekade: task-id, `fil:rad` till scenarierna i `spec.md`, till
+kontraktet och till mönstren, och ägarens beslut ordagrant. Inga belopp eller texter stod i
+uppdraget.
+
+- *Det som finns i specen och kontraktet kom med ordagrant.* Beloppet 4 000 kr är från US1-1,
+  meddelandet vid `pris_andrat` från kontraktets exempel, knapptexterna "Ja, skicka den här
+  också" och "Nej, behåll den första" från `contracts/sajt.md` och T219, och felen per fält
+  jämförs via text-id i `content/sv/ui.toml`.
+- *Det som inte fanns någonstans testades inte.* Beskedet på sidan för möjlig dubblett, som
+  US2-9 kräver, och tack-sidans besked saknade text-id. Testskrivaren skrev ingen egen
+  formulering, utan tog upp det som en öppen fråga. Huvudagenten bestämde text-id:n
+  (`mojlig_dubblett.besked`, `tack.besked`), och testskrivaren lade till tester i ett andra
+  varv. Det fungerade, men luckan syntes först i svaret.
+- *Slutsats:* ett uppdrag som bara pekar räcker för specens belopp och texter.
+  Agentdefinitionen för `testskrivare` behöver inte rättas. Huvudagenten bör däremot leta efter
+  texter som specen kräver men som saknar text-id redan innan testskrivaren startar, och
+  bestämma id:n i uppdraget, så att det andra varvet inte behövs.
+
 **Motivering**: Huvudagentens kontext hålls till issuen, specen och ägarens beslut. Testerna
 skrivs och uppfylls av olika agenter, och ordningen syns i PR:ens commits. Kostnaden är
 abonnemangstid för överlämningarna och att varje subagent läser in sig från början.
@@ -2198,8 +2217,8 @@ själv gör efterarbetet på boarden som i dag.
   hur lång tid en PR tar jämfört med förut, och om uppdrag som bara pekar räcker för att
   testerna ska få specens belopp och texter ordagrant. Agentdefinitionerna är inte provkörda
   när beslutet skrivs. Resultatet står under *Prov av arbetssättet* ovan. Frågan om specens
-  belopp och texter är flyttad till T221, och frågan om subagenterna får `CLAUDE.md` till
-  T218.
+  belopp och texter är flyttad till T221 (resultatet står under *Prov av specens belopp och
+  texter* ovan), och frågan om subagenterna får `CLAUDE.md` till T218.
 
 **Källa**: issue #73 och ägarens svar på fyra frågor i sessionen 2026-12-13 (vad huvudagenten
 får skriva, hur regeln hålls, hur tester och implementation delas och vad efterarbetet

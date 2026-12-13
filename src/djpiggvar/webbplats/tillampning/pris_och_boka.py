@@ -17,6 +17,10 @@ from djpiggvar.webbplats.tillampning.prisvisning import Prisvisning
 
 SOKVAG = "/pris-och-boka/"
 MALL = "sidor/pris-och-boka.html.j2"
+KALKYLATORNS_FALT = frozenset({"eventtyp", "datum", "starttid", "timmar", "postnummer", "tillval"})
+"""Fälten som har en plats i kalkylatorn och visar sina fel där."""
+ALLMANT = "_"
+"""Nyckeln för ett fel som inte hör till ett fält (contracts/api.openapi.yaml, Valideringsfel)."""
 
 
 @dataclass(frozen=True)
@@ -26,6 +30,13 @@ class Kalkylatorlage:
     varden: Mapping[str, object] = field(default_factory=dict)
     forslag: Prisvisning | None = None
     fel: Mapping[str, str] = field(default_factory=dict)
+
+    @property
+    def ovriga_fel(self) -> tuple[str, ...]:
+        """Fel i förfrågans fält, som kalkylatorn saknar. De visas i sammanfattningen tills
+        formuläret för förfrågan finns (T071)."""
+        har_egen_plats = KALKYLATORNS_FALT | {ALLMANT}
+        return tuple(text for falt, text in self.fel.items() if falt not in har_egen_plats)
 
 
 @dataclass(frozen=True)

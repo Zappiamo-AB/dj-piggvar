@@ -3,11 +3,13 @@
 Publicerat språk för andra kontexter och kompositionsroten.
 """
 
+from djpiggvar.forfragningar.adaptrar.dynamodb_forfragningar import DynamoDbForfragningar
 from djpiggvar.forfragningar.adaptrar.http_indata import (
     FORFRAGAN_FELTEXTER,
     OgiltigForfragan,
     las_bokningsforfragan,
 )
+from djpiggvar.forfragningar.adaptrar.minne_forfragningar import MinnesForfragningar
 from djpiggvar.forfragningar.doman.bokningsforfragan import (
     Bokningsforfragan,
     Mejlstatus,
@@ -30,6 +32,7 @@ from djpiggvar.forfragningar.doman.varden import (
     Kundtyp,
 )
 from djpiggvar.forfragningar.tillampning.inskick import Inskick
+from djpiggvar.forfragningar.tillampning.portar import ForfraganRepository
 from djpiggvar.forfragningar.tillampning.spamskydd import (
     EPOST_DYGN,
     IP_DYGN,
@@ -40,6 +43,7 @@ from djpiggvar.forfragningar.tillampning.spamskydd import (
 )
 from djpiggvar.forfragningar.tillampning.ta_emot import (
     Begransad,
+    Beroenden,
     HoneypotIfylld,
     Mottagen,
     PrisAndrat,
@@ -55,16 +59,20 @@ __all__ = [
     "IP_TIMME",
     "Avsandare",
     "Begransad",
+    "Beroenden",
     "Bokningsforfragan",
+    "DynamoDbForfragningar",
     "Eventuppgifter",
     "Faktureringsuppgifter",
     "ForfraganMottagen",
+    "ForfraganRepository",
     "Forfragningsuppgifter",
     "HoneypotIfylld",
     "Inskick",
     "Kontaktuppgifter",
     "Kundtyp",
     "Mejlstatus",
+    "MinnesForfragningar",
     "MojligDubblett",
     "Mottagen",
     "OgiltigBokningsforfragan",

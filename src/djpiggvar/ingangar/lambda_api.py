@@ -1,9 +1,10 @@
 """Lambda-hanteraren för /api/* (kompositionsrot, contracts/api.openapi.yaml).
 
-POST /api/prisforslag tar JSON eller formulär och svarar med JSON eller sidan Pris och boka
-(content negotiation i `http.py`). Varje IP-adress får 120 prisförslag per timme (research R7).
-Räknarna ligger i DynamoDB-tabellen i miljövariabeln DJPIGGVAR_TABELL. Utan den räknas de i
-minnet, vilket den lokala servern och testerna använder. Anrop som inte kommer via CloudFront
+POST /api/prisforslag och POST /api/forfragan tar JSON eller formulär och svarar med JSON eller
+HTML (content negotiation i `http.py`). Varje IP-adress får 120 prisförslag per timme (research
+R7). Förfrågans begränsningar gör användningsfallet `ta_emot_forfragan` själv. Räknarna och
+förfrågningarna ligger i DynamoDB-tabellen i miljövariabeln DJPIGGVAR_TABELL. Utan den ligger de
+i minnet, vilket den lokala servern och testerna använder. Anrop som inte kommer via CloudFront
 (utan hemligheten i DJPIGGVAR_URSPRUNG) får 403 innan något räknas (T177).
 """
 
@@ -16,12 +17,30 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
+from botocore.exceptions import BotoCoreError, ClientError
 from jinja2 import Environment
 
 from djpiggvar.foretaget import las_foretagsuppgifter
+from djpiggvar.forfragningar import (
+    Beroenden,
+    DynamoDbForfragningar,
+    ForfraganRepository,
+    HoneypotIfylld,
+    MinnesForfragningar,
+    MojligDubblett,
+    Mottagen,
+    OgiltigForfragan,
+    PrisAndrat,
+    Referens,
+    ReferensKrock,
+    Utfall,
+    las_bokningsforfragan,
+    ta_emot_forfragan,
+)
 from djpiggvar.gemensamt.adaptrar.dynamodb_begransning import DynamoDbBegransning
-from djpiggvar.gemensamt.adaptrar.klocka import idag_i_stockholm
+from djpiggvar.gemensamt.adaptrar.klocka import Systemklocka, idag_i_stockholm
 from djpiggvar.gemensamt.adaptrar.loggning import logga
+from djpiggvar.gemensamt.adaptrar.mallar import klockslag
 from djpiggvar.gemensamt.adaptrar.minne_begransning import MinnesBegransning
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
 from djpiggvar.gemensamt.tillampning.begransning import (
@@ -41,7 +60,7 @@ from djpiggvar.prissattning import (
     TomlPrisregelKalla,
     las_prisforfragan,
 )
-from djpiggvar.webbplats.tillampning import pris_och_boka
+from djpiggvar.webbplats.tillampning import forfragan_sidor, pris_och_boka
 from djpiggvar.webbplats.tillampning.prisvisning import prisvisning, radtext
 from djpiggvar.webbplats.tillampning.sidmiljo import skapa_sidmiljo
 
@@ -74,6 +93,21 @@ def _begransning() -> Begransning:
 
 
 @cache
+def _forfragningar() -> ForfraganRepository:
+    tabell = os.environ.get(TABELL)
+    return DynamoDbForfragningar(tabell) if tabell else MinnesForfragningar()
+
+
+def _beroenden() -> Beroenden:
+    return Beroenden(
+        prisberakning=_berakning(),
+        begransning=_begransning(),
+        repository=_forfragningar(),
+        klocka=Systemklocka(),
+    )
+
+
+@cache
 def _sidmiljo() -> Environment:
     rot = projektrot()
     foretag = Path(os.environ.get("DJPIGGVAR_FORETAG", rot / "config" / "foretag.toml"))
@@ -89,6 +123,8 @@ def hantera(handelse: dict[str, Any], kontext: object) -> dict[str, Any]:
         return json_svar(403, {"meddelande": _sprak().text("fel.allmant")})
     if forfragan.metod == "POST" and forfragan.sokvag == "/api/prisforslag":
         return _prisforslag(forfragan)
+    if forfragan.metod == "POST" and forfragan.sokvag == "/api/forfragan":
+        return _forfragan(forfragan)
     return json_svar(404, {"meddelande": "Finns inte."})
 
 
@@ -131,10 +167,103 @@ def _prisforslag(forfragan: HttpForfragan) -> dict[str, Any]:
     return json_svar(200, _som_json(forslag))
 
 
+def _forfragan(forfragan: HttpForfragan) -> dict[str, Any]:
+    """POST /api/forfragan (T070). DynamoDB som inte svarar ger 503 (research R7), och så gör
+    också fem referenskrockar i rad (förgranskningen av #92).
+
+    Priset räknas ut redan före användningsfallet, så att ett fel i eventet, som ett postnummer
+    som inte finns, ger 422 innan något räknas mot begränsningarna. Användningsfallet räknar
+    om priset när det sparar.
+    """
+    try:
+        data = forfragan.data(LISTFALT)
+    except ValueError:
+        return _allmant_fel(forfragan, 400, "fel.allmant")
+    try:
+        inskick = las_bokningsforfragan(data)
+        forslag = _berakning().rakna_ut(inskick.prisforfragan)
+    except (OgiltigForfragan, OgiltigPrisforfragan) as ogiltig:
+        return _valideringsfel(forfragan, data, ogiltig.fel)
+    try:
+        utfall = ta_emot_forfragan(inskick, forfragan.avsandare, _beroenden())
+    except (RaknarenSvararInte, BotoCoreError, ClientError, ReferensKrock) as fel:
+        logga("forfragningar_svarar_inte", fel=str(fel))
+        return _allmant_fel(forfragan, 503, "fel.allmant")
+    return _svar_pa_utfall(forfragan, data, forslag, utfall)
+
+
+def _svar_pa_utfall(
+    forfragan: HttpForfragan, data: Mapping[str, object], forslag: Prisforslag, utfall: Utfall
+) -> dict[str, Any]:
+    """Svaret på användningsfallets utfall. `forslag` är priset som räknades före det."""
+    if isinstance(utfall, Mottagen):
+        logga("forfragan_mottagen", referens=utfall.referens.varde)
+        return _kvitto(forfragan, utfall.referens, utfall.prisforslag)
+    if isinstance(utfall, HoneypotIfylld):
+        logga("honeypot")
+        return _kvitto(forfragan, Referens.ny(), forslag)
+    if isinstance(utfall, MojligDubblett):
+        logga("mojlig_dubblett", referens=utfall.referens.varde)
+        return _mojlig_dubblett(forfragan, data, utfall)
+    if isinstance(utfall, PrisAndrat):
+        logga("pris_andrat", prisversion=utfall.prisforslag.prisversion)
+        return _pris_andrat(forfragan, data, utfall.prisforslag)
+    logga("begransning", regel=utfall.regel.namn)
+    return _allmant_fel(forfragan, 429, "fel.for_manga_forfragningar")
+
+
+def _kvitto(forfragan: HttpForfragan, referens: Referens, forslag: Prisforslag) -> dict[str, Any]:
+    """201. Vid honeypot är referensen nyskapad och sparas inte (ägarens beslut 2026-12-13)."""
+    if forfragan.vill_ha_html:
+        return html_svar(201, forfragan_sidor.rendera_tack(_sidmiljo(), _sprak(), referens.varde))
+    return json_svar(201, {"referens": referens.varde, "prisforslag": _som_json(forslag)})
+
+
+def _mojlig_dubblett(
+    forfragan: HttpForfragan, data: Mapping[str, object], dubblett: MojligDubblett
+) -> dict[str, Any]:
+    """409 med frågan om besökaren vill skicka förfrågan också (FR-056, T219)."""
+    referens = dubblett.referens.varde
+    tid = klockslag(dubblett.skapad)
+    if forfragan.vill_ha_html:
+        fraga = forfragan_sidor.Dubblettfraga(
+            referens=referens, klockslag=tid, dolda_falt=forfragan_sidor.dolda_falt(data, referens)
+        )
+        return html_svar(409, forfragan_sidor.rendera_mojlig_dubblett(_sidmiljo(), _sprak(), fraga))
+    return json_svar(
+        409,
+        {
+            "orsak": "mojlig_dubblett",
+            "meddelande": _sprak().text("mojlig_dubblett.fraga", tid=tid, referens=referens),
+            "referens": referens,
+            "skapad": dubblett.skapad.isoformat(),
+        },
+    )
+
+
+def _pris_andrat(
+    forfragan: HttpForfragan, data: Mapping[str, object], forslag: Prisforslag
+) -> dict[str, Any]:
+    """409 med det nya priset (research R10). Utan JavaScript: Pris och boka med priset."""
+    meddelande = _sprak().text("fel.pris_andrat")
+    if forfragan.vill_ha_html:
+        lage = pris_och_boka.Kalkylatorlage(
+            varden=data,
+            forslag=prisvisning(forslag, _berakning().prisregler(), _sprak()),
+            fel={pris_och_boka.ALLMANT: meddelande},
+        )
+        return html_svar(409, _sida(lage))
+    return json_svar(
+        409, {"orsak": "pris_andrat", "meddelande": meddelande, "prisforslag": _som_json(forslag)}
+    )
+
+
 def _allmant_fel(forfragan: HttpForfragan, status: int, text_id: str) -> dict[str, Any]:
     meddelande = _sprak().text(text_id)
     if forfragan.vill_ha_html:
-        return html_svar(status, _sida(pris_och_boka.Kalkylatorlage(fel={"_": meddelande})))
+        return html_svar(
+            status, _sida(pris_och_boka.Kalkylatorlage(fel={pris_och_boka.ALLMANT: meddelande}))
+        )
     return json_svar(status, {"meddelande": meddelande})
 
 

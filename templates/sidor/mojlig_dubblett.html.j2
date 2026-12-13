@@ -1,0 +1,30 @@
+{#- Frågan om möjlig dubblett utan JavaScript (T219, FR-056, US2-9, contracts/sajt.md).
+    Renderas av API:t och har noindex. Sidan är själv beskedet: om besökaren inte svarar ja
+    gäller den första förfrågan. "Ja" skickar formuläret igen med alla fält dolda och
+    `skicka_igen`. "Nej" leder tillbaka till Pris och boka. -#}
+{% extends "bas.html.j2" %}
+{% block innehall %}
+<header class="sajt-sidrubrik">
+  <h1 class="h1">{{ t("mojlig_dubblett.rubrik") }}</h1>
+  <p class="lead">{{ t("mojlig_dubblett.fraga", tid=fraga.klockslag, referens=fraga.referens) }}</p>
+</header>
+
+<section class="sajt-sektion">
+  <dl class="sajt-kvitto">
+    <dt class="dp-label">{{ t("mojlig_dubblett.referens") }}</dt>
+    <dd class="meta">{{ fraga.referens }}</dd>
+    <dt class="dp-label">{{ t("mojlig_dubblett.skickad") }}</dt>
+    <dd class="meta">{{ t("mojlig_dubblett.klockslag", tid=fraga.klockslag) }}</dd>
+  </dl>
+  <p>{{ t("mojlig_dubblett.besked") }}</p>
+  <form method="post" action="/api/forfragan">
+    {% for namn, varde in fraga.dolda_falt %}
+    <input type="hidden" name="{{ namn }}" value="{{ varde }}">
+    {% endfor %}
+    <div class="dp-form__actions">
+      <button class="dp-btn dp-btn--primary" type="submit">{{ t("mojlig_dubblett.ja") }}</button>
+      <a class="dp-btn dp-btn--secondary" href="{{ pris_och_boka }}">{{ t("mojlig_dubblett.nej") }}</a>
+    </div>
+  </form>
+</section>
+{% endblock %}
