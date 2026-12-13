@@ -2236,7 +2236,7 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
       session (`claude -p` från arbetskatalogen). Det säger emot iakttagelsen i T217 att
       hooken gällde subagenter som startades i samma session. Skillnaden är inte utredd.
       Räkna med att en ändring i `.claude/agents/` gäller från nästa session.
-    - *Kodhälsogrinden gäller testfiler, och testskrivaren har inget verktyg för den*
+    - *Kodhälsogrinden gäller testfiler, och testskrivaren hade inget verktyg för den*
       (PR #90). CodeScene i CI fällde testet för T225 för Bumpy Road Ahead i en
       hjälpfunktion. Implementeraren granskar bara kodfilerna den själv har ändrat, och
       hooken i punkt 3 gav bara den `code_health_review`. Huvudagenten körde därför
@@ -2250,7 +2250,8 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
       agentdefinitionernas längd (omkring 1 500 token per definition).
 
     *Beslut efter provet* (ägaren 2026-12-13). Tre skills: `kodhalsa` (förladdas hos
-    implementeraren, och läses av huvudagenten när den skriver i `infra/`),
+    implementeraren och sedan T224 hos testskrivaren, och läses av huvudagenten när den
+    skriver i `infra/`),
     `acceptanstester` (testskrivaren) och `lager-och-kontexter` (implementeraren och
     utforskaren). De säger hur reglerna uppfylls i det här repot och pekar på
     konstitutionen, `CLAUDE.md`, kontextkartan och ordlistan för reglerna själva. Mallar och

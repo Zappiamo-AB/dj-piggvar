@@ -36,7 +36,8 @@ Vanliga fynd, och det som brukar lösa dem:
 
 Rätta genom att göra koden enklare att läsa för en granskare som inte är Python-expert.
 Dela inte en funktion på ett sätt som bara flyttar fyndet, och stäng inte av en regel.
-Kör `make check` igen efter rättelserna, och granska filen en gång till.
+Kör `make check` igen efter rättelserna (testskrivaren: ruff och de egna testerna), och
+granska filen en gång till.
 
 ## Det du rapporterar
 
