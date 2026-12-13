@@ -1560,6 +1560,12 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
   ett `find` före sig. Ett skal med `-c` prövas var det än står i kommandot, alltså också
   efter `find -exec sh -c`. Lärdomen är densamma som i #69: rätta tolkningen, inte varje
   följd av den.
+- *Avrundat efter sex granskningsrundor* (ägarens beslut 2026-12-13): hooken ska ge en
+  agent som gör fel ett tydligt besked, inte stå emot en agent som försöker ta sig förbi.
+  Det är sandlådans och GitHubs uppgift. Fynd av slaget "tolken läser inte som bash" rättas
+  därför inte ett i taget längre. Det sista fyndet står kvar som känd rest: hooken känner
+  inte till kommentarer, så ett citattecken i en kommentar (`echo x # '`) kan dölja nästa
+  rad för den. Falska larm och luckor som märks i praktiken tas i provkörningen (T199).
 - *Det hooken inte ser*: sökvägar som kommer på standard in (`… | xargs rm`), ett skript som agenten skriver och kör, texten i en heredoc som går
   till ett skal (`bash <<EOF`), och en patch till `git apply`. Skyddade filer som sandlådan
   inte skrivskyddar (specen, konstitutionen, prisreglerna, ordlistan, `infra/` och verktygens
