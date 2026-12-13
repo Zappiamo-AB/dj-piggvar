@@ -5,10 +5,11 @@ hela sökvägar till sessionens worktree. Körs av `agent/start.sh` **utanför s
 klonen av `main`, och skriver profilen som JSON på stdout:
 
     python3 scripts/agentprofil.py --worktree <sökväg> --gitdir <sökväg> \\
-        --egen-gitdata <sökväg> --namn <sessionens namn> --gitconfig <sökväg> \\
+        --egen-gitdata <sökväg> --gitconfig <sökväg> \\
         --klon <sökväg> --hem <sökväg> --claude-token op://... [--codescene-token op://...]
 
-- Skrivrätt: sessionens worktree och agentens egen katalog. I huvudrepots `.git` bara det git
+- Skrivrätt: sessionens worktree och sessionens egen katalog, som starten skapar ny varje
+  gång. Den gemensamma katalogen ovanför är inte skrivbar. I huvudrepots `.git` bara det git
   behöver skriva: objekt, referenser, loggar och sessionens egen gitdata.
 - Skrivskyddat: `.claude/`, `.github/`, `agent/`, skripten som skyddar sessionen och allt
   annat i `.git`, till exempel `config`, `hooks` och pekarfilerna. Inget eget repo kan
@@ -36,13 +37,11 @@ ARGUMENT = (
     "worktree",
     "gitdir",
     "egen-gitdata",
-    "namn",
     "gitconfig",
     "klon",
     "hem",
     "claude-token",
 )
-NAMNTECKEN = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-")
 SKYDDADE_KATALOGER = (".claude", ".github", "agent")
 SKYDDADE_FILER = (
     ".mcp.json",
@@ -96,10 +95,9 @@ class Session:
     worktree: str
     gitdir: str  # huvudrepots .git, som alla worktrees delar
     egen_gitdata: str  # sessionens worktree i gits data: <gitdir>/worktrees/<namn>
-    namn: str  # sessionens namn, som också blir namnet på dess katalog för Claude Code
     gitconfig: str  # sessionens git-konfiguration, skriven av starten utanför agentens katalog
     klon: str  # klonen av main med reglerna, som sandlådan bara får läsa
-    hem: str  # agentens egen katalog för konfiguration och cachar
+    hem: str  # sessionens egen katalog för konfiguration och cachar, skapad av starten
     claude_token: str  # plats i 1Password för token från `claude setup-token`
     codescene_token: str  # plats i 1Password, eller tom text om CodeScene inte används
 
@@ -111,13 +109,6 @@ def kontrollera_sokvag(sokvag: str) -> str:
     if '"' in sokvag or "\\" in sokvag:
         raise Profilfel(f"Sökvägen får inte innehålla citattecken eller bakstreck: {sokvag}")
     return sokvag
-
-
-def kontrollera_namn(namn: str) -> str:
-    """Namnet blir en katalog i agentens katalog och får inte leda någon annanstans."""
-    if not namn or not NAMNTECKEN.issuperset(namn):
-        raise Profilfel(f"Sessionens namn får bara ha bokstäver, siffror och bindestreck: {namn}")
-    return namn
 
 
 def kontrollera_gitconfig(session: Session) -> str:
@@ -203,9 +194,6 @@ def skrivskydd(session: Session) -> list[str]:
     """Seatbelt-regler som gör skydden läsbara men inte skrivbara."""
     kataloger = [f"{session.worktree}/{namn}" for namn in SKYDDADE_KATALOGER]
     filer = [f"{session.worktree}/{namn}" for namn in SKYDDADE_FILER]
-    # Agentens katalog är skrivbar, men katalogen själv får inte bytas mot en länk. Nästa
-    # session skulle då få skrivrätt till det länken pekar på.
-    filer.append(session.hem)
     regler = [_skrivskydda_katalog(k) for k in kataloger] + [_skrivskydda_fil(f) for f in filer]
     return regler + _skydda_worktreens_git(session) + skydda_git(session)
 
@@ -291,8 +279,8 @@ def _miljo(session: Session) -> dict[str, object]:
         "allow_vars": list(TILLATNA_VARIABLER),
         "set_vars": {
             **_codescene_miljo(session),
-            # En ny katalog per session: inställningar, hooks och minne följer inte med.
-            "CLAUDE_CONFIG_DIR": f"{hem}/claude/{kontrollera_namn(session.namn)}",
+            # Katalogen är sessionens egen: inställningar, hooks och minne följer inte med.
+            "CLAUDE_CONFIG_DIR": f"{hem}/claude",
             "GH_CONFIG_DIR": f"{hem}/gh",
             "GIT_CONFIG_GLOBAL": kontrollera_gitconfig(session),
             "GIT_CONFIG_NOSYSTEM": "1",
@@ -344,7 +332,6 @@ def las_argument(argument: list[str]) -> Session:
         worktree=val.worktree,
         gitdir=val.gitdir,
         egen_gitdata=val.egen_gitdata,
-        namn=val.namn,
         gitconfig=val.gitconfig,
         klon=val.klon,
         hem=val.hem,

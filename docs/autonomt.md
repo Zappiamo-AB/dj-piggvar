@@ -12,7 +12,7 @@ användas för riktigt arbete förrän de är klara.
 
 | | |
 |---|---|
-| Skriva | sin worktree, agentens egen katalog och gits data: `objects/`, `refs/`, `logs/` och den egna worktreens gitdata (inte andra worktrees) |
+| Skriva | sin worktree, sessionens egen katalog (ny för varje session) och gits data: `objects/`, `refs/`, `logs/` och den egna worktreens gitdata (inte andra worktrees) |
 | Läsa men inte skriva | `.claude/`, `.github/`, `agent/`, `.mcp.json`, `scripts/agenttoken.py`, `scripts/agentprofil.py`, `scripts/agentskydd.py` och allt annat i huvudrepots `.git`: `config`, `hooks`, `commondir`, worktreens `.git` och pekarfilerna för alla worktrees |
 | Inte skapa | ett eget repo (`.git`) någonstans under worktreen |
 | Inte nå | `~/.aws`, `~/.ssh`, ägarens `~/.claude`, nyckelringen, 1Password, Orca, inställningsfilen och sessionens profil |
@@ -75,12 +75,13 @@ Starten gör det här, i ordning:
 
 1. Hämtar `main` från GitHub till klonen och startar om sig själv därifrån. Går hämtningen
    inte, startas ingen session.
-2. Kontrollerar att agentens katalog är en riktig katalog och skriver sessionens
-   git-konfiguration i sessionens egen katalog. Starten skriver aldrig i agentens katalog.
+2. Skapar en ny katalog för sessionen i `~/.local/share/dj-piggvar-agent/hem/` och skriver
+   sessionens git-konfiguration bredvid loggen. Starten skriver aldrig där en session kan
+   skriva.
 3. Skapar sessionens nono-profil med `scripts/agentprofil.py`.
 4. Startar en vakt som stoppar sessionen efter 35 minuter.
-5. Kör Claude Code i sandlådan, med en ny katalog för dess konfiguration. Inställningar,
-   hooks och minne följer alltså inte med från förra sessionen. 1Password frågar efter godkännande första gången sessionen
+5. Kör Claude Code i sandlådan. Konfigurationen och cacharna ligger i sessionens egen
+   katalog, så inställningar, hooks, minne och paket följer inte med från en annan session. 1Password frågar efter godkännande första gången sessionen
    når Anthropic och första gången den når GitHub.
 
 ## För agenten: GitHub i en autonom session
@@ -110,9 +111,12 @@ sedan grenen skapades måste grenen uppdateras, annars blir PR:en inte granskad
 ## Felsökning
 
 - **Loggen** för en session ligger i `~/.local/state/dj-piggvar-agent/sessioner/<session>/nono.log`,
-  tillsammans med profilen som användes. Sessionens historik i Claude Code ligger i
-  `~/.local/share/dj-piggvar-agent/hem/claude/<session>/`. De katalogerna tas inte bort
-  automatiskt. Ta bort gamla för hand, och följ inga länkar där. `nono ps` visar körande sessioner och
+  tillsammans med profilen som användes. Sessionens historik i Claude Code och dess cachar
+  ligger i `~/.local/share/dj-piggvar-agent/hem/<session>/`. Katalogerna tas inte bort
+  automatiskt och kan bli stora. Ta bort gamla för hand med `rm -rf <katalog>`, utan
+  snedstreck sist, så att en länk inte följs.
+- **"Not logged in · Please run /login"**: 1Password fick inget godkännande inom 30 sekunder,
+  så proxyn har ingen inloggning till Anthropic. Starta om och godkänn i 1Password. `nono ps` visar körande sessioner och
   `nono stop <namn>` stoppar en.
 - **"Kunde inte hämta main"**: datorn når inte GitHub. Ingen session startas, med avsikt.
 - **503 från GitHub eller Anthropic i sandlådan**: proxyn fick ingen token. Är 1Password
@@ -132,6 +136,8 @@ sedan grenen skapades måste grenen uppdateras, annars blir PR:en inte granskad
   sandlådan förrän PR:en är granskad.
 - **Appen kan merga en PR vars kontroller är gröna** om den kommer förbi sandlådan (research
   R34, *Känd rest*). Proxyn stoppar det, GitHub gör det inte.
+- **Cacharna börjar tomma i varje session.** Första `uv run` och CDK-testerna tar därför
+  längre tid än i en vanlig session.
 - **Bara i en egen worktree.** Starten vägrar i huvudutcheckningen, och om worktreen har ett
   eget repo eller en undermodul.
 - **Git kan inte ändra repots inställningar.** `git config` utan `--global`, `git remote add`

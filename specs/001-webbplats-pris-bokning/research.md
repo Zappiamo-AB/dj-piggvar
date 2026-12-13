@@ -1349,19 +1349,27 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
   svarade. Med gränsen satt till tio sekunder stoppades en session efter tolv, och inget blev
   kvar. Att döda nono räcker inte: det som körs i sandlådan lever då vidare. `nono stop`
   avslutar båda.
-- *Starten skriver aldrig i agentens katalog* (fjärde agentgranskningen av #69). Starten
-  körs utanför sandlådan, och sessionerna har full skrivrätt i agentens katalog. Den första
-  versionen kopierade git-konfigurationen dit och städade Claude Codes konfiguration där.
-  En session kunde då lägga en länk som nästa start skrev över eller raderade igenom, eller
-  byta hela katalogen mot en länk till ägarens hemkatalog, som nästa session hade fått
-  skrivrätt till. Nu gäller: starten kontrollerar bara att katalogen är en riktig katalog,
-  sandlådan nekar att katalogen själv byts ut, git-konfigurationen skrivs i sessionens egen
-  katalog där sandlådan bara får läsa just den filen, och varje session får en ny katalog
-  för Claude Codes konfiguration, som sessionen skapar själv inne i sandlådan. Inget följer
-  då med mellan sessioner, varken inställningar, hooks eller minne, och inget behöver
-  städas utifrån. Regeln för allt som körs utanför sandlådan: skriv, kopiera och radera
-  aldrig där en session kan skriva. `agent/start.sh` har inga automatiska tester, och T210
-  flyttar det mesta av det till Python med tester.
+- *En egen katalog per session, och starten skriver aldrig där en session kan skriva*
+  (fjärde och femte agentgranskningen av #69). Starten körs utanför sandlådan. Den första
+  versionen kopierade git-konfigurationen till en katalog som alla sessioner fick skriva i,
+  och städade Claude Codes konfiguration där. En session kunde då lägga en länk som nästa
+  start skrev över eller raderade igenom, eller byta hela katalogen mot en länk till ägarens
+  hemkatalog. Sessionerna kunde också skriva i varandras konfiguration och cachar, så att en
+  session kunde ge nästa en hook eller ett ändrat paket. Nu gäller:
+  - Varje session får en ny, egen katalog (`hem/<session>`) för Claude Codes konfiguration,
+    `gh` och cacharna för uv, npm och CDK. Starten skapar den med `mkdir`, som vägrar om
+    namnet finns.
+  - Den gemensamma katalogen ovanför (`hem`) är inte skrivbar i någon sandlåda. Bara starten
+    skriver där, och bara för att skapa sessionens katalog.
+  - Git-konfigurationen skrivs i sessionens katalog för loggar, där sandlådan bara får läsa
+    just den filen.
+  - Inget följer med mellan sessioner, och inget städas utifrån. Priset är att cacharna
+    börjar tomma i varje session och att gamla kataloger tas bort för hand.
+
+  Prövat: en session kan varken läsa eller skriva i en annan sessions katalog, och inte
+  skapa något i den gemensamma katalogen. Regeln för allt som körs utanför sandlådan: skriv,
+  kopiera och radera aldrig där en session kan skriva. `agent/start.sh` har inga
+  automatiska tester, och T210 flyttar det mesta av det till Python med tester.
 - *Den riktiga profilen*: skrivning nekas i `.claude/`, `agent/`, skyddsskripten och klonen.
   Inställningsfilen, sessionens profil, `op` och `orca` går inte att nå. Bara CodeScene-MCP:n
   finns i sessionen, inga anslutningar från claude.ai.

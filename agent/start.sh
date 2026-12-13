@@ -37,13 +37,16 @@ las_installning() {
   sed -n "s/^$1=//p" "${INSTALLNINGAR}" | head -n 1
 }
 
-# Agentens katalog är skrivbar för sessionerna. Starten körs utanför sandlådan och får därför
-# aldrig skriva, kopiera eller radera där: en tidigare session kan ha lagt en länk som pekar på
-# en av ägarens filer. Starten kontrollerar bara att katalogen är en riktig katalog. Sessionen
-# skapar själv det den behöver, inne i sandlådan.
-kontrollera_hem() {
+# Varje session får en egen, ny katalog för Claude Codes konfiguration och för cachar. Den
+# gemensamma katalogen ovanför är inte skrivbar i någon sandlåda, så bara starten skriver där.
+# En session når alltså inte en annan sessions inställningar, hooks, minne eller cachar, och
+# kan inte lägga länkar där starten skriver. mkdir utan -p vägrar om namnet redan finns.
+skapa_sessionens_hem() {
   [ ! -L "${HEM}" ] || avbryt "Agentens katalog är en länk: ${HEM}. Ta bort den och starta igen."
-  [ -d "${HEM}" ] || mkdir -p "${HEM}" || avbryt "Kunde inte skapa ${HEM}"
+  mkdir -p "${HEM}" || avbryt "Kunde inte skapa ${HEM}"
+  HEM="$(cd "${HEM}" && pwd -P)"
+  SESSIONSHEM="${HEM}/${NAMN}"
+  mkdir "${SESSIONSHEM}" || avbryt "Sessionens katalog finns redan: ${SESSIONSHEM}"
 }
 
 # Sessionens git-konfiguration skrivs i sessionens egen katalog, som sandlådan bara får läsa
@@ -66,7 +69,7 @@ skapa_profil() {
   codescene_token="$(las_installning DJPIGGVAR_CODESCENE_TOKEN)"
   /usr/bin/python3 "${KLON}/scripts/agentprofil.py" \
     --worktree "${WORKTREE}" --gitdir "${GITDIR}" --egen-gitdata "${EGEN_GITDATA}" \
-    --namn "${NAMN}" --gitconfig "${GITCONFIG}" --klon "${KLON}" --hem "${HEM}" \
+    --gitconfig "${GITCONFIG}" --klon "${KLON}" --hem "${SESSIONSHEM}" \
     --claude-token "${claude_token}" --codescene-token "${codescene_token}" \
     >"${SESSION}/profil.json" || avbryt "Profilen kunde inte skapas."
 }
@@ -121,7 +124,7 @@ GITCONFIG="${SESSION}/delat/gitconfig"
 
 DJPIGGVAR_AGENT_NYCKEL="$(las_installning DJPIGGVAR_AGENT_NYCKEL)"
 export DJPIGGVAR_AGENT_NYCKEL
-kontrollera_hem
+skapa_sessionens_hem
 skriv_gitconfig
 skapa_profil
 starta_vakten
