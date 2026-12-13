@@ -1071,13 +1071,14 @@ En worktree har sina git-data i huvudrepots `.git`, som delas med alla andra ses
 
 **Beslut**: fyra lager, där varje lager antar att de andra kan brista.
 
-1. **GitHub är gränsen mot produktionen.** Agenten får ett eget konto, **ett maskinkonto för
-   alla sessioner**. Sessionerna skiljs åt med gren och PR, inte med konto. Kontot är medlem i
-   organisationen med skrivrätt bara till det här repot, och dess token gäller bara repot och
-   saknar rätten `workflows`, så att GitHub nekar en push som ändrar `.github/workflows/`.
-   Rulesetet på `main` kräver ett godkännande, som faller när något nytt pushas. Agenten kan
-   alltså pusha grenar och öppna PR:er, men inte godkänna sin egen PR. Ägaren godkänner och
-   mergar som i dag. Det här lagret ligger utanför agentens dator och går inte att kringgå lokalt.
+1. **GitHub är gränsen mot produktionen.** Agenten får en egen identitet: **en GitHub App som
+   ägs av organisationen** och är installerad bara på det här repot. Alla sessioner delar appen
+   och skiljs åt med gren och PR. Appen får läsa och skriva innehåll, PR:er och issues samt
+   organisationens projekt (Status på boarden), men inte arbetsflöden, så GitHub nekar en push
+   som ändrar `.github/workflows/`. PR:erna skapas av `<appens namn>[bot]`. Rulesetet på `main`
+   kräver ett godkännande, som faller när något nytt pushas. Agenten kan alltså pusha grenar och
+   öppna PR:er, men inte godkänna sin egen PR. Ägaren godkänner och mergar som i dag. Det här
+   lagret ligger utanför agentens dator och går inte att kringgå lokalt.
 2. **Sandlådan är gränsen på datorn.** Varje autonom session startas med `nono` och en profil
    som versioneras i repot. Sandlådan gäller allt som sessionen startar: Bash, skript som agenten
    själv skriver och lokala MCP-servrar.
@@ -1092,9 +1093,14 @@ En worktree har sina git-data i huvudrepots `.git`, som delas med alla andra ses
      sökväg inne i en tillåten katalog (`filesystem.deny`), på Linux går det inte.
    - *Nätverk*: bara värdar på en lista (Anthropic, GitHub, PyPI, npm och CodeScene) genom nonos
      proxy. Listan tas fram genom att köra `make check` i sandlådan och läsa nonos logg.
-   - *GitHub genom proxyn*: nonos proxy lägger på maskinkontots token, så att agenten aldrig
-     ser den. Proxyn har regler per metod och sökväg och nekar anropen för merge, rulesets och
-     hemligheter även om en hook kringgås.
+   - *GitHub genom proxyn*: appens privata nyckel ligger i 1Password, i ett eget valv. Nonos
+     proxy kör `scripts/agenttoken.py` **utanför sandlådan** (`credential_capture`). Skriptet
+     läser nyckeln med `op read`, signerar med `openssl` och byter mot en token som gäller en
+     timme och bara det här repot. Proxyn sparar token i minnet och lägger på den på anropen,
+     så agenten ser varken nyckel eller token. Proxyn har regler per metod och sökväg och nekar
+     anropen för merge, rulesets och hemligheter även om en hook kringgås.
+   - *1Password*: ingen åtkomst till 1Passwords uttag. Annars kan en session köra `op` och få
+     upp en fråga om Touch ID, som är lätt att godkänna av vana.
    - *Orca*: ingen åtkomst till Orcas uttag i `~/Library/Application Support/orca`. Med
      kommandot `orca` kan en session annars skriva i en terminal utanför sandlådan
      (`orca terminal send`) eller skicka mejl (`orca gmail send`).
@@ -1103,7 +1109,7 @@ En worktree har sina git-data i huvudrepots `.git`, som delas med alla andra ses
    skript som agenten skriver själv. Därför är hooks skyddsräcken, inte gränsen. De gör tre saker:
    - **Nekar förstörande kommandon**: `git reset --hard`, `git clean`, `git push --force`,
      `git branch -D`, bar `git stash`, `rm -rf` utanför worktreen, `gh pr merge`,
-     `gh api` mot rulesets och hemligheter, `orca` samt `aws` och `cdk deploy`.
+     `gh api` mot rulesets och hemligheter, `orca`, `op` samt `aws` och `cdk deploy`.
    - **Gör kravgränsen mekanisk**: skrivning till `spec.md`, `constitution.md`,
      `config/prisregler.toml`, `docs/doman/ordlista.md`, `infra/`, `.github/workflows/`,
      granskningsinstruktionen och verktygens konfiguration (ruff, mypy, import-linter, CodeScene,
@@ -1147,10 +1153,20 @@ tydligt besked i stället för ett oförklarligt fel från sandlådan, och gör 
 till en kontroll i stället för en uppmaning. Grindarna i CI fångar det som ändå slinker igenom.
 Reglerna ligger i repot och granskas i PR som all annan kod.
 
-**Alternativ som övervägdes**: en GitHub App i stället för ett maskinkonto (inget extra konto
-och token som gäller en timme, men den måste skapas om inför varje session), ett konto per
-session (GitHubs villkor tillåter ett kostnadsfritt maskinkonto per person, och spårbarheten
-finns redan i gren och PR), bara Claude Codes inbyggda sandlåda (gäller Bash men inte lokala
+**Nyckeln i 1Password, inte i nyckelringen**: 1Password frågar efter Touch ID när nyckeln
+läses, så en session kan bara starta när ägaren sitter vid datorn, och varje läsning syns i
+1Passwords logg. Nyckeln finns kvar om datorn byts och ligger skild från inloggningsnyckelringen,
+där ett godkännande med "Tillåt alltid" annars gäller alla som anropar `security`. Nackdelen är
+att en session inte kan startas obevakat, till exempel på schema. Det är avsiktligt i det här
+steget. Nyckeln signeras med `openssl`, som redan finns, så inget nytt beroende behövs
+(constitution III).
+
+**Alternativ som övervägdes**: ett maskinkonto i stället för en GitHub App (enklare, med en fast
+token, men ett konto till att sköta, en token som gäller tills den dras in, och kontot
+`hangvar-zab` har redan flaggats av GitHub), betald plan för organisationen (GitHub Team ger
+inga konton som företaget äger, det gör först Enterprise med Managed Users, som kräver en
+identitetstjänst), ett konto per session (spårbarheten finns redan i gren och PR), nyckeln i
+macOS nyckelring (ingen fråga per start, men svagare spårbarhet), bara Claude Codes inbyggda sandlåda (gäller Bash men inte lokala
 MCP-servrar, kan kombineras med nono senare), bara hooks (går att kringgå med ett eget skript),
 `--dangerously-skip-permissions` utan sandlåda (ingen gräns alls), Orcas miljörecept
 (`environmentRecipes` i `orca.yaml`, en egen container eller virtuell maskin per arbetsyta:
@@ -1159,13 +1175,14 @@ blir krångligare), sessioner i molnet (Claude Code på webben, ingen åtkomst t
 men mindre kontroll över verktygskedjan) och en egen klon per session i stället för en worktree
 (ingen delad `.git`, men Orca bygger på worktrees).
 
-**Ägarens svar 2026-12-13** (T193): eget konto för agenten, nonos proxy för åtkomsten till
-GitHub, listan över skyddade filer i punkt 3 gäller tills provkörningen visar annat, och högst
+**Ägarens svar 2026-12-13** (T193): en GitHub App för agenten med nyckeln i 1Password, nonos
+proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller tills provkörningen visar annat, och högst
 30 minuter per session.
 
 **Att verifiera i uppgifterna**: att hooks och `permissions.deny` gäller i alla
 behörighetslägen, vilka värdar inloggningen med Claude-abonnemanget behöver, att git och `gh`
-fungerar genom nonos proxy med token från nyckelringen, och att Orcas statusvisning fungerar för
+fungerar genom nonos proxy med token från `scripts/agenttoken.py`, att PR:er som appen öppnar
+startar arbetsflödena i CI, och att Orcas statusvisning fungerar för
 en session i sandlådan.
 
 **Källa**: `nono run --help`, `nono profile guide` och `nono profile groups` (0.83.0),
