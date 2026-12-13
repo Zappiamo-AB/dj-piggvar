@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 from djpiggvar.foretaget import FelIForetagsuppgifter, las_foretagsuppgifter
+from djpiggvar.forfragningar import FORFRAGAN_FELTEXTER
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
 from djpiggvar.ingangar.sokvagar import projektrot
 from djpiggvar.prissattning import (
@@ -45,7 +46,7 @@ def _foretaget(fil: Path) -> list[str]:
 
 
 def _saknade(regler: Prisregler, sprak: Sprakfil) -> list[str]:
-    kod = FELTEXTER | INDATA_FELTEXTER | API_TEXTER
+    kod = FELTEXTER | INDATA_FELTEXTER | FORFRAGAN_FELTEXTER | API_TEXTER
     behovs = regler.text_id() | kod | text_id_for_sidan(regler)
     return sorted(text_id for text_id in behovs if not sprak.har(text_id))
 
