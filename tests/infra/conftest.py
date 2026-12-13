@@ -12,7 +12,7 @@ import aws_cdk as cdk
 from aws_cdk.assertions import Template
 
 from stackar.api_stack import ApiStack
-from stackar.drift_stack import DriftStack
+from stackar.drift_stack import DriftStack, SesIdentitet
 from stackar.site_stack import SiteStack
 
 CERTIFIKAT = "arn:aws:acm:us-east-1:111111111111:certificate/00000000-0000-0000-0000-000000000000"
@@ -39,6 +39,7 @@ def _bygg(paket: Path, certifikat_arn: str | None) -> dict[str, Template]:
         distribution=site.distribution,
         env=stockholm,
     )
+    SesIdentitet(drift, "SesIdentitet", doman="zappiamo.se")
     return {
         "api": Template.from_stack(api),
         "site": Template.from_stack(site),

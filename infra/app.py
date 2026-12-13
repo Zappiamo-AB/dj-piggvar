@@ -10,7 +10,7 @@ import os
 import aws_cdk as cdk
 
 from stackar.api_stack import ApiStack
-from stackar.drift_stack import DriftStack
+from stackar.drift_stack import DriftStack, SesIdentitet
 from stackar.site_stack import SiteStack
 
 app = cdk.App()
@@ -31,7 +31,7 @@ site = SiteStack(
     api_doman=api.api_doman,
     env=stockholm,
 )
-DriftStack(
+drift = DriftStack(
     app,
     "DjPiggvarDrift",
     github_oidc_repo=str(app.node.try_get_context("github_oidc_repo")),
@@ -40,6 +40,7 @@ DriftStack(
     distribution=site.distribution,
     env=stockholm,
 )
+SesIdentitet(drift, "SesIdentitet", doman=str(app.node.try_get_context("ses_doman")))
 
 cdk.Tags.of(app).add("projekt", "dj-piggvar")
 app.synth()
