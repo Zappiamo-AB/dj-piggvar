@@ -24,6 +24,7 @@ DJ-verksamhet."
 | 1 | 2026-12-11 | Första godkända versionen: prisförslag, bokningsförfrågan, hittbarhet |
 | 2 | 2026-12-12 | Redigerbart innehåll i ett headless CMS (US4), en sida per DJ, musik, omdömen och sociala länkar (US5). Nya krav FR-026–FR-040, SC-009–SC-010. Ändrade FR-020, FR-021, FR-024, SC-007 och antaganden. Instagramflödet (FR-038) skjuts upp eftersom DJ Piggvar inte har något Instagramkonto än. Företagsuppgifter för Zappiamo AB, innehåll på integritetssidan och faktureringsuppgifter för företagskunder (FR-041–FR-045, ändrad FR-012 och FR-016, US2-8, US3-5). Efter en jämförelse med konkurrenterna ([benchmark.md](./benchmark.md)) tillkommer sidor per område, krav på ämnen för vanliga frågor, bokningsvillkor, svarstid, beskrivning av utrustningen, verifierbara siffror, datering och anmälan till sökmotorer (FR-046–FR-053, US3-6–US3-8, ändrade FR-020, FR-034, SC-008, nytt SC-011) |
 | 3 | 2026-12-13 | Ägarens beslut i issue #43: grundpaketet kostar 3 200 kr och extra timme 800 kr exkl. moms (ändrade FR-002, FR-003 och beloppen i US1-1–US1-7). Sidfoten länkar bara till områdessidorna för Östergötland och Göteborgsregionen (ändrad FR-046). Prismodellen listar inte tillvalen, eftersom kalkylatorn visar dem med pris (förtydligad FR-022). Knappen heter "Skicka bokningsförfrågan" när förfrågan finns (ny FR-055) |
+| 4 | 2026-12-13 | Ägarens beslut om omsändning: en förfrågan som skickas igen inom 10 minuter med samma e-post och samma event ger en fråga om besökaren vill skicka den också, i stället för att tyst registreras som en dubblett. En rättelse av till exempel telefon, kundtyp eller fakturering kunde annars försvinna (ny FR-056 och US2-9, ändrat kantfall om dubbletter) |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -104,6 +105,13 @@ fram med korrekt innehåll och att förfrågan finns sparad.
    eller organisationsnumret är ogiltigt, **Then** markeras felet vid fältet och inget skickas.
    **Given** giltiga uppgifter, **When** förfrågan skickas, **Then** innehåller mejlet till DJ
    Piggvar företagsnamn, organisationsnummer, fakturaadress och fakturareferens.
+9. *(Ny i revision 4.)* **Given** besökaren har skickat en förfrågan, **When** hen inom 10
+   minuter skickar en förfrågan med samma e-post och samma event (datum, starttid, timmar,
+   postnummer och tillval), med eller utan ändringar i övriga fält, **Then** sparas inget, och
+   besökaren får frågan om hen vill skicka den här förfrågan också, med referensnumret och tiden
+   för den första. **When** besökaren svarar ja, **Then** sparas en ny förfrågan med ett nytt
+   referensnummer och båda mejlen skickas. **When** besökaren svarar nej, **Then** sparas inget,
+   inga mejl skickas och besökaren ser att den första förfrågan gäller.
 
 ---
 
@@ -217,8 +225,11 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
 - Datum långt fram i tiden: tillåtet upp till 24 månader framåt.
 - Prisreglerna ändras mellan prisförslag och förfrågan: förfrågan räknas med gällande regler,
   och om priset har ändrats visas det nya priset innan förfrågan skickas.
-- Besökaren skickar samma förfrågan två gånger, till exempel genom dubbelklick: endast en
-  förfrågan registreras.
+- Besökaren skickar samma förfrågan två gånger, till exempel genom dubbelklick: med JavaScript
+  inaktiveras knappen efter första klicket, så bara en förfrågan skickas. En omsändning inom 10
+  minuter, till exempel efter att besökaren har backat och rättat något, ger frågan i FR-056.
+  *(Ändrat i revision 4: tidigare registrerades bara en förfrågan, utan att besökaren
+  tillfrågades, och en rättelse kunde försvinna.)*
 - Två redigerare ändrar samma innehåll samtidigt: ingen ändring får försvinna utan att
   redigeraren märker det.
 - En redigerare skriver ett pris i en fri text som inte stämmer med prisreglerna: sajten kan
@@ -422,6 +433,12 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   Pris och boka heta "Skicka bokningsförfrågan" och skicka förfrågan. Priset räknas ut direkt när
   besökaren ändrar ett val (FR-010), så formuläret har ingen egen knapp för att räkna ut priset
   med JavaScript påslaget.
+- **FR-056** *(ny 2026-12-13, revision 4)*: Om en förfrågan med samma e-postadress och samma
+  event (datum, starttid, timmar, postnummer och tillval) har skickats inom 10 minuter MÅSTE
+  besökaren få frågan om hen vill skicka den här förfrågan också, med referensnumret och tiden för
+  den första, innan något sparas. Frågan ställs även när innehållet är exakt detsamma. Svarar
+  besökaren ja sparas en ny förfrågan. Svarar besökaren nej sparas inget och inga mejl skickas.
+  Frågan MÅSTE fungera utan JavaScript, och den räknas inte mot begränsningarna i FR-018.
 
 ### Key Entities
 

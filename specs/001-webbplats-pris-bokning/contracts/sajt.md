@@ -26,6 +26,7 @@ Testerna i `tests/sajt/` kontrollerar varje punkt mot den byggda katalogen `dist
 | Kontakt | `/kontakt/` | `ContactPage` |
 | Integritet | `/integritet/` | – |
 | Tack (efter förfrågan utan JavaScript) | renderas av API:t | – (`noindex`) |
+| Fråga om möjlig dubblett (utan JavaScript, revision 4) | renderas av API:t | – (`noindex`) |
 
 - Alla URL:er slutar med `/`. CloudFront skriver om dem till `index.html`.
 - `https://djpiggvar.zappiamo.se` är enda värden (FR-025). HTTP leder till HTTPS med 301.
@@ -66,6 +67,11 @@ Testerna i `tests/sajt/` kontrollerar varje punkt mot den byggda katalogen `dist
 - Under kalkylatorn står att längre event än 12 timmar kan beskrivas i fritextfältet.
 - Prismodellen och serviceområdet beskrivs i klartext på sidan (FR-022). Tillvalen listas inte
   där, eftersom kalkylatorn visar dem med pris.
+- Möjlig dubblett (revision 4, FR-056, US2-9): med JavaScript visas frågan i en dialog
+  (`<dialog>` med `aria-labelledby` och fokus på första knappen) ovanpå formuläret, som behåller
+  det besökaren har fyllt i. "Ja, skicka den här också" skickar igen med `skicka_igen`. "Nej,
+  behåll den första" stänger dialogen och visar att den första förfrågan, med referensnumret,
+  gäller. Utan JavaScript svarar API:t med en egen sida med samma fråga och samma två val.
 
 ## Områdessidor (FR-046, research R26)
 

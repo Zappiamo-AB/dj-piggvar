@@ -116,8 +116,25 @@ anropsräknare för begränsning och dubblettnycklar. Allt rensas med DynamoDB T
 - Förfrågan: TTL = eventdatum + 12 månader (FR-019).
 - Anropsräknare: TTL = slutet av tidsfönstret.
 - Dubblettnyckel: SHA-256 av normaliserat innehåll (e-post, datum, starttid, timmar,
-  postnummer, tillval), TTL 10 minuter. Skrivs med villkor `attribute_not_exists`. Om nyckeln
-  redan finns returneras samma referensnummer och inget nytt sparas.
+  postnummer, tillval), TTL 10 minuter, med referensen och tiden för förfrågan. Skrivs med
+  villkor `attribute_not_exists`.
+- **Möjlig dubblett** *(ändrat 2026-12-13, revision 4, ägarens beslut)*: om nyckeln redan
+  finns sparas inget. API:t svarar 409 med orsaken `mojlig_dubblett`, den första förfrågans
+  referens och tid, och besökaren får frågan om hen vill skicka den här också (FR-056, US2-9).
+  Frågan ställs även när innehållet är exakt detsamma. Svarar besökaren ja skickas formuläret
+  igen med `skicka_igen`. Då kontrolleras inte nyckeln, förfrågan sparas med en ny referens och
+  nyckeln skrivs över med den nya referensen och tiden, så att nästa fråga gäller den senaste.
+  Svarar besökaren nej skickas inget mer.
+- Ordningen i `ta_emot`: honeypot, sedan dubblettnyckeln och sist begränsningarna (R7). En
+  möjlig dubblett räknas alltså inte mot gränserna, så att några omladdningar utan JavaScript
+  inte förbrukar gränsen på 3 per e-postadress och dygn. Ett ja med `skicka_igen` räknas.
+  Begränsningarna prövas i ordningen `ip_timme`, `ip_dygn`, `epost_dygn`, och räkningen slutar
+  vid den första som stoppar (`overskriden_regel`, T067). Stoppar timgränsen för IP-adressen
+  räknas alltså inte dygnet och e-posten. Stoppar gränsen för e-post har IP-räknarna redan
+  ökats (granskningen av #79).
+  *Tidigare beslut*: samma referens returnerades utan fråga. Det gjorde att en rättelse av
+  fält utanför nyckeln (namn, telefon, kundtyp, fakturering, fritext) försvann utan att
+  besökaren märkte det (förgranskningen av #79).
 
 **Motivering**: Inget som körs hela tiden, kostar nästan inget vid den här volymen, och TTL ger
 radering utan schemalagt jobb. Dubblettnyckeln på innehåll fungerar både med och utan
