@@ -145,7 +145,16 @@ DJ Piggvar får förfrågan med prisförslaget (skivorna 3 och 4)
 kontrollera att båda mejlen kommer fram med rätt innehåll och att posten är sparad med
 `radera_efter` (quickstart.md §3 och §10).
 
-### Testmiljö (research R29, första delen av US2)
+### SES först (ansökan om att lämna sandlådan)
+
+Ansökan om att lämna SES-sandlådan skickades 2026-12-13 och granskas av AWS. Den godkänns
+snabbare när domänen är verifierad, och AWS kan fråga efter mer underlag. Därför görs de här
+uppgifterna först i US2, före testmiljön.
+
+- [ ] T188 [US2] Skapa SES-identiteten `zappiamo.se` med Easy DKIM och MAIL FROM `bounce.zappiamo.se` (research R6) i `infra/stackar/drift_stack.py`. Identiteten gäller hela kontot i regionen, så den skapas en gång och inte i teststeget från T148. CDK assertions i `tests/infra/test_grundstackar.py`. Driftsätt, så att DNS-posterna i T080 kan läggas in
+- [ ] T080 [US2] Skriv engångsstegen för SES i `docs/drift.md` §6 (DKIM-CNAME, MX och SPF för `bounce.zappiamo.se`, kontroll av DMARC, ansökan om att lämna SES-sandlådan, svar på AWS frågor i ärendet) enligt quickstart.md §8 steg 3–5, och utför dem. Ansökan och kontrollen av DMARC är gjorda 2026-12-13. DNS-posterna läggs in hos GoDaddy när T188 är driftsatt
+
+### Testmiljö (research R29, andra delen av US2)
 
 - [ ] T148 [US2] Lägg till ett teststeg i `infra/app.py` med prefixet `DjPiggvarTest` (egna stackar för API, sajt och data), adressen `test.djpiggvar.zappiamo.se`, `X-Robots-Tag: noindex` i svarshuvudena och en `robots.txt` som stänger ute sökmotorer. CDK assertions i `tests/infra/test_teststeg.py`
 - [ ] T149 [US2] Utöka certifikatet med `test.djpiggvar.zappiamo.se` (`scripts/skapa_certifikat.sh`), lägg in validerings-CNAME och CNAME `test.djpiggvar` hos GoDaddy, och skriv stegen i `docs/drift.md`
@@ -176,11 +185,11 @@ kontrollera att båda mejlen kommer fram med rätt innehåll och att posten är 
 - [ ] T074 [US2] Implementera `src/djpiggvar/utskick/adaptrar/jinja_mejl.py` (multipart med text och HTML, ämnesrad och märkning)
 - [ ] T075 [US2] Implementera mejlutskicket: statusövergångarna från `vantar` till `skickat` eller `misslyckat` i `src/djpiggvar/utskick/doman/mejlutskick.py` enligt tillståndsdiagrammet för `data-model.md §5` Bokningsforfragan.mejl_dj, .mejl_besokare och .forsok, användningsfallet `src/djpiggvar/utskick/tillampning/skicka_bekraftelser.py` med porten `MejlSandare` i `src/djpiggvar/utskick/tillampning/portar.py`, och SES-adaptern `src/djpiggvar/utskick/adaptrar/ses.py`. En statusändring görs villkorat via `ForfraganRepository`
 - [ ] T076 [US2] Implementera adaptern `src/djpiggvar/utskick/adaptrar/dynamodb_strom.py`, som översätter en `INSERT` från DynamoDB Streams till `ForfraganMottagen` (research R27), och Lambda-hanteraren `src/djpiggvar/ingangar/lambda_utskick.py` (sätter `misslyckat` vid sista försöket), så att T063 går igenom
-- [ ] T077 [US2] Utöka `infra/stackar/api_stack.py` med Streams (`NEW_IMAGE`, filter för `INSERT` där `pk` börjar med `FORFRAGAN#`), mejl-Lambdan, event source mapping (10 omförsök, högst 6 timmar, bisect, SQS-kö för misslyckade), CloudWatch-larm när kön inte är tom → SNS, SES-identiteten `zappiamo.se` med DKIM och MAIL FROM `bounce.zappiamo.se` (research R6), och mejl-Lambdans behörigheter enligt `data-model.md §6`. Utöka `tests/infra/test_api_stack.py`
+- [ ] T077 [US2] Utöka `infra/stackar/api_stack.py` med Streams (`NEW_IMAGE`, filter för `INSERT` där `pk` börjar med `FORFRAGAN#`), mejl-Lambdan, event source mapping (10 omförsök, högst 6 timmar, bisect, SQS-kö för misslyckade), CloudWatch-larm när kön inte är tom → SNS och mejl-Lambdans behörigheter (rätt att skicka från SES-identiteten i T188) enligt `data-model.md §6`. Utöka `tests/infra/test_api_stack.py`
+- [ ] T189 [US2] Begränsa testmiljöns mejl-Lambda till tillåtna mottagare (research R29, ändrat 2026-12-13): IAM-villkoret `ses:Recipients` med `ForAllValues:StringLike` på `ses:SendEmail` och en `Null`-kontroll, så att ett anrop utan mottagare inte släpps igenom, med SES-simulatorn (`*@simulator.amazonses.com`) och listan `test_tillatna_mottagare` i `infra/cdk.json`. Produktionen får ingen begränsning. CDK assertions i `tests/infra/test_teststeg.py` för båda stegen. Röktesterna i test (T150) skickar till simulatorns adresser. Görs i samma PR som T077, så att teststegets mejl-Lambda aldrig finns utan spärren
 - [ ] T078 [US2] Koppla in `/api/forfragan` och händelsen `ForfraganMottagen` (anropar `skicka_bekraftelser` direkt efter skrivningen) i `src/djpiggvar/ingangar/dev_server.py`, med mejlen som `.eml` i `dist-dev/utkorg/`
 - [ ] T185 [US2] Döp om knappen i formuläret på Pris och boka till "Skicka bokningsförfrågan" (FR-055, `kalkylator.skicka` i `content/sv/ui.toml`) när T071 är klar, så att den skickar förfrågan. Med JavaScript påslaget räknas priset ut direkt, så ingen knapp "Räkna ut pris" visas. Uppdatera e2e-testerna som klickar på "Räkna ut pris" och `contracts/sajt.md`
 - [ ] T079 [P] [US2] Skriv e2e-testerna i `tests/e2e/test_us2_forfragan.py`: hela flödet med och utan JavaScript, som privatperson (`test_us2_s1_…`) och som företag (`test_us2_s8_…`), fel vid fältet (`test_us2_s5_…`) och att ett dubbelklick bara ger en förfrågan. Varje acceptanstest anropar `bevis(page, "us2_sN")` i slutet (constitution II, research R30)
-- [ ] T080 [US2] Skriv engångsstegen för SES i `docs/drift.md` (DKIM-CNAME, MX och SPF för `bounce.zappiamo.se`, kontroll av DMARC, ansökan om att lämna SES-sandlådan, bekräftelse av SNS) enligt quickstart.md §8 steg 4–6, och utför dem
 - [ ] T081 [US2] Gör den manuella kontrollen i produktion enligt quickstart.md §9 och §10: båda mejlen inom 5 minuter (SC-004), svar går till besökaren och larmet fungerar. Anteckna resultatet i `docs/drift.md`
 
 **Checkpoint**: US1 och US2 fungerar oberoende av varandra.
