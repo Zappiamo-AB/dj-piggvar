@@ -13,7 +13,9 @@ tillåta och 2 för att neka, med skälet på standard fel.
   `Tests/` är testskrivarens område och stängt för implementeraren.
 - Ingen av dem får köra `git commit`, `git push` eller `gh` i `Bash`, inte heller som en del
   av en kedja med `;`, `&&`, `||` eller `|`, eller på en egen rad. En radbrytning utanför
-  citattecken skiljer kommandon. En radbrytning inom citattecken gör det inte.
+  citattecken skiljer kommandon. En radbrytning inom citattecken gör det inte. En kommentar
+  med `#` döljer ingenting: radbrytningen efter den skiljer fortfarande kommandon, och ett
+  nekat kommando efter `#` på samma rad nekas också.
 - `efterarbetare` ändrar inga filer. Dess `Bash` får bara köra kommandona i
   `EFTERARBETARENS_KOMMANDON`, ett kommando i taget. Där finns inte `gh pr merge`,
   `gh pr close` eller `gh issue close`. Dess git-kommandon får inte ha flaggorna i
@@ -149,9 +151,12 @@ def skal_att_neka_skrivning(roll: str, sokvag: str, projekt: Path) -> str | None
 def ord_i_kedjan(kommando: str) -> list[str]:
     """Orden i kommandot med kedjetecknen som egna ord, eller en tom lista om det inte går.
 
-    Ett kedjetecken inom citattecken hör till ordet och blir inget eget ord.
+    Ett kedjetecken inom citattecken hör till ordet och blir inget eget ord. `#` läses som ett
+    vanligt tecken. Annars skulle tolken hoppa över kommentaren och radbrytningen efter den,
+    så att kommandot på nästa rad inte blev ett eget kommando.
     """
     tolk = shlex.shlex(kommando, posix=True, punctuation_chars=KEDJETECKEN)
+    tolk.commenters = ""
     tolk.whitespace = MELLANRUM
     tolk.whitespace_split = True
     try:
