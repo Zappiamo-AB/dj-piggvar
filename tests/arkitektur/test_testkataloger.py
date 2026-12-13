@@ -1,4 +1,4 @@
-"""Varje katalog med tester under tests/ körs av Makefile och av CI (T223).
+"""Varje katalog med tester under tests/ körs av Makefile och av CI (T225).
 
 En katalog som inte står i något pytest-kommando körs aldrig, och det märks inte:
 testerna där är varken röda eller gröna.
