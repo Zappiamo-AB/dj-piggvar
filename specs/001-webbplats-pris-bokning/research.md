@@ -1552,7 +1552,11 @@ nästa spec skrivs).
   sådan prövades i praktiken med `Bash` (T201). Utforskaren skrev två rader text före
   rubrikerna och rubrikerna på fel nivå, så formen skärptes. Subagenterna får också
   `CLAUDE.md` och ägarens minne från `~/.claude`: utforskaren hänvisade till en minnesnotis
-  om att inte anropa `/api/prisforslag` i produktion.
+  om att inte anropa `/api/prisforslag` i produktion. Förgranskningen av #65 bekräftade att
+  hooken nekar `Grep` utanför repot i praktiken, och hittade att `git diff` kunde läsa filer
+  utanför repot (`--no-index`, eller en sökväg utanför repot, som får git att växla till det
+  läget). Nu nekas `--no-index` och varje ord i ett `Bash`-kommando som inte är en flagga
+  prövas som sökväg. Skriptet går också att läsa in med Python 3.9.
 - T203: att hooks (`PreToolUse`) och `permissions.deny` gäller också för subagenternas
   verktygsanrop, och att subagenter i en autonom session körs i samma sandlåda (R34). Annars är
   en subagent en väg runt skydden.

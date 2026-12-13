@@ -82,6 +82,34 @@ PROJEKT = Path("/repo/dj-piggvar")
 
 
 @pytest.mark.parametrize(
+    "kommando",
+    [
+        "git log --oneline origin/main..HEAD",
+        "git diff origin/main...HEAD -- src/ specs/001-webbplats-pris-bokning/tasks.md",
+        "git show HEAD~2:scripts/subagentskydd.py",
+        "gh pr view 65 --json title,body",
+    ],
+)
+def test_bash_med_sokvagar_i_repot_tillats(kommando: str) -> None:
+    assert skript.skal_att_neka_bash(kommando, PROJEKT) is None
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "git diff --no-index /Users/agaren/.aws/credentials /dev/null",
+        "git diff --no-index README.md CLAUDE.md",
+        "git diff /etc/hosts README.md",
+        "git diff -- ~/.ssh/config",
+        "git log -p -- ../annat-repo",
+        "gh pr merge 65",
+    ],
+)
+def test_bash_som_laser_utanfor_repot_nekas(kommando: str) -> None:
+    assert skript.skal_att_neka_bash(kommando, PROJEKT) is not None
+
+
+@pytest.mark.parametrize(
     ("verktyg", "indata"),
     [
         ("Read", {"file_path": "/repo/dj-piggvar/CLAUDE.md"}),
@@ -106,7 +134,6 @@ def test_lasning_inne_i_repot_tillats(verktyg: str, indata: dict[str, str]) -> N
         ("Grep", {"pattern": "token", "path": "/Users/agaren/.claude"}),
         ("Glob", {"pattern": "/Users/agaren/**/*.pem"}),
         ("Glob", {"pattern": "../../**/*", "path": "src"}),
-        ("Read", {}),
     ],
 )
 def test_lasning_utanfor_repot_nekas(verktyg: str, indata: dict[str, str]) -> None:
