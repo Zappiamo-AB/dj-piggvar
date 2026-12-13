@@ -85,9 +85,6 @@ class ForfraganIndata(BaseModel):
     antal_gaster: int | None = Field(default=None, ge=ANTAL_GASTER_MIN, le=ANTAL_GASTER_MAX)
     fritext: str | None = Field(default=None, max_length=FRITEXT_MAX)
     samtycke: bool
-    visad_summa_inkl_moms: int | None = None
-    prisversion: str | None = None
-    webbplats: str = ""
 
     @field_validator("epost", "faktura_epost")
     @classmethod
@@ -110,7 +107,8 @@ def las_bokningsforfragan(data: Mapping[str, object]) -> Inskick:
     fel = _fel_i_prisforfragan(ifyllda) + _fel_i_forfragan(ifyllda)
     if fel:
         raise OgiltigForfragan(fel)
-    return _inskick(ForfraganIndata.model_validate(ifyllda), las_prisforfragan(ifyllda))
+    indata = ForfraganIndata.model_validate(ifyllda)
+    return _inskick(indata, las_prisforfragan(ifyllda), ifyllda)
 
 
 def _ifyllda_falt(data: Mapping[str, object]) -> dict[str, object]:
@@ -172,7 +170,9 @@ def _ar_giltigt_organisationsnummer(text: object) -> bool:
     return True
 
 
-def _inskick(indata: ForfraganIndata, prisforfragan: Prisforfragan) -> Inskick:
+def _inskick(
+    indata: ForfraganIndata, prisforfragan: Prisforfragan, data: Mapping[str, object]
+) -> Inskick:
     uppgifter = Forfragningsuppgifter(
         kontakt=Kontaktuppgifter(
             namn=indata.namn, epost=indata.epost, telefon=indata.telefon, kundtyp=indata.kundtyp
@@ -189,10 +189,42 @@ def _inskick(indata: ForfraganIndata, prisforfragan: Prisforfragan) -> Inskick:
     return Inskick(
         uppgifter=uppgifter,
         prisforfragan=prisforfragan,
-        visad_summa_inkl_moms=indata.visad_summa_inkl_moms,
-        prisversion=indata.prisversion,
-        webbplats=indata.webbplats,
+        visad_summa_inkl_moms=_visad_summa(data.get("visad_summa_inkl_moms")),
+        prisversion=_prisversion(data.get("prisversion")),
+        webbplats=_honeypot(data.get("webbplats")),
     )
+
+
+# Jämförelsefälten och honeypot-fältet läses utan valideringsfel. De är inga uppgifter som
+# besökaren ska rätta: summan och prisversionen används bara för att jämföra (research R10),
+# och spam ska få samma tysta svar som ett lyckat inskick (research R7, US2-7).
+
+
+def _visad_summa(varde: object) -> int | None:
+    """Ett heltal, från JSON eller som siffror i formuläret. Annars räknas summan som saknad."""
+    if isinstance(varde, bool):
+        return None
+    if isinstance(varde, int):
+        return varde
+    if isinstance(varde, str) and varde.strip().isdecimal():
+        return int(varde)
+    return None
+
+
+def _prisversion(varde: object) -> str | None:
+    """Prisversionen om den är text. Annars räknas den som saknad."""
+    if isinstance(varde, str):
+        return varde.strip()
+    return None
+
+
+def _honeypot(varde: object) -> str:
+    """Honeypot-fältets innehåll. Allt som inte är tomt eller null räknas som ifyllt."""
+    if varde is None:
+        return ""
+    if isinstance(varde, str):
+        return varde.strip()
+    return str(varde)
 
 
 def _fakturering(indata: ForfraganIndata) -> Faktureringsuppgifter | None:

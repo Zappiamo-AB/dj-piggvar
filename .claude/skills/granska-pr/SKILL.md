@@ -62,6 +62,9 @@ Gå igenom listan. Hoppa över punkter som inte berör PR:en.
   `content/sv/ui.toml`, priser i `config/prisregler.toml`.
 - Domändriven design: lagren `doman`, `tillampning` och `adaptrar`, och kontexter som bara talar
   via sina publicerade moduler. Domänen är ren Python.
+- Importer under `if TYPE_CHECKING:` syns inte för import-linter (`exclude_type_checking_imports`).
+  Kontrollera dem för hand: de får bara gå dit en vanlig import får gå, eller till en annan
+  kontexts publicerade modul (kontextkartan, regel 1).
 - Svenska domänbegrepp enligt ordlistan, kodnamn utan å, ä och ö. Nya begrepp finns i ordlistan.
 - Nya beroenden är motiverade i planen eller research.
 - Inga hemligheter, personuppgifter eller riktiga företagsuppgifter i testdata.

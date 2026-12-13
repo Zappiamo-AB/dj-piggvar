@@ -224,7 +224,7 @@ Python: Pydantic-modell vid API-gränsen, `dataclass` i domänen. Sparas i Dynam
 | `skapad` | tidpunkt (UTC, ISO 8601) | |
 | `kontakt` | objekt | `namn`, `epost`, `telefon`, `kundtyp` |
 | `fakturering` | objekt eller saknas | Bara för företag: `foretagsnamn`, `organisationsnummer`, `fakturaadress`, `fakturareferens`, `faktura_epost`. Raderas med posten (FR-045) |
-| `event` | objekt | `eventtyp`, `datum`, `starttid`, `timmar`, `adress`, `postnummer`, `antal_gaster`, `fritext` |
+| `event` | objekt | `eventtyp`, `datum`, `starttid`, `timmar`, `postnummer`, `tillval`, `adress`, `antal_gaster`, `fritext` |
 | `prisforslag` | objekt | Hela Prisförslaget, omräknat av servern (FR-014) |
 | `mejl_dj` | status | `vantar` → `skickat` \| `misslyckat` |
 | `mejl_besokare` | status | `vantar` → `skickat` \| `misslyckat` |
@@ -242,8 +242,9 @@ invariant går inte att skapa (design by contract):
 3. `samtycke` är sant.
 4. `radera_efter` = eventdatum + 12 månader, uträknat i aggregatet, aldrig angivet utifrån.
 5. `mejl_dj` och `mejl_besokare` börjar som `vantar`.
-6. Eventdatum, timmar, postnummer och tillval är desamma i `event` och i den `Prisforfragan`
-   som priset räknades från.
+6. Eventtyp, datum, starttid, timmar, postnummer och tillval är desamma i `event` och i den
+   `Prisforfragan` som priset räknades från. Alla sex fälten i prisförfrågan jämförs, även de
+   som inte påverkar priset, så att mejlen visar exakt det eventet som priset gäller.
 
 ### 5b. Domänhändelsen ForfraganMottagen
 

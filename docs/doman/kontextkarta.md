@@ -62,6 +62,10 @@ Kontrollen körs med import-linter i CI (research R27):
    Undantag: under `if TYPE_CHECKING:` får domänen namnge en annan kontexts typer via dess
    publicerade modul, till exempel `Prisforslag` i aggregatet `Bokningsforfragan`. De importerna
    körs aldrig, och import-linter bortser från dem (`exclude_type_checking_imports`).
+   Inställningen gäller alla kontrakt, inte bara domänen, så kontrollen ser inga importer under
+   `TYPE_CHECKING` någonstans. Därför gäller samma regel överallt: en sådan import får bara gå
+   till en annan kontexts publicerade modul eller till ett lager som en vanlig import får nå.
+   Granskningen kontrollerar det.
 2. `*/tillampning` importerar inte `adaptrar` eller `ingangar`.
 3. En kontext importerar bara en annan kontext via dess publicerade modul (`<kontext>/__init__.py`), aldrig dess interna lager.
 4. `prissattning` importerar ingen annan kontext.

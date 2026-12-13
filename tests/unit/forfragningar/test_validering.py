@@ -116,9 +116,46 @@ def test_text_trimmas_och_jamforelsefalten_foljer_med(privat: dict[str, Any]) ->
     assert inskick.prisversion == "3f9a1c0b7d2e"
 
 
+def test_visad_summa_fran_formularet_lases_som_heltal(privat: dict[str, Any]) -> None:
+    inskick = las_bokningsforfragan({**privat, "visad_summa_inkl_moms": " 5000 "})
+
+    assert inskick.visad_summa_inkl_moms == 5000
+
+
+@pytest.mark.parametrize("summa", [5000.5, "5 000 kr", True, [5000], {"summa": 5000}])
+def test_ogiltig_visad_summa_raknas_som_att_den_saknas(
+    privat: dict[str, Any], summa: object
+) -> None:
+    """Summan används bara för att jämföra (research R10). Ett konstigt värde är inget fel."""
+    assert (
+        las_bokningsforfragan({**privat, "visad_summa_inkl_moms": summa}).visad_summa_inkl_moms
+        is None
+    )
+
+
+@pytest.mark.parametrize("prisversion", [3, None, ["3f9a1c0b7d2e"]])
+def test_ogiltig_prisversion_raknas_som_att_den_saknas(
+    privat: dict[str, Any], prisversion: object
+) -> None:
+    assert las_bokningsforfragan({**privat, "prisversion": prisversion}).prisversion is None
+
+
 def test_ifylld_honeypot_ar_inget_valideringsfel(privat: dict[str, Any]) -> None:
     """Spam avvisas av skyddet mot missbruk, som svarar som vid lyckat inskick (US2-7)."""
     assert las_bokningsforfragan({**privat, "webbplats": "https://spam.example"}).webbplats
+
+
+@pytest.mark.parametrize("varde", [1, True, ["spam"], {"url": "spam"}])
+def test_honeypot_med_annat_an_text_raknas_som_ifylld(
+    privat: dict[str, Any], varde: object
+) -> None:
+    """En spambot som skickar ett konstigt värde ska få samma tysta svar som annan spam (US2-7)."""
+    assert las_bokningsforfragan({**privat, "webbplats": varde}).webbplats
+
+
+def test_honeypot_som_saknas_eller_ar_null_ar_tom(privat: dict[str, Any]) -> None:
+    assert las_bokningsforfragan(privat).webbplats == ""
+    assert las_bokningsforfragan({**privat, "webbplats": None}).webbplats == ""
 
 
 def test_us2_s5_obligatoriska_falt_som_saknas_markeras_vart_och_ett() -> None:
