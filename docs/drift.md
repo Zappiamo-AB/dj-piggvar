@@ -147,17 +147,19 @@ Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7
         Claude Code. Den är långlivad: byt den om den kan ha läckt, och när den går ut.
       - Kontrollera rättigheterna:
         `gh api orgs/Zappiamo-AB/installations --jq '.installations[] | select(.app_id==6193059) | .permissions'`
-- [ ] Statusen *Ägarens godkännande* (research R34 punkt 1, T200) ersätter rulesetet
-      *main-godkannande* nedan, som låser ägarens egna PR:er i Orca. Gör stegen i ordning efter
-      att arbetsflödet `agarens-godkannande.yml` finns på `main`:
+- [x] Statusen *Ägarens godkännande* (research R34 punkt 1, T200, 2026-12-13) ersätter
+      rulesetet *main-godkannande* nedan, som låste ägarens egna PR:er i Orca. Stegen gjordes i
+      ordning när arbetsflödet `agarens-godkannande.yml` fanns på `main`. På #55 sattes statusen
+      av `github-actions[bot]` och var grön, och PR:en gick sedan att merga utan att gå förbi
+      någon regel:
       1. Öppna en PR och kontrollera att statusen sätts och att den kommer från GitHub Actions
          (`gh api repos/Zappiamo-AB/dj-piggvar/commits/<sha>/statuses --jq '.[] | {context, state, creator: .creator.login}'`).
       2. Lägg till `{"context": "Ägarens godkännande", "integration_id": 15368}` bland
          `required_status_checks` i rulesetet *main* (`gh api -X PUT .../rulesets/29375112`).
          En PR som öppnades före arbetsflödet saknar statusen tills den får en ny push.
       3. Ta bort rulesetet *main-godkannande* (`gh api -X DELETE .../rulesets/29404021`).
-- [x] Krav på ett godkännande (research R34 punkt 1, T195, 2026-12-13). **Ersätts av statusen
-      ovan (T200).** Rulesetet
+- [x] Krav på ett godkännande (research R34 punkt 1, T195, 2026-12-13). **Ersatt samma dag av
+      statusen ovan (T200), och rulesetet är borttaget.** Punkten står kvar som historik. Rulesetet
       *main-godkannande* kräver ett godkännande på PR:er mot `main`. Godkännandet faller när
       något nytt pushas, och den som pushade sist kan inte godkänna. En PR från appen kan
       alltså inte mergas utan ägaren.
@@ -282,3 +284,4 @@ kan gå till alla adresser när identiteten är verifierad.
 | 2026-12-13 | DKIM-CNAME, MX och SPF för `bounce` hos GoDaddy | Jonas | T080. Kontrollerade mot ns71.domaincontrol.com. DKIM och MAIL FROM `SUCCESS` efter några minuter |
 | 2026-12-13 | GitHub-appen `dj-piggvar-agent` | Jonas | T195. Installerad bara på `dj-piggvar`, utan rätt till arbetsflöden. Nyckeln och Claude-token i 1Password |
 | 2026-12-13 | Rulesetet *main-godkannande* | Claude | T195. Ett godkännande krävs, administratören får gå förbi vid merge av en PR |
+| 2026-12-13 | Statusen *Ägarens godkännande* som krav | Claude | T200. Krav i rulesetet *main*, första körningen grön på #55. Rulesetet *main-godkannande* borttaget |
