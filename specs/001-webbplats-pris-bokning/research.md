@@ -1359,6 +1359,37 @@ tjänstekonto som når mindre:
   proxyns miljö (till exempel med `ps`), och om appens inloggning går att avsluta med
   `op signout` direkt efter läsningen.
 
+**Tjänstekontot infört 2026-12-13** (T211, `op` 2.43.0, nono 0.83.0):
+
+- *Ägarens beslut*: ja. Ägaren skapade tjänstekontot `github-agentic-development`, med
+  läsrätt bara till valvet *GitHub agentic coding* och utan rätt att skapa valv (läst på
+  kontots sida i 1Password). Token ligger i valvet *1password service accounts*.
+- *Avvikelse*: token har inget slutdatum, tvärtemot förslaget ovan. Det går bara att sätta
+  när token skapas eller roteras. Det står i issue #85, och token byts en gång om året
+  (`docs/drift.md` §3).
+- *Platsen skrivs med objektets id.* 1Password döper objektet till *Service Account Auth
+  Token: <namn>*, och `op read` vägrar en plats med kolon ("invalid character in secret
+  reference"). `op item list --vault` visar id:t utan att läsa hemligheten.
+- *Prövat utanför sandlådan*, i ett skal utan inloggningar i miljön: `op read` av token
+  genom appen (en fråga om Touch ID), sedan `op signout`, och `op whoami` svarade då
+  "account is not signed in". Appens inloggning avslutas alltså direkt. Med token i
+  `OP_SERVICE_ACCOUNT_TOKEN` svarade `op whoami` `SERVICE_ACCOUNT`, `op vault list` visade
+  bara *GitHub agentic coding*, och tjänstekontot kunde inte läsa sin egen token.
+- *Prövat i en riktig start* (ändringarna kopierade till klonen, tillfällig worktree från
+  `main`, `claude -p`): sessionen startade och svarade, så nono läste inloggningen till
+  Anthropic med tjänstekontot. `gh api repos/Zappiamo-AB/dj-piggvar` fungerade, så proxyn
+  fick en token för GitHub från `scripts/agenttoken.py`, som läste appens nyckel med
+  tjänstekontot. I sandlådan fanns varken `OP_SERVICE_ACCOUNT_TOKEN` eller
+  `DJPIGGVAR_TJANSTEKONTO_TOKEN` i miljön, och `ps eww -ax` visade ingen token. Nonos logg
+  hade inga nekade anrop.
+- *Samma start prövade T198 i sandlådan*: kommandot `fraga` kändes igen, revisionsspåret
+  skrevs i sessionens egen katalog (fyra anrop och en rad för `Stop`), och Stop-hooken lät
+  sessionen sluta med regeln `fråga till ägaren`. Avbrottet av `make check` är fortfarande
+  inte prövat där.
+- *Inte flyttat*: CodeScenes token. Raden `DJPIGGVAR_CODESCENE_TOKEN` är tom tills T208.
+- *Inte prövat*: flaggan `--tjanstekonto-ur-miljon` i en riktig start. Felvägen (flaggan
+  utan variabel) är prövad.
+
 **Alternativ som övervägdes**: ett maskinkonto i stället för en GitHub App (enklare, med en fast
 token, men ett konto till att sköta, en token som gäller tills den dras in, och kontot
 `hangvar-zab` har redan flaggats av GitHub), betald plan för organisationen (GitHub Team ger

@@ -54,7 +54,7 @@ lägger på dem utanför sandlådan.
    DJPIGGVAR_AGENT_NYCKEL=op://<valv>/<objekt>/private key
    DJPIGGVAR_CLAUDE_TOKEN=op://<valv>/<objekt>/credential
    DJPIGGVAR_CODESCENE_TOKEN=
-   DJPIGGVAR_TJANSTEKONTO=op://<ett annat valv>/<objekt>/credential
+   DJPIGGVAR_TJANSTEKONTO=op://<ett annat valv>/<objektets id>/credential
    ```
 
    - `DJPIGGVAR_AGENT_NYCKEL`: GitHub-appens privata nyckel (`docs/drift.md` §3).
@@ -65,7 +65,9 @@ lägger på dem utanför sandlådan.
      till agentens valv, där nyckeln och Claude-token ligger (T211, `docs/drift.md` §3).
      Token ligger i ett annat valv än agentens, så att tjänstekontot inte kan läsa sin egen
      token. Utan raden läser nono och proxyn genom 1Password-appen under hela sessionen,
-     och appens inloggning når då hela ditt 1Password.
+     och appens inloggning når då hela ditt 1Password. 1Password döper objektet till
+     *Service Account Auth Token: <namn>*, och ett kolon får inte stå i en `op://`-plats.
+     Använd därför objektets id, som `op item list --vault "<valvet>"` visar.
 
 ## Starta en session
 
@@ -89,7 +91,7 @@ orca terminal create --worktree path:<worktree> \
 **Utan Touch ID**, för en loop som du själv har satt upp och övervakar:
 
 ```sh
-DJPIGGVAR_TJANSTEKONTO_TOKEN="$(op read 'op://<ett annat valv>/<objekt>/credential')" \
+DJPIGGVAR_TJANSTEKONTO_TOKEN="$(op read 'op://<ett annat valv>/<objektets id>/credential')" \
   ~/.local/share/dj-piggvar-agent/regler/agent/start.sh --tjanstekonto-ur-miljon <worktree> -p "<uppgiften>"
 ```
 

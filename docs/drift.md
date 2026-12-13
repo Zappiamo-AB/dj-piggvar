@@ -172,12 +172,13 @@ Teststeget: HTTP API `8493e275m6`, tabell `djpiggvar-test`, CloudFront `E3C2Z1SA
       - I samma valv ligger en token från `claude setup-token` för sessionernas inloggning i
         Claude Code. Den är långlivad: byt den om den kan ha läckt, och när den går ut.
       - Tjänstekontot `github-agentic-development` i 1Password (T211, research R34) har bara
-        läsrätt till det valvet. Dess token ligger i ett annat valv, i objektet *Service
-        Account Auth Token: github-agentic-development*, och platsen står i
-        `DJPIGGVAR_TJANSTEKONTO` i inställningsfilen (`docs/autonomt.md`). Med token går det
-        att läsa appens nyckel och Claude-token utan Touch ID. Byt den när den går ut och
-        direkt om den kan ha läckt: skapa en ny token för tjänstekontot under 1Password →
-        Developer → Service Accounts och ersätt värdet i objektet.
+        läsrätt till det valvet. Dess token ligger i valvet *1password service accounts*, i
+        objektet *Service Account Auth Token: github-agentic-development*, och platsen står
+        med objektets id i `DJPIGGVAR_TJANSTEKONTO` i inställningsfilen
+        (`docs/autonomt.md`). Med token går det att läsa appens nyckel och Claude-token utan
+        Touch ID. Token har inget slutdatum (issue #85). Byt den en gång om året och direkt
+        om den kan ha läckt: *Rotate Token* under 1Password → Developer → Service Accounts,
+        och ersätt värdet i objektet.
       - Kontrollera rättigheterna:
         `gh api orgs/Zappiamo-AB/installations --jq '.installations[] | select(.app_id==6193059) | .permissions'`
 - [x] Statusen *Ägarens godkännande* (research R34 punkt 1, T200, 2026-12-13) ersätter
