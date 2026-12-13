@@ -1116,11 +1116,13 @@ En worktree har sina git-data i huvudrepots `.git`, som delas med alla andra ses
      sökväg inne i en tillåten katalog (`filesystem.deny`), på Linux går det inte. Hur en
      sökväg görs läsbar men inte skrivbar prövas i T196.
    - *Det som körs utanför sandlådan*: startskriptet, nono-profilen och `scripts/agenttoken.py`
-     körs aldrig från worktreen, där sessionen har skrivrätt. Starten gör `git fetch` och
-     läser de tre filerna från `origin/main` till en katalog som sandlådan inte kan skriva i,
-     och kör dem därifrån. Det är samma princip som i R32 punkt 4: en session kan inte ändra
-     sina egna regler, och en ändring gäller först när ägaren har mergat den. Filerna står
-     också i hookens lista över skyddade filer.
+     körs aldrig från worktreen, där sessionen har skrivrätt, och läses inte heller genom
+     huvudrepots `.git`. Där kan en session peka om `origin/main`, och nästa session skulle då
+     köra dess kod utanför sandlådan. Filerna körs i stället från **en egen klon av `main`**
+     som ingen sandlåda når, varken klonens filer eller dess `.git`. Starten hämtar `main`
+     från GitHub till klonen och **avbryts om hämtningen misslyckas**. Det är samma princip som
+     i R32 punkt 4: en session kan inte ändra sina egna regler, och en ändring gäller först när
+     ägaren har mergat den. Filerna står också i hookens lista över skyddade filer.
    - *Nätverk*: bara värdar på en lista (Anthropic, GitHub, PyPI, npm och CodeScene) genom nonos
      proxy. Listan tas fram genom att köra `make check` i sandlådan och läsa nonos logg.
    - *GitHub genom proxyn*: appens privata nyckel ligger i 1Password, i ett eget valv. Nonos
@@ -1228,6 +1230,9 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
   i `allowed_bots`. Det är inte kontrollerat, och lager 4 bygger på den granskningen.
 - T196: att git och `gh` fungerar genom nonos proxy med token från `scripts/agenttoken.py`,
   att Claude Code fungerar med inloggningen genom proxyn och en egen konfigurationskatalog,
+  var CodeScene-MCP:n sparar inloggningen från `cs-mcp auth` och om den går att nå utan
+  nyckelringen (MCP:n är den enda som tillåts och krävs före commit, så utan den kan en session
+  inte bli klar),
   vilka värdar en hel session behöver (inte bara `make check`), hur en sökväg görs läsbar men
   inte skrivbar, och att Orcas statusvisning fungerar för en session i sandlådan.
 - T197: att hooks och `permissions.deny` gäller i alla behörighetslägen.
