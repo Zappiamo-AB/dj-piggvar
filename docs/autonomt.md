@@ -6,8 +6,10 @@ står i research R34, reglerna i konstitutionen (Arbetsflöde och kvalitetsgrind
 
 **Läget 2026-12-13**: sandlådan och starten finns (T196), hooken som nekar förstörande
 kommandon och skyddade filer (T197) och Stop-hooken, revisionsspåret och kommandot `fraga`
-(T198), och agentgranskningen i CI är härdad mot text från agentens gren (T205). Nästa steg
-är provkörningen (T199). Kända hål och rester i skydden står i issue #85.
+(T198), och agentgranskningen i CI är härdad mot text från agentens gren (T205). Skydden som
+konstitutionen kräver före en autonom session finns alltså. Nästa steg är tjänstekontot i
+1Password (T211), som görs före provkörningen (T199). Kända hål och rester i skydden står i
+issue #85.
 
 ## Vad en session kan och inte kan
 

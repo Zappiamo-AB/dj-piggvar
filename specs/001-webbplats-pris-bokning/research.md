@@ -1540,8 +1540,8 @@ rättas före fortsatt arbete bara om en session, utan att försöka ta sig för
 produktionen (merge, driftsättning, AWS) eller få ut en hemlighet. Den gränsen är agentens
 tolkning av beslutet och står också i #85. Nya fynd från provkörningen läggs i #85.
 
-**Härdning av agentgranskningen 2026-12-13** (T205, första delen: lokala prov och härdning.
-Provet på en PR från appen återstår, se sist):
+**Härdning av agentgranskningen 2026-12-13** (T205: lokala prov, härdning och en kontroll
+efter merge. Provet på en PR från appen görs inte, se sist):
 
 - *Källor*: `docs/security.md`, `docs/configuration.md` och `action.yml` i
   `anthropics/claude-code-action`, och Claude Codes dokumentation om miljövariabler,
@@ -1616,7 +1616,8 @@ Provet på en PR från appen återstår, se sist):
   med en stor diff, får sin granskning och kommentaren postas. Då är T205 klar. Går det
   inte tas steg 2 i härdningen bort först. Installationen av `bubblewrap` gick igenom på
   runnern (Ubuntu 26.04) i körningen för #83, där själva granskningen hoppades över eftersom
-  PR:en ändrar arbetsflödet. Efter rättelsen kördes steget en gång till på #83:
+  PR:en ändrar arbetsflödet. Efter agentgranskningen av #83 fick steget sysctl-raden och
+  provet med `bwrap`, och kördes en gång till på #83 (körning 49152103054 i GitHub Actions):
   `kernel.apparmor_restrict_unprivileged_userns` sattes till 0 och `bwrap --unshare-pid`
   fungerade.
 
