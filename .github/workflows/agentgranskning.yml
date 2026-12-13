@@ -63,14 +63,15 @@ jobs:
             done
           fi
           # Följ kontrollerna var 10:e sekund i högst 30 minuter. Lägena är pass, fail,
-          # pending, skipping och cancel.
+          # pending, skipping och cancel. En tom lista betyder att CI inte har startat än,
+          # och då väntar steget.
           OVRIGA='[.[] | select(.name != "Ägarens godkännande") | .bucket]'
           GRON=false
           for forsok in $(seq 180); do
             LAGEN=$(gh pr checks "$PR" --repo "$GITHUB_REPOSITORY" --required --json name,bucket -q "$OVRIGA") || true
             case "$LAGEN" in
               *fail*|*cancel*) break ;;
-              *pending*|"") sleep 10 ;;
+              *pending*|""|"[]") sleep 10 ;;
               *) GRON=true; break ;;
             esac
           done

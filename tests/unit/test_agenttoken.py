@@ -124,7 +124,42 @@ def test_nyckelns_plats_maste_vara_i_1password() -> None:
         skript.nyckelns_plats({skript.NYCKEL_VARIABEL: "/Users/nagon/nyckel.pem"})
 
 
-def test_op_far_inte_tjanstekontot_fran_miljon() -> None:
-    """Utan tjänstekonto måste ägaren godkänna läsningen med Touch ID."""
-    miljo = {"PATH": "/usr/bin", skript.TJANSTEKONTO_VARIABEL: "hemligt"}
+def test_op_far_inga_inloggningar_fran_miljon() -> None:
+    """Utan inloggning i miljön måste ägaren godkänna läsningen i 1Password-appen."""
+    miljo = {
+        "PATH": "/usr/bin",
+        "OP_SERVICE_ACCOUNT_TOKEN": "hemligt",
+        "OP_CONNECT_HOST": "https://connect.example",
+        "OP_CONNECT_TOKEN": "hemligt",
+        "OP_SESSION_mittkonto": "hemligt",
+    }
     assert skript.op_miljo(miljo) == {"PATH": "/usr/bin"}
+
+
+def test_ett_program_som_saknas_ger_ett_fel_som_gar_att_lasa() -> None:
+    with pytest.raises(skript.Tokenfel) as fel:
+        skript.kor(("programmet-som-inte-finns",))
+    assert "programmet-som-inte-finns" in str(fel.value)
+
+
+def test_svar_som_inte_ar_json_ger_fel() -> None:
+    with pytest.raises(skript.Tokenfel):
+        skript.las_token("<html>502 Bad Gateway</html>")
+
+
+def test_utan_op_ger_lasningen_fel_utan_platsen_i_texten() -> None:
+    """Sökvägen i PATH finns inte, så `op` saknas. Platsen i 1Password ska inte stå i felet."""
+    miljo = {"PATH": str(Path(__file__).parent / "saknas")}
+    with pytest.raises(skript.Tokenfel) as fel:
+        skript.las_nyckel("op://valv/objekt/falt", miljo)
+    assert "op://" not in str(fel.value)
+
+
+def test_main_utan_nyckelns_plats_ger_slutkod_1_och_ett_meddelande(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.delenv(skript.NYCKEL_VARIABEL, raising=False)
+    assert skript.main() == 1
+    utdata = capsys.readouterr()
+    assert utdata.out == ""
+    assert utdata.err.startswith("agenttoken: ")

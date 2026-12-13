@@ -4,8 +4,9 @@ En autonom session får aldrig se appens privata nyckel eller dess token. Skript
 **utanför sandlådan**, av nonos proxy, som lägger på token på sessionens anrop till GitHub:
 
 1. Den privata nyckeln läses från 1Password med `op read`. Den skrivs aldrig till disk.
-   Ett tjänstekonto i miljön (`OP_SERVICE_ACCOUNT_TOKEN`) används inte, så att läsningen
-   alltid kräver att ägaren godkänner med Touch ID.
+   Inloggningar till 1Password som ligger i miljön (tjänstekonto, Connect och sparade
+   sessioner) används inte, så att läsningen kräver ägarens godkännande i 1Password-appen.
+   Appen kan låta ett godkännande gälla en stund för samma terminal.
 2. Skriptet signerar en JWT med `openssl`. Den gäller i högst tio minuter.
 3. GitHub byter JWT:n mot en token som gäller i en timme, bara för det här repot och utan rätt
    till arbetsflöden.
@@ -35,7 +36,9 @@ REPO = "dj-piggvar"
 # Token får mindre än appen har: organisationens projekt behövs inte för att pusha och öppna PR.
 RATTIGHETER = {"contents": "write", "pull_requests": "write", "issues": "write"}
 NYCKEL_VARIABEL = "DJPIGGVAR_AGENT_NYCKEL"
-TJANSTEKONTO_VARIABEL = "OP_SERVICE_ACCOUNT_TOKEN"
+# Variabler som låter `op` logga in utan ägarens godkännande i 1Password-appen.
+OP_INLOGGNINGAR = ("OP_SERVICE_ACCOUNT_TOKEN", "OP_CONNECT_HOST", "OP_CONNECT_TOKEN")
+OP_SESSION_PREFIX = "OP_SESSION_"
 BAKAT_SEKUNDER = 60  # klockorna hos GitHub och på datorn går inte exakt lika
 GILTIG_SEKUNDER = 540  # GitHub tillåter högst tio minuter från iat till exp
 TIDSGRANS_SEKUNDER = 30
@@ -60,18 +63,31 @@ def osignerad_jwt(nu: int) -> str:
     return f"{_json_del(huvud)}.{_json_del(innehall)}"
 
 
+def kor(
+    kommando: tuple[str, ...],
+    indata: bytes | None = None,
+    oppna_fd: tuple[int, ...] = (),
+    miljo: Mapping[str, str] | None = None,
+) -> subprocess.CompletedProcess[bytes]:
+    """Kör ett program. Ett program som saknas ger ett fel som ägaren kan läsa."""
+    try:
+        return subprocess.run(
+            kommando, input=indata, capture_output=True, pass_fds=oppna_fd, env=miljo, check=False
+        )
+    except FileNotFoundError:
+        raise Tokenfel(f"{kommando[0]} är inte installerat eller finns inte i PATH.") from None
+
+
 def signera(osignerad: str, nyckel: str) -> str:
     """Signerar med `openssl`. Nyckeln går genom ett rör och hamnar aldrig i en fil."""
     las_anda, skriv_anda = os.pipe()
     os.write(skriv_anda, nyckel.encode())
     os.close(skriv_anda)
     try:
-        svar = subprocess.run(
+        svar = kor(
             ("openssl", "dgst", "-sha256", "-sign", f"/dev/fd/{las_anda}"),
-            input=osignerad.encode(),
-            capture_output=True,
-            pass_fds=(las_anda,),
-            check=False,
+            indata=osignerad.encode(),
+            oppna_fd=(las_anda,),
         )
     finally:
         os.close(las_anda)
@@ -96,7 +112,10 @@ def tokenforfragan(jwt: str) -> urllib.request.Request:
 
 
 def las_token(svar: str) -> str:
-    token = json.loads(svar).get("token")
+    try:
+        token = json.loads(svar).get("token")
+    except (json.JSONDecodeError, AttributeError):
+        token = None
     if not token:
         raise Tokenfel("GitHub svarade utan token.")
     return str(token)
@@ -109,22 +128,20 @@ def nyckelns_plats(miljo: Mapping[str, str]) -> str:
     return plats
 
 
+def _ar_op_inloggning(namn: str) -> bool:
+    return namn in OP_INLOGGNINGAR or namn.startswith(OP_SESSION_PREFIX)
+
+
 def op_miljo(miljo: Mapping[str, str]) -> dict[str, str]:
-    """Miljön för `op` utan tjänstekonto, så att nyckeln bara går att läsa med Touch ID."""
-    return {namn: varde for namn, varde in miljo.items() if namn != TJANSTEKONTO_VARIABEL}
+    """Miljön för `op` utan inloggningar, så att ägaren måste godkänna i 1Password-appen."""
+    return {namn: varde for namn, varde in miljo.items() if not _ar_op_inloggning(namn)}
 
 
-def _las_nyckel(plats: str) -> str:
-    svar = subprocess.run(
-        ("op", "read", plats),
-        capture_output=True,
-        text=True,
-        check=False,
-        env=op_miljo(os.environ),
-    )
+def las_nyckel(plats: str, miljo: Mapping[str, str]) -> str:
+    svar = kor(("op", "read", plats), miljo=op_miljo(miljo))
     if svar.returncode != 0:
         raise Tokenfel("op kunde inte läsa nyckeln. Är 1Password upplåst och platsen rätt?")
-    return svar.stdout
+    return svar.stdout.decode()
 
 
 def _hamta_token(jwt: str) -> str:
@@ -133,13 +150,13 @@ def _hamta_token(jwt: str) -> str:
             return las_token(svar.read().decode())
     except urllib.error.HTTPError as fel:
         raise Tokenfel(f"GitHub nekade att ge en token (HTTP {fel.code}).") from None
-    except urllib.error.URLError:
-        raise Tokenfel("GitHub gick inte att nå.") from None
+    except OSError:  # URLError och tidsgränser, både vid anslutning och läsning
+        raise Tokenfel("GitHub gick inte att nå eller svarade inte i tid.") from None
 
 
 def main() -> int:
     try:
-        nyckel = _las_nyckel(nyckelns_plats(os.environ))
+        nyckel = las_nyckel(nyckelns_plats(os.environ), os.environ)
         jwt = signera(osignerad_jwt(int(time.time())), nyckel)
         print(_hamta_token(jwt))
     except Tokenfel as fel:
