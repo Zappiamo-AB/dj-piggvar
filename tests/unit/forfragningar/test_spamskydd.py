@@ -17,7 +17,7 @@ from djpiggvar.forfragningar import (
     overskriden_regel,
 )
 from djpiggvar.gemensamt.adaptrar.minne_begransning import MinnesBegransning
-from djpiggvar.gemensamt.tillampning.begransning import Regel
+from djpiggvar.gemensamt.tillampning.begransning import RaknarenSvararInte, Regel
 
 NU = datetime(2027, 6, 14, 20, 35, tzinfo=UTC)
 AVSANDARE = Avsandare(ip="198.51.100.10", epost="testa@exempel.se")
@@ -84,3 +84,45 @@ def test_ett_nytt_dygn_borjar_om_raknandet() -> None:
     raknare = MinnesBegransning()
     _skicka(raknare, 4)
     assert overskriden_regel(raknare, AVSANDARE, NU + timedelta(days=1)) is None
+
+
+class Inspelning:
+    """Räknare som sparar nycklarna och svarar med ett fast antal."""
+
+    def __init__(self, antal: int) -> None:
+        self.antal = antal
+        self.nycklar: list[str] = []
+
+    def oka(self, nyckel: str, radera_efter: int) -> int:
+        del radera_efter
+        self.nycklar.append(nyckel)
+        return self.antal
+
+
+class Trasig:
+    """Räknare som inte går att nå."""
+
+    def oka(self, nyckel: str, radera_efter: int) -> int:
+        raise RaknarenSvararInte(nyckel)
+
+
+def test_rakningen_slutar_vid_den_forsta_regeln_som_stoppar() -> None:
+    raknare = Inspelning(antal=6)
+    assert overskriden_regel(raknare, AVSANDARE, NU) == IP_TIMME
+    assert [nyckel.split("#")[1] for nyckel in raknare.nycklar] == ["ip_timme"]
+
+
+def test_alla_tre_reglerna_raknas_nar_ingen_stoppar() -> None:
+    raknare = Inspelning(antal=1)
+    assert overskriden_regel(raknare, AVSANDARE, NU) is None
+    assert [nyckel.split("#")[1] for nyckel in raknare.nycklar] == [
+        "ip_timme",
+        "ip_dygn",
+        "epost_dygn",
+    ]
+
+
+def test_raknare_som_inte_svarar_stoppar_forfragan() -> None:
+    """Research R7: räknarna går inte att nå. Undantaget går vidare, så att API:t svarar 503."""
+    with pytest.raises(RaknarenSvararInte):
+        overskriden_regel(Trasig(), AVSANDARE, NU)
