@@ -62,7 +62,9 @@ Kontrollera, och ändra bara det som står här:
 - Du ändrar inga filer och gör inga commits. `Bash` är till för `gh`, läsande `git`
   (`log`, `show`, `diff`, `fetch`) och `grep`.
 - Filer i repot läser du med `Read` och söker i med `grep` i `Bash` (T222). Verktygen `Grep`
-  och `Glob` har du inte. `cat` och `sed` nekar hooken. Nekas ett kommando: byt verktyg i
+  och `Glob` har du inte. `cat` och `sed` nekar hooken, och `grep` får bara ha
+  vanliga flaggor (till exempel `-r`, `-n`, `-i`, `-l`, `-c`, `-w`, `-F`, `-A3` och
+  `--include=`). Nekas ett kommando: byt verktyg i
   stället för att hoppa över kontrollen. `Read` och `grep` visar arbetskopian. Det som står på `main` läser du med
   `git show origin/main:<fil>` eller `git diff`.
 - Nya issues hamnar på boarden av sig själva, utan status. Du behöver inte lägga dit dem.
