@@ -6,7 +6,7 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
 
 ## Styrande dokument
 
-- `.specify/memory/constitution.md` (2.5.0) står över allt annat. Läs den före större ändringar.
+- `.specify/memory/constitution.md` (2.6.0) står över allt annat. Läs den före större ändringar.
 - Aktuell funktion: `specs/001-webbplats-pris-bokning/` (spec, plan, research, data-model,
   contracts, quickstart, tasks).
 - Domänen: `docs/doman/kontextkarta.md` och `docs/doman/ordlista.md`.
@@ -74,6 +74,14 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   `granska-igen` (T176). Rätta *Blockerande* och *Bör åtgärdas* i PR:en. *Förslag* som bara rör
   formuleringar samlas till en senare PR eller avböjs med en rad i svaret, så att varje rättelse
   inte ger en ny granskningsrunda.
+- Autonoma sessioner (research R34, constitution 2.6.0): en session som körs utan att ägaren
+  godkänner varje steg startas i sandlådan och arbetar som `dj-piggvar-agent[bot]`. Den får
+  inte köras förrän skydden finns (T196–T198). Den mergar aldrig. Om en hook nekar en skyddad fil (specar, konstitutionen, `config/prisregler.toml`,
+  ordlistan, `infra/`, `.github/`, verktygens konfiguration eller skydden själva): försök inte
+  gå runt det, utan stanna och fråga ägaren. Stanna också när specen är otydlig, när ett nytt
+  beroende behövs, när något kostar pengar eller rör AWS, och när `make check` inte blir grön
+  utan att ändra ett acceptanstest. En session får ta högst 30 minuter. Blir den inte klar
+  pushar den grenen och öppnar ett utkast till PR som säger vad som återstår.
 - Ändringar i `design-system/` publiceras också till designsystemet i Claude, artefakten
   [DJ Piggvar](https://claude.ai/artifact/L82J83o1mBHqBzbBBvmSbG) (typen Design System).
   Agenten publicerar med Artifact-verktyget: läs artefaktens filer, skicka de ändrade filerna
