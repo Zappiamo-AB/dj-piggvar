@@ -1783,8 +1783,9 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
     principerna. `speckit-implement` används inte i det här arbetssättet, eftersom den
     implementerar i sessionen och bockar av i `tasks.md`. Uppgifter som rör `infra/` eller AWS
     lämnas inte till implementeraren, som saknar AWS-skills och AWS-MCP:n. Den koden skriver
-    huvudagenten själv, efter ägarens ja till ändringen. Det är ett uttalat undantag från
-    punkt 1, och det stämmer med att en session stannar och frågar när något rör AWS.
+    huvudagenten själv, efter ägarens ja till ändringen (bekräftat av ägaren 2026-12-13 efter
+    förgranskningen av #77). Det är ett uttalat undantag från punkt 1, som inget tekniskt
+    hindrar eftersom regeln i punkt 2 är en skriven regel utan hook, och det stämmer med att en session stannar och frågar när något rör AWS.
     Testerna i `tests/infra/` skrivs av testskrivaren först.
 12. **Lärdomar som gäller Zappiamo utöver det här repot** sparas i företagets gemensamma
     kunskapsbank på Google Drive med skillen `zappiamo-bibliotekarie`. Bara huvudagenten
