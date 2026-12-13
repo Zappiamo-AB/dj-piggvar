@@ -42,6 +42,17 @@ VARDAR = (
     "files.pythonhosted.org",
     "registry.npmjs.org",
 )
+CODESCENE_VARD = "api.codescene.io"
+CODESCENE_CACHE = "$HOME/Library/Caches/codehealth-mcp"  # nono byter ut $HOME
+# Bara verktygen som granskar kod. En session ska inte kunna logga in, logga ut eller ändra
+# reglerna för kodhälsa.
+CODESCENE_VERKTYG = (
+    "code_health_review",
+    "code_health_score",
+    "pre_commit_code_health_safeguard",
+    "analyze_change_set",
+    "explain_code_health",
+)
 TILLATNA_VARIABLER = (
     "PATH",
     "HOME",
@@ -122,10 +133,20 @@ def github_anrop() -> list[dict[str, str]]:
     ]
 
 
+def _lasbart(session: Session) -> list[str]:
+    extra = [CODESCENE_CACHE] if session.codescene_token else []
+    return [session.klon, *extra]
+
+
+def _vardar(session: Session) -> list[str]:
+    extra = [CODESCENE_VARD] if session.codescene_token else []
+    return [*VARDAR, *extra]
+
+
 def _natverk(session: Session) -> dict[str, object]:
     return {
         "network_profile": None,
-        "allow_domain": list(VARDAR),
+        "allow_domain": _vardar(session),
         "credentials": ["github_api", "github_git", "anthropic"],
         "custom_credentials": {
             "github_api": {
@@ -163,11 +184,23 @@ def _hamtning(session: Session) -> dict[str, object]:
     }
 
 
+def _codescene_miljo(session: Session) -> dict[str, str]:
+    """Egen katalog, så att ägarens inloggning hos CodeScene inte behövs i sandlådan."""
+    if not session.codescene_token:
+        return {}
+    return {
+        "CS_CONFIG_DIR": f"{session.hem}/codescene",
+        "CS_ENABLED_TOOLS": ",".join(CODESCENE_VERKTYG),
+        "CS_DISABLE_TRACKING": "1",
+    }
+
+
 def _miljo(session: Session) -> dict[str, object]:
     hem = session.hem
     return {
         "allow_vars": list(TILLATNA_VARIABLER),
         "set_vars": {
+            **_codescene_miljo(session),
             "CLAUDE_CONFIG_DIR": f"{hem}/claude",
             "GH_CONFIG_DIR": f"{hem}/gh",
             "GIT_CONFIG_GLOBAL": f"{hem}/gitconfig",
@@ -192,7 +225,7 @@ def profil(session: Session) -> dict[str, object]:
         "extends": "python-dev",
         "groups": {"include": ["node_runtime"]},
         "workdir": {"access": "readwrite"},
-        "filesystem": {"allow": [session.gitdir, session.hem], "read": [session.klon]},
+        "filesystem": {"allow": [session.gitdir, session.hem], "read": _lasbart(session)},
         "unsafe_macos_seatbelt_rules": skrivskydd(session),
         "network": _natverk(session),
         "credential_capture": _hamtning(session),

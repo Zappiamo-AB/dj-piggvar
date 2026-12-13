@@ -184,6 +184,35 @@ def test_codescene_token_lases_fran_1password_nar_den_ar_angiven() -> None:
     assert profil["env_credentials"] == {"op://valv/codescene/credential": "CS_ACCESS_TOKEN"}
 
 
+def test_codescene_verktygets_cache_gar_att_lasa_men_inte_skriva() -> None:
+    """MCP:n packar upp sitt verktyg i ägarens cache. Sandlådan läser det bara därifrån."""
+    filsystem = _profil(codescene_token="op://valv/codescene/credential")["filesystem"]
+    assert isinstance(filsystem, dict)
+    assert skript.CODESCENE_CACHE in filsystem["read"]
+    assert skript.CODESCENE_CACHE not in filsystem["allow"]
+
+
+def test_codescene_nas_bara_nar_token_ar_angiven() -> None:
+    utan = _profil()["network"]
+    med = _profil(codescene_token="op://valv/codescene/credential")["network"]
+    assert isinstance(utan, dict)
+    assert isinstance(med, dict)
+    assert "api.codescene.io" not in utan["allow_domain"]
+    assert "api.codescene.io" in med["allow_domain"]
+
+
+def test_codescene_far_en_egen_katalog_och_bara_granskningsverktygen() -> None:
+    """Ägarens katalog för CodeScene-MCP:n har ägarens inloggning och nås inte från sandlådan."""
+    miljo = _profil(codescene_token="op://valv/codescene/credential")["environment"]
+    assert isinstance(miljo, dict)
+    satta = miljo["set_vars"]
+    assert satta["CS_CONFIG_DIR"] == f"{HEM}/codescene"
+    verktyg = satta["CS_ENABLED_TOOLS"].split(",")
+    assert "code_health_review" in verktyg
+    for farligt in ("login", "logout", "set_config", "rules_config_set_rule"):
+        assert farligt not in verktyg
+
+
 def test_profilen_gar_att_skriva_som_json() -> None:
     assert json.loads(json.dumps(_profil()))["workdir"] == {"access": "readwrite"}
 

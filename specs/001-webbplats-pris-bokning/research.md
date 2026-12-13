@@ -1331,8 +1331,14 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
   `claude -p` är prövat) och om auto-läget finns med inloggningen från `claude setup-token`.
   Det går först när startskriptet finns på `main`, eftersom starten alltid hämtar det därifrån.
 - *CodeScene-MCP:n* kan inte logga in med webbläsare i sandlådan. Den stöder en personlig
-  token i `CS_ACCESS_TOKEN`. Ägaren behöver skapa en sådan för att regel 9 ska gå att följa
-  i en autonom session. Till dess fångar bara kontrollen i CI kodhälsan.
+  token i `CS_ACCESS_TOKEN`, som ägaren har lagt i 1Password. MCP:n behöver tre saker till i
+  sandlådan: en egen konfigurationskatalog (`CS_CONFIG_DIR`), eftersom ägarens har ägarens
+  inloggning, läsrätt till cachen där MCP:n packar upp sitt verktyg
+  (`~/Library/Caches/codehealth-mcp`) och värden `api.codescene.io`. Med `CS_ENABLED_TOOLS`
+  får sessionen bara granskningsverktygen. Prövat 2026-12-13: MCP:n startar och kör sitt
+  verktyg i sandlådan, men CodeScene svarade att token är ogiltig eller har gått ut. En
+  granskning i sandlådan är alltså inte visad ännu. Till dess fångar bara kontrollen i CI
+  kodhälsan.
 - *Worktreen är inte en gräns mot ägaren*: allt i worktreen kan en session ha skrivit,
   också `Makefile`, tester och `.venv`. Kör inte kod från en autonom sessions worktree
   utanför sandlådan förrän PR:en är granskad.
