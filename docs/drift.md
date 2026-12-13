@@ -196,16 +196,17 @@ Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7
       - GitHub nekar appen att merga (405, kontrollerna är inte gröna), att lägga till ett
         arbetsflöde (403) och att godkänna sin egen PR (422).
       - Token från skriptet når bara `dj-piggvar`.
-- [ ] Kontrollera att agentgranskningen körs på en PR som appen öppnar (T195). Två hinder
-      hittades vid proven 2026-12-13:
+- [x] Kontrollera att agentgranskningen körs på en PR som appen öppnar (T195, 2026-12-13).
+      Granskningen skrevs på prov-PR:en #62 av `claude[bot]` när appen öppnade den. Tre hinder
+      hittades på vägen:
       - Granskningen hoppades över, eftersom statusen *Ägarens godkännande* räknades som en röd
         obligatorisk kontroll (#58). Rättat i `.github/workflows/agentgranskning.yml` (#60, T195).
-      - `anthropics/claude-code-action` nekade körningen på #62: "Workflow initiated by
-        non-human actor: dj-piggvar-agent". Appen står nu i `allowed_bots`.
-
-      Kvar: låt appen öppna PR:en på nytt när ändringen finns på `main` och se att granskningen
-      skrivs. Det går inte att pröva i en PR som ändrar arbetsflödet, eftersom action:en då
-      hoppar över körningen: arbetsflödet måste vara detsamma som på `main`.
+      - `anthropics/claude-code-action` nekade körningen: "Workflow initiated by non-human
+        actor: dj-piggvar-agent". Appen står nu i `allowed_bots` (#64).
+      - Action:en nekar också en PR vars gren har ett äldre `agentgranskning.yml` än `main`:
+        "No token was issued". **En gren som skapades före en ändring av arbetsflödet måste
+        uppdateras mot `main` innan den granskas.** Appen kan göra det själv med
+        `PUT /pulls/<nummer>/update-branch`, trots att den saknar rätt till arbetsflöden.
 
 ## 4. Larm
 
@@ -298,3 +299,4 @@ kan gå till alla adresser när identiteten är verifierad.
 | 2026-12-13 | Rulesetet *main-godkannande* | Claude | T195. Ett godkännande krävs, administratören får gå förbi vid merge av en PR |
 | 2026-12-13 | Statusen *Ägarens godkännande* som krav | Claude | T200. Krav i rulesetet *main*, första körningen grön på #55. Rulesetet *main-godkannande* borttaget |
 | 2026-12-13 | Appen prövad med egen token | Claude | T195. #58 och #59: push, PR och CI fungerar, merge, arbetsflöde och eget godkännande nekas, statusen följer appens ändringar. Agentgranskningen på appens PR återstår |
+| 2026-12-13 | Agentgranskning på appens PR | Claude | T195. Skrevs på #62 efter `allowed_bots` (#64) och sedan appen uppdaterat grenen mot `main` |
