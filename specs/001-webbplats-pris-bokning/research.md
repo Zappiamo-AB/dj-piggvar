@@ -1830,6 +1830,16 @@ använda dem mer:
      `scripts/subagentskydd.py` (först `forgranskarskydd.py`) tillåter
      `gh pr view|diff|checks` och `git log|diff|show`, ett kommando i taget och utan
      omdirigering, och nekar allt annat.
+   - *Läsande `grep`* (T222, ägarens beslut 2026-12-13). Provet i T218 visade att en
+     subagent som har `Bash` inte får verktygen `Grep` och `Glob`, fast de står i `tools`.
+     Förgranskaren kunde alltså inte söka i filer, bara läsa dem hela. Hooken tillåter
+     därför också `grep`, ett kommando i taget, utan skaltecken och bara med sökvägar i
+     repot, som för `git`. Varje ord som inte är en flagga prövas som sökväg, så ett
+     sökmönster som ser ut som en sökväg utanför repot nekas. `rg` tillåts inte, eftersom
+     flaggan `--pre` kör ett kommando. Två kända rester (testskrivaren i T222): en sökväg
+     inne i en flagga, till exempel `--file=/etc/hosts`, prövas inte, och skaltecken nekas
+     också inom citattecken, så ett mönster med `|`, `$` eller `\` går inte. Förgranskaren
+     söker då efter ett ord i taget.
    - *Läsning bara i repot* (T206). Samma hook gäller `Read`, `Grep` och `Glob` för båda
      subagenterna och nekar sökvägar utanför `CLAUDE_PROJECT_DIR`, med `~`, `..` och
      symboliska länkar upplösta. Förgranskaren kan inte skicka ut något, men en text i en PR
@@ -2067,7 +2077,12 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
    som stänger issuen, och sökvägar i kommandona prövas inte, så `git diff` med två filer
    utanför repot går igenom. `git fetch` kan också mer än läsa: `git fetch origin main:main`
    flyttar en lokal gren och `--upload-pack` kör ett kommando (förgranskningen av #81). Det
-   står kvar som känd rest. Skriptet är bland de skyddade filerna i `scripts/agentskydd.py`
+   står kvar som känd rest.
+   *Läsande `grep`* (T222, ägarens beslut 2026-12-13): provet i T218 visade att
+   efterarbetaren bara får `Read` och `Bash`, inte `Grep` och `Glob`. Tillåtlistan har därför
+   också `grep`, med samma regler för skaltecken och citattecken som de andra kommandona.
+   Sökvägarna prövas inte, som för `git`. `rg` står inte på listan, eftersom `--pre` kör ett
+   kommando. Skriptet är bland de skyddade filerna i `scripts/agentskydd.py`
    och sandlådans profil (R34 punkt 3), som T216 kräver.
 7. **Stegen följer Spec Kit och boardens Status.**
 
