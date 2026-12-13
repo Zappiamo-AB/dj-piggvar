@@ -328,4 +328,4 @@ kan gå till alla adresser när identiteten är verifierad.
 | 2026-12-13 | Certifikat för `test.djpiggvar` begärt i us-east-1 | Claude | T149. Väntar på CNAME hos GoDaddy |
 | 2026-12-13 | CNAME för validering av `test.djpiggvar` hos GoDaddy | Jonas | T149. Certifikatet utfärdat efter någon minut |
 | 2026-12-13 | Första driftsättningen via teststeget | Claude | #72 (T148, T150, T151). 7 min 25 s, varav 5 min 26 s för teststegets nya distribution. Röktesterna 5 av 5 |
-| 2026-12-13 | CNAME `test.djpiggvar` hos GoDaddy | Jonas | T149. https://test.djpiggvar.zappiamo.se svarar med certifikatet från ACM, `noindex` och `robots.txt`. Röktesterna 5 av 5 mot adressen |
+| 2026-12-13 | CNAME `test.djpiggvar` hos GoDaddy | Jonas | T149. Kontrollerad mot ns71.domaincontrol.com. https://test.djpiggvar.zappiamo.se svarar med certifikatet från ACM, `noindex` och `robots.txt`. Röktesterna 5 av 5 mot adressen |
