@@ -1,0 +1,105 @@
+#!/bin/bash
+# Startar en autonom agentsession i sandlådan (research R34, docs/autonomt.md).
+#
+#   ~/.local/share/dj-piggvar-agent/regler/agent/start.sh <worktree> [argument till claude]
+#
+# Kör alltid skriptet från klonen av main, aldrig från en worktree. En session har skrivrätt i
+# sin worktree, så en kopia där kan vara ändrad. Skriptet hämtar därför main från GitHub till
+# klonen och startar om sig självt därifrån. Går hämtningen inte, startas ingen session.
+#
+# Sessionen körs med nono. Profilen skapas av scripts/agentprofil.py i klonen. Efter 35 minuter
+# stoppas sessionen, också det som körs i sandlådan.
+set -euo pipefail
+
+KATALOG="${HOME}/.local/share/dj-piggvar-agent"
+KLON="${KATALOG}/regler"
+HEM="${KATALOG}/hem"
+INSTALLNINGAR="${HOME}/.config/dj-piggvar-agent/installningar"
+SESSIONER="${HOME}/.local/state/dj-piggvar-agent/sessioner"
+REPO="https://github.com/Zappiamo-AB/dj-piggvar.git"
+TIDSGRANS_SEKUNDER=2100
+
+avbryt() {
+  echo "start: $*" >&2
+  exit 1
+}
+
+uppdatera_klonen() {
+  [ -d "${KLON}/.git" ] || avbryt "Klonen saknas. Skapa den med: git clone ${REPO} ${KLON}"
+  git -C "${KLON}" fetch --quiet origin main ||
+    avbryt "Kunde inte hämta main från GitHub. Ingen session startas."
+  git -C "${KLON}" checkout --quiet --force --detach FETCH_HEAD ||
+    avbryt "Kunde inte uppdatera klonen till main."
+}
+
+las_installning() {
+  [ -f "${INSTALLNINGAR}" ] || avbryt "Inställningarna saknas: ${INSTALLNINGAR} (docs/autonomt.md)"
+  sed -n "s/^$1=//p" "${INSTALLNINGAR}" | head -n 1
+}
+
+# Claude Codes konfiguration börjar om för varje session, så att en session inte kan lämna
+# inställningar, hooks eller skills efter sig till nästa. Sessionernas historik sparas.
+forbered_hem() {
+  mkdir -p "${HEM}/claude/projects" "${HEM}/gh" "${HEM}/uv-cache" "${HEM}/npm-cache" "${HEM}/jsii-cache"
+  find "${HEM}/claude" -mindepth 1 -maxdepth 1 ! -name projects -exec rm -rf {} +
+  cp "${KLON}/agent/gitconfig" "${HEM}/gitconfig"
+  # Om adressen till origin har ett användarnamn tas det bort, så att proxyn loggar in som appen.
+  local origin anvandare
+  origin="$(git -C "${WORKTREE}" remote get-url origin)"
+  anvandare="$(printf '%s' "${origin}" | sed -n 's|^https://\([^@/]*\)@github.com/.*|\1|p')"
+  if [ -n "${anvandare}" ]; then
+    printf '[url "https://github.com/"]\n\tinsteadOf = https://%s@github.com/\n' "${anvandare}" >>"${HEM}/gitconfig"
+  fi
+}
+
+skapa_profil() {
+  local claude_token codescene_token
+  claude_token="$(las_installning DJPIGGVAR_CLAUDE_TOKEN)"
+  codescene_token="$(las_installning DJPIGGVAR_CODESCENE_TOKEN)"
+  mkdir -p "${SESSION}"
+  /usr/bin/python3 "${KLON}/scripts/agentprofil.py" \
+    --worktree "${WORKTREE}" --gitdir "${GITDIR}" --klon "${KLON}" --hem "${HEM}" \
+    --claude-token "${claude_token}" --codescene-token "${codescene_token}" \
+    >"${SESSION}/profil.json" || avbryt "Profilen kunde inte skapas."
+}
+
+# Vakten stoppar sessionen när tiden är slut. nono stop avslutar också det som körs i sandlådan.
+starta_vakten() {
+  local sessionens_pid=$$
+  (
+    sekunder=0
+    while [ "${sekunder}" -lt "${TIDSGRANS_SEKUNDER}" ] && kill -0 "${sessionens_pid}" 2>/dev/null; do
+      sleep 5
+      sekunder=$((sekunder + 5))
+    done
+    if kill -0 "${sessionens_pid}" 2>/dev/null; then
+      nono stop "${NAMN}"
+    fi
+  ) >/dev/null 2>&1 &
+}
+
+if [ "${DJPIGGVAR_AGENT_FRAN_KLONEN:-}" != "1" ]; then
+  uppdatera_klonen
+  DJPIGGVAR_AGENT_FRAN_KLONEN=1 exec "${KLON}/agent/start.sh" "$@"
+fi
+
+[ $# -ge 1 ] || avbryt "Ange sessionens worktree: start.sh <worktree> [argument till claude]"
+WORKTREE="$(cd "$1" && pwd -P)" || avbryt "Worktreen finns inte: $1"
+shift
+GITDIR="$(cd "${WORKTREE}" && cd "$(git rev-parse --git-common-dir)" && pwd -P)" ||
+  avbryt "Inte en git-worktree: ${WORKTREE}"
+NAMN="djp-$(date +%H%M%S)-$$"
+SESSION="${SESSIONER}/$(date +%Y%m%d)-${NAMN}"
+
+DJPIGGVAR_AGENT_NYCKEL="$(las_installning DJPIGGVAR_AGENT_NYCKEL)"
+export DJPIGGVAR_AGENT_NYCKEL
+forbered_hem
+skapa_profil
+starta_vakten
+
+cd "${WORKTREE}"
+echo "start: session ${NAMN}, högst $((TIDSGRANS_SEKUNDER / 60)) minuter. Logg: ${SESSION}/nono.log" >&2
+# Inloggningar till 1Password i miljön tas bort, så att ägaren godkänner i 1Password-appen.
+exec env -u OP_SERVICE_ACCOUNT_TOKEN -u OP_CONNECT_HOST -u OP_CONNECT_TOKEN \
+  nono run -s -v --name "${NAMN}" --profile "${SESSION}/profil.json" --allow-cwd \
+  --log-file "${SESSION}/nono.log" -- claude --permission-mode auto "$@"

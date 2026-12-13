@@ -1,0 +1,235 @@
+"""Skapar nono-profilen för en autonom session (research R34 punkt 2).
+
+Profilen säger vad sandlådan får göra. Den skapas per session, eftersom skrivskydden kräver
+hela sökvägar till sessionens worktree. Körs av `agent/start.sh` **utanför sandlådan**, från
+klonen av `main`, och skriver profilen som JSON på stdout:
+
+    python3 scripts/agentprofil.py --worktree <sökväg> --gitdir <sökväg> --klon <sökväg> \\
+        --hem <sökväg> --claude-token op://... [--codescene-token op://...]
+
+- Skrivrätt: sessionens worktree, huvudrepots `.git` och agentens egen katalog.
+- Skrivskyddat inne i det skrivbara: `.claude/`, `.github/`, `agent/`, skripten som skyddar
+  sessionen samt `hooks` och `config` i `.git`.
+- Nätverk: bara värdarna i `VARDAR`. GitHub och Anthropic nås genom nonos proxy, som lägger på
+  inloggningen. Sessionen ser bara en skenbar token.
+- GitHub: bara anropen i `github_anrop`. Merge, rulesets och GraphQL är inte med.
+
+Skriptet använder bara standardbiblioteket, så att det går att köra utan `uv sync`.
+"""
+
+# Starten kör skriptet med datorns egen `python3`. På macOS är det Python 3.9.
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from dataclasses import dataclass
+
+REPO = "/repos/Zappiamo-AB/dj-piggvar"
+SYSTEMETS_PYTHON = "/usr/bin/python3"
+SKYDDADE_KATALOGER = (".claude", ".github", "agent")
+SKYDDADE_FILER = (
+    ".mcp.json",
+    "scripts/agenttoken.py",
+    "scripts/agentprofil.py",
+    "scripts/agentskydd.py",
+)
+VARDAR = (
+    "api.anthropic.com",
+    "api.github.com",
+    "github.com",
+    "pypi.org",
+    "files.pythonhosted.org",
+    "registry.npmjs.org",
+)
+TILLATNA_VARIABLER = (
+    "PATH",
+    "HOME",
+    "USER",
+    "LOGNAME",
+    "SHELL",
+    "TERM",
+    "COLORTERM",
+    "TMPDIR",
+    "LANG",
+    "LC_*",
+)
+# Token-skriptet läser nyckeln i 1Password. Ägaren hinner godkänna inom två minuter, och
+# token sparas i proxyns minne i 50 minuter. En session får ta högst 35.
+HAMTNING_TIDSGRANS = 120
+HAMTNING_SPARAS = 3000
+
+
+class Profilfel(Exception):
+    """Ett fel i indata som ska visas för ägaren."""
+
+
+@dataclass(frozen=True)
+class Session:
+    worktree: str
+    gitdir: str  # huvudrepots .git, som alla worktrees delar
+    klon: str  # klonen av main med reglerna, som sandlådan bara får läsa
+    hem: str  # agentens egen katalog för konfiguration och cachar
+    claude_token: str  # plats i 1Password för token från `claude setup-token`
+    codescene_token: str  # plats i 1Password, eller tom text om CodeScene inte används
+
+
+def kontrollera_sokvag(sokvag: str) -> str:
+    """En sökväg skrivs in i en Seatbelt-regel och får inte kunna avsluta den."""
+    if not sokvag.startswith("/"):
+        raise Profilfel(f"Sökvägen måste vara fullständig: {sokvag}")
+    if '"' in sokvag or "\\" in sokvag:
+        raise Profilfel(f"Sökvägen får inte innehålla citattecken eller bakstreck: {sokvag}")
+    return sokvag
+
+
+def kontrollera_plats(plats: str) -> str:
+    if not plats.startswith("op://"):
+        raise Profilfel(
+            "En hemlighet anges som en plats i 1Password (op://...), inte som ett värde."
+        )
+    return plats
+
+
+def _skrivskydda_katalog(sokvag: str) -> str:
+    return f'(deny file-write* (subpath "{kontrollera_sokvag(sokvag)}"))'
+
+
+def _skrivskydda_fil(sokvag: str) -> str:
+    return f'(deny file-write* (literal "{kontrollera_sokvag(sokvag)}"))'
+
+
+def skrivskydd(session: Session) -> list[str]:
+    """Seatbelt-regler som gör skydden läsbara men inte skrivbara."""
+    kataloger = [f"{session.worktree}/{namn}" for namn in SKYDDADE_KATALOGER]
+    filer = [f"{session.worktree}/{namn}" for namn in SKYDDADE_FILER]
+    # Git kör krokar och inställningar härifrån även utanför sandlådan.
+    kataloger.append(f"{session.gitdir}/hooks")
+    filer.append(f"{session.gitdir}/config")
+    return [_skrivskydda_katalog(k) for k in kataloger] + [_skrivskydda_fil(f) for f in filer]
+
+
+def github_anrop() -> list[dict[str, str]]:
+    """De anrop till GitHubs API som får appens token. Allt annat skickas utan token."""
+    return [
+        {"method": "GET", "path": "/**"},
+        {"method": "POST", "path": f"{REPO}/pulls"},
+        {"method": "PATCH", "path": f"{REPO}/pulls/*"},
+        {"method": "POST", "path": f"{REPO}/issues"},
+        {"method": "PATCH", "path": f"{REPO}/issues/*"},
+        {"method": "POST", "path": f"{REPO}/issues/*/comments"},
+        {"method": "POST", "path": f"{REPO}/issues/*/labels"},
+    ]
+
+
+def _natverk(session: Session) -> dict[str, object]:
+    return {
+        "network_profile": None,
+        "allow_domain": list(VARDAR),
+        "credentials": ["github_api", "github_git", "anthropic"],
+        "custom_credentials": {
+            "github_api": {
+                "upstream": "https://api.github.com",
+                "credential_key": "cmd://github",
+                "env_var": "GH_TOKEN",
+                "inject_header": "Authorization",
+                "credential_format": "token {}",
+                "endpoint_rules": github_anrop(),
+            },
+            "github_git": {
+                "upstream": "https://github.com",
+                "credential_key": "cmd://github_git",
+                "env_var": "DJPIGGVAR_GIT_TOKEN",
+                "inject_mode": "basic_auth",
+            },
+            "anthropic": {
+                "upstream": "https://api.anthropic.com",
+                "credential_key": kontrollera_plats(session.claude_token),
+                "env_var": "CLAUDE_CODE_OAUTH_TOKEN",
+                "inject_header": "Authorization",
+                "credential_format": "Bearer {}",
+            },
+        },
+    }
+
+
+def _hamtning(session: Session) -> dict[str, object]:
+    """Token hämtas av skriptet i klonen, aldrig av en kopia i worktreen."""
+    skriptfil = f"{session.klon}/scripts/agenttoken.py"
+    installningar = {"timeout_secs": HAMTNING_TIDSGRANS, "cache_ttl_secs": HAMTNING_SPARAS}
+    return {
+        "github": {"command": [SYSTEMETS_PYTHON, skriptfil], **installningar},
+        "github_git": {"command": [SYSTEMETS_PYTHON, skriptfil, "--git"], **installningar},
+    }
+
+
+def _miljo(session: Session) -> dict[str, object]:
+    hem = session.hem
+    return {
+        "allow_vars": list(TILLATNA_VARIABLER),
+        "set_vars": {
+            "CLAUDE_CONFIG_DIR": f"{hem}/claude",
+            "GH_CONFIG_DIR": f"{hem}/gh",
+            "GIT_CONFIG_GLOBAL": f"{hem}/gitconfig",
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "UV_CACHE_DIR": f"{hem}/uv-cache",
+            "npm_config_cache": f"{hem}/npm-cache",
+            "JSII_RUNTIME_PACKAGE_CACHE_ROOT": f"{hem}/jsii-cache",
+            "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+            "DISABLE_AUTOUPDATER": "1",
+        },
+    }
+
+
+def profil(session: Session) -> dict[str, object]:
+    for sokvag in (session.worktree, session.gitdir, session.klon, session.hem):
+        kontrollera_sokvag(sokvag)
+    resultat: dict[str, object] = {
+        "meta": {
+            "name": "dj-piggvar-agent",
+            "description": "Autonom agentsession för DJ Piggvar (research R34)",
+        },
+        "extends": "python-dev",
+        "groups": {"include": ["node_runtime"]},
+        "workdir": {"access": "readwrite"},
+        "filesystem": {"allow": [session.gitdir, session.hem], "read": [session.klon]},
+        "unsafe_macos_seatbelt_rules": skrivskydd(session),
+        "network": _natverk(session),
+        "credential_capture": _hamtning(session),
+        "environment": _miljo(session),
+    }
+    if session.codescene_token:
+        # CodeScene-MCP:n läser sin token ur miljön, så den syns i sandlådan (R34).
+        resultat["env_credentials"] = {
+            kontrollera_plats(session.codescene_token): "CS_ACCESS_TOKEN"
+        }
+    return resultat
+
+
+def las_argument(argument: list[str]) -> Session:
+    tolk = argparse.ArgumentParser(description="Skapar nono-profilen för en autonom session.")
+    for namn in ("worktree", "gitdir", "klon", "hem", "claude-token"):
+        tolk.add_argument(f"--{namn}", required=True)
+    tolk.add_argument("--codescene-token", default="")
+    val = tolk.parse_args(argument)
+    return Session(
+        worktree=val.worktree,
+        gitdir=val.gitdir,
+        klon=val.klon,
+        hem=val.hem,
+        claude_token=val.claude_token,
+        codescene_token=val.codescene_token,
+    )
+
+
+def main() -> int:
+    try:
+        print(json.dumps(profil(las_argument(sys.argv[1:])), ensure_ascii=False, indent=1))
+    except Profilfel as fel:
+        print(f"agentprofil: {fel}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

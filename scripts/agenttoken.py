@@ -14,7 +14,10 @@ En autonom session får aldrig se appens privata nyckel eller dess token. Skript
 Token skrivs på stdout och ingenting annat. Nyckelns plats i 1Password står inte i repot, utan
 i miljövariabeln `DJPIGGVAR_AGENT_NYCKEL` (`op://valv/objekt/fält`):
 
-    DJPIGGVAR_AGENT_NYCKEL=op://... python3 scripts/agenttoken.py
+    DJPIGGVAR_AGENT_NYCKEL=op://... python3 scripts/agenttoken.py          # för GitHubs API
+    DJPIGGVAR_AGENT_NYCKEL=op://... python3 scripts/agenttoken.py --git    # för git push
+
+Med `--git` skrivs `x-access-token:<token>`, den form som proxyn gör basic auth av.
 
 Skriptet använder bara standardbiblioteket, så att det går att köra utan `uv sync`.
 """
@@ -158,11 +161,16 @@ def _hamta_token(jwt: str) -> str:
         raise Tokenfel("GitHub gick inte att nå eller svarade inte i tid.") from None
 
 
+def utdata(token: str, argument: list[str]) -> str:
+    """Bara token för GitHubs API. Med `--git` också användarnamnet som git över HTTPS kräver."""
+    return f"x-access-token:{token}" if "--git" in argument else token
+
+
 def main() -> int:
     try:
         nyckel = las_nyckel(nyckelns_plats(os.environ), os.environ)
         jwt = signera(osignerad_jwt(int(time.time())), nyckel)
-        print(_hamta_token(jwt))
+        print(utdata(_hamta_token(jwt), sys.argv[1:]))
     except Tokenfel as fel:
         print(f"agenttoken: {fel}", file=sys.stderr)
         return 1

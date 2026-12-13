@@ -165,6 +165,15 @@ def test_main_utan_nyckelns_plats_ger_slutkod_1_och_ett_meddelande(
     assert utdata.err.startswith("agenttoken: ")
 
 
+def test_utdata_for_api_ar_bara_token() -> None:
+    assert skript.utdata("ghs_prov", []) == "ghs_prov"
+
+
+def test_utdata_for_git_har_anvandarnamnet_som_github_kraver() -> None:
+    """Nonos proxy gör basic auth av texten, och GitHub vill ha `x-access-token` som namn."""
+    assert skript.utdata("ghs_prov", ["--git"]) == "x-access-token:ghs_prov"
+
+
 SYSTEMETS_PYTHON = Path("/usr/bin/python3")
 
 

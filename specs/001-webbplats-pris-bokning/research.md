@@ -1149,7 +1149,8 @@ En worktree har sina git-data i huvudrepots `.git`, som delas med alla andra ses
      kör git utanför sandlådan, så skrivrätt dit vore en väg ut. På macOS kan nono neka en
      sökväg inne i en tillåten katalog (`filesystem.deny`), på Linux går det inte. Hur en
      sökväg görs läsbar men inte skrivbar prövas i T196.
-   - *Det som körs utanför sandlådan*: startskriptet, nono-profilen och `scripts/agenttoken.py`
+   - *Det som körs utanför sandlådan*: `agent/start.sh`, `scripts/agentprofil.py` (som
+     skapar nono-profilen) och `scripts/agenttoken.py`
      körs aldrig från worktreen, där sessionen har skrivrätt, och läses inte heller genom
      huvudrepots `.git`. Där kan en session peka om `origin/main`, och nästa session skulle då
      köra dess kod utanför sandlådan. Filerna körs i stället från **en egen klon av `main`**
@@ -1315,8 +1316,20 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
   skrivbar delad cache vore en väg ut ur sandlådan.
 - *Token-skriptet*: nonos proxy kör det med datorns `python3`, som är 3.9 på macOS.
   Skriptet föll där och är rättat.
-- *Inte prövat än*: start från Orca och Orcas statusvisning, Playwright i sandlådan
-  (`make e2e`), tidsgränsen och klonen av `main`.
+- *Start och tidsgräns*: `agent/start.sh` kördes från klonen och startade Claude Code i
+  sandlådan med profilen från `scripts/agentprofil.py`. Sessionen körde ett git-kommando och
+  svarade. Med gränsen satt till tio sekunder stoppades en session efter tolv, och inget blev
+  kvar. Att döda nono räcker inte: det som körs i sandlådan lever då vidare. `nono stop`
+  avslutar båda.
+- *Den riktiga profilen*: skrivning nekas i `.claude/`, `agent/`, skyddsskripten och klonen.
+  Inställningsfilen, sessionens profil, `op` och `orca` går inte att nå. Bara CodeScene-MCP:n
+  finns i sessionen, inga anslutningar från claude.ai.
+- *End-to-end går inte i sandlådan*: Chromium nekas att registrera sin Mach-tjänst, och
+  testservern nekas att lyssna på en port. En session kör `make check` och läser end-to-end
+  från CI (T207).
+- *Inte prövat än*: start från Orca och Orcas statusvisning, en session med dialog (bara
+  `claude -p` är prövat) och om auto-läget finns med inloggningen från `claude setup-token`.
+  Det går först när startskriptet finns på `main`, eftersom starten alltid hämtar det därifrån.
 - *CodeScene-MCP:n* kan inte logga in med webbläsare i sandlådan. Den stöder en personlig
   token i `CS_ACCESS_TOKEN`. Ägaren behöver skapa en sådan för att regel 9 ska gå att följa
   i en autonom session. Till dess fångar bara kontrollen i CI kodhälsan.
