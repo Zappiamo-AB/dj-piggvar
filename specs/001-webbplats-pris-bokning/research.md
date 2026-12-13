@@ -1360,7 +1360,8 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
   för Claude Codes konfiguration, som sessionen skapar själv inne i sandlådan. Inget följer
   då med mellan sessioner, varken inställningar, hooks eller minne, och inget behöver
   städas utifrån. Regeln för allt som körs utanför sandlådan: skriv, kopiera och radera
-  aldrig där en session kan skriva.
+  aldrig där en session kan skriva. `agent/start.sh` har inga automatiska tester, och T210
+  flyttar det mesta av det till Python med tester.
 - *Den riktiga profilen*: skrivning nekas i `.claude/`, `agent/`, skyddsskripten och klonen.
   Inställningsfilen, sessionens profil, `op` och `orca` går inte att nå. Bara CodeScene-MCP:n
   finns i sessionen, inga anslutningar från claude.ai.
