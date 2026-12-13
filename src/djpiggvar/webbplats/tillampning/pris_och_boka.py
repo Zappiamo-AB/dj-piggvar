@@ -32,6 +32,11 @@ class Kalkylatorlage:
     fel: Mapping[str, str] = field(default_factory=dict)
 
     @property
+    def allmant_fel(self) -> str | None:
+        """Felet som inte hör till ett fält, under nyckeln `ALLMANT`. Saknas det: `None`."""
+        return self.fel.get(ALLMANT)
+
+    @property
     def ovriga_fel(self) -> tuple[str, ...]:
         """Fel i förfrågans fält, som kalkylatorn saknar. De visas i sammanfattningen tills
         formuläret för förfrågan finns (T071)."""

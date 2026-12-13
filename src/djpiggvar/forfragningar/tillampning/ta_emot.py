@@ -1,9 +1,10 @@
-"""Användningsfallet ta emot en bokningsförfrågan (T069, research R5, R7 och R10, FR-056).
+"""Användningsfallet ta emot en bokningsförfrågan (T069, T220, T226, research R5, R7 och R10).
 
-Ordningen är (1) honeypot, (2) läsning av dubblettnyckeln, (3) begränsningarna, (4) omräkning
-och jämförelse med den visade summan och (5) sparande med nyckeln. En möjlig dubblett räknas
-alltså inte mot begränsningarna. Ett väntat utfall returneras som ett värde. Tekniska fel,
-som att räknarna inte svarar, är undantag.
+Ordningen är (1) omräkning av priset, där ett ogiltigt event stoppar, (2) honeypot, (3) läsning
+av dubblettnyckeln, (4) begränsningarna, (5) jämförelse med den visade summan och (6) sparande
+med nyckeln från steg 3. Priset räknas en gång. En möjlig dubblett räknas inte mot
+begränsningarna (FR-056). Ett väntat utfall returneras som ett värde. Tekniska fel, som att
+räknarna inte svarar, är undantag.
 """
 
 import secrets
@@ -30,7 +31,7 @@ from djpiggvar.forfragningar.tillampning.spamskydd import (
 )
 from djpiggvar.gemensamt.tillampning.begransning import Begransning, Regel
 from djpiggvar.gemensamt.tillampning.klocka import Klocka
-from djpiggvar.prissattning import Prisberakning, Prisforslag
+from djpiggvar.prissattning import Faltfel, OgiltigPrisforfragan, Prisberakning, Prisforslag
 
 
 @dataclass(frozen=True)
@@ -42,8 +43,23 @@ class Mottagen:
 
 
 @dataclass(frozen=True)
+class OgiltigtEvent:
+    """Eventet går inte att prissätta, till exempel ett postnummer som inte finns (US2-5).
+
+    Inget sparas och inget räknas mot begränsningarna.
+    """
+
+    fel: tuple[Faltfel, ...]
+
+
+@dataclass(frozen=True)
 class HoneypotIfylld:
-    """Inskicket är spam. Svaret ser lyckat ut, men inget sparas eller skickas (R7)."""
+    """Inskicket är spam. Svaret ser lyckat ut, men inget sparas eller skickas (R7).
+
+    Det falska kvittot visar det uträknade priset (ägarens beslut 2026-12-13, T226).
+    """
+
+    prisforslag: Prisforslag
 
 
 @dataclass(frozen=True)
@@ -60,7 +76,7 @@ class PrisAndrat:
     prisforslag: Prisforslag
 
 
-Utfall = Mottagen | HoneypotIfylld | MojligDubblett | Begransad | PrisAndrat
+Utfall = Mottagen | OgiltigtEvent | HoneypotIfylld | MojligDubblett | Begransad | PrisAndrat
 
 
 @dataclass(frozen=True)
@@ -89,8 +105,19 @@ class _Sparunderlag:
 
 def ta_emot_forfragan(inskick: Inskick, ip: str, beroenden: Beroenden) -> Utfall:
     """Tar emot ett inskick från IP-adressen `ip` och sparar det om inget stoppar."""
+    try:
+        pris = _omraknat_pris(inskick, beroenden.prisberakning)
+    except OgiltigPrisforfragan as ogiltig:
+        return OgiltigtEvent(fel=ogiltig.fel)
     if ar_honeypot_ifylld(inskick.webbplats):
-        return HoneypotIfylld()
+        return HoneypotIfylld(prisforslag=pris.prisforslag)
+    return _ta_emot_med_pris(inskick, ip, pris, beroenden)
+
+
+def _ta_emot_med_pris(
+    inskick: Inskick, ip: str, pris: OmraknatPris, beroenden: Beroenden
+) -> Utfall:
+    """Steg 3–6: dubblettnyckeln, begränsningarna, den visade summan och sparandet."""
     nu = beroenden.klocka.nu()
     nyckel = dubblettnyckel(inskick.uppgifter)
     dubblett = beroenden.repository.gallande_dubblett(nyckel, nu)
@@ -100,7 +127,6 @@ def ta_emot_forfragan(inskick: Inskick, ip: str, beroenden: Beroenden) -> Utfall
     regel = overskriden_regel(beroenden.begransning, avsandare, nu)
     if regel is not None:
         return Begransad(regel=regel)
-    pris = _omraknat_pris(inskick, beroenden.prisberakning)
     if _priset_har_andrats(inskick, pris.prisforslag):
         return PrisAndrat(prisforslag=pris.prisforslag)
     return _spara(_Sparunderlag(inskick, pris, nu, nyckel), beroenden)
@@ -125,7 +151,7 @@ def _spara(underlag: _Sparunderlag, beroenden: Beroenden) -> Mottagen | MojligDu
     """Sparar med en ny referens per försök. Krockar referensen provas en ny.
 
     Pekar dubblettnyckeln på en annan förfrågan sparas inget. Efter fem krockar ges
-    `ReferensKrock`.
+    `ReferensKrock`. Med drygt en miljard möjliga nummer händer det i praktiken aldrig.
     """
     inskick = underlag.inskick
     for _ in range(ANTAL_FORSOK):
