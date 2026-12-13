@@ -57,9 +57,9 @@ Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas 
       Ta inte bort den, då förnyas certifikatet inte.
 - [x] Certifikatet utfärdat (ISSUED) 2026-12-13 och inskrivet under `test_certifikat_arn` i
       `infra/cdk.json`.
-- [x] Lägg in CNAME `test.djpiggvar` → `d26c0iu9nei36s.cloudfront.net` (2026-12-13) (utdata
-      `DistributionDoman` från `DjPiggvarTestSite`) hos GoDaddy och kontrollera att
-      https://test.djpiggvar.zappiamo.se svarar.
+- [x] Lägg in CNAME `test.djpiggvar` → `d26c0iu9nei36s.cloudfront.net`
+      (utdata `DistributionDoman` från `DjPiggvarTestSite`, inlagd 2026-12-13) hos GoDaddy och
+      kontrollera att https://test.djpiggvar.zappiamo.se svarar.
 
 Testmiljön (T148, T150, research R29): stackarna `DjPiggvarTestApi` och `DjPiggvarTestSite` med
 tabellen `djpiggvar-test`. Den skickar `X-Robots-Tag: noindex` och svarar på `/robots.txt` med
