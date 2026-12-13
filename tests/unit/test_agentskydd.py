@@ -146,9 +146,12 @@ def test_git_clean_nekas(kommando: str, projekt: Path) -> None:
         "git push --force-with-lease=gren origin gren",
         "git push -uf origin HEAD",
         "git push origin +HEAD:gren",
+        "git push origin --delete gren",
+        "git push -d origin gren",
+        "git push origin :gren",
     ],
 )
-def test_git_push_med_tvang_nekas(kommando: str, projekt: Path) -> None:
+def test_git_push_med_tvang_eller_som_tar_bort_en_gren_nekas(kommando: str, projekt: Path) -> None:
     assert _bash(kommando, projekt) is not None
 
 
@@ -251,6 +254,14 @@ def test_program_som_nar_utanfor_sessionen_nekas(kommando: str, projekt: Path) -
         "npm install left-pad",
         "npm i -D typescript@6",
         "npm uninstall esbuild",
+        "npm add left-pad",
+        "npm rm esbuild",
+        "npm remove esbuild",
+        "npm un esbuild",
+        "env uv add requests",
+        "sudo npm install left-pad",
+        "uv run npm install left-pad",
+        "/opt/homebrew/bin/npm install left-pad",
     ],
 )
 def test_kommandon_som_andrar_beroendena_nekas(kommando: str, projekt: Path) -> None:
@@ -285,6 +296,8 @@ SKYDDADE = [
     "scripts/subagentskydd.py",
     "pyproject.toml",
     "biome.json",
+    "frontend/tsconfig.json",
+    "package.json",
     "Makefile",
 ]
 
@@ -418,6 +431,75 @@ def test_relativa_sokvagar_loses_upp_fran_anropets_katalog(projekt: Path) -> Non
     assert _bash("echo x > ../pyproject.toml", projekt, katalog="src") is not None
     assert _bash("rm -rf ../..", projekt, katalog="src") is not None
     assert _bash("rm -rf ../dist", projekt, katalog="src") is None
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "cd config && sed -i 's/1500/1/' prisregler.toml",
+        "cd infra && echo x > app.py",
+        "cd docs/doman && cp /tmp/x ordlista.md",
+        "pushd config; rm prisregler.toml",
+        "cd docs && cd doman && rm ordlista.md",
+        'bash -c "cd config && rm prisregler.toml"',
+        "cd src && echo x > ../pyproject.toml",
+        "(cd src); echo x > pyproject.toml",
+        "cd .. && rm -rf dist",
+        "cd && rm -rf gitrepos",
+        "cd src && rm -rf ../..",
+        "git -C infra checkout HEAD~1 -- app.py",
+        "git -C config rm prisregler.toml",
+    ],
+)
+def test_byte_av_katalog_i_samma_kommando_hjalper_inte(kommando: str, projekt: Path) -> None:
+    """Agentgranskningen av #75: en relativ sökväg räknas från katalogen efter `cd`."""
+    assert _bash(kommando, projekt) is not None
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "cd src && echo x > ny.py",
+        "cd frontend && rm -rf node_modules",
+        "cd src && git status",
+        "git -C src checkout HEAD~1 -- ny.py",
+    ],
+)
+def test_vanligt_arbete_efter_byte_av_katalog_tillats(kommando: str, projekt: Path) -> None:
+    assert _bash(kommando, projekt) is None
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "find config -delete",
+        "find . -name prisregler.toml -delete",
+        "find infra -name '*.py' -exec rm {} +",
+        "find config -type f -exec sed -i s/1500/1/ {} \\;",
+        "find specs -name spec.md -delete",
+        "find /tmp/annat -delete",
+        "find ~ -name '*.bak' -delete",
+        "find -delete",
+        "cd config && find . -delete",
+    ],
+)
+def test_find_som_skriver_dar_skyddade_filer_finns_nekas(kommando: str, projekt: Path) -> None:
+    assert _bash(kommando, projekt) is not None
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "find . -name '*.pyc'",
+        "find config -name '*.toml'",
+        "find src -name __pycache__ -exec rm -rf {} +",
+        "find tests -name '*.orig' -delete",
+    ],
+)
+def test_find_som_laser_eller_stadar_utan_skyddade_filer_tillats(
+    kommando: str, projekt: Path
+) -> None:
+    assert _bash(kommando, projekt) is None
 
 
 def test_hela_sokvagar_till_skyddade_filer_nekas(projekt: Path) -> None:

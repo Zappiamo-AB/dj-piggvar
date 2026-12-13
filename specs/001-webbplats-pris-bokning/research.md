@@ -1180,7 +1180,7 @@ En worktree har sina git-data i huvudrepots `.git`, som delas med alla andra ses
    En hook läser bara anropet och kan kringgås med ett
    skript som agenten skriver själv. Därför är hooks skyddsräcken, inte gränsen. De gör tre saker:
    - **Nekar förstörande kommandon**: `git reset --hard`, `git clean`, `git push --force`,
-     `git branch -D`, `git stash` utom `list` och `show`, `rm -rf` utanför worktreen,
+     `git push --delete`, `git branch -D`, `git stash` utom `list` och `show`, `rm -rf` utanför worktreen,
      `gh pr merge`, `gh api` mot rulesets, hemligheter, merge och GraphQL, `orca`, `op`,
      `claude` och `nono` samt `aws` och `cdk deploy`. `uv add` och `npm install <paket>` nekas
      också, eftersom ett nytt beroende är ägarens beslut.
@@ -1191,7 +1191,7 @@ En worktree har sina git-data i huvudrepots `.git`, som delas med alla andra ses
      hela `.claude/` med granskningsinstruktionen, skydden själva (`scripts/agentskydd.py`, `scripts/agenttoken.py`,
      subagenternas `scripts/subagentskydd.py` (R35), startskriptet och nono-profilen) och verktygens konfiguration (ruff, mypy, import-linter
      och täckningsgränsen i `pyproject.toml`, `biome.json`, `frontend/tsconfig.json` och
-     `Makefile`) nekas med beskedet att fråga ägaren. Agenten kan alltså inte ändra ett
+     `Makefile`, samt beroendena i `package.json`) nekas med beskedet att fråga ägaren. Agenten kan alltså inte ändra ett
      krav eller sänka en grind för att bli klar.
    - **Begränsar MCP**: bara CodeScene-MCP:n är tillåten i en autonom session. Anslutningarna
      från claude.ai (Gmail, Drive, Calendar, Docs) körs i molnet och ser inte sandlådan, så de
@@ -1538,7 +1538,17 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
   nästa session startas i en ny worktree från samma gren, innan ägaren har granskat PR:en.
   Den kan lägga till egna hooks och `env`, men inte stänga av den här hooken eller ändra dess
   kommando. Filen syns i PR:ens diff.
-- *Det hooken inte ser*: ett skript som agenten skriver och kör, texten i en heredoc som går
+- *Efter agentgranskningen av #75*: en relativ sökväg räknades bara från anropets katalog, så
+  `cd config && sed -i … prisregler.toml` gick igenom. Nu följer hooken `cd` och `pushd`
+  genom kommandot och prövar sökvägen från både anropets katalog och katalogen efter `cd`,
+  eftersom den inte vet om ett `cd` i en parentes gäller nästa kommando. `git -C <katalog>`
+  räknas på samma sätt. `find` med `-delete` eller `-exec` får bara börja i en katalog i
+  worktreen som varken är skyddad eller har något skyddat under sig, så
+  `find . -name '*.pyc' -delete` nekas med en hänvisning till `src` och `tests`. Regeln om
+  beroenden gäller också bakom `env`, `sudo` och `uv run` och för npm:s alias (`add`, `rm`,
+  `remove`, `un`), `package.json` är skyddad, och `git push --delete` och `git push origin
+  :gren` nekas.
+- *Det hooken inte ser*: ett `cd` till en katalog som står i en variabel, ett skript som agenten skriver och kör, texten i en heredoc som går
   till ett skal (`bash <<EOF`), och en patch till `git apply`. Skyddade filer som sandlådan
   inte skrivskyddar (specen, konstitutionen, prisreglerna, ordlistan, `infra/` och verktygens
   konfiguration) kan alltså ändras den vägen. De syns i PR:ens diff, och ägaren godkänner
