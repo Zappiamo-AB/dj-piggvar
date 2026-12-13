@@ -1,4 +1,4 @@
-"""Hooken som håller subagenterna till att läsa repot och PR:en (research R35, T201, T206)."""
+"""Hooken som håller subagenterna till att läsa repot och PR:en (research R35, T201, T206, T212)."""
 
 import io
 import json
@@ -156,6 +156,13 @@ def test_hooken_svarar_0_for_ett_tillatet_kommando(monkeypatch: pytest.MonkeyPat
 
 def test_hooken_svarar_0_for_lasning_i_repot(monkeypatch: pytest.MonkeyPatch) -> None:
     anrop = {"tool_name": "Read", "tool_input": {"file_path": "CLAUDE.md"}}
+    assert kor_hooken(monkeypatch, anrop) == 0
+
+
+def test_hooken_slapper_igenom_verktyget_som_lamnar_svaret(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    anrop = {"tool_name": "SubagentHandback", "tool_input": {"message": "Status: granskad"}}
     assert kor_hooken(monkeypatch, anrop) == 0
 
 
