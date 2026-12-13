@@ -47,3 +47,19 @@ def test_kommentaren_forklarar_varfor_ci_saknas() -> None:
 
 def test_kommentaren_har_receptet_for_en_squash_mergad_bas() -> None:
     assert "git rebase --onto origin/main" in skript.KOMMENTAR
+
+
+def test_korning_for_en_pr_ror_bara_den_pr_en() -> None:
+    pr_lista = [_pr(1, "CONFLICTING"), _pr(2, "MERGEABLE", (ETIKETT,))]
+    assert skript.valj_pr(pr_lista, 2) == [pr_lista[1]]
+
+
+def test_korning_efter_push_till_main_ror_alla_pr() -> None:
+    pr_lista = [_pr(1, "CONFLICTING"), _pr(2, "MERGEABLE")]
+    assert skript.valj_pr(pr_lista, None) == pr_lista
+
+
+def test_tomt_nummer_betyder_alla_pr() -> None:
+    assert skript.las_nummer([""]) is None
+    assert skript.las_nummer([]) is None
+    assert skript.las_nummer(["51"]) == 51

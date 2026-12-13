@@ -5,7 +5,7 @@ Listan över filer som säkert inte påverkar sajten står på ett ställe: `pat
 lista, så att de två arbetsflödena aldrig gör olika bedömningar. Körs av `.github/workflows/ci.yml`
 med de ändrade filerna på standard in:
 
-    git diff --name-only HEAD^1 HEAD | python3 scripts/sajtandring.py
+    git diff --name-only --no-renames HEAD^1 HEAD | python3 scripts/sajtandring.py
 
 Skriver `sajt=true` om någon fil kan påverka sajten, annars `sajt=false`. Skriptet använder bara
 standardbiblioteket, så att arbetsflödet kan köra det före `uv sync`.

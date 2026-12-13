@@ -5,7 +5,12 @@ sakna kontroller. Skriptet sätter etiketten `konflikt` och skriver en kommentar
 varför och vad som ska göras. Etiketten tas bort när konflikten är löst.
 Körs av `.github/workflows/konflikter.yml`:
 
-    python3 scripts/konflikter.py
+    python3 scripts/konflikter.py          # efter push till main: alla öppna PR:er
+    python3 scripts/konflikter.py 51       # när PR #51 uppdateras: bara den PR:en
+
+En PR med konflikt startar inga `pull_request`-körningar, så PR:ens egen körning behövs bara för
+att ta bort etiketten. Att den bara rör sin egen PR gör att två samtidiga körningar inte märker
+samma PR och postar kommentaren två gånger (T192).
 
 Skriptet använder bara standardbiblioteket, så att arbetsflödet kan köra det utan `uv sync`.
 """
@@ -13,6 +18,7 @@ Skriptet använder bara standardbiblioteket, så att arbetsflödet kan köra det
 import enum
 import json
 import subprocess
+import sys
 import time
 from dataclasses import dataclass
 
@@ -77,6 +83,17 @@ def las_pr(data: str) -> list[Pr]:
     ]
 
 
+def valj_pr(pr_lista: list[Pr], nummer: int | None) -> list[Pr]:
+    """Alla PR:er, eller bara den med numret när körningen gäller en enda PR."""
+    if nummer is None:
+        return pr_lista
+    return [pr for pr in pr_lista if pr.nummer == nummer]
+
+
+def las_nummer(argument: list[str]) -> int | None:
+    return int(argument[0]) if argument and argument[0] else None
+
+
 def _gh(*argument: str) -> str:
     return subprocess.run(("gh", *argument), check=True, capture_output=True, text=True).stdout
 
@@ -112,7 +129,7 @@ def main() -> None:
         "--description",
         "Konflikt med main, CI körs inte",
     )
-    for pr in _hamta_pr():
+    for pr in valj_pr(_hamta_pr(), las_nummer(sys.argv[1:])):
         _utfor(pr, atgard(pr))
 
 

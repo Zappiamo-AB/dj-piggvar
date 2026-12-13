@@ -1022,7 +1022,9 @@ rader och nya uppgifter som läggs sist i samma fas.
 3. **Konflikter märks** (T171): `.github/workflows/konflikter.yml` körs när `main` ändras och när
    en PR uppdateras, och kör bara skriptet från `main`. En PR med konflikt kör inga
    `pull_request`-arbetsflöden, men den märks vid nästa push till `main`. När konflikten är löst
-   körs `pull_request` igen, och etiketten tas bort.
+   körs `pull_request` igen, och etiketten tas bort. *Ändrat 2026-12-13 (T192):* körningen för en
+   PR rör bara den PR:en, och varje gren har en egen concurrency-grupp. En push till `main`
+   avbryter alltså inte en PR:s körning, och två samtidiga körningar märker inte samma PR.
 4. **Inget `pull_request_target`** (T175): GitHub stänger av triggern för publika repon som
    standard, och den behövs inte. Den första versionen av arbetsflödena använde den och startade
    aldrig.

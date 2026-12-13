@@ -60,4 +60,5 @@ permissions:
 def test_granskningens_arbetsflode_har_en_lista() -> None:
     undantag = skript.las_undantag(skript.ARBETSFLODE.read_text(encoding="utf-8"))
     assert "docs/**" in undantag
-    assert "**/*.md" in undantag
+    # Den sista posten läses, så att en felaktig rad mitt i listan inte avbryter läsningen tyst.
+    assert undantag[-1] == "scripts/sajtandring.py"
