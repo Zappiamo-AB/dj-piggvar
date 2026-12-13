@@ -27,7 +27,7 @@ validera:  ## Validera konfigurationen (prisregler, företagsuppgifter, text-id)
 	uv run python -m djpiggvar.ingangar.validera
 
 test:  ## Enhets-, integrations- och arkitekturtester med grentäckning
-	uv run pytest tests/unit tests/integration tests/arkitektur tests/infra --cov --cov-report=term-missing
+	uv run pytest tests/unit tests/integration tests/arkitektur tests/infra tests/innehall --cov --cov-report=term-missing
 	uv run coverage report --include='src/djpiggvar/prissattning/doman/*' --fail-under=100  # T165
 
 build:  ## Bygg dist/ (INNEHALL=ogonblicksbild|sanity)
