@@ -1,0 +1,179 @@
+"""Förfrågningsarkivet i DynamoDB-tabellen `djpiggvar` (T068, research R5, data-model §5 och §6).
+
+Förfrågan sparas som `FORFRAGAN#<referens>` och dubblettnyckeln som `DUBBLETT#<sha256>`, i
+samma transaktion (`TransactWriteItems`). Förfrågan skrivs bara om referensen är ny. Nyckeln
+skrivs bara om den saknas, är äldre än 10 minuter eller pekar på förfrågan i `skicka_igen`.
+Slår ett villkor fel sparas ingenting.
+"""
+
+from collections.abc import Mapping
+from dataclasses import asdict
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
+
+import boto3
+from boto3.dynamodb.types import TypeDeserializer, TypeSerializer
+from botocore.exceptions import ClientError
+
+from djpiggvar.forfragningar.doman.bokningsforfragan import Bokningsforfragan
+from djpiggvar.forfragningar.doman.dubblett import (
+    DUBBLETT_GILTIGHET,
+    dubblett_radera_efter,
+)
+from djpiggvar.forfragningar.doman.referens import Referens
+from djpiggvar.forfragningar.doman.varden import Eventuppgifter, Faktureringsuppgifter
+from djpiggvar.forfragningar.tillampning.portar import (
+    MojligDubblett,
+    ReferensenFinns,
+    Sparad,
+    Sparresultat,
+)
+
+if TYPE_CHECKING:
+    from mypy_boto3_dynamodb import DynamoDBClient
+    from mypy_boto3_dynamodb.type_defs import TransactWriteItemTypeDef
+
+FORFRAGAN_PREFIX = "FORFRAGAN#"
+VILLKOR_NY_POST = "attribute_not_exists(pk)"
+VILLKOR_NYCKEL = "attribute_not_exists(pk) OR skapad < :aldsta_gallande"
+VILLKOR_NYCKEL_SKICKA_IGEN = VILLKOR_NYCKEL + " OR referens = :skicka_igen"
+VILLKORET_SLOG_FEL = "ConditionalCheckFailed"
+
+_TILL_DYNAMODB = TypeSerializer()
+_FRAN_DYNAMODB = TypeDeserializer()
+
+
+class DynamoDbForfragningar:
+    def __init__(self, tabell: str, klient: "DynamoDBClient | None" = None) -> None:
+        self._tabell = tabell
+        self._klient = klient or boto3.client("dynamodb")
+
+    def gallande_dubblett(self, dubblettnyckel: str, nu: datetime) -> MojligDubblett | None:
+        svar = self._klient.get_item(
+            TableName=self._tabell, Key={"pk": {"S": dubblettnyckel}}, ConsistentRead=True
+        )
+        if "Item" not in svar:
+            return None
+        nyckel = _mojlig_dubblett(svar["Item"])
+        if nyckel.galler_vid(nu):
+            return nyckel
+        return None
+
+    def spara(
+        self,
+        forfragan: Bokningsforfragan,
+        dubblettnyckel: str,
+        skicka_igen: Referens | None,
+    ) -> Sparresultat:
+        try:
+            self._klient.transact_write_items(
+                TransactItems=[
+                    self._skriv_forfragan(forfragan),
+                    self._skriv_nyckel(forfragan, dubblettnyckel, skicka_igen),
+                ]
+            )
+        except ClientError as fel:
+            return _villkoret_som_slog_fel(fel)
+        return Sparad()
+
+    def _skriv_forfragan(self, forfragan: Bokningsforfragan) -> "TransactWriteItemTypeDef":
+        return {
+            "Put": {
+                "TableName": self._tabell,
+                "Item": _till_dynamodb(_forfragan_post(forfragan)),
+                "ConditionExpression": VILLKOR_NY_POST,
+            }
+        }
+
+    def _skriv_nyckel(
+        self, forfragan: Bokningsforfragan, dubblettnyckel: str, skicka_igen: Referens | None
+    ) -> "TransactWriteItemTypeDef":
+        varden = {":aldsta_gallande": _tid(forfragan.skapad - DUBBLETT_GILTIGHET)}
+        villkor = VILLKOR_NYCKEL
+        if skicka_igen is not None:
+            varden[":skicka_igen"] = skicka_igen.varde
+            villkor = VILLKOR_NYCKEL_SKICKA_IGEN
+        return {
+            "Put": {
+                "TableName": self._tabell,
+                "Item": _till_dynamodb(_nyckel_post(forfragan, dubblettnyckel)),
+                "ConditionExpression": villkor,
+                "ExpressionAttributeValues": _till_dynamodb(varden),
+                "ReturnValuesOnConditionCheckFailure": "ALL_OLD",
+            }
+        }
+
+
+def _villkoret_som_slog_fel(fel: ClientError) -> Sparresultat:
+    """Utfallet när transaktionen avbröts. Andra fel än ett villkor kastas vidare.
+
+    Skälen kommer i samma ordning som skrivningarna: förfrågan först, nyckeln sedan.
+    """
+    skal = fel.response.get("CancellationReasons", [])
+    if len(skal) != 2:
+        raise fel
+    forfragans, nyckelns = skal
+    if nyckelns.get("Code") == VILLKORET_SLOG_FEL:
+        return _mojlig_dubblett(nyckelns["Item"])
+    if forfragans.get("Code") == VILLKORET_SLOG_FEL:
+        return ReferensenFinns()
+    raise fel
+
+
+def _forfragan_post(forfragan: Bokningsforfragan) -> dict[str, Any]:
+    """Förfrågan med fälten i data-model §5. Fakturering finns bara för företag."""
+    post: dict[str, Any] = {
+        "pk": FORFRAGAN_PREFIX + forfragan.referens.varde,
+        "referens": forfragan.referens.varde,
+        "skapad": _tid(forfragan.skapad),
+        "kontakt": asdict(forfragan.kontakt),
+        "event": _event(forfragan.event),
+        "prisforslag": asdict(forfragan.prisforslag),
+        "mejl_dj": forfragan.mejl_dj,
+        "mejl_besokare": forfragan.mejl_besokare,
+        "forsok": forfragan.forsok,
+        "radera_efter": forfragan.radera_efter,
+    }
+    if forfragan.fakturering is not None:
+        post["fakturering"] = _fakturering(forfragan.fakturering)
+    return post
+
+
+def _event(event: Eventuppgifter) -> dict[str, Any]:
+    """Datum och tid som text och tillvalen som en sorterad lista."""
+    return {
+        **asdict(event),
+        "datum": event.datum.isoformat(),
+        "starttid": event.starttid.strftime("%H:%M"),
+        "tillval": sorted(event.tillval),
+    }
+
+
+def _fakturering(fakturering: Faktureringsuppgifter) -> dict[str, Any]:
+    return {**asdict(fakturering), "organisationsnummer": str(fakturering.organisationsnummer)}
+
+
+def _nyckel_post(forfragan: Bokningsforfragan, dubblettnyckel: str) -> dict[str, Any]:
+    """Dubblettnyckeln med referensen, tiden och TTL 10 minuter (data-model §6)."""
+    return {
+        "pk": dubblettnyckel,
+        "referens": forfragan.referens.varde,
+        "skapad": _tid(forfragan.skapad),
+        "radera_efter": dubblett_radera_efter(forfragan.skapad),
+    }
+
+
+def _mojlig_dubblett(post: Mapping[str, Any]) -> MojligDubblett:
+    return MojligDubblett(
+        referens=Referens(_FRAN_DYNAMODB.deserialize(post["referens"])),
+        skapad=datetime.fromisoformat(_FRAN_DYNAMODB.deserialize(post["skapad"])),
+    )
+
+
+def _tid(tidpunkt: datetime) -> str:
+    """Tidpunkten i UTC med mikrosekunder, så att texterna kan jämföras i villkoren."""
+    return tidpunkt.astimezone(UTC).isoformat(timespec="microseconds")
+
+
+def _till_dynamodb(varden: dict[str, Any]) -> dict[str, Any]:
+    return {namn: _TILL_DYNAMODB.serialize(varde) for namn, varde in varden.items()}

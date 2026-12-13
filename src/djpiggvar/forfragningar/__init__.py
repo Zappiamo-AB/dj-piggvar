@@ -16,6 +16,7 @@ from djpiggvar.forfragningar.doman.bokningsforfragan import (
 )
 from djpiggvar.forfragningar.doman.dubblett import (
     DUBBLETT_TTL_SEKUNDER,
+    MojligDubblett,
     dubblett_radera_efter,
     dubblettnyckel,
 )
@@ -37,6 +38,14 @@ from djpiggvar.forfragningar.tillampning.spamskydd import (
     ar_honeypot_ifylld,
     overskriden_regel,
 )
+from djpiggvar.forfragningar.tillampning.ta_emot import (
+    Begransad,
+    HoneypotIfylld,
+    Mottagen,
+    PrisAndrat,
+    Utfall,
+    ta_emot_forfragan,
+)
 
 __all__ = [
     "DUBBLETT_TTL_SEKUNDER",
@@ -45,24 +54,31 @@ __all__ = [
     "IP_DYGN",
     "IP_TIMME",
     "Avsandare",
+    "Begransad",
     "Bokningsforfragan",
     "Eventuppgifter",
     "Faktureringsuppgifter",
     "ForfraganMottagen",
     "Forfragningsuppgifter",
+    "HoneypotIfylld",
     "Inskick",
     "Kontaktuppgifter",
     "Kundtyp",
     "Mejlstatus",
+    "MojligDubblett",
+    "Mottagen",
     "OgiltigBokningsforfragan",
     "OgiltigForfragan",
     "OmraknatPris",
+    "PrisAndrat",
     "Referens",
     "ReferensKrock",
+    "Utfall",
     "ar_honeypot_ifylld",
     "dubblett_radera_efter",
     "dubblettnyckel",
     "las_bokningsforfragan",
     "overskriden_regel",
     "spara_med_ny_referens",
+    "ta_emot_forfragan",
 ]

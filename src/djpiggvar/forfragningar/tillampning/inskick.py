@@ -7,6 +7,7 @@ jämför med den visade summan (research R10), kontrollerar honeypot och begrän
 
 from dataclasses import dataclass
 
+from djpiggvar.forfragningar.doman.referens import Referens
 from djpiggvar.forfragningar.doman.varden import Forfragningsuppgifter
 from djpiggvar.prissattning import Prisforfragan
 
@@ -23,3 +24,5 @@ class Inskick:
     """Prisversionen besökaren såg. Används bara för att jämföra."""
     webbplats: str
     """Honeypot. Är den ifylld är inskicket spam."""
+    skicka_igen: Referens | None = None
+    """Referensen i frågan om möjlig dubblett som besökaren har svarat ja på (FR-056)."""
