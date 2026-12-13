@@ -50,14 +50,27 @@ jobs:
 
       # Med bubblewrap kör Claude Code underprocesserna i ett eget PID-namnrum, så att de inte
       # kan läsa granskarens miljö genom /proc. Action:en installerar samma paket själv när
-      # allowed_non_write_users används. Går installationen inte körs granskningen ändå.
+      # allowed_non_write_users används. Går installationen inte granskas ägarens PR:er
+      # ändå, men inte appens: utan namnrummet är det bara reglerna nedan som skyddar.
       - name: Installera bubblewrap för underprocessernas isolering
+        id: isolering
         if: env.HAR_TOKEN == 'true'
         continue-on-error: true
-        run: sudo apt-get install -y --no-install-recommends bubblewrap socat
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends bubblewrap socat
+
+      - name: Hoppa över appens PR om isoleringen saknas
+        if: >-
+          env.HAR_TOKEN == 'true' && steps.isolering.outcome != 'success' &&
+          github.event.pull_request.user.login == 'dj-piggvar-agent[bot]'
+        run: echo "::warning::bubblewrap gick inte att installera, ingen agentgranskning av appens PR (research R34, T205)."
 
       - uses: anthropics/claude-code-action@v1
-        if: env.HAR_TOKEN == 'true'
+        if: >-
+          env.HAR_TOKEN == 'true' &&
+          (steps.isolering.outcome == 'success' ||
+          github.event.pull_request.user.login != 'dj-piggvar-agent[bot]')
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # Autonoma sessioner öppnar sina PR:er som GitHub-appen dj-piggvar-agent (R34).
@@ -90,7 +103,7 @@ jobs:
             --model claude-opus-5-5
             --max-turns 80
             --permission-mode default
-            --disallowedTools "Read(//proc/**),Read(//sys/**),Read(//home/runner/work/_temp/**),Read(//home/runner/.gitconfig),Read(//home/runner/.git-credentials),Read(//home/runner/.netrc),Read(//home/runner/.config/**),Read(//home/runner/.ssh/**),Bash(git * --output*),Bash(git * --no-index*)"
+            --disallowedTools "Read(//proc/**),Read(//sys/**),Read(//home/runner/work/_temp/**),Read(//home/runner/.gitconfig),Read(//home/runner/.git-credentials),Read(//home/runner/.netrc),Read(//home/runner/.config/**),Read(//home/runner/.ssh/**),Bash(git *--output*),Bash(git *--no-index*)"
             --allowedTools "Read(./**),Glob,Grep,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checks:*),Bash(gh pr comment:*),Bash(gh issue view:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),mcp__github_inline_comment__create_inline_comment"
 
       - name: Ta bort etiketten granska-igen
