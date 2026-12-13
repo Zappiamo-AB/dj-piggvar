@@ -24,6 +24,7 @@ import yaml
 from boto3.dynamodb.types import TypeDeserializer
 from moto import mock_aws
 
+from djpiggvar.forfragningar import ReferensKrock
 from djpiggvar.gemensamt.adaptrar.klocka import STOCKHOLM
 from djpiggvar.ingangar import lambda_api
 
@@ -788,3 +789,19 @@ def test_503_nar_dynamodb_inte_svarar(tabell: str) -> None:
     svar = _anropa_formular(GILTIGT_FORMULAR)
     assert svar["statusCode"] == 503
     assert ALLMANT_FEL in svar["body"]
+
+
+def test_503_vid_referenskrock(monkeypatch: pytest.MonkeyPatch, tabell: str) -> None:
+    """Kontraktet (förgranskningen av #92): fem krockar i rad ger 503, inte ett ohanterat fel."""
+
+    def krockar(*_: object) -> None:
+        raise ReferensKrock("Ingen ledig referens efter 5 försök.")
+
+    monkeypatch.setattr(lambda_api, "ta_emot_forfragan", krockar)
+    status, kropp = _anropa_json(GILTIG)
+    assert status == 503
+    _foljer_schemat(kropp, "Fel")
+    svar = _anropa_formular(GILTIGT_FORMULAR)
+    assert svar["statusCode"] == 503
+    assert ALLMANT_FEL in svar["body"]
+    assert _forfragningar(tabell) == {}
