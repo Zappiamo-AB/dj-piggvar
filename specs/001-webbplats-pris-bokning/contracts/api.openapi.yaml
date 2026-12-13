@@ -150,8 +150,9 @@ paths:
               schema: { type: string }
         '503':
           description: |
-            DynamoDB svarar inte, varken för begränsningen, dubblettnyckeln eller sparandet.
-            Inget sparas och inget mejl skickas. Anropet stoppas hellre än släpps igenom
+            DynamoDB svarar inte, varken för begränsningen, dubblettnyckeln eller sparandet,
+            eller så krockade referensen fem gånger i rad (`ReferensKrock`, förgranskningen av
+            #92). Inget sparas och inget mejl skickas. Anropet stoppas hellre än släpps igenom
             (research R7, ägarens beslut 2026-12-12 och för förfrågan 2026-12-13).
           content:
             application/json:
