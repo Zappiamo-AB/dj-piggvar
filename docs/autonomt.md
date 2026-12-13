@@ -43,9 +43,8 @@ lägger på dem utanför sandlådan.
 
    - `DJPIGGVAR_AGENT_NYCKEL`: GitHub-appens privata nyckel (`docs/drift.md` §3).
    - `DJPIGGVAR_CLAUDE_TOKEN`: en token från `claude setup-token`.
-   - `DJPIGGVAR_CODESCENE_TOKEN`: en personlig token hos CodeScene, så att CodeScene-MCP:n
-     fungerar i sandlådan. Lämnas den tom finns ingen CodeScene i sessionen. Den här token
-     syns i sandlådans miljö, till skillnad från de andra.
+   - `DJPIGGVAR_CODESCENE_TOKEN`: lämnas tom tills vidare. CodeScene-MCP:n fungerar inte i
+     sandlådan ännu (T208), och en token här syns i sandlådans miljö utan att göra nytta.
 
 ## Starta en session
 
@@ -111,6 +110,9 @@ sedan grenen skapades måste grenen uppdateras, annars blir PR:en inte granskad
 
 - **End-to-end-testerna går inte i sandlådan.** Chromium och den lokala testservern nekas.
   En session kör `make check` och läser resultatet av end-to-end från CI.
+- **CodeScene-MCP:n går inte i sandlådan.** Dess verktyg kontrollerar licensen utan att
+  använda proxyn (T208). En session kan inte köra `code_health_review` före commit och
+  rättar kodhälsan efter kontrollen i CI.
 - **Worktreen är inte en gräns mot ägaren.** Allt i den kan en session ha skrivit, också
   `Makefile`, tester och `.venv`. Kör inte kod från en autonom sessions worktree utanför
   sandlådan förrän PR:en är granskad.

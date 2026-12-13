@@ -1336,9 +1336,14 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
   inloggning, läsrätt till cachen där MCP:n packar upp sitt verktyg
   (`~/Library/Caches/codehealth-mcp`) och värden `api.codescene.io`. Med `CS_ENABLED_TOOLS`
   får sessionen bara granskningsverktygen. Prövat 2026-12-13: MCP:n startar och kör sitt
-  verktyg i sandlådan, men CodeScene svarade att token är ogiltig eller har gått ut. En
-  granskning i sandlådan är alltså inte visad ännu. Till dess fångar bara kontrollen i CI
-  kodhälsan.
+  verktyg `cs`, men granskningen går inte. `cs` kontrollerar sin licens mot
+  `api.codescene.io` utan att använda proxyn, och sandlådan nekar anslutningar förbi proxyn.
+  Felet visas som "Access token is invalid or expired", fast token fungerar. Verktygets egen
+  kontroll (`cs conn-check`) säger att servern inte går att nå, och proxyn såg inget anrop.
+  Att öppna för direkta anslutningar vore att släppa nätverkslistan, eftersom Seatbelt inte
+  kan välja värd. Raden för CodeScene i inställningsfilen lämnas därför tom, och bara
+  kontrollen i CI fångar kodhälsan i en autonom session. T208 utreder om `cs` kan använda en
+  licens som hämtas utanför sandlådan före start.
 - *Worktreen är inte en gräns mot ägaren*: allt i worktreen kan en session ha skrivit,
   också `Makefile`, tester och `.venv`. Kör inte kod från en autonom sessions worktree
   utanför sandlådan förrän PR:en är granskad.
