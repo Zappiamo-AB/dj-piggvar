@@ -199,7 +199,7 @@ Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7
 - [ ] Kontrollera att agentgranskningen körs på en PR som appen öppnar (T195). Två hinder
       hittades vid proven 2026-12-13:
       - Granskningen hoppades över, eftersom statusen *Ägarens godkännande* räknades som en röd
-        obligatorisk kontroll (#58). Rättat i `.github/workflows/agentgranskning.yml` (T196).
+        obligatorisk kontroll (#58). Rättat i `.github/workflows/agentgranskning.yml` (#60, T195).
       - `anthropics/claude-code-action` nekade körningen på #62: "Workflow initiated by
         non-human actor: dj-piggvar-agent". Appen står nu i `allowed_bots`.
 
