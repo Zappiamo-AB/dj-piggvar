@@ -176,9 +176,10 @@ Stegen görs en gång och dokumenteras i `docs/drift.md` när de är gjorda.
    `scripts/skapa_budget.sh` (projektets regler nekar CloudFormation i us-east-1). Lägg in ACM:s
    CNAME för validering hos GoDaddy, vänta tills certifikatet är utfärdat och skriv in dess ARN
    i `infra/cdk.json`.
-3. Driftsätt `SiteStack` och `ApiStack`. Lägg in hos GoDaddy:
+3. Driftsätt `SiteStack`, `ApiStack` och `DriftStack`. SES-identiteten `zappiamo.se` skapas av
+   `DriftStack` (T188, research R4). Lägg in hos GoDaddy:
    - CNAME `djpiggvar` → CloudFront-domänen.
-   - Tre DKIM-CNAME från SES för `zappiamo.se`.
+   - Tre DKIM-CNAME från SES-identiteten i `DriftStack` för `zappiamo.se`.
    - MX och SPF (TXT) för `bounce.zappiamo.se` enligt SES.
 4. Kontrollera att zappiamo.se har en DMARC-post. Lägg inte till en ny utan att fråga ägaren av
    domänens mejl.

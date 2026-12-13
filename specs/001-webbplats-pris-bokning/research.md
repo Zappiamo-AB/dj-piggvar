@@ -94,6 +94,11 @@ ACM och Budgets i us-east-1. Certifikatet för CloudFront och budgeten skapas d�
 `BudgetStack` är borttagna. Lambda paketeras med `uv` till en zip i en byggkatalog och
 anges med `Code.from_asset`.
 
+*Ändrat 2026-12-13 (T188):* SES-identiteten `zappiamo.se` (DKIM och MAIL FROM) ligger i
+`DriftStack`, inte i `ApiStack`. Identiteten gäller hela kontot i regionen och ska bara skapas en
+gång, men `ApiStack` driftsätts både i teststeget och i produktion (R29). `ApiStack` har kvar
+mejl-Lambdan, kön för misslyckade utskick och larmen.
+
 **Motivering**: Samma språk som resten. `cdk synth` ger den "syntes av infrastrukturen" som
 CI-grinden i constitution kräver. CDK är också vanligt i AWS-certifieringarnas övningsmaterial.
 
@@ -812,9 +817,8 @@ i varje PR.
 med egen DynamoDB-tabell, eget Sanity-projekt (`djpiggvar-test`, R31) och adressen
 `test.djpiggvar.zappiamo.se`. Merge till `main` driftsätter först till test, kör röktesterna
 där och driftsätter sedan automatiskt till produktion om de går igenom. Testmiljön skickar
-`X-Robots-Tag: noindex` och har en `robots.txt` som stänger ute sökmotorer. SES-sandlådan
-används där med avsikt, så att mejl bara går till verifierade adresser. Byggs som första del av
-US2, där lagring och mejl inte ska provas i produktion.
+`X-Robots-Tag: noindex` och har en `robots.txt` som stänger ute sökmotorer. Byggs i US2,
+där lagring och mejl inte ska provas i produktion.
 
 **Motivering**: Fångar fel i infrastruktur, behörigheter, mejl och publicering innan de når
 produktion (felet med GitHub-rollens OIDC-identitet 2026-12-12 hade synts i test). Kostar
@@ -825,9 +829,22 @@ måste sättas upp två gånger), förhandsmiljö per PR (CloudFront tar 5–10 
 distribution, YAGNI för en liten sajt), ingen testmiljö (mejl och lagring skulle provas i
 produktion).
 
+*Ändrat 2026-12-13 (T188, T189):* Testmiljön kan inte förlita sig på SES-sandlådan. Sandlådan
+gäller hela kontot i regionen, och ansökan om att lämna den skickades 2026-12-13 för
+produktionens skull. När den godkänns kan även testmiljön mejla vilken adress som helst.
+Testmiljöns mejl-Lambda får därför bara skicka till tillåtna mottagare: IAM-villkoret
+`ses:Recipients` (`ForAllValues:StringLike`) begränsar `ses:SendEmail` till SES-simulatorn
+(`*@simulator.amazonses.com`) och adresserna i `test_tillatna_mottagare` i `infra/cdk.json`.
+En `Null`-kontroll på samma nyckel behövs, eftersom `ForAllValues` annars godkänner ett anrop
+som saknar nyckeln.
+Spärren ligger i behörigheten och inte i koden, så den gäller även om ett test eller en
+besökare anger en riktig adress. Ett nekat utskick hamnar i kön för misslyckade utskick och
+syns i larmet. Röktesterna i test använder simulatorns adresser. SES-simulatorn räknas inte
+mot sändkvoten.
+
 ---
 
-## R30. Visuellt granskningsunderlag och bevis per acceptansscenario (beslut 2026-12-12)
+## R30). Visuellt granskningsunderlag och bevis per acceptansscenario (beslut 2026-12-12)
 
 **Beslut**: Arbetsflödet `granskning.yml` körs på PR:er som kan ändra det som syns på sajten
 och lägger en kommentar på PR:en med:
