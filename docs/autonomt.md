@@ -103,7 +103,7 @@ Hooken är ett skyddsräcke som ger ett tydligt besked. Gränserna är sandlåda
 | Regel | Nekas | Gör i stället |
 |---|---|---|
 | Förstörande git | `git reset --hard`, `git clean`, `git push --force` (också `-f`, `--force-with-lease` och `+gren`), `git push --delete` och `:gren`, `git branch -D`, `git stash` utom `list` och `show` | en ny commit, `git revert`, `git branch -d` |
-| Radering | `rm -r` med ett mål utanför worktreen, worktreen själv eller en variabel i sökvägen. `find` med `-delete` eller `-exec` som börjar i worktreens rot, utanför worktreen eller i en katalog med skyddade filer (`config`, `docs`, `scripts`, `specs`, `frontend`), och `find -execdir` med till exempel `rm` | sökvägar inne i worktreen, och `find src …` eller `find tests …` |
+| Radering | `rm -r` med ett mål utanför worktreen, worktreen själv eller en variabel i sökvägen. `find` med `-delete` eller `-exec` som börjar i worktreens rot, utanför worktreen eller i en katalog med skyddade filer (`config`, `docs`, `scripts`, `specs`, `frontend`), `find -execdir` med till exempel `rm`, och `find` med mer än ett `-exec` | sökvägar inne i worktreen, och `find src …` eller `find tests …` |
 | GitHub | `gh pr merge`, alla färdiga `gh`-kommandon, `gh api` mot rulesets, hemligheter, merge och GraphQL | recepten med `gh api` nedan |
 | Utanför sessionen | `orca`, `op`, `aws`, `claude`, `nono`, `cdk` utom `synth`, `ls` och `doctor` | stanna och fråga ägaren |
 | Beroenden | `uv add`, `uv remove`, `npm install <paket>`, `npm uninstall` och npm:s alias för dem | stanna och fråga ägaren |
@@ -112,7 +112,8 @@ Hooken är ett skyddsräcke som ger ett tydligt besked. Gränserna är sandlåda
 | Efter 30 minuter | allt utom `git add`, `git commit`, `git push`, `git status` och `gh api` | lämna över: pusha och öppna ett utkast till PR som säger vad som återstår |
 
 Hooken nekar också ett kommando som den inte kan tolka, till exempel med ett oavslutat
-citattecken. Skriv då kommandot enklare. Den prövar varje del av ett sammansatt kommando,
+citattecken eller en del som börjar med en flagga (`find … -exec x \; -print`: skriv `-exec`
+sist och avsluta med `+`). Skriv då kommandot enklare. Den prövar varje del av ett sammansatt kommando,
 också det som står i `bash -c "..."`, `$(...)` och efter `env`, `sudo` eller `xargs`. En
 relativ sökväg prövas från anropets katalog och från varje katalog som ett `cd` tidigare i
 samma kommando kan ha lett till, och efter `git -C`. Därför kan `cd src && echo x >

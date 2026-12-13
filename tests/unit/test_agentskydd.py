@@ -509,6 +509,11 @@ def test_vanligt_arbete_efter_byte_av_katalog_tillats(kommando: str, projekt: Pa
         "find src -fprint config/prisregler.toml",
         "find src -fprintf pyproject.toml x",
         "find src -fls infra/app.py",
+        "find src -maxdepth 0 -exec true \\; -exec rm config/prisregler.toml \\;",
+        "find src -maxdepth 0 -exec true ';' -exec rm config/prisregler.toml ';'",
+        "find src -maxdepth 0 -exec git status {} + -exec rm config/prisregler.toml {} +",
+        "find src -maxdepth 0 -execdir true \\; -execdir rm config/prisregler.toml \\;",
+        "find src -maxdepth 0 -exec true \\; -delete",
     ],
 )
 def test_find_som_skriver_dar_skyddade_filer_finns_nekas(kommando: str, projekt: Path) -> None:
@@ -524,6 +529,7 @@ def test_find_som_skriver_dar_skyddade_filer_finns_nekas(kommando: str, projekt:
         "find tests -name '*.orig' -delete",
         "find src -name '*.py' -exec grep -l agentskydd {} +",
         "find src -name '*.py' -fprint dist/filer.txt",
+        "find src -name '*.py' -exec grep -l agentskydd {} \\;",
     ],
 )
 def test_find_som_laser_eller_stadar_utan_skyddade_filer_tillats(
@@ -546,6 +552,11 @@ def test_stora_bokstaver_hjalper_inte(projekt: Path) -> None:
     """Filsystemet på macOS skiljer inte på stora och små bokstäver."""
     assert _skriv("CONFIG/Prisregler.toml", projekt) is not None
     assert _skriv("specs/001-webbplats/SPEC.md", projekt) is not None
+
+
+def test_ett_kommando_som_borjar_med_en_flagga_nekas(projekt: Path) -> None:
+    """Det uppstår bara när `;` har delat ett kommando, som `find … -exec x \\; -delete`."""
+    assert _bash("true; -exec rm config/prisregler.toml", projekt) is not None
 
 
 @pytest.mark.parametrize("kommando", ['git commit -m "oavslutat', "echo 'oavslutat"])

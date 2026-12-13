@@ -1538,7 +1538,7 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
   nästa session startas i en ny worktree från samma gren, innan ägaren har granskat PR:en.
   Den kan lägga till egna hooks och `env`, men inte stänga av den här hooken eller ändra dess
   kommando. Filen syns i PR:ens diff.
-- *Efter agentgranskningarna av #75* (två rundor): en relativ sökväg räknades först bara
+- *Efter agentgranskningarna av #75* (tre rundor): en relativ sökväg räknades först bara
   från anropets katalog, så `cd config && sed -i … prisregler.toml` gick igenom. Den första
   rättelsen följde `cd` längs en enda väg, och ett `cd` i en parentes lurade den. Nu sparar
   hooken alla kataloger som kommandot kan stå i (anropets och en för varje `cd` och `pushd`,
@@ -1550,7 +1550,10 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
   skyddad eller har något skyddat under sig, så `find . -name '*.pyc' -delete` nekas med en
   hänvisning till `src` och `tests`. Kommandot efter `-exec` prövas med samma regler som om
   det stod för sig, `-execdir` med ett bevakat program nekas, och filen efter `-fprint`,
-  `-fprintf` och `-fls` räknas som skriven. Regeln om beroenden gäller också bakom `env`,
+  `-fprintf` och `-fls` räknas som skriven. `find` med mer än ett `-exec` nekas, och likaså
+  ett kommando som börjar med en flagga: tolken kan inte skilja `\;` från ett riktigt `;`,
+  så `find … -exec x \; -exec y \;` delas i två, och den andra delen går inte att pröva
+  (tredje granskningen). Regeln om beroenden gäller också bakom `env`,
   `sudo` och `uv run` och för npm:s alias (`add`, `rm`, `remove`, `un`), `package.json` är
   skyddad, och `git push --delete` och `git push origin :gren` nekas.
 - *Det hooken inte ser*: ett skript som agenten skriver och kör, texten i en heredoc som går
