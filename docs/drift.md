@@ -45,6 +45,29 @@ Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas 
       och driftsätt. Under de minuter det tar för CloudFront att få det nya värdet svarar API:t
       403, så byt när det är lugnt.
 
+- [x] Certifikatet för testmiljön (T149, research R29), ett eget certifikat för
+      `test.djpiggvar.zappiamo.se`. ACM kan inte lägga till namn i ett befintligt certifikat, och ett
+      nytt gemensamt certifikat hade krävt att produktionens distribution bytte certifikat:
+      `DOMAN=test.djpiggvar.zappiamo.se AWS_PROFILE=zappiamo scripts/skapa_certifikat.sh`.
+      ARN: `arn:aws:acm:us-east-1:830393773877:certificate/9abda8bd-58b0-4b7e-8a62-4a6ef80325ab`
+      (begärt 2026-12-13).
+- [x] Lägg in valideringsposten hos GoDaddy för zappiamo.se (typ CNAME), 2026-12-13:
+      `_0b0e1aae683e84297374cab79ee98012.test.djpiggvar` →
+      `_686d362c764e406316e00fe666cdafea.wzccmgtwzk.acm-validations.aws.`
+      Ta inte bort den, då förnyas certifikatet inte.
+- [x] Certifikatet utfärdat (ISSUED) 2026-12-13 och inskrivet under `test_certifikat_arn` i
+      `infra/cdk.json`.
+- [ ] Lägg in CNAME `test.djpiggvar` → teststegets distribution (utdata `DistributionDoman` från
+      `DjPiggvarTestSite`) när T148 är driftsatt, och kontrollera att
+      https://test.djpiggvar.zappiamo.se svarar.
+
+Testmiljön (T148, T150, research R29): stackarna `DjPiggvarTestApi` och `DjPiggvarTestSite` med
+tabellen `djpiggvar-test`. Den skickar `X-Robots-Tag: noindex` och svarar på `/robots.txt` med
+`Disallow: /`. `deploy.yml` driftsätter först teststeget och `DjPiggvarDrift`, synkar sajten,
+kör `tests/smoke` mot teststegets CloudFront-adress och driftsätter produktionen bara om
+röktesterna går igenom. För hand:
+`uv run pytest tests/smoke --base-url https://test.djpiggvar.zappiamo.se --testmiljo`.
+
 Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7DEC`
 (`delkodtg3ccwo.cloudfront.net`), bucket `djpiggvarsite-sajtbucket2728c516-l6a3covsa1nd`.
 
@@ -300,3 +323,5 @@ kan gå till alla adresser när identiteten är verifierad.
 | 2026-12-13 | Statusen *Ägarens godkännande* som krav | Claude | T200. Krav i rulesetet *main*, första körningen grön på #55. Rulesetet *main-godkannande* borttaget |
 | 2026-12-13 | Appen prövad med egen token | Claude | T195. #58 och #59: push, PR och CI fungerar, merge, arbetsflöde och eget godkännande nekas, statusen följer appens ändringar. Agentgranskningen på appens PR återstår |
 | 2026-12-13 | Agentgranskning på appens PR | Claude | T195. Skrevs på #62 efter `allowed_bots` (#64) och sedan appen uppdaterat grenen mot `main` |
+| 2026-12-13 | Certifikat för `test.djpiggvar` begärt i us-east-1 | Claude | T149. Väntar på CNAME hos GoDaddy |
+| 2026-12-13 | CNAME för validering av `test.djpiggvar` hos GoDaddy | Jonas | T149. Certifikatet utfärdat efter någon minut |

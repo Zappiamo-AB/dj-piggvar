@@ -157,7 +157,7 @@ uppgifterna först i US2, före testmiljön.
 ### Testmiljö (research R29, andra delen av US2)
 
 - [ ] T148 [US2] Lägg till ett teststeg i `infra/app.py` med prefixet `DjPiggvarTest` (egna stackar för API, sajt och data), adressen `test.djpiggvar.zappiamo.se`, `X-Robots-Tag: noindex` i svarshuvudena och en `robots.txt` som stänger ute sökmotorer. CDK assertions i `tests/infra/test_teststeg.py`
-- [ ] T149 [US2] Utöka certifikatet med `test.djpiggvar.zappiamo.se` (`scripts/skapa_certifikat.sh`), lägg in validerings-CNAME och CNAME `test.djpiggvar` hos GoDaddy, och skriv stegen i `docs/drift.md`
+- [ ] T149 [US2] Skapa ett eget certifikat för `test.djpiggvar.zappiamo.se` (`scripts/skapa_certifikat.sh`; ACM kan inte utöka ett befintligt certifikat, ändrat 2026-12-13), lägg in validerings-CNAME och CNAME `test.djpiggvar` hos GoDaddy, och skriv stegen i `docs/drift.md`
 - [ ] T150 [US2] Ändra `.github/workflows/deploy.yml` så att merge till `main` driftsätter till test, kör `tests/smoke` mot test och driftsätter till produktion bara om röktesterna går igenom
 - [ ] T151 [US2] Låt OIDC-rollen i `infra/stackar/drift_stack.py` driftsätta båda stegen och uppdatera `tests/infra/test_grundstackar.py`
 

@@ -1,0 +1,37 @@
+"""Den driftsatta sajten för röktesterna (T150). Bara standardbiblioteket, inga nya beroenden."""
+
+import json
+import urllib.request
+from dataclasses import dataclass
+from email.message import Message
+
+
+@dataclass(frozen=True)
+class Svar:
+    status: int
+    huvuden: Message
+    text: str
+
+
+class Sajt:
+    """Den driftsatta sajten, som röktesterna hämtar sidor från och skickar anrop till."""
+
+    def __init__(self, adress: str) -> None:
+        self.adress = adress.rstrip("/")
+
+    def hamta(self, sokvag: str) -> Svar:
+        return self._oppna(urllib.request.Request(self.adress + sokvag))
+
+    def skicka_json(self, sokvag: str, data: dict[str, object]) -> Svar:
+        forfragan = urllib.request.Request(
+            self.adress + sokvag,
+            data=json.dumps(data).encode("utf-8"),
+            headers={"Content-Type": "application/json", "Accept": "application/json"},
+            method="POST",
+        )
+        return self._oppna(forfragan)
+
+    @staticmethod
+    def _oppna(forfragan: urllib.request.Request) -> Svar:
+        with urllib.request.urlopen(forfragan, timeout=20) as svar:
+            return Svar(svar.status, svar.headers, svar.read().decode("utf-8"))

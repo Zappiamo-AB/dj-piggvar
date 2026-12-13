@@ -205,6 +205,10 @@ Körs automatiskt efter varje driftsättning, och kan köras för hand:
 uv run pytest tests/smoke --base-url https://djpiggvar.zappiamo.se
 ```
 
+Efter varje merge körs röktesterna först mot testmiljön (research R29, T150), med
+`--testmiljo`, som också kontrollerar `X-Robots-Tag: noindex` och `robots.txt`. Produktionen
+driftsätts bara om de går igenom.
+
 **Förväntat**: alla sidor svarar 200 över HTTPS, `/llms.txt` och `/sitemap.xml` finns, och
 `POST /api/prisforslag` för US1-1 ger 4 000 kr. Testet skickar ingen förfrågan.
 

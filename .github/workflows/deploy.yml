@@ -1,5 +1,10 @@
 # Driftsätter vid merge till main (constitution: Merge till main driftsätter automatiskt).
 # Kräver repo-variabeln AWS_ROLE_ARN (OIDC-rollen från DjPiggvarDrift), se docs/drift.md.
+#
+# Först teststeget (research R29, T150): stackarna DjPiggvarTest*, sajten och röktesterna mot
+# teststegets distribution. Produktionen driftsätts bara om röktesterna går igenom.
+# DjPiggvarDrift driftsätts med teststeget, eftersom OIDC-rollen behöver rätt till testets bucket
+# innan sajten synkas dit. Röktesterna går mot CloudFronts egen adress, så att de inte beror på DNS.
 name: Driftsättning
 
 on:
@@ -36,14 +41,27 @@ jobs:
           aws-region: eu-north-1
       - name: Paketera Lambda
         run: scripts/paketera_lambda.sh
-      - name: cdk deploy
-        working-directory: infra
-        run: npx --yes aws-cdk@2 deploy --all --require-approval never --app "uv run python app.py" --outputs-file ../build/cdk-utdata.json
       - name: Bygg sajten
         run: uv run python -m djpiggvar.ingangar.bygg --innehall ogonblicksbild
-      - name: Synka till S3 och invalidera CloudFront
+
+      - name: Driftsätt teststeget
+        working-directory: infra
+        run: >-
+          npx --yes aws-cdk@2 deploy DjPiggvarTestApi DjPiggvarTestSite DjPiggvarDrift
+          --exclusively --require-approval never --app "uv run python app.py"
+          --outputs-file ../build/cdk-test.json
+      - name: Synka teststeget
+        run: scripts/synka_sajt.sh build/cdk-test.json DjPiggvarTestSite
+      - name: Röktester mot teststeget
         run: |
-          BUCKET=$(jq -r '.DjPiggvarSite.SajtBucketNamn' build/cdk-utdata.json)
-          DIST=$(jq -r '.DjPiggvarSite.DistributionId' build/cdk-utdata.json)
-          aws s3 sync dist/ "s3://$BUCKET/" --delete
-          aws cloudfront create-invalidation --distribution-id "$DIST" --paths "/*"
+          ADRESS=$(jq -r '.DjPiggvarTestSite.DistributionDoman' build/cdk-test.json)
+          uv run pytest tests/smoke --base-url "https://$ADRESS" --testmiljo
+
+      - name: Driftsätt produktionen
+        working-directory: infra
+        run: >-
+          npx --yes aws-cdk@2 deploy DjPiggvarApi DjPiggvarSite
+          --exclusively --require-approval never --app "uv run python app.py"
+          --outputs-file ../build/cdk-produktion.json
+      - name: Synka produktionen
+        run: scripts/synka_sajt.sh build/cdk-produktion.json DjPiggvarSite

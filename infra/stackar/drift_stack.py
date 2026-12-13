@@ -2,10 +2,11 @@
 
 Budgeten skapas med scripts/skapa_budget.sh.
 
-OIDC-rollen får bara driftsätta via CDK:s bootstrap-roller, synka sajtens bucket och
-invalidera distributionen, och bara från main i repot. GitHub anger repot med organisationens
-och repots id-nummer (`Organisation@id/repo@id`), som inte går att återanvända om repot döps
-om eller tas bort. `github_oidc_repo` i cdk.json har det formatet.
+OIDC-rollen får bara driftsätta via CDK:s bootstrap-roller, synka sajternas buckets och
+invalidera distributionerna i båda stegen (research R29, T151), och bara från main i repot.
+GitHub anger repot med organisationens och repots id-nummer (`Organisation@id/repo@id`), som
+inte går att återanvända om repot döps om eller tas bort. `github_oidc_repo` i cdk.json har
+det formatet.
 
 SES-identiteten gäller hela kontot i regionen och skapas därför här, en gång, och inte i
 ApiStack, som finns i både test och produktion (research R4, R6, T188). Easy DKIM signerar för
@@ -13,13 +14,13 @@ domänen, och den egna MAIL FROM-domänen gör att domänens SPF-post inte behö
 """
 
 from aws_cdk import CfnOutput, Stack
-from aws_cdk import aws_cloudfront as cloudfront
 from aws_cdk import aws_iam as iam
-from aws_cdk import aws_s3 as s3
 from aws_cdk import aws_ses as ses
 from aws_cdk import aws_sns as sns
 from aws_cdk import aws_sns_subscriptions as prenumerationer
 from constructs import Construct
+
+from stackar.site_stack import SiteStack
 
 GITHUB_OIDC = "token.actions.githubusercontent.com"
 
@@ -32,8 +33,7 @@ class DriftStack(Stack):
         *,
         github_oidc_repo: str,
         larm_epost: str,
-        sajt_bucket: s3.IBucket,
-        distribution: cloudfront.IDistribution,
+        sajter: list[SiteStack],
         **kwargs: object,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)  # type: ignore[arg-type]
@@ -66,17 +66,20 @@ class DriftStack(Stack):
                 resources=[f"arn:aws:iam::{self.account}:role/cdk-hnb659fds-*"],
             )
         )
-        sajt_bucket.grant_read_write(self.driftsattningsroll)
-        sajt_bucket.grant_delete(self.driftsattningsroll)
+        for sajt in sajter:
+            sajt.bucket.grant_read_write(self.driftsattningsroll)
+            sajt.bucket.grant_delete(self.driftsattningsroll)
         self.driftsattningsroll.add_to_policy(
             iam.PolicyStatement(
                 sid="Invalidering",
-                actions=["cloudfront:CreateInvalidation"],
-                resources=[
-                    f"arn:aws:cloudfront::{self.account}:distribution/{distribution.distribution_id}"
-                ],
+                actions=["cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"],
+                resources=[self._distributionens_arn(sajt) for sajt in sajter],
             )
         )
+
+    def _distributionens_arn(self, sajt: SiteStack) -> str:
+        distribution_id = sajt.distribution.distribution_id
+        return f"arn:aws:cloudfront::{self.account}:distribution/{distribution_id}"
 
 
 class SesIdentitet(Construct):
