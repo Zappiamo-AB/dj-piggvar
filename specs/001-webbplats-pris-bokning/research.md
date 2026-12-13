@@ -1836,10 +1836,22 @@ använda dem mer:
      därför också `grep`, ett kommando i taget, utan skaltecken och bara med sökvägar i
      repot, som för `git`. Varje ord som inte är en flagga prövas som sökväg, så ett
      sökmönster som ser ut som en sökväg utanför repot nekas. `rg` tillåts inte, eftersom
-     flaggan `--pre` kör ett kommando. Två kända rester (testskrivaren i T222): en sökväg
-     inne i en flagga, till exempel `--file=/etc/hosts`, prövas inte, och skaltecken nekas
-     också inom citattecken, så ett mönster med `|`, `$` eller `\` går inte. Förgranskaren
-     söker då efter ett ord i taget.
+     flaggan `--pre` kör ett kommando.
+     - *Bara flaggor på en tillåtlista* (förgranskningen av #90). `grep` i Claude Codes
+       `Bash` är en skalfunktion som kör ugrep, inte systemets `grep`. ugrep har
+       `--filter`, som kör ett kommando för varje fil, och `--save-config`, som skriver en
+       fil. Att neka enstaka flaggor räcker inte när programmet bakom namnet kan bytas, så
+       `grep` får bara ha de här flaggorna: korta flaggor med bokstäverna
+       `r R n c l L i w x v o h H s E F e A B C m` och siffror, en eller flera ihop
+       (`-rn`, `-A3`), och de långa `--include=`, `--exclude=` och `--exclude-dir=`. Alla
+       andra ord som börjar med `-` nekas, också `-f` och `--file=`, som läser mönster ur
+       en fil.
+     - *Klamrar är skaltecken* (förgranskningen av #90). Skalet gör `{/utanför,src}` till
+       två ord innan kommandot startar, och sökvägsregeln ser bara ett ord i repot. `{` och
+       `}` nekas därför i hela kommandot, också för `gh` och `git`.
+     - *Känd rest* (testskrivaren i T222): skaltecken nekas också inom citattecken, så ett
+       mönster med `|`, `$`, `\` eller klamrar går inte. Förgranskaren söker då efter ett
+       ord i taget.
    - *Läsning bara i repot* (T206). Samma hook gäller `Read`, `Grep` och `Glob` för båda
      subagenterna och nekar sökvägar utanför `CLAUDE_PROJECT_DIR`, med `~`, `..` och
      symboliska länkar upplösta. Förgranskaren kan inte skicka ut något, men en text i en PR
@@ -2090,7 +2102,10 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
    efterarbetaren bara får `Read` och `Bash`, inte `Grep` och `Glob`. Tillåtlistan har därför
    också `grep`, med samma regler för skaltecken och citattecken som de andra kommandona.
    Sökvägarna prövas inte, som för `git`. `rg` står inte på listan, eftersom `--pre` kör ett
-   kommando. Skriptet är bland de skyddade filerna i `scripts/agentskydd.py`
+   kommando. `grep` får bara ha flaggorna på tillåtlistan i R35 punkt 2, samma lista för
+   båda rollerna, eftersom `grep` i `Bash` är ugrep och `--filter` kör ett kommando
+   (förgranskningen av #90). Utan den regeln hade efterarbetaren kunnat köra `gh pr merge`
+   genom `grep`. Skriptet är bland de skyddade filerna i `scripts/agentskydd.py`
    och sandlådans profil (R34 punkt 3), som T216 kräver.
 7. **Stegen följer Spec Kit och boardens Status.**
 
