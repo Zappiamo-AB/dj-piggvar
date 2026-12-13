@@ -4,9 +4,10 @@ En autonom session får aldrig se appens privata nyckel eller dess token. Skript
 **utanför sandlådan**, av nonos proxy, som lägger på token på sessionens anrop till GitHub:
 
 1. Den privata nyckeln läses från 1Password med `op read`. Den skrivs aldrig till disk.
-   Inloggningar till 1Password som ligger i miljön (tjänstekonto, Connect och sparade
-   sessioner) används inte, så att läsningen kräver ägarens godkännande i 1Password-appen.
-   Appen kan låta ett godkännande gälla en stund för samma terminal.
+   `op` läser med tjänstekontot som bara når agentens valv, när `agent/start.sh` har satt
+   `OP_SERVICE_ACCOUNT_TOKEN` för proxyn (research R34, T211). Annars läser `op` genom
+   1Password-appen, och ägaren godkänner där. Connect och sparade sessioner i miljön
+   används aldrig.
 2. Skriptet signerar en JWT med `openssl`. Den gäller i högst tio minuter.
 3. GitHub byter JWT:n mot en token som gäller i en timme, bara för det här repot och utan rätt
    till arbetsflöden.
@@ -18,6 +19,12 @@ i miljövariabeln `DJPIGGVAR_AGENT_NYCKEL` (`op://valv/objekt/fält`):
     DJPIGGVAR_AGENT_NYCKEL=op://... python3 scripts/agenttoken.py --git    # för git push
 
 Med `--git` skrivs `x-access-token:<token>`, den form som proxyn gör basic auth av.
+
+Körs skriptet för hand i en terminal där `OP_SERVICE_ACCOUNT_TOKEN` redan finns, läser `op` med
+den i stället för genom 1Password-appen. Är den token gammal misslyckas läsningen, och felet
+nämner då variabelns namn. Ta bort den för körningen med `env -u`:
+
+    env -u OP_SERVICE_ACCOUNT_TOKEN DJPIGGVAR_AGENT_NYCKEL=op://... python3 scripts/agenttoken.py
 
 Skriptet använder bara standardbiblioteket, så att det går att köra utan `uv sync`.
 """
@@ -43,8 +50,11 @@ REPO = "dj-piggvar"
 # Token får mindre än appen har: organisationens projekt behövs inte för att pusha och öppna PR.
 RATTIGHETER = {"contents": "write", "pull_requests": "write", "issues": "write"}
 NYCKEL_VARIABEL = "DJPIGGVAR_AGENT_NYCKEL"
-# Variabler som låter `op` logga in utan ägarens godkännande i 1Password-appen.
-OP_INLOGGNINGAR = ("OP_SERVICE_ACCOUNT_TOKEN", "OP_CONNECT_HOST", "OP_CONNECT_TOKEN")
+# Inloggningar till 1Password som starten aldrig sätter, och som därför tas bort innan `op`
+# körs. `OP_SERVICE_ACCOUNT_TOKEN` släpps igenom: `agent/start.sh` tar bort den ur ägarens
+# miljö och sätter den själv, med token för tjänstekontot som bara når agentens valv.
+OP_INLOGGNINGAR = ("OP_CONNECT_HOST", "OP_CONNECT_TOKEN")
+TJANSTEKONTO_VARIABEL = "OP_SERVICE_ACCOUNT_TOKEN"
 OP_SESSION_PREFIX = "OP_SESSION_"
 BAKAT_SEKUNDER = 60  # klockorna hos GitHub och på datorn går inte exakt lika
 GILTIG_SEKUNDER = 540  # GitHub tillåter högst tio minuter från iat till exp
@@ -140,14 +150,25 @@ def _ar_op_inloggning(namn: str) -> bool:
 
 
 def op_miljo(miljo: Mapping[str, str]) -> dict[str, str]:
-    """Miljön för `op` utan inloggningar, så att ägaren måste godkänna i 1Password-appen."""
+    """Miljön för `op` utan Connect och sparade sessioner. Kvar blir tjänstekontots token
+    från starten, eller ingen inloggning, och då godkänner ägaren i 1Password-appen."""
     return {namn: varde for namn, varde in miljo.items() if not _ar_op_inloggning(namn)}
+
+
+def _lasfelets_text(miljo: Mapping[str, str]) -> str:
+    """Felets text när `op` inte kunde läsa. Variabelns namn nämns, aldrig värdet eller platsen."""
+    if TJANSTEKONTO_VARIABEL in miljo:
+        return (
+            f"op kunde inte läsa nyckeln med tjänstekontot i {TJANSTEKONTO_VARIABEL}. "
+            "Är token gammal? Ta bort variabeln ur miljön för att läsa genom 1Password-appen."
+        )
+    return "op kunde inte läsa nyckeln. Är 1Password upplåst och platsen rätt?"
 
 
 def las_nyckel(plats: str, miljo: Mapping[str, str]) -> str:
     svar = kor(("op", "read", plats), miljo=op_miljo(miljo))
     if svar.returncode != 0:
-        raise Tokenfel("op kunde inte läsa nyckeln. Är 1Password upplåst och platsen rätt?")
+        raise Tokenfel(_lasfelets_text(miljo))
     return svar.stdout.decode()
 
 

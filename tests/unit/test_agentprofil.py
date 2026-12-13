@@ -1,6 +1,7 @@
 """Skriptet som skapar nono-profilen för en autonom session (research R34 punkt 2, T196)."""
 
 import dataclasses
+import fnmatch
 import json
 import posixpath
 import shutil
@@ -345,3 +346,46 @@ def test_nono_godkanner_profilen(tmp_path: Path) -> None:
         ("nono", "profile", "validate", str(fil)), capture_output=True, text=True, check=False
     )
     assert svar.returncode == 0, svar.stdout + svar.stderr
+
+
+TJANSTEKONTOTS_VARIABLER = ("OP_SERVICE_ACCOUNT_TOKEN", "DJPIGGVAR_TJANSTEKONTO_TOKEN")
+
+
+def _poster_som_slapper_in(namn: str, profil: dict[str, object]) -> list[str]:
+    """Posterna i `allow_vars` som släpper in variabeln. En post kan vara ett mönster (`LC_*`)."""
+    miljo = profil["environment"]
+    assert isinstance(miljo, dict)
+    return [post for post in miljo["allow_vars"] if fnmatch.fnmatchcase(namn, post)]
+
+
+@pytest.mark.parametrize("namn", TJANSTEKONTOTS_VARIABLER)
+def test_tjanstekontots_token_nar_inte_sandladan(namn: str) -> None:
+    """Starten ger token till nono och proxyn (research R34, T211). Sandlådan ärver den inte."""
+    profil = _profil()
+    assert _poster_som_slapper_in(namn, profil) == []
+    assert namn not in json.dumps(profil)
+
+
+@pytest.mark.parametrize(
+    ("monster", "namn"),
+    [
+        ("OP_*", "OP_SERVICE_ACCOUNT_TOKEN"),
+        ("DJPIGGVAR_*", "DJPIGGVAR_TJANSTEKONTO_TOKEN"),
+        ("*_TOKEN", "OP_SERVICE_ACCOUNT_TOKEN"),
+        ("*", "DJPIGGVAR_TJANSTEKONTO_TOKEN"),
+    ],
+)
+def test_ett_monster_som_slapper_in_tjanstekontots_token_upptacks(
+    monster: str, namn: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Visar att kontrollen ovan fångar ett mönster, inte bara variabelns exakta namn."""
+    monkeypatch.setattr(skript, "TILLATNA_VARIABLER", (*skript.TILLATNA_VARIABLER, monster))
+    assert _poster_som_slapper_in(namn, _profil()) == [monster]
+
+
+def test_monstret_for_sprakvariabler_slapper_inte_in_tjanstekontots_token() -> None:
+    """`LC_*` är mönstret som finns i listan. Det träffar språkvariablerna och inget annat här."""
+    profil = _profil()
+    assert _poster_som_slapper_in("LC_ALL", profil) == ["LC_*"]
+    for namn in TJANSTEKONTOTS_VARIABLER:
+        assert "LC_*" not in _poster_som_slapper_in(namn, profil)

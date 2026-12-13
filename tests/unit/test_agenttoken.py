@@ -124,16 +124,26 @@ def test_nyckelns_plats_maste_vara_i_1password() -> None:
         skript.nyckelns_plats({skript.NYCKEL_VARIABEL: "/Users/nagon/nyckel.pem"})
 
 
-def test_op_far_inga_inloggningar_fran_miljon() -> None:
-    """Utan inloggning i miljön måste ägaren godkänna läsningen i 1Password-appen."""
+def test_op_far_inte_connect_eller_sparade_sessioner_fran_miljon() -> None:
+    """De inloggningarna sätter starten aldrig, så de kommer från någon annan."""
     miljo = {
         "PATH": "/usr/bin",
-        "OP_SERVICE_ACCOUNT_TOKEN": "hemligt",
         "OP_CONNECT_HOST": "https://connect.example",
         "OP_CONNECT_TOKEN": "hemligt",
         "OP_SESSION_mittkonto": "hemligt",
     }
     assert skript.op_miljo(miljo) == {"PATH": "/usr/bin"}
+
+
+def test_op_far_tjanstekontots_token_som_starten_har_satt() -> None:
+    """Tjänstekontot når bara agentens valv (research R34, T211). `agent/start.sh` tar bort
+    variabeln ur ägarens miljö och sätter den själv för proxyn."""
+    miljo = {"PATH": "/usr/bin", "OP_SERVICE_ACCOUNT_TOKEN": "ops_tjanstekonto"}
+    assert skript.op_miljo(miljo) == miljo
+
+
+def test_utan_tjanstekonto_laser_op_genom_appen() -> None:
+    assert skript.op_miljo({"PATH": "/usr/bin"}) == {"PATH": "/usr/bin"}
 
 
 def test_ett_program_som_saknas_ger_ett_fel_som_gar_att_lasa() -> None:
@@ -153,6 +163,56 @@ def test_utan_op_ger_lasningen_fel_utan_platsen_i_texten() -> None:
     with pytest.raises(skript.Tokenfel) as fel:
         skript.las_nyckel("op://valv/objekt/falt", miljo)
     assert "op://" not in str(fel.value)
+
+
+TJANSTEKONTO_VARIABEL = "OP_SERVICE_ACCOUNT_TOKEN"
+PLATS = "op://agentvalv/app-nyckel/private-key"
+
+
+@pytest.fixture
+def op_som_nekar(tmp_path: Path) -> str:
+    """En katalog för PATH med ett `op` som alltid misslyckas, som när inloggningen nekas."""
+    op = tmp_path / "op"
+    op.write_text("#!/bin/sh\nexit 1\n")
+    op.chmod(0o755)
+    return str(tmp_path)
+
+
+def _felet_nar_lasningen_misslyckas(miljo: dict[str, str]) -> str:
+    with pytest.raises(skript.Tokenfel) as fel:
+        skript.las_nyckel(PLATS, miljo)
+    return str(fel.value)
+
+
+def test_felet_namner_tjanstekontots_variabel_nar_den_finns_i_miljon(op_som_nekar: str) -> None:
+    """Körs skriptet för hand i en terminal med en gammal token i miljön försöker `op` logga in
+    med den (research R34, T211). Felet ska då peka på variabeln, inte bara på 1Password-appen."""
+    text = _felet_nar_lasningen_misslyckas(
+        {"PATH": op_som_nekar, TJANSTEKONTO_VARIABEL: "ops_gammal_token"}
+    )
+    assert TJANSTEKONTO_VARIABEL in text
+
+
+def test_felet_med_tjanstekontots_variabel_har_varken_vardet_eller_platsen(
+    op_som_nekar: str,
+) -> None:
+    text = _felet_nar_lasningen_misslyckas(
+        {"PATH": op_som_nekar, TJANSTEKONTO_VARIABEL: "ops_gammal_token"}
+    )
+    assert TJANSTEKONTO_VARIABEL in text
+    assert "ops_gammal_token" not in text
+    assert "op://" not in text
+    assert "agentvalv" not in text
+
+
+def test_felet_namner_inte_tjanstekontots_variabel_nar_den_saknas_i_miljon(
+    op_som_nekar: str,
+) -> None:
+    """Utan variabeln läser `op` genom 1Password-appen, och då hör variabeln inte till felet."""
+    text = _felet_nar_lasningen_misslyckas({"PATH": op_som_nekar})
+    assert text != ""
+    assert TJANSTEKONTO_VARIABEL not in text
+    assert "op://" not in text
 
 
 def test_main_utan_nyckelns_plats_ger_slutkod_1_och_ett_meddelande(

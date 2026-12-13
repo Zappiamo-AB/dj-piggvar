@@ -7,9 +7,9 @@ står i research R34, reglerna i konstitutionen (Arbetsflöde och kvalitetsgrind
 **Läget 2026-12-13**: sandlådan och starten finns (T196), hooken som nekar förstörande
 kommandon och skyddade filer (T197) och Stop-hooken, revisionsspåret och kommandot `fraga`
 (T198), och agentgranskningen i CI är härdad mot text från agentens gren (T205). Skydden som
-konstitutionen kräver före en autonom session finns alltså. Nästa steg är tjänstekontot i
-1Password (T211), som görs före provkörningen (T199). Kända hål och rester i skydden står i
-issue #85.
+konstitutionen kräver före en autonom session finns alltså. Starten läser 1Password med ett
+tjänstekonto som bara når agentens valv (T211). Nästa steg är provkörningen (T199). Kända
+hål och rester i skydden står i issue #85.
 
 ## Vad en session kan och inte kan
 
@@ -54,12 +54,20 @@ lägger på dem utanför sandlådan.
    DJPIGGVAR_AGENT_NYCKEL=op://<valv>/<objekt>/private key
    DJPIGGVAR_CLAUDE_TOKEN=op://<valv>/<objekt>/credential
    DJPIGGVAR_CODESCENE_TOKEN=
+   DJPIGGVAR_TJANSTEKONTO=op://<ett annat valv>/<objektets id>/credential
    ```
 
    - `DJPIGGVAR_AGENT_NYCKEL`: GitHub-appens privata nyckel (`docs/drift.md` §3).
    - `DJPIGGVAR_CLAUDE_TOKEN`: en token från `claude setup-token`.
    - `DJPIGGVAR_CODESCENE_TOKEN`: lämnas tom tills vidare. CodeScene-MCP:n fungerar inte i
      sandlådan ännu (T208), och en token här syns i sandlådans miljö utan att göra nytta.
+   - `DJPIGGVAR_TJANSTEKONTO`: token för tjänstekontot i 1Password som bara har läsrätt
+     till agentens valv, där nyckeln och Claude-token ligger (T211, `docs/drift.md` §3).
+     Token ligger i ett annat valv än agentens, så att tjänstekontot inte kan läsa sin egen
+     token. Utan raden läser nono och proxyn genom 1Password-appen under hela sessionen,
+     och appens inloggning når då hela ditt 1Password. 1Password döper objektet till
+     *Service Account Auth Token: <namn>*, och ett kolon får inte stå i en `op://`-plats.
+     Använd därför objektets id, som `op item list --vault "<valvet>"` visar.
 
 ## Starta en session
 
@@ -80,6 +88,26 @@ orca terminal create --worktree path:<worktree> \
   --command "$HOME/.local/share/dj-piggvar-agent/regler/agent/start.sh <worktree>"
 ```
 
+**Utan Touch ID**, för en loop som du själv har satt upp och övervakar:
+
+```sh
+# En gång: lägg token i nyckelringen. Kommandot frågar efter värdet, så det hamnar inte i historiken.
+security add-generic-password -a "$USER" -s dj-piggvar-tjanstekonto -w
+
+# Varje start:
+DJPIGGVAR_TJANSTEKONTO_TOKEN="$(security find-generic-password -a "$USER" -s dj-piggvar-tjanstekonto -w)" \
+  ~/.local/share/dj-piggvar-agent/regler/agent/start.sh --tjanstekonto-ur-miljon <worktree> -p "<uppgiften>"
+```
+
+Token ska komma från något som inte frågar efter Touch ID, till exempel nyckelringen som
+här. Läser du den med `op read` genom 1Password-appen får du frågan ändå, och appens
+inloggning, som når hela ditt 1Password, är då öppen tills starten har avslutat den.
+
+Variabeln sätts bara för det kommandot. Exportera den aldrig i skalprofilen: då ärvs den av
+allt du startar i terminalen, också vanliga Claude Code-sessioner utanför sandlådan, och
+token gäller tills den roteras. Utan flaggan används variabeln inte. Med flaggan går en
+session att starta obevakat, och starten syns inte i 1Password som ditt godkännande.
+
 Starten gör det här, i ordning:
 
 1. Hämtar `main` från GitHub till klonen och startar om sig själv därifrån. Går hämtningen
@@ -88,16 +116,22 @@ Starten gör det här, i ordning:
    sessionens git-konfiguration bredvid loggen. Starten skriver aldrig där en session kan
    skriva.
 3. Skapar sessionens nono-profil med `scripts/agentprofil.py`.
-4. Startar en vakt som stoppar sessionen efter 35 minuter.
-5. Kör `agent/i_sandladan.sh` i sandlådan. Det svarar i förväg på Claude Codes
+4. Läser tjänstekontots token genom 1Password-appen (Touch ID) och avslutar appens
+   inloggning med `op signout`. Token ges bara till nono och proxyn, aldrig till sandlådan.
+   Inloggningar till 1Password i din miljö (`OP_SERVICE_ACCOUNT_TOKEN`, `OP_CONNECT_*`,
+   `OP_SESSION_*`) tas bort redan innan sessionens katalog skapas, före första läsningen.
+5. Startar en vakt som stoppar sessionen efter 35 minuter.
+6. Kör `agent/i_sandladan.sh` i sandlådan. Det svarar i förväg på Claude Codes
    välkomstdialog och på frågan om mappen är betrodd, och startar Claude Code i auto-läget
    utan MCP-servrar. Det kopplar också in hookarna från klonen med `--settings`:
    `scripts/agentskydd.py` prövar varje verktygsanrop, och `scripts/agentstopp.py` körs när
    sessionen vill sluta. Sessionens egna användarinställningar läses inte
    (`--setting-sources project`), så en session kan inte stänga av hooken genom att skriva
    en `settings.json`. Går inställningarna inte att skapa, startar ingen session. Konfigurationen och cacharna ligger i sessionens egen katalog, så
-   inställningar, hooks, minne och paket följer inte med från en annan session. 1Password frågar efter godkännande första gången sessionen
-   når Anthropic och första gången den når GitHub.
+   inställningar, hooks, minne och paket följer inte med från en annan session. Med
+   tjänstekontot läser nono och proxyn inloggningarna till Anthropic och GitHub utan fler
+   frågor. Utan det frågar 1Password efter godkännande första gången sessionen når
+   Anthropic och första gången den når GitHub.
 
 ## Det hooken nekar
 
@@ -208,9 +242,12 @@ sedan grenen skapades måste grenen uppdateras, annars blir PR:en inte granskad
   revisionsspåret ligger i `~/.local/share/dj-piggvar-agent/hem/<session>/`. Katalogerna tas inte bort
   automatiskt och kan bli stora. Ta bort gamla för hand med `rm -rf <katalog>`, utan
   snedstreck sist, så att en länk inte följs.
-- **"Not logged in · Please run /login"**: 1Password fick inget godkännande inom 30 sekunder,
-  så proxyn har ingen inloggning till Anthropic. Starta om och godkänn i 1Password. `nono ps` visar körande sessioner och
-  `nono stop <namn>` stoppar en.
+- **"Not logged in · Please run /login"**: proxyn har ingen inloggning till Anthropic. Utan
+  tjänstekonto: 1Password fick inget godkännande inom 30 sekunder. Med tjänstekonto: når
+  det agentens valv, och är token roterad eller återkallad? Starta om och godkänn i
+  1Password. `nono ps` visar körande sessioner och `nono stop <namn>` stoppar en.
+- **"Kunde inte läsa tjänstekontots token"**: 1Password är låst, godkännandet uteblev eller
+  platsen i `DJPIGGVAR_TJANSTEKONTO` är fel.
 - **"Kunde inte hämta main"**: datorn når inte GitHub. Ingen session startas, med avsikt.
 - **503 från GitHub eller Anthropic i sandlådan**: proxyn fick ingen token. Är 1Password
   upplåst, och stämmer platserna i inställningsfilen?
