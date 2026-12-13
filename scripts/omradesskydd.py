@@ -1,0 +1,236 @@
+"""Håller subagenterna i R36 till sina områden (research R36 punkt 3 och 6, T216).
+
+Subagenterna `testskrivare`, `implementerare` och `efterarbetare` (`.claude/agents/`) har var
+sitt område. Det här skriptet är en `PreToolUse`-hook i agentdefinitionerna. Rollen är första
+argumentet, och Claude Code skickar anropet som JSON på standard in. Skriptet svarar 0 för att
+tillåta och 2 för att neka, med skälet på standard fel.
+
+- `testskrivare` får bara skriva (`Edit`, `Write`) under `tests/`.
+- `implementerare` får skriva i repot, men inte under `tests/` och inte i de styrande
+  dokumenten (`specs/`, `.specify/`, `.claude/` och `CLAUDE.md`). Bara den får köra
+  CodeScenes `code_health_review`.
+- Ingen av dem får köra `git commit`, `git push` eller `gh` i `Bash`, inte heller som en del
+  av en kedja med `;`, `&&`, `||` eller `|`.
+- `efterarbetare` ändrar inga filer. Dess `Bash` får bara köra kommandona i
+  `EFTERARBETARENS_KOMMANDON`, ett kommando i taget. Där finns inte `gh pr merge`,
+  `gh pr close` eller `gh issue close`.
+- `Read`, `Grep`, `Glob` och `SubagentHandback` (svaret till sessionen som startade
+  subagenten) släpps igenom för alla tre.
+
+Känd begränsning: för `testskrivare` och `implementerare` nekas bara de namngivna kommandona.
+`Bash` kan skriva filer på andra sätt, till exempel med omdirigering eller ett eget skript, och
+det stoppar inte hooken. Sökvägsreglerna gäller alltså `Edit` och `Write`, inte `Bash`.
+
+Claude Code nekar bara när hooken svarar 2, så skyddet nekar när det inte kan avgöra: en okänd
+roll, ett anrop som inte går att läsa, ett okänt verktyg eller en saknad projektkatalog.
+Skriptet använder bara standardbiblioteket, så att hooken kan köras utan `uv`.
+"""
+
+# Så att skriptet går att läsa in med äldre python3, till exempel macOS egen 3.9.
+from __future__ import annotations
+
+import json
+import os
+import shlex
+import sys
+from pathlib import Path
+
+TESTSKRIVARE = "testskrivare"
+IMPLEMENTERARE = "implementerare"
+EFTERARBETARE = "efterarbetare"
+ROLLER = frozenset({TESTSKRIVARE, IMPLEMENTERARE, EFTERARBETARE})
+
+# Verktyg som alla roller får använda. `SubagentHandback` lämnar svaret till sessionen som
+# startade subagenten. Claude Code lägger till det själv, men det går genom hooken.
+FRIA_VERKTYG = frozenset({"Read", "Grep", "Glob", "SubagentHandback"})
+SKRIVVERKTYG = frozenset({"Edit", "Write"})
+KODHALSOGRANSKNING = "mcp__codescene__code_health_review"
+
+# Första ledet i sökvägen, räknat från repots rot.
+TESTKATALOG = "tests"
+STYRANDE_DOKUMENT = frozenset({"specs", ".specify", ".claude", "CLAUDE.md"})
+STANGT_FOR_IMPLEMENTERAREN = STYRANDE_DOKUMENT | {TESTKATALOG}
+
+# Det testskrivaren och implementeraren inte får börja ett kommando med.
+FORBJUDNA_KOMMANDON = (("git", "commit"), ("git", "push"), ("gh",))
+# Tecknen som skiljer kommandona i en kedja, till exempel `;`, `&&`, `||` och `|`.
+KEDJETECKEN = frozenset(";&|")
+
+EFTERARBETARENS_KOMMANDON = frozenset(
+    {
+        ("gh", "project", "field-list"),
+        ("gh", "project", "item-list"),
+        ("gh", "project", "item-edit"),
+        ("gh", "pr", "view"),
+        ("gh", "pr", "diff"),
+        ("gh", "pr", "checks"),
+        ("gh", "run", "list"),
+        ("gh", "run", "view"),
+        ("gh", "issue", "view"),
+        ("gh", "issue", "list"),
+        ("gh", "issue", "create"),
+        ("git", "log"),
+        ("git", "diff"),
+        ("git", "show"),
+        ("git", "fetch"),
+    }
+)
+# Tecken som kopplar ihop kommandon, styr om utdata eller kör ett kommando inne i ett annat.
+SKALTECKEN = frozenset(";&|<>`$\n\\")
+NEKA = 2
+
+
+def led_i_projektet(sokvag: str, projekt: Path) -> tuple[str, ...] | None:
+    """Sökvägens led räknat från repots rot, eller None om den ligger utanför repot.
+
+    `~`, `..` och symboliska länkar löses upp först, så att `tests/../src/kod.py` ger
+    `("src", "kod.py")`.
+    """
+    fullstandig = Path(sokvag).expanduser()
+    if not fullstandig.is_absolute():
+        fullstandig = projekt / fullstandig
+    upplost = fullstandig.resolve()
+    rot = projekt.resolve()
+    if not upplost.is_relative_to(rot):
+        return None
+    return upplost.relative_to(rot).parts
+
+
+def skal_att_neka_omradet(roll: str, forsta_ledet: str) -> str | None:
+    """Skälet att neka rollen att skriva under första ledet, eller None om det är dess område."""
+    if roll == TESTSKRIVARE and forsta_ledet != TESTKATALOG:
+        return "testskrivaren skriver bara under tests/"
+    if roll == IMPLEMENTERARE and forsta_ledet in STANGT_FOR_IMPLEMENTERAREN:
+        return "implementeraren skriver inte under tests/ eller i de styrande dokumenten"
+    return None
+
+
+def skal_att_neka_skrivning(roll: str, sokvag: str, projekt: Path) -> str | None:
+    """Skälet att neka Edit eller Write, eller None om filen ligger i rollens område."""
+    if roll == EFTERARBETARE:
+        return "efterarbetaren ändrar inga filer"
+    led = led_i_projektet(sokvag, projekt) if sokvag else None
+    if not led:
+        return "bara filer i repot"
+    return skal_att_neka_omradet(roll, led[0])
+
+
+def ord_i_kedjan(kommando: str) -> list[str]:
+    """Orden i kommandot med kedjetecknen som egna ord, eller en tom lista om det inte går."""
+    tolk = shlex.shlex(kommando, posix=True, punctuation_chars=True)
+    tolk.whitespace_split = True
+    try:
+        return list(tolk)
+    except ValueError:
+        return []
+
+
+def ar_kedjetecken(ordet: str) -> bool:
+    """Sant om ordet bara består av kedjetecken, till exempel `&&`."""
+    return KEDJETECKEN.issuperset(ordet)
+
+
+def delkommandon(kommando: str) -> list[list[str]]:
+    """Kommandona i kedjan, vart och ett som en lista av ord. Tom om inget går att tolka."""
+    delar: list[list[str]] = [[]]
+    for ordet in ord_i_kedjan(kommando):
+        if ar_kedjetecken(ordet):
+            delar.append([])
+        else:
+            delar[-1].append(ordet)
+    return [del_ for del_ in delar if del_]
+
+
+def ar_forbjudet(ord_: list[str]) -> bool:
+    """Sant om kommandot börjar med `git commit`, `git push` eller `gh`."""
+    return any(tuple(ord_[: len(borjan)]) == borjan for borjan in FORBJUDNA_KOMMANDON)
+
+
+def skal_att_neka_skrivande_roll(kommando: str) -> str | None:
+    """Skälet att neka testskrivarens eller implementerarens Bash-kommando, eller None."""
+    delar = delkommandon(kommando)
+    if not delar:
+        return "kommandot är tomt eller går inte att tolka"
+    if any(ar_forbjudet(del_) for del_ in delar):
+        return "inte git commit, git push eller gh, det gör huvudagenten"
+    return None
+
+
+def tolka_ett_kommando(kommando: str) -> list[str]:
+    """Orden i kommandot, eller en tom lista om det har skaltecken eller inte går att tolka."""
+    if SKALTECKEN.intersection(kommando):
+        return []
+    try:
+        return shlex.split(kommando)
+    except ValueError:
+        return []
+
+
+def skal_att_neka_efterarbetaren(kommando: str) -> str | None:
+    """Skälet att neka efterarbetarens Bash-kommando, eller None om det står på listan."""
+    ord_ = tolka_ett_kommando(kommando)
+    if tuple(ord_[:2]) in EFTERARBETARENS_KOMMANDON or tuple(ord_[:3]) in EFTERARBETARENS_KOMMANDON:
+        return None
+    return "efterarbetaren kör bara sina gh- och läsande git-kommandon, ett kommando i taget"
+
+
+def skal_att_neka_bash(roll: str, kommando: str) -> str | None:
+    """Skälet att neka rollens Bash-kommando, eller None om det får köras."""
+    if roll == EFTERARBETARE:
+        return skal_att_neka_efterarbetaren(kommando)
+    return skal_att_neka_skrivande_roll(kommando)
+
+
+def skal_att_neka_kodhalsa(roll: str) -> str | None:
+    """Bara implementeraren kör kodhälsogranskningen."""
+    if roll == IMPLEMENTERARE:
+        return None
+    return "bara implementeraren kör kodhälsogranskningen"
+
+
+def skal_att_neka_verktyg(
+    roll: str, verktyg: str, indata: dict[str, object], projekt: Path
+) -> str | None:
+    """Skälet att neka rollen verktyget med de här indata, eller None om det får köras."""
+    if verktyg in FRIA_VERKTYG:
+        return None
+    if verktyg == KODHALSOGRANSKNING:
+        return skal_att_neka_kodhalsa(roll)
+    if verktyg == "Bash":
+        return skal_att_neka_bash(roll, str(indata.get("command", "")))
+    if verktyg in SKRIVVERKTYG:
+        return skal_att_neka_skrivning(roll, str(indata.get("file_path", "")), projekt)
+    return f"verktyget {verktyg or 'saknas'} är inte tillåtet"
+
+
+def skal_att_neka_anrop(roll: str, anrop: dict[str, object], projekt: Path) -> str | None:
+    """Skälet att neka verktygsanropet, eller None om det får köras."""
+    if roll not in ROLLER:
+        return f"rollen {roll or 'saknas'} är okänd"
+    indata = anrop.get("tool_input")
+    if not isinstance(indata, dict):
+        return "anropet går inte att läsa"
+    return skal_att_neka_verktyg(roll, str(anrop.get("tool_name", "")), indata, projekt)
+
+
+def las_anrop() -> dict[str, object]:
+    """Anropet från standard in, eller ett tomt anrop (som nekas) om det inte går att läsa."""
+    try:
+        anrop = json.load(sys.stdin)
+    except ValueError:
+        return {}
+    return anrop if isinstance(anrop, dict) else {}
+
+
+def main() -> int:
+    roll = sys.argv[1] if len(sys.argv) > 1 else ""
+    projekt = os.environ.get("CLAUDE_PROJECT_DIR", "")
+    skal = skal_att_neka_anrop(roll, las_anrop(), Path(projekt)) if projekt else "projektet saknas"
+    if skal is None:
+        return 0
+    print(f"Subagenten får bara arbeta i sitt område: {skal}.", file=sys.stderr)
+    return NEKA
+
+
+if __name__ == "__main__":
+    sys.exit(main())
