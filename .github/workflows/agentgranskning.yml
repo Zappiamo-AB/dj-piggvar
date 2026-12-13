@@ -89,6 +89,11 @@ jobs:
         if: env.HAR_TOKEN == 'true' && steps.ci.outputs.gron == 'true'
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Autonoma sessioner öppnar sina PR:er som GitHub-appen dj-piggvar-agent (R34).
+          # Utan den här raden nekar action:en körningar som en app har startat. Bara den
+          # appen släpps in, inte alla. Action:en nekar ändå kommandon som kör kod från
+          # utcheckningen när PR:ens författare inte har skrivrätt (restrict_untrusted_prs).
+          allowed_bots: dj-piggvar-agent
           # Klassningen av radkommentarer kräver en API-nyckel. Granskaren bekräftar sina egna.
           classify_inline_comments: false
           prompt: |

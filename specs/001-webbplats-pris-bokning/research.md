@@ -1257,8 +1257,9 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
 **Att verifiera i uppgifterna**:
 
 - T195: att agentgranskningen (R32) granskar PR:er som appen öppnar.
-  `anthropics/claude-code-action` kan neka en körning som en app har startat om appen inte
-  står i `allowed_bots`. Det är inte kontrollerat, och lager 4 bygger på den granskningen.
+  `anthropics/claude-code-action` nekar en körning som en app har startat om appen inte står
+  i `allowed_bots` (prövat 2026-12-13 på #62). Appen står där nu. Att granskningen sedan skrivs
+  återstår att se, och lager 4 bygger på den granskningen.
   *Prövat 2026-12-13 med appens token* (`docs/drift.md` §3): appen kan pusha och öppna en PR,
   CI startar, GitHub nekar merge, nya arbetsflöden och eget godkännande, och statusen
   *Ägarens godkännande* följer appens ändringar, också på ägarens grenar.
