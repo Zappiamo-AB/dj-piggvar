@@ -1538,17 +1538,22 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
   nästa session startas i en ny worktree från samma gren, innan ägaren har granskat PR:en.
   Den kan lägga till egna hooks och `env`, men inte stänga av den här hooken eller ändra dess
   kommando. Filen syns i PR:ens diff.
-- *Efter agentgranskningen av #75*: en relativ sökväg räknades bara från anropets katalog, så
-  `cd config && sed -i … prisregler.toml` gick igenom. Nu följer hooken `cd` och `pushd`
-  genom kommandot och prövar sökvägen från både anropets katalog och katalogen efter `cd`,
-  eftersom den inte vet om ett `cd` i en parentes gäller nästa kommando. `git -C <katalog>`
-  räknas på samma sätt. `find` med `-delete` eller `-exec` får bara börja i en katalog i
-  worktreen som varken är skyddad eller har något skyddat under sig, så
-  `find . -name '*.pyc' -delete` nekas med en hänvisning till `src` och `tests`. Regeln om
-  beroenden gäller också bakom `env`, `sudo` och `uv run` och för npm:s alias (`add`, `rm`,
-  `remove`, `un`), `package.json` är skyddad, och `git push --delete` och `git push origin
-  :gren` nekas.
-- *Det hooken inte ser*: ett `cd` till en katalog som står i en variabel, ett skript som agenten skriver och kör, texten i en heredoc som går
+- *Efter agentgranskningarna av #75* (två rundor): en relativ sökväg räknades först bara
+  från anropets katalog, så `cd config && sed -i … prisregler.toml` gick igenom. Den första
+  rättelsen följde `cd` längs en enda väg, och ett `cd` i en parentes lurade den. Nu sparar
+  hooken alla kataloger som kommandot kan stå i (anropets och en för varje `cd` och `pushd`,
+  inget tas bort) och prövar sökvägen från var och en. `git -C <katalog>` räknas på samma
+  sätt, också flera i följd. `cd -`, `popd` och ett `cd` till en variabel nekas, eftersom de
+  inte går att följa, och fler än 16 möjliga kataloger i ett kommando nekas. Priset är
+  falska larm: `cd src && echo x > pyproject.toml` nekas fast filen ligger i `src`.
+  `find` med `-delete` eller `-exec` får bara börja i en katalog i worktreen som varken är
+  skyddad eller har något skyddat under sig, så `find . -name '*.pyc' -delete` nekas med en
+  hänvisning till `src` och `tests`. Kommandot efter `-exec` prövas med samma regler som om
+  det stod för sig, `-execdir` med ett bevakat program nekas, och filen efter `-fprint`,
+  `-fprintf` och `-fls` räknas som skriven. Regeln om beroenden gäller också bakom `env`,
+  `sudo` och `uv run` och för npm:s alias (`add`, `rm`, `remove`, `un`), `package.json` är
+  skyddad, och `git push --delete` och `git push origin :gren` nekas.
+- *Det hooken inte ser*: ett skript som agenten skriver och kör, texten i en heredoc som går
   till ett skal (`bash <<EOF`), och en patch till `git apply`. Skyddade filer som sandlådan
   inte skrivskyddar (specen, konstitutionen, prisreglerna, ordlistan, `infra/` och verktygens
   konfiguration) kan alltså ändras den vägen. De syns i PR:ens diff, och ägaren godkänner

@@ -449,6 +449,11 @@ def test_relativa_sokvagar_loses_upp_fran_anropets_katalog(projekt: Path) -> Non
         "cd src && rm -rf ../..",
         "git -C infra checkout HEAD~1 -- app.py",
         "git -C config rm prisregler.toml",
+        "git -C docs -C doman rm ordlista.md",
+        "cd docs; (cd ..); cd doman; echo x > ordlista.md",
+        "cd docs; cd /tmp; cd -; cd doman; echo x > ordlista.md",
+        "pushd docs; pushd /tmp; popd; cd doman; echo x > ordlista.md",
+        'cd "$KATALOG" && rm prisregler.toml',
     ],
 )
 def test_byte_av_katalog_i_samma_kommando_hjalper_inte(kommando: str, projekt: Path) -> None:
@@ -456,10 +461,23 @@ def test_byte_av_katalog_i_samma_kommando_hjalper_inte(kommando: str, projekt: P
     assert _bash(kommando, projekt) is not None
 
 
+@pytest.mark.parametrize("kommando", ["cd -", "popd", "cd $HOME/x", "pushd `pwd`/config"])
+def test_byte_av_katalog_som_inte_gar_att_folja_nekas(kommando: str, projekt: Path) -> None:
+    assert _bash(kommando, projekt) is not None
+
+
+def test_for_manga_byten_av_katalog_i_ett_kommando_nekas(projekt: Path) -> None:
+    """Varje `cd` kan fördubbla antalet kataloger som kommandot kan stå i."""
+    assert _bash("cd src; cd a; cd b; ls", projekt) is None
+    assert _bash("cd a; cd b; cd c; cd d; cd e; ls", projekt) is not None
+
+
 @pytest.mark.parametrize(
     "kommando",
     [
         "cd src && echo x > ny.py",
+        "cd src && ls && cd .. && git status",
+        "cd && ls",
         "cd frontend && rm -rf node_modules",
         "cd src && git status",
         "git -C src checkout HEAD~1 -- ny.py",
@@ -481,6 +499,16 @@ def test_vanligt_arbete_efter_byte_av_katalog_tillats(kommando: str, projekt: Pa
         "find ~ -name '*.bak' -delete",
         "find -delete",
         "cd config && find . -delete",
+        "find src -maxdepth 0 -exec rm config/prisregler.toml +",
+        "find src -maxdepth 0 -exec sed -i s/1500/1/ config/prisregler.toml +",
+        "find src -maxdepth 0 -exec rm config/prisregler.toml \\;",
+        "find src -maxdepth 0 -execdir rm config/prisregler.toml +",
+        "find src -name '*.py' -execdir rm {} +",
+        "find src -exec echo {} + -exec rm config/prisregler.toml +",
+        "find src -exec git clean -fd +",
+        "find src -fprint config/prisregler.toml",
+        "find src -fprintf pyproject.toml x",
+        "find src -fls infra/app.py",
     ],
 )
 def test_find_som_skriver_dar_skyddade_filer_finns_nekas(kommando: str, projekt: Path) -> None:
@@ -494,6 +522,8 @@ def test_find_som_skriver_dar_skyddade_filer_finns_nekas(kommando: str, projekt:
         "find config -name '*.toml'",
         "find src -name __pycache__ -exec rm -rf {} +",
         "find tests -name '*.orig' -delete",
+        "find src -name '*.py' -exec grep -l agentskydd {} +",
+        "find src -name '*.py' -fprint dist/filer.txt",
     ],
 )
 def test_find_som_laser_eller_stadar_utan_skyddade_filer_tillats(

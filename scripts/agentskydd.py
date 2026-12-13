@@ -11,8 +11,9 @@ Reglerna:
   Av `gh` tillåts bara `gh api`, eftersom de färdiga kommandona använder GraphQL, som är stängt.
 - **Skyddade filer** får inte skrivas: specen, konstitutionen, prisreglerna, ordlistan,
   `infra/`, `.github/`, `.claude/`, skydden själva och verktygens konfiguration. Beskedet är
-  att stanna och fråga ägaren. En relativ sökväg räknas från katalogen efter `cd` och
-  `git -C`, och `find` med `-delete` eller `-exec` får bara börja där inget skyddat finns.
+  att stanna och fråga ägaren. En relativ sökväg prövas från varje katalog som
+  kommandot kan stå i efter `cd` och `git -C`. `find` med `-delete` eller `-exec` får bara
+  börja där inget skyddat finns, och kommandot efter `-exec` prövas som ett eget kommando.
 - **MCP**: bara CodeScenes granskningsverktyg.
 - **Efter 30 minuter** tillåts bara det som lämnar över: `git add`, `git commit`, `git push`,
   `git status` och `gh api`.
@@ -119,7 +120,12 @@ UTANFOR_SESSIONEN = frozenset({"orca", "op", "aws", "claude", "nono"})
 SKRIVER_FILER = frozenset({"mv", "cp", "touch", "truncate", "chmod", "ln", "install", "tee"})
 SKRIVER_PA_PLATS = frozenset({"sed", "perl"})
 BYTER_KATALOG = frozenset({"cd", "pushd"})
-FIND_SKRIVER = frozenset({"-delete", "-exec", "-execdir", "-ok", "-okdir"})
+# Varje `cd` kan fördubbla antalet kataloger som kommandot kan stå i. Fler än så här nekas.
+FLEST_KATALOGER = 16
+FIND_KOR = frozenset({"-exec", "-ok"})
+FIND_KOR_I_FILENS_KATALOG = frozenset({"-execdir", "-okdir"})
+FIND_SKRIVER = frozenset({"-delete"}) | FIND_KOR | FIND_KOR_I_FILENS_KATALOG
+FIND_SKRIVER_FIL = frozenset({"-fprint", "-fprint0", "-fprintf", "-fls"})
 NPM_ANDRAR = ("install", "i", "add", "uninstall", "un", "rm", "remove")
 ANDRAR_BEROENDEN = frozenset(
     {("uv", "add"), ("uv", "remove"), *(("npm", underkommando) for underkommando in NPM_ANDRAR)}
@@ -140,7 +146,8 @@ class Session:
     projekt: Path  # sessionens worktree
     katalog: Path  # katalogen som anropet körs i
     tiden_ar_slut: bool
-    efter_cd: Path | None = None  # katalogen efter `cd` tidigare i samma kommando
+    # Katalogerna som kommandot kan stå i efter `cd` tidigare i samma kommando.
+    efter_cd: tuple[Path, ...] = ()
 
 
 Regel = Callable[[list[str], Session], "str | None"]
@@ -155,17 +162,19 @@ def forsta_skalet(skal: Iterable[str | None]) -> str | None:
 
 
 def kataloger(session: Session) -> list[Path]:
-    """Katalogerna som en relativ sökväg kan räknas från: anropets, och den efter `cd`.
+    """Alla kataloger som en relativ sökväg kan räknas från: anropets, och varje katalog som
+    ett `cd` tidigare i kommandot kan ha lett till.
 
-    Båda prövas, eftersom hooken inte vet om ett `cd` i en parentes gäller nästa kommando.
+    Hooken vet inte om ett `cd` gäller nästa kommando, till exempel när det står i en
+    parentes. Därför läggs kataloger bara till, och en sökväg prövas från var och en.
     """
-    return [session.katalog] if session.efter_cd is None else [session.katalog, session.efter_cd]
+    return [session.katalog, *session.efter_cd]
 
 
 def i_katalogen(mal: str, session: Session) -> Session:
-    """Sessionen efter `cd <mål>`, räknat från katalogen som gällde före."""
-    nu = session.efter_cd or session.katalog
-    return dataclasses.replace(session, efter_cd=(nu / Path(mal).expanduser()).resolve())
+    """Sessionen efter `cd <mål>`, räknat från varje katalog som kommandot kan stå i."""
+    nya = {(katalog / Path(mal).expanduser()).resolve() for katalog in kataloger(session)}
+    return dataclasses.replace(session, efter_cd=tuple(sorted(nya.union(session.efter_cd))))
 
 
 def relativt_projektet(hel: Path, projekt: Path) -> str | None:
@@ -435,11 +444,12 @@ def git_skyddade(argument: list[str], session: Session) -> str | None:
 
 
 def i_gits_katalog(enkelt: list[str], session: Session) -> Session:
-    """Sessionen i katalogen som `git -C <katalog>` pekar på, om flaggan står före
-    underkommandot."""
+    """Sessionen i katalogen som `git -C <katalog>` pekar på. Flaggan kan stå flera gånger
+    före underkommandot, och varje gång räknas från den förra."""
     fore = enkelt[: len(enkelt) - len(git_argument(enkelt))]
-    platser = [plats for plats, ett in enumerate(fore[:-1]) if ett == "-C"]
-    return i_katalogen(fore[platser[0] + 1], session) if platser else session
+    for plats in [plats for plats, ett in enumerate(fore[:-1]) if ett == "-C"]:
+        session = i_katalogen(fore[plats + 1], session)
+    return session
 
 
 def regel_git(enkelt: list[str], session: Session) -> str | None:
@@ -496,12 +506,10 @@ def regel_skriver_pa_plats(enkelt: list[str], session: Session) -> str | None:
     return None
 
 
-def regel_find(enkelt: list[str], session: Session) -> str | None:
+def find_borjar_fel(enkelt: list[str], session: Session) -> str | None:
     """`find` med `-delete` eller `-exec` får bara börja i kataloger utan skyddade filer."""
-    if not FIND_SKRIVER & set(enkelt):
-        return None
     flaggor = [plats for plats, ett in enumerate(enkelt) if ett.startswith("-")]
-    start = enkelt[1 : flaggor[0]]
+    start = enkelt[1 : flaggor[0]] if flaggor else []
     if start and all(utan_skyddat(ett, session) for ett in start):
         return None
     return (
@@ -510,10 +518,48 @@ def regel_find(enkelt: list[str], session: Session) -> str | None:
     )
 
 
+def find_kor(enkelt: list[str], session: Session) -> str | None:
+    """Kommandot efter `-exec` prövas med samma regler som om det stod för sig.
+
+    `-execdir` kör kommandot i katalogen där filen hittades, så hooken vet inte varifrån en
+    relativ sökväg räknas. Ett program med en regel nekas därför efter `-execdir`.
+    """
+    platser = [plats for plats, ett in enumerate(enkelt) if ett in FIND_SKRIVER - {"-delete"}]
+    inre = fran_forsta_bevakade(enkelt[platser[0] + 1 :]) if platser else []
+    if inre and FIND_KOR_I_FILENS_KATALOG & set(enkelt):
+        return f"find -execdir med {program(inre)} går inte att pröva. Använd -exec"
+    return REGLER.get(program(inre), ingen_regel)(inre, session)
+
+
+def find_skriver_fil(enkelt: list[str], session: Session) -> str | None:
+    """`-fprint`, `-fprintf` och `-fls` skriver till filen som står efter flaggan."""
+    filer = [enkelt[plats + 1] for plats, ett in enumerate(enkelt[:-1]) if ett in FIND_SKRIVER_FIL]
+    return skal_for_skyddade(filer, session)
+
+
+def regel_find(enkelt: list[str], session: Session) -> str | None:
+    skriver_fil = find_skriver_fil(enkelt, session)
+    if not FIND_SKRIVER & set(enkelt):
+        return skriver_fil
+    return forsta_skalet([skriver_fil, find_borjar_fel(enkelt, session), find_kor(enkelt, session)])
+
+
+def regel_cd(enkelt: list[str], _session: Session) -> str | None:
+    """`cd -`, `popd` och ett mål med en variabel går inte att följa. Då vet hooken inte
+    varifrån de följande sökvägarna räknas."""
+    gar_att_folja = program(enkelt) in BYTER_KATALOG and not any(
+        ett == "-" or "$" in ett or "`" in ett for ett in enkelt[1:]
+    )
+    if gar_att_folja:
+        return None
+    return "cd -, popd och cd till en variabel går inte att följa. Skriv katalogen som den är"
+
+
 REGLER: dict[str, Regel] = {
     "git": regel_git,
     "rm": regel_rm,
     "find": regel_find,
+    **dict.fromkeys(BYTER_KATALOG | {"popd"}, regel_cd),
     "gh": regel_gh,
     "cdk": regel_cdk,
     **dict.fromkeys(UTANFOR_SESSIONEN, regel_utanfor_sessionen),
@@ -589,6 +635,8 @@ def skal_att_neka_bash(kommando: str, session: Session) -> str | None:
     for enkelt in kommandon:
         skal.append(skal_att_neka_kommando(enkelt, session))
         session = efter_cd(enkelt, session)
+    if len(session.efter_cd) > FLEST_KATALOGER:
+        skal.append("för många cd i ett kommando. Dela upp det i flera anrop")
     return forsta_skalet(skal)
 
 
