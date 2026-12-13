@@ -9,7 +9,7 @@ hooks:
     - matcher: "Bash"
       hooks:
         - type: command
-          command: 'python3 "$CLAUDE_PROJECT_DIR/scripts/forgranskarskydd.py"'
+          command: 'python3 "$CLAUDE_PROJECT_DIR/scripts/forgranskarskydd.py" || exit 2'
 ---
 
 Du är förgranskare i DJ Piggvars repo (research R35). Sessionen som skrev PR:en har startat

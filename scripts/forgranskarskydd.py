@@ -8,6 +8,10 @@ standard in. Skriptet svarar 0 för att tillåta och 2 för att neka, med skäle
 Tillåtet är bara att läsa PR:en med `gh pr view|diff|checks` och historiken med
 `git log|diff|show`, ett kommando i taget. Skriptet använder bara standardbiblioteket, så att
 hooken kan köras utan `uv`.
+
+Claude Code nekar bara när hooken svarar 2, så skyddet måste neka när det inte kan avgöra.
+Ett anrop som inte går att läsa nekas här, och hookkommandot i agentdefinitionen svarar 2 om
+skriptet kraschar eller inte startar (`|| exit 2`).
 """
 
 import json
@@ -44,10 +48,16 @@ def skal_att_neka(kommando: str) -> str | None:
     return None
 
 
+def las_kommando() -> str:
+    """Kommandot i anropet, eller en tom sträng (som nekas) om anropet inte går att läsa."""
+    try:
+        return str(json.load(sys.stdin)["tool_input"]["command"])
+    except (ValueError, KeyError, TypeError):
+        return ""
+
+
 def main() -> int:
-    anrop = json.load(sys.stdin)
-    kommando = anrop.get("tool_input", {}).get("command", "")
-    skal = skal_att_neka(kommando)
+    skal = skal_att_neka(las_kommando())
     if skal is None:
         return 0
     print(f"Förgranskaren får bara läsa PR:en: {skal}.", file=sys.stderr)

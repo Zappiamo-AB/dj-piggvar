@@ -80,7 +80,8 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   (`gh pr ready`), så att CI granskar den.
 - Varje PR granskas av en agent med frisk kontext (research R32): automatiskt i CI, eller med
   `/granska-pr <nummer>` i en ny session. Den granskningen görs aldrig i samma session som
-  skrev PR:en, och förgranskningen ersätter den inte. Granskningsregler ändras i `.claude/skills/granska-pr/SKILL.md` och gäller från nästa PR.
+  skrev PR:en, och förgranskningen ersätter den inte. Granskningsregler ändras i
+  `.claude/skills/granska-pr/SKILL.md` och gäller från nästa PR.
   CI granskar när PR:en öppnas, inte vid varje push. Ny granskning begärs med etiketten
   `granska-igen` (T176). Rätta *Blockerande* och *Bör åtgärdas* i PR:en. *Förslag* som bara rör
   formuleringar samlas till en senare PR eller avböjs med en rad i svaret, så att varje rättelse

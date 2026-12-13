@@ -95,6 +95,12 @@ def test_hooken_svarar_2_och_forklarar_nar_den_nekar(
     assert "Förgranskaren" in capsys.readouterr().err
 
 
-def test_hooken_nekar_nar_kommandot_saknas(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps({"tool_input": {}})))
+@pytest.mark.parametrize(
+    "indata",
+    [json.dumps({"tool_input": {}}), "inte json", json.dumps({"tool_input": "gh pr diff 61"})],
+)
+def test_hooken_nekar_nar_den_inte_kan_lasa_kommandot(
+    monkeypatch: pytest.MonkeyPatch, indata: str
+) -> None:
+    monkeypatch.setattr(sys, "stdin", io.StringIO(indata))
     assert skript.main() == 2

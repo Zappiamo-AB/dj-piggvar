@@ -1460,7 +1460,8 @@ använda dem mer:
      och PR-beskrivningen får ett avsnitt *Förgranskning* med fynden och vad som rättades eller
      avböjdes. Fynden postas inte som PR-kommentar, eftersom CI-granskaren då tror att PR:en
      redan är granskad och bara granskar ändringarna sedan dess (T176).
-   - *Bara läsning.* Förgranskaren får verktyg för att läsa filer och `Bash` för `gh`, inga
+   - *Bara läsning.* Förgranskaren får verktyg för att läsa filer och `Bash` för `gh` och
+     läsande `git`-kommandon, inga
      verktyg för att skriva filer. Gränserna i SKILL.md gäller: inga ändringar, inga skript
      eller tester, inga kommentarer.
    - *Bash begränsas med en hook* (T201). Fältet `tools` kan bara ge eller ta bort ett helt
@@ -1469,6 +1470,10 @@ använda dem mer:
      Agentdefinitionen har därför en egen `PreToolUse`-hook, som bara gäller förgranskaren:
      `scripts/forgranskarskydd.py` tillåter `gh pr view|diff|checks` och `git log|diff|show`,
      ett kommando i taget och utan omdirigering, och nekar allt annat.
+   - *Skyddet nekar när det inte kan avgöra* (förgranskningen av #65). Claude Code nekar bara
+     när hooken svarar 2. Ett skript som kraschar, eller ett `python3` som saknas eller är för
+     gammalt, skulle annars släppa igenom kommandot. Skriptet nekar ett anrop som inte går att
+     läsa, och hookkommandot slutar med `|| exit 2`.
    - *Inga skills.* `Skill` står inte bland verktygen. `granska-pr` har
      `disable-model-invocation: true` och kan inte heller förladdas med fältet `skills`, så
      förgranskaren läser SKILL.md som fil.
@@ -1512,8 +1517,9 @@ nästa spec skrivs).
   inte i specen; bör åtgärdas: hårdkodad systemtext och otestad gren) och ändrade ingenting.
   Ett andra prov loggade hookens anrop: varje `Bash`-anrop från förgranskaren gick genom
   `scripts/forgranskarskydd.py` med `agent_type` satt till `forgranskare`. Att hooken nekar
-  (svarar 2) prövas i `tests/unit/test_forgranskarskydd.py`. Agentdefinitionen läses in när
-  sessionen startar. En session som startade innan `.claude/agents/` fanns hittade den inte.
+  (svarar 2) prövas i `tests/unit/test_forgranskarskydd.py`. Ändringar i `.claude/agents/`
+  läses in utan omstart, men bara om katalogen fanns när sessionen startade. En session som
+  startade innan katalogen fanns hittade inte agenten.
 - T203: att hooks (`PreToolUse`) och `permissions.deny` gäller också för subagenternas
   verktygsanrop, och att subagenter i en autonom session körs i samma sandlåda (R34). Annars är
   en subagent en väg runt skydden.
