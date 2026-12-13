@@ -49,9 +49,12 @@ jobs:
           fetch-depth: 0
 
       # Med bubblewrap kör Claude Code underprocesserna i ett eget PID-namnrum, så att de inte
-      # kan läsa granskarens miljö genom /proc. Action:en installerar samma paket själv när
-      # allowed_non_write_users används. Går installationen inte granskas ägarens PR:er
-      # ändå, men inte appens: utan namnrummet är det bara reglerna nedan som skyddar.
+      # kan läsa granskarens miljö genom /proc. Stegen är desamma som action:en kör själv
+      # när allowed_non_write_users används: paketen, och sysctl-raden som låter en vanlig
+      # användare skapa namnrum på Ubuntu 24.04 och senare. Sist prövas att ett eget
+      # PID-namnrum går att skapa, så att steget fallerar när isoleringen inte fungerar.
+      # Då granskas ägarens PR:er ändå, men inte appens: utan namnrummet är det bara
+      # reglerna nedan som skyddar.
       - name: Installera bubblewrap för underprocessernas isolering
         id: isolering
         if: env.HAR_TOKEN == 'true'
@@ -59,6 +62,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends bubblewrap socat
+          if [ -f /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          bwrap --unshare-pid --ro-bind / / --proc /proc --dev /dev true
 
       - name: Hoppa över appens PR om isoleringen saknas
         if: >-

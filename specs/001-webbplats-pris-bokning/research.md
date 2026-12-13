@@ -1580,8 +1580,11 @@ Provet på en PR från appen återstår, se sist):
      när `allowed_non_write_users` används, inte för `allowed_bots`.
   2. `bubblewrap` och `socat` installeras före action:en, som action:en själv gör för
      `allowed_non_write_users`. Då kör Claude Code underprocesserna i ett eget PID-namnrum,
-     så att de inte kan läsa granskarens miljö genom `/proc/<pid>/environ`. Går
-     installationen inte granskas ägarens PR:er ändå, men appens PR hoppas över med en
+     så att de inte kan läsa granskarens miljö genom `/proc/<pid>/environ`. Steget kör
+     också `sysctl -w kernel.apparmor_restrict_unprivileged_userns=0`, som action:ens eget
+     steg gör, eftersom Ubuntu 24.04 och senare annars inte låter en vanlig användare skapa
+     namnrum, och prövar sist att `bwrap --unshare-pid` fungerar (agentgranskningen av
+     #83). Går steget inte granskas ägarens PR:er ändå, men appens PR hoppas över med en
      varning, eftersom namnrummet är skyddet som bär för resterna nedan.
   3. `Read(./**)` i stället för `Read` i `--allowedTools`.
   4. `--disallowedTools` med `Read` för `/proc`, `/sys`, runnerns tillfälliga katalog
