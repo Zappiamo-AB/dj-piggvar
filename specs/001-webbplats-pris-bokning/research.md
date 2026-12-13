@@ -1389,6 +1389,12 @@ tjänstekonto som når mindre:
 - *Inte flyttat*: CodeScenes token. Raden `DJPIGGVAR_CODESCENE_TOKEN` är tom tills T208.
 - *Inte prövat*: flaggan `--tjanstekonto-ur-miljon` i en riktig start. Felvägen (flaggan
   utan variabel) är prövad.
+- *Efter förgranskningen av #91*: `op signout` körs också med flaggan, eftersom ägaren kan
+  ha fyllt variabeln med `op read` genom appen. Exemplet i `docs/autonomt.md` läser token
+  ur nyckelringen, som inte frågar efter Touch ID. Starten avbryts om platsen finns men
+  token är tom, och säger till om `op signout` misslyckas. Felet från
+  `scripts/agenttoken.py` nämner `OP_SERVICE_ACCOUNT_TOKEN` när variabeln finns i miljön
+  och läsningen misslyckas, eftersom ägarens terminal har en gammal, ogiltig token.
 
 **Alternativ som övervägdes**: ett maskinkonto i stället för en GitHub App (enklare, med en fast
 token, men ett konto till att sköta, en token som gäller tills den dras in, och kontot

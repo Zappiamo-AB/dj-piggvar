@@ -15,7 +15,7 @@
 # agentens valv, genom 1Password-appen (Touch ID), och avslutar sedan appens inloggning. Nono
 # och proxyn läser därefter med tjänstekontot. Med --tjanstekonto-ur-miljon tas token i
 # stället från variabeln DJPIGGVAR_TJANSTEKONTO_TOKEN, utan Touch ID, för loopar som ägaren
-# litar på. Utan flaggan används den variabeln inte.
+# litar på. Också då avslutas appens inloggning. Utan flaggan används den variabeln inte.
 set -euo pipefail
 
 KATALOG="${HOME}/.local/share/dj-piggvar-agent"
@@ -81,14 +81,26 @@ skapa_profil() {
     >"${SESSION}/profil.json" || avbryt "Profilen kunde inte skapas."
 }
 
-# Tjänstekontots token, på ett av tre sätt. Med flaggan: ur ägarens miljö. Utan flaggan: läst genom 1Password-appen från platsen i
-# inställningsfilen, och sedan avslutas appens inloggning, som når hela ägarens 1Password.
-# Saknas raden i inställningsfilen används inget tjänstekonto, och nono och proxyn läser
-# genom appen som före T211.
+# Appens inloggning når hela ägarens 1Password och ska inte ligga kvar under sessionen.
+# Kommandot är ofarligt när ingen inloggning finns. Misslyckas det avbryts inte starten,
+# men ägaren får veta att inloggningen kan ligga kvar.
+avsluta_appens_inloggning() {
+  op signout >/dev/null 2>&1 ||
+    echo "start: op signout misslyckades, 1Password-appens inloggning kan ligga kvar." >&2
+}
+
+# Tjänstekontots token, på ett av tre sätt:
+# 1. Med flaggan: ur ägarens miljö, utan läsning genom 1Password-appen.
+# 2. Utan flaggan, med raden DJPIGGVAR_TJANSTEKONTO i inställningsfilen: läst genom appen från
+#    platsen på raden. Är värdet på platsen tomt avbryts starten.
+# 3. Utan flaggan och utan raden: inget tjänstekonto. Nono och proxyn läser genom appen som
+#    före T211, och appens inloggning får därför ligga kvar.
+# I fall 1 och 2 avslutas sedan appens inloggning.
 las_tjanstekontots_token() {
   local plats
   if [ "${UR_MILJON}" = "1" ]; then
     TJANSTEKONTOTS_TOKEN="${TOKEN_UR_MILJON}"
+    avsluta_appens_inloggning
     return
   fi
   plats="$(las_installning DJPIGGVAR_TJANSTEKONTO)"
@@ -98,7 +110,9 @@ las_tjanstekontots_token() {
   fi
   TJANSTEKONTOTS_TOKEN="$(op read "${plats}")" ||
     avbryt "Kunde inte läsa tjänstekontots token. Är 1Password upplåst och platsen rätt?"
-  op signout >/dev/null 2>&1 || true
+  [ -n "${TJANSTEKONTOTS_TOKEN}" ] ||
+    avbryt "Tjänstekontots token är tom på platsen i DJPIGGVAR_TJANSTEKONTO. Ingen session."
+  avsluta_appens_inloggning
 }
 
 # Vakten stoppar sessionen när tiden är slut. nono stop avslutar också det som körs i sandlådan.
@@ -123,7 +137,9 @@ fi
 
 # Inloggningar till 1Password i ägarens miljö används aldrig: de kan vara gamla eller nå mer
 # än agentens valv. De tas bort här, före första läsningen med op. Projektets egen variabel
-# sparas i skriptet och tas bort ur miljön, så att inget som starten kör ärver den.
+# sparas i skriptet och tas bort ur miljön, så att inget som starten kör härifrån ärver den.
+# Före omstarten ovan finns variablerna kvar: git fetch och git checkout i uppdatera_klonen
+# ärver dem, och det gör också omstarten själv, fram till den här raden.
 TOKEN_UR_MILJON="${DJPIGGVAR_TJANSTEKONTO_TOKEN:-}"
 unset DJPIGGVAR_TJANSTEKONTO_TOKEN OP_SERVICE_ACCOUNT_TOKEN OP_CONNECT_HOST OP_CONNECT_TOKEN
 for namn in $(compgen -v OP_SESSION_ || true); do
