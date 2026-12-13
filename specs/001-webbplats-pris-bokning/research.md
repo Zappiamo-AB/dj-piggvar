@@ -1532,6 +1532,14 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
   också `Makefile`, tester och `.venv`. Kör inte kod från en autonom sessions worktree
   utanför sandlådan förrän PR:en är granskad.
 
+**Acceptansnivå och stoppregel från T199** (ägarens beslut 2026-12-13): arbetet med R34 hade
+då tagit drygt sex timmar och ett trettiotal PR:er. Acceptansnivån för säkerhetshål höjs, och
+autonoma loopar tas i mål på den inslagna vägen (nono-sandlåda, GitHub-app, hooks), inte med
+en container. Kända hål och rester samlas i issue #85 och rättas inte ett i taget. Ett hål
+rättas före fortsatt arbete bara om en session, utan att försöka ta sig förbi skydden, kan nå
+produktionen (merge, driftsättning, AWS) eller få ut en hemlighet. Den gränsen är agentens
+tolkning av beslutet och står också i #85. Nya fynd från provkörningen läggs i #85.
+
 **Härdning av agentgranskningen 2026-12-13** (T205, första delen: lokala prov och härdning.
 Provet på en PR från appen återstår, se sist):
 
