@@ -217,6 +217,33 @@ def test_implementeraren_nar_inte_tests_genom_en_symbolisk_lank(
     assert kor_hooken(monkeypatch, IMPLEMENTERARE, anrop, projekt) == NEKA
 
 
+@pytest.mark.parametrize("verktyg", SKRIVVERKTYG)
+@pytest.mark.parametrize(
+    "sokvag",
+    [
+        "Tests/unit/test_pris.py",
+        "TESTS/conftest.py",
+        "/repo/dj-piggvar/Tests/conftest.py",
+        "src/../Tests/unit/test_pris.py",
+        "Specs/001-webbplats-pris-bokning/spec.md",
+        "SPECS/001-webbplats-pris-bokning/tasks.md",
+        ".Specify/memory/constitution.md",
+        ".SPECIFY/memory/constitution.md",
+        ".Claude/agents/implementerare.md",
+        ".CLAUDE/settings.json",
+        "claude.md",
+        "Claude.md",
+        "CLAUDE.MD",
+        "/repo/dj-piggvar/claude.md",
+    ],
+)
+def test_implementeraren_nar_inte_de_stangda_omradena_med_annat_skiftlage(
+    monkeypatch: pytest.MonkeyPatch, verktyg: str, sokvag: str
+) -> None:
+    """På ett filsystem som inte skiljer på stora och små bokstäver är `claude.md` `CLAUDE.md`."""
+    assert kor_hooken(monkeypatch, IMPLEMENTERARE, skrivning(verktyg, sokvag)) == NEKA
+
+
 def test_implementeraren_nar_inte_ut_ur_repot_genom_en_symbolisk_lank(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -413,6 +440,36 @@ def test_efterarbetaren_nekas_flaggor_fore_underkommandot(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     assert kor_hooken(monkeypatch, EFTERARBETARE, bash("git -c core.pager=sh log")) == NEKA
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "git diff --output=fil.txt",
+        "git diff --output fil.txt",
+        "git diff origin/main...HEAD --output=fil.txt -- src/",
+        "git log --output=fil.txt",
+        "git show --output=fil.txt HEAD",
+    ],
+)
+def test_efterarbetarens_git_kommandon_far_inte_skriva_till_en_fil(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == NEKA
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "git diff --no-index /etc/passwd /dev/null",
+        "git diff --no-index src/a.py src/b.py",
+        "git diff --stat --no-index /Users/agaren/.aws/config /dev/null",
+    ],
+)
+def test_efterarbetarens_git_diff_far_inte_lasa_med_no_index(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == NEKA
 
 
 def test_efterarbetaren_nekas_trasiga_citattecken(monkeypatch: pytest.MonkeyPatch) -> None:
