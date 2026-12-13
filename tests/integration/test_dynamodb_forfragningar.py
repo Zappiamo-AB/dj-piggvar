@@ -337,6 +337,7 @@ def test_eventet_sparas_med_alla_falt(dynamodb: Any) -> None:
     }
     assert event["eventtyp"] == "foretagsfest"
     assert event["datum"] == "2027-06-12"
+    assert event["starttid"] == "20:00"
     assert event["timmar"] == 3
     assert event["postnummer"] == "582 22"
     assert list(event["tillval"]) == []

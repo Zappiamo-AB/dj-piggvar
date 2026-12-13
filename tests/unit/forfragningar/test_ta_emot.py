@@ -488,6 +488,34 @@ def test_andrat_pris_lamnar_ingen_dubblettnyckel_och_nasta_inskick_ger_ingen_fra
     assert isinstance(utfall, Mottagen)
 
 
+def test_saknad_visad_summa_tas_emot_med_det_omraknade_priset(
+    miljo: Miljo, privat: dict[str, Any], prisforslag: Prisforslag
+) -> None:
+    """R10, förtydligat 2026-12-13: saknas den visade summan görs ingen jämförelse."""
+    utan_summa = _inskick(privat, prisforslag, visad_summa_inkl_moms=None)
+    assert utan_summa.visad_summa_inkl_moms is None
+
+    utfall = miljo.ta_emot(utan_summa)
+
+    assert isinstance(utfall, Mottagen)
+    assert utfall.prisforslag == prisforslag
+    assert miljo.arkiv.sparade[0].prisforslag == prisforslag
+
+
+def test_samma_summa_med_annan_prisversion_tas_emot(
+    miljo: Miljo, privat: dict[str, Any], prisforslag: Prisforslag
+) -> None:
+    """R10, förtydligat 2026-12-13: bara totalsumman jämförs, inte prisversionen."""
+    annan_version = _inskick(privat, prisforslag, prisversion="1999-01-01")
+    assert annan_version.prisversion != prisforslag.prisversion
+
+    utfall = miljo.ta_emot(annan_version)
+
+    assert isinstance(utfall, Mottagen)
+    assert utfall.prisforslag == prisforslag
+    assert len(miljo.arkiv.sparade) == 1
+
+
 def test_ogiltig_prisforfragan_ger_undantag_och_inget_sparas(
     miljo: Miljo, privat: dict[str, Any], prisforslag: Prisforslag
 ) -> None:
