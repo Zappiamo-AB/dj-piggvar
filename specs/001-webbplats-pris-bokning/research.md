@@ -1971,7 +1971,7 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
    `git log`, `diff`, `show` och `fetch`. Allt annat nekas, också `gh pr merge`,
    `gh pr close` och `gh issue close`, `Edit` och `Write`, och git-flaggor som börjar med
    `--output` eller `--no-index`. Listan är en början (ägaren 2026-12-13) och rättas efter
-   provet i T217. Två saker nekar hooken inte: `gh project item-edit` kan sätta Status Done,
+   provet i T217. Tre saker nekar hooken inte: `gh project item-edit` kan sätta Status Done,
    som stänger issuen, och sökvägar i kommandona prövas inte, så `git diff` med två filer
    utanför repot går igenom. `git fetch` kan också mer än läsa: `git fetch origin main:main`
    flyttar en lokal gren och `--upload-pack` kör ett kommando (förgranskningen av #81). Det
