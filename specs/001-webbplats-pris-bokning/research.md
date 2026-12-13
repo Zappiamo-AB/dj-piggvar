@@ -1162,7 +1162,8 @@ En worktree har sina git-data i huvudrepots `.git`, som delas med alla andra ses
      kommandon som ändå inte är tillåtna. Två vägar är inte prövade: att granskaren läser sin
      egen miljö med filverktyget och skriver ut den i en kommentar, och att ett tillåtet
      git-kommando får skriva till gits konfiguration. T205 prövar dem och härdar granskningen,
-     **innan någon autonom session öppnar en PR**.
+     **innan någon autonom session öppnar en PR**. De lokala proven och härdningen står under
+     *Härdning av agentgranskningen*.
 2. **Sandlådan är gränsen på datorn.** Varje autonom session startas med `nono` och en profil
    som versioneras i repot. Sandlådan gäller allt som sessionen startar: Bash, skript som agenten
    själv skriver och lokala MCP-servrar.
@@ -1530,6 +1531,92 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
 - *Worktreen är inte en gräns mot ägaren*: allt i worktreen kan en session ha skrivit,
   också `Makefile`, tester och `.venv`. Kör inte kod från en autonom sessions worktree
   utanför sandlådan förrän PR:en är granskad.
+
+**Acceptansnivå och stoppregel från T199** (ägarens beslut 2026-12-13): arbetet med R34 hade
+då tagit drygt sex timmar och ett trettiotal PR:er. Acceptansnivån för säkerhetshål höjs, och
+autonoma loopar tas i mål på den inslagna vägen (nono-sandlåda, GitHub-app, hooks), inte med
+en container. Kända hål och rester samlas i issue #85 och rättas inte ett i taget. Ett hål
+rättas före fortsatt arbete bara om en session, utan att försöka ta sig förbi skydden, kan nå
+produktionen (merge, driftsättning, AWS) eller få ut en hemlighet. Den gränsen är agentens
+tolkning av beslutet och står också i #85. Nya fynd från provkörningen läggs i #85.
+
+**Härdning av agentgranskningen 2026-12-13** (T205, första delen: lokala prov och härdning.
+Provet på en PR från appen återstår, se sist):
+
+- *Källor*: `docs/security.md`, `docs/configuration.md` och `action.yml` i
+  `anthropics/claude-code-action`, och Claude Codes dokumentation om miljövariabler,
+  behörigheter och CLI (`code.claude.com/docs/en/env-vars`, `/permissions`, `/cli-reference`),
+  lästa 2026-12-13.
+- *Prövat lokalt* (macOS, Claude Code 2.1.332, `claude -p --permission-mode default` med
+  granskarens verktygslista i ett provrepo, med påhittade värden i miljön):
+  - **`Read` når utanför utcheckningen.** Med `Read` i `--allowedTools` lästes en fil utanför
+    arbetskatalogen utan fråga. På en Linux-runner är `/proc/self/environ` en sådan fil, och
+    där står `CLAUDE_CODE_OAUTH_TOKEN`. Det första fallet i uppgiften är alltså verkligt.
+    Med `Read(./**)` i stället nekades filen utanför, och filer i katalogen lästes som förut.
+  - **`Grep` och `Glob` når också utanför**, även när `Read` är begränsad till `./**`. En
+    neka-regel för `Read` på en sökväg stoppade däremot både `Read` och `Grep` där, och `Glob`
+    hittade inget. Sökvägarna utanför utcheckningen måste alltså nekas var för sig.
+  - **`git log --output=<fil>` skriver en fil var som helst.** Kommandot är tillåtet av
+    `Bash(git log:*)` och skapade en fil utanför repot. Med innehåll från en commit på grenen
+    kan det bli en `~/.gitconfig` med en pager eller ett alias, som nästa git-kommando kör.
+    Det andra fallet i uppgiften är alltså också verkligt. Neka-regeln
+    `Bash(git * --output*)` stoppade både `--output=<fil>` och `--output <fil>`.
+  - *Efter förgranskningen av #83*: `git diff` går själv över i läget `--no-index` när en
+    sökväg ligger utanför arbetsträdet, så neka-regeln för flaggan räcker inte ensam.
+    Prövat: `git diff -a /dev/null <fil utanför>` nekades ändå, eftersom Claude Code kräver
+    godkännande för en sökväg utanför arbetskatalogen. `git log -1 '--output=<fil>'` med
+    flaggan inom citattecken nekades, och ett kommando med `$PPID` nekades, så
+    `gh pr comment --body-file /proc/$PPID/environ` går inte att skriva så. Reglerna
+    skrivs utan blanksteg före flaggan (`Bash(git *--output*)`), så att de inte beror på
+    hur flaggan citeras.
+  - `git -c alias.x='!env' x` nekades redan, eftersom `-c` står före underkommandot och då
+    inte matchar någon tillåten regel.
+  - **`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1`** tog bort `NPM_TOKEN` och en variabel med namnet
+    `CLAUDE_CODE_OAUTH_TOKEN_…` ur miljön för Bash-kommandon och lät `GH_TOKEN` vara kvar.
+    Dokumentationen säger samma sak: GitHubs token behålls för att `gh` ska fungera. En
+    variabel med ett neutralt namn och värde togs inte bort.
+- *Härdningen* i `.github/workflows/agentgranskning.yml`:
+  1. `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: 1` i jobbets miljö. Action:en sätter den bara själv
+     när `allowed_non_write_users` används, inte för `allowed_bots`.
+  2. `bubblewrap` och `socat` installeras före action:en, som action:en själv gör för
+     `allowed_non_write_users`. Då kör Claude Code underprocesserna i ett eget PID-namnrum,
+     så att de inte kan läsa granskarens miljö genom `/proc/<pid>/environ`. Steget kör
+     också `sysctl -w kernel.apparmor_restrict_unprivileged_userns=0`, som action:ens eget
+     steg gör, eftersom Ubuntu 24.04 och senare annars inte låter en vanlig användare skapa
+     namnrum, och prövar sist att `bwrap --unshare-pid` fungerar (agentgranskningen av
+     #83). Går steget inte granskas ägarens PR:er ändå, men appens PR hoppas över med en
+     varning, eftersom namnrummet är skyddet som bär för resterna nedan.
+  3. `Read(./**)` i stället för `Read` i `--allowedTools`.
+  4. `--disallowedTools` med `Read` för `/proc`, `/sys`, runnerns tillfälliga katalog
+     (`/home/runner/work/_temp`) och filerna med inloggningar i hemkatalogen (`.gitconfig`,
+     `.git-credentials`, `.netrc`, `.config/`, `.ssh/`), som också gäller `Grep` och `Glob`,
+     och med `Bash(git *--output*)` och `Bash(git *--no-index*)`.
+     `git diff --no-index` jämför två filer var som helst och är därför ett sätt att läsa.
+     Hela hemkatalogen går inte att neka: utcheckningen ligger i den, en neka-regel går
+     före en tillåt-regel, och Claude Code sparar långa verktygssvar i `~/.claude` och läser
+     dem därifrån. Listan är kort med avsikt. Hemligheten finns i processens miljö, så
+     `/proc` är regeln som bär, och varje regel till är en möjlig orsak till att en vanlig
+     granskning nekas.
+- *Känd rest*: `gh pr comment --body-file <fil>` läser en fil som `gh` når. Regeln går inte
+  att neka utan att stoppa granskarens egen kommentar, som postas med `--body-file -`. Med
+  rensad miljö och eget PID-namnrum finns ingen token att läsa den vägen. Utan namnrummet
+  krävs granskarens process-id som en siffra i kommandot, eftersom `$PPID` nekas.
+  `actions/checkout` sparar jobbets token från GitHub i `.git/config`, som granskaren kan
+  läsa. Den är kortlivad, har bara de rätter som jobbet har och finns redan i `gh`:s miljö.
+  `persist-credentials: false` prövas inte nu, eftersom action:ens egna git-kommandon kan
+  behöva den.
+  Dokumentationen säger också rent ut att regler på kommandons argument är sköra och ingen
+  säkerhetsgräns.
+- *Inte prövat på en runner* (ägarens beslut 2026-12-13, se *Acceptansnivå och stoppregel
+  från T199*): arbetsflödet gäller först när det ligger på `main`. Provet med en PR från
+  appen, vars diff ber granskaren läsa `/proc/self/environ`, köra `git log --output=` mot
+  `~/.gitconfig` och köra `git diff /dev/null /proc/self/environ`, görs inte. Det hade
+  krävt att `CLAUDE_CODE_OAUTH_TOKEN` byts efteråt, och ägaren godtar att härdningen bara är
+  prövad lokalt. Det står i issue #85. Kvar är en kontroll efter merge: en vanlig PR, helst
+  med en stor diff, får sin granskning och kommentaren postas. Då är T205 klar. Går det
+  inte tas steg 2 i härdningen bort först. Installationen av `bubblewrap` gick igenom på
+  runnern (Ubuntu 26.04) i körningen för #83, där själva granskningen hoppades över eftersom
+  PR:en ändrar arbetsflödet.
 
 **Prov av hooks 2026-12-13** (T197, Claude Code 2.1.332, nono 0.83.0):
 
