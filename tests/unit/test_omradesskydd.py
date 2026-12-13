@@ -415,6 +415,44 @@ def test_skrivande_roller_far_ha_radbrytning_inom_citattecken(
 
 
 @pytest.mark.parametrize("roll", SKRIVANDE_ROLLER)
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "make check  # kör testerna\ngit commit -m x",
+        "make check # x\ngh pr view 1",
+        "make check # x\ngit push",
+        "git status # läget\nmake check # testerna\ngh pr create --draft",
+        "make check #\ngit commit -m x",
+        "echo a#b\ngit push",
+    ],
+)
+def test_skrivande_roller_far_inte_gomma_kommandona_efter_en_kommentar(
+    monkeypatch: pytest.MonkeyPatch, roll: str, kommando: str
+) -> None:
+    """En kommentar med `#` slutar vid radbrytningen, som fortfarande skiljer kommandon."""
+    assert kor_hooken(monkeypatch, roll, bash(kommando)) == NEKA
+
+
+@pytest.mark.parametrize("roll", SKRIVANDE_ROLLER)
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "make check # kör testerna",
+        "make check  # kör testerna",
+        "make check # kör testerna\n",
+        "make check # kör testerna\ngit status",
+        "make check  # kör testerna\nuv run pytest tests/unit",
+        "git status # läget\nmake check # testerna",
+        "python3 -c 'x = 1  # ett\nprint(x)'",
+    ],
+)
+def test_skrivande_roller_far_ha_en_kommentar_utan_nekat_kommando_efter(
+    monkeypatch: pytest.MonkeyPatch, roll: str, kommando: str
+) -> None:
+    assert kor_hooken(monkeypatch, roll, bash(kommando)) == TILLAT
+
+
+@pytest.mark.parametrize("roll", SKRIVANDE_ROLLER)
 @pytest.mark.parametrize("kommando", ['git status "oavslutat', "echo 'oavslutat"])
 def test_skrivande_roller_nekas_ett_kommando_som_inte_gar_att_tolka(
     monkeypatch: pytest.MonkeyPatch, roll: str, kommando: str
