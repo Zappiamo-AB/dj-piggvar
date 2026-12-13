@@ -772,6 +772,104 @@ def test_efterarbetaren_far_inte_kora_rg_eftersom_pre_kor_ett_kommando(
     assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == NEKA
 
 
+# --- efterarbetare: grep bara med flaggor på tillåtlistan (research R36 punkt 6 och R35
+# punkt 2, förgranskningen av #90) ---
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -r T222 specs",
+        "grep -R T222 specs",
+        "grep -rnciwxvohHsEF T222 specs",
+        "grep -lL T222 specs",
+        "grep -A3 T222 specs/001-webbplats-pris-bokning/tasks.md",
+        "grep -B2 -C10 T222 specs/001-webbplats-pris-bokning/tasks.md",
+        "grep -m1 T222 specs/001-webbplats-pris-bokning/tasks.md",
+        "grep -rn -e T221 -e T222 specs",
+        "grep -rn --include='*.md' T222 specs",
+        "grep -rn --exclude='*.toml' T222 specs",
+        "grep -rn --exclude-dir=node_modules T222 specs",
+        "grep -rn --include=*.md --exclude-dir=.venv T222 specs docs",
+    ],
+)
+def test_efterarbetarens_grep_far_ha_flaggorna_pa_tillatlistan(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == TILLAT
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -r --filter='*:gh pr merge 90 --squash' T222 specs",
+        "grep -r --filter=sh T222 specs",
+        "grep -r '--filter=sh' T222 specs",
+        'grep -r "--filter=sh" T222 specs',
+        "grep -r T222 specs --filter=sh",
+        "grep --save-config=.ugrep T222 specs",
+        "grep --save-config T222 specs",
+    ],
+)
+def test_efterarbetarens_grep_nekas_flaggor_som_kor_kommandon_eller_skriver_filer(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    """`grep` i `Bash` är ugrep: `--filter` kör ett kommando och `--save-config` skriver en fil."""
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == NEKA
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -f monster.txt specs",
+        "grep -rnf monster.txt specs",
+        "grep --file=monster.txt specs",
+    ],
+)
+def test_efterarbetarens_grep_far_inte_lasa_monster_ur_en_fil(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == NEKA
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -P T222 specs",
+        "grep -q T222 specs",
+        "grep -z T222 specs",
+        "grep -rnq T222 specs",
+        "grep -r --color=always T222 specs",
+        "grep --recursive T222 specs",
+        "grep --config=.ugrep T222 specs",
+        "grep --include-from=filer.txt T222 specs",
+        "grep --exclude-from=filer.txt T222 specs",
+        "grep -r -- T222 specs",
+    ],
+)
+def test_efterarbetarens_grep_nekas_flaggor_utanfor_tillatlistan(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    """Alla ord som börjar med `-` och inte står på tillåtlistan nekas."""
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == NEKA
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "gh pr view 79 --json title,body --jq .title",
+        "gh issue list --state open --limit 5",
+        "git log --oneline -5 --format=%s",
+        "git diff --stat origin/main...HEAD",
+        "git fetch --prune origin",
+    ],
+)
+def test_efterarbetarens_tillatlista_over_flaggor_galler_bara_grep(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == TILLAT
+
+
 # --- alla roller ---
 
 

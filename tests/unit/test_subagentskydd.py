@@ -189,6 +189,123 @@ def test_rg_nekas_eftersom_pre_kor_ett_kommando(kommando: str) -> None:
     assert skript.skal_att_neka_bash(kommando, PROJEKT) is not None
 
 
+# --- grep: bara flaggor på tillåtlistan (research R35 punkt 2, förgranskningen av #90) ---
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -r TILLATNA scripts",
+        "grep -R TILLATNA scripts",
+        "grep -rn TILLATNA scripts",
+        "grep -rnciwxvohHsEF TILLATNA scripts",
+        "grep -lL TILLATNA scripts",
+        "grep -A3 TILLATNA scripts/subagentskydd.py",
+        "grep -B2 -C10 TILLATNA scripts/subagentskydd.py",
+        "grep -m1 TILLATNA scripts/subagentskydd.py",
+        "grep -rn -e TILLATNA -e NEKA scripts",
+        "grep -rn --include='*.py' TILLATNA scripts",
+        "grep -rn --exclude='*.md' TILLATNA scripts",
+        "grep -rn --exclude-dir=node_modules TILLATNA scripts",
+        "grep -rn --include=*.py --exclude-dir=.venv TILLATNA scripts tests",
+    ],
+)
+def test_grep_med_flaggor_pa_tillatlistan_tillats(kommando: str) -> None:
+    assert skript.skal_att_neka_bash(kommando, PROJEKT) is None
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -r --filter='*:gh pr merge 90 --squash' T222 specs",
+        "grep -r --filter=sh T222 specs",
+        "grep -r '--filter=sh' T222 specs",
+        'grep -r "--filter=sh" T222 specs',
+        "grep -r T222 specs --filter=sh",
+        "grep --save-config=.ugrep T222 specs",
+        "grep --save-config T222 specs",
+    ],
+)
+def test_grep_med_flaggor_som_kor_kommandon_eller_skriver_filer_nekas(kommando: str) -> None:
+    """`grep` i `Bash` är ugrep: `--filter` kör ett kommando och `--save-config` skriver en fil."""
+    assert skript.skal_att_neka_bash(kommando, PROJEKT) is not None
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -f monster.txt scripts",
+        "grep -rnf monster.txt scripts",
+        "grep --file=monster.txt scripts",
+    ],
+)
+def test_grep_som_laser_monster_ur_en_fil_nekas(kommando: str) -> None:
+    assert skript.skal_att_neka_bash(kommando, PROJEKT) is not None
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -P TILLATNA scripts",
+        "grep -q TILLATNA scripts",
+        "grep -z TILLATNA scripts",
+        "grep -rnq TILLATNA scripts",
+        "grep -r --color=always TILLATNA scripts",
+        "grep --recursive TILLATNA scripts",
+        "grep --config=.ugrep TILLATNA scripts",
+        "grep --include-from=filer.txt TILLATNA scripts",
+        "grep --exclude-from=filer.txt TILLATNA scripts",
+        "grep -r -- TILLATNA scripts",
+    ],
+)
+def test_grep_med_en_flagga_utanfor_tillatlistan_nekas(kommando: str) -> None:
+    """Alla ord som börjar med `-` och inte står på tillåtlistan nekas."""
+    assert skript.skal_att_neka_bash(kommando, PROJEKT) is not None
+
+
+def test_hooken_svarar_2_for_grep_med_filter(monkeypatch: pytest.MonkeyPatch) -> None:
+    kommando = "grep -r --filter='*:gh pr merge 90 --squash' T222 specs"
+    anrop = {"tool_name": "Bash", "tool_input": {"command": kommando}}
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(PROJEKT))
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(anrop)))
+    assert skript.main() == 2
+
+
+# --- klamrar är skaltecken (research R35 punkt 2, förgranskningen av #90) ---
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -r aws_secret {/Users/agaren/.aws,src}",
+        "grep -r token {~/.ssh,src}",
+        "grep -rn TILLATNA {scripts,tests}",
+        "grep -rn TILLATNA scripts/{subagentskydd,omradesskydd}.py",
+        "grep -rn 'a{2}' specs",
+        'grep -rn "a{2}" specs',
+        "grep -rn { specs",
+        "grep -rn } specs",
+        "git diff {/etc/hosts,README.md}",
+        "git diff origin/main...HEAD -- {src,tests}",
+        "git log -p -- {../annat-repo,src}",
+        "git show HEAD:{README.md,CLAUDE.md}",
+        "gh pr view {61,62}",
+        "gh pr diff 61 --name-only {a,b}",
+    ],
+)
+def test_klamrar_nekas_i_hela_kommandot(kommando: str) -> None:
+    """Skalet gör `{/utanför,src}` till två ord efter att sökvägarna har prövats."""
+    assert skript.skal_att_neka_bash(kommando, PROJEKT) is not None
+
+
+def test_hooken_svarar_2_for_grep_med_klamrar(monkeypatch: pytest.MonkeyPatch) -> None:
+    kommando = "grep -r aws_secret {/Users/agaren/.aws,src}"
+    anrop = {"tool_name": "Bash", "tool_input": {"command": kommando}}
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(PROJEKT))
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(anrop)))
+    assert skript.main() == 2
+
+
 def test_hooken_svarar_0_for_grep_i_repot(monkeypatch: pytest.MonkeyPatch) -> None:
     anrop = {"tool_name": "Bash", "tool_input": {"command": "grep -rn TILLATNA scripts"}}
     monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(PROJEKT))
