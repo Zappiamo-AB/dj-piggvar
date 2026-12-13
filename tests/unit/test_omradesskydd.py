@@ -115,6 +115,41 @@ def test_testskrivaren_nar_inte_ut_ur_tests_genom_en_symbolisk_lank(
     assert kor_hooken(monkeypatch, TESTSKRIVARE, anrop, projekt) == NEKA
 
 
+@pytest.mark.parametrize("verktyg", SKRIVVERKTYG)
+@pytest.mark.parametrize(
+    "sokvag",
+    [
+        "Tests/unit/test_pris.py",
+        "TESTS/conftest.py",
+        "/repo/dj-piggvar/Tests/conftest.py",
+        "tests/../Tests/unit/test_pris.py",
+    ],
+)
+def test_testskrivaren_far_skriva_under_tests_oavsett_skiftlage(
+    monkeypatch: pytest.MonkeyPatch, verktyg: str, sokvag: str
+) -> None:
+    """På ett filsystem som inte skiljer på stora och små bokstäver är `Tests/` `tests/`."""
+    assert kor_hooken(monkeypatch, TESTSKRIVARE, skrivning(verktyg, sokvag)) == TILLAT
+
+
+@pytest.mark.parametrize("verktyg", SKRIVVERKTYG)
+@pytest.mark.parametrize(
+    "sokvag",
+    [
+        "Src/djpiggvar/__init__.py",
+        "SPECS/001-webbplats-pris-bokning/spec.md",
+        "claude.md",
+        "Tests-kopia/test_pris.py",
+        "Tests/../src/djpiggvar/__init__.py",
+        "/Users/agaren/Tests/test_pris.py",
+    ],
+)
+def test_testskrivaren_far_inte_skriva_utanfor_tests_med_annat_skiftlage(
+    monkeypatch: pytest.MonkeyPatch, verktyg: str, sokvag: str
+) -> None:
+    assert kor_hooken(monkeypatch, TESTSKRIVARE, skrivning(verktyg, sokvag)) == NEKA
+
+
 def test_testskrivaren_far_skriva_under_tests_nar_projektet_ar_en_symbolisk_lank(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -340,6 +375,46 @@ def test_skrivande_roller_far_inte_gomma_kommandona_i_en_kedja(
 
 
 @pytest.mark.parametrize("roll", SKRIVANDE_ROLLER)
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "make check\ngit commit -m x",
+        "make check\ngit push",
+        "git status\ngh pr view 79",
+        "make check\n\ngit commit -m x",
+        "make check \n git push origin HEAD",
+        "git status\nmake check\ngh pr create --draft",
+        "python3 -c 'a = 1\nb = 2'\ngit commit -m x",
+        'echo "rad ett\nrad två"\ngit push',
+    ],
+)
+def test_skrivande_roller_far_inte_gomma_kommandona_efter_en_radbrytning(
+    monkeypatch: pytest.MonkeyPatch, roll: str, kommando: str
+) -> None:
+    """En radbrytning utanför citattecken skiljer kommandon, precis som `;`."""
+    assert kor_hooken(monkeypatch, roll, bash(kommando)) == NEKA
+
+
+@pytest.mark.parametrize("roll", SKRIVANDE_ROLLER)
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "python3 -c 'import sys\nprint(sys.version)'",
+        "python3 -c 'x = 1\ngh = 2\nprint(gh)'",
+        "python3 -c 'rader = 1\ngit commit'",
+        'echo "rad ett\ngit push gör huvudagenten"',
+        "git status\nmake check",
+        "make check\n",
+    ],
+)
+def test_skrivande_roller_far_ha_radbrytning_inom_citattecken(
+    monkeypatch: pytest.MonkeyPatch, roll: str, kommando: str
+) -> None:
+    """En radbrytning inom citattecken skiljer inte kommandon, till exempel i `python3 -c`."""
+    assert kor_hooken(monkeypatch, roll, bash(kommando)) == TILLAT
+
+
+@pytest.mark.parametrize("roll", SKRIVANDE_ROLLER)
 @pytest.mark.parametrize("kommando", ['git status "oavslutat', "echo 'oavslutat"])
 def test_skrivande_roller_nekas_ett_kommando_som_inte_gar_att_tolka(
     monkeypatch: pytest.MonkeyPatch, roll: str, kommando: str
@@ -431,6 +506,102 @@ def test_efterarbetaren_far_inte_kora_kommandon_utanfor_tillatlistan(
     ],
 )
 def test_efterarbetarens_tillatna_kommando_kan_inte_bara_med_sig_ett_annat(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == NEKA
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "gh issue create --title 'Fynd' --body 'rad ett\nrad två'",
+        "gh issue create --title 'Fynd' --body 'filen `scripts/omradesskydd.py` nekar'",
+        "gh issue create --title 'Fynd' --body 'a | b'",
+        "gh issue create --title 'Fynd' --body 'a & b'",
+        "gh issue create --title 'Fynd' --body 'a > b'",
+        "gh issue create --title 'Fynd' --body 'a; b'",
+        "gh issue create --title 'Fynd' --body 'texten $(gh pr merge 79) körs inte här'",
+        "gh issue create --title 'Fynd' --body 'säger \"hej\" och `gh pr merge 79`'",
+        "gh project item-list 1 --owner Zappiamo-AB --format json"
+        " --jq '.items[] | select(.content.number == 12) | .id'",
+    ],
+)
+def test_efterarbetaren_far_ha_alla_tecken_inom_enkla_citattecken(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    """Inom enkla citattecken kör skalet ingenting."""
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == TILLAT
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        'gh issue create --title "Fynd" --body "a | b"',
+        'gh issue create --title "Fynd" --body "a & b"',
+        'gh issue create --title "Fynd" --body "a > b"',
+        'gh issue create --title "Fynd" --body "a; b"',
+        'gh issue create --title "Fynd" --body "rad ett\nrad två"',
+        'gh issue create --title "Fynd" --body "det är a | b"',
+        'gh pr view 79 --json title --jq ".title | length"',
+    ],
+)
+def test_efterarbetaren_far_ha_kedjetecken_och_radbrytning_inom_dubbla_citattecken(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == TILLAT
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        'gh issue create --title "Fynd" --body "kör `gh pr merge 79`"',
+        'gh issue create --title "Fynd" --body "kör $(gh pr merge 79)"',
+        'gh issue create --title "Fynd" --body "hemma i $HOME"',
+        'gh issue create --title "Fynd" --body "det är `gh pr merge 79`"',
+        'gh issue create --title "Fynd" --body "det är $(gh pr merge 79)"',
+        "gh issue create --title 'Fynd' --body \"a | b `gh pr merge 79`\"",
+    ],
+)
+def test_efterarbetaren_nekas_backtick_och_dollar_inom_dubbla_citattecken(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    """Inom dubbla citattecken kör skalet det som står efter backtick och `$`."""
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == NEKA
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "gh issue create --title 'Fynd' --body 'a | b'; gh pr merge 79",
+        "gh issue create --title 'Fynd' --body 'a | b' && gh pr merge 79",
+        "gh pr view 79 --json title --jq '.title | length' | sh",
+        "gh issue create --title 'Fynd' --body 'a > b' > fil.txt",
+        "gh issue create --title 'Fynd' --body 'a | b'\ngh pr merge 79",
+        "gh issue create --title 'Fynd' --body 'a | b' $(gh pr merge 79)",
+        "gh issue create --title 'Fynd' --body 'a | b' `gh pr merge 79`",
+        'gh issue create --title "Fynd" --body "a | b"; gh pr merge 79',
+        'gh issue create --title "Fynd" --body "a | b" | sh',
+        'gh issue create --title "Fynd" --body "rad ett\nrad två"\ngh pr merge 79',
+        "gh issue create --title \"det är\" --body x; gh pr merge 79 'slut'",
+        "gh issue create --title 'säger \"hej' --body x; gh pr merge 79 '\"'",
+    ],
+)
+def test_efterarbetarens_citattecken_skyddar_inte_tecken_utanfor_dem(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == NEKA
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "gh pr merge 79 --body 'a | b'",
+        "gh issue close 73 --comment 'a | b'",
+        "git diff '--output=fil.txt'",
+        "'gh pr view 79 | cat'",
+    ],
+)
+def test_efterarbetarens_citattecken_oppnar_inte_tillatlistan(
     monkeypatch: pytest.MonkeyPatch, kommando: str
 ) -> None:
     assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == NEKA
