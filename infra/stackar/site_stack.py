@@ -14,7 +14,7 @@ from aws_cdk import aws_ssm as ssm
 from constructs import Construct
 
 from stackar.api_stack import URSPRUNGSHEMLIGHET
-from stackar.miljo import Steg
+from stackar.steg_installningar import Steg
 
 # Headern som CloudFront lägger till och Lambdan kontrollerar (T177, research R7).
 URSPRUNGSHEADER = "x-djpiggvar-ursprung"

@@ -171,16 +171,46 @@ def test_dkim_posterna_visas_efter_driftsattningen(
     )
 
 
-def _oidc_rollens_rattigheter(mall: Template) -> str:
-    return str(mall.find_resources("AWS::IAM::Policy"))
+def _oidc_rollen_har_satsen(mall: Template, sats: dict[str, object]) -> None:
+    mall.has_resource_properties(
+        "AWS::IAM::Policy",
+        {"PolicyDocument": {"Statement": Match.array_with([Match.object_like(sats)])}},
+    )
 
 
-def test_oidc_rollen_far_synka_och_invalidera_bada_stegen(mallar: dict[str, Template]) -> None:
-    """T151: samma roll driftsätter test och produktion från main (research R29)."""
-    rattigheter = _oidc_rollens_rattigheter(mallar["drift"])
-    for stack in ("DjPiggvarSite", "DjPiggvarTestSite"):
-        assert f"{stack}:ExportsOutputFnGetAttSajtBucket" in rattigheter
-        assert f"{stack}:ExportsOutputRefDistribution" in rattigheter
+@pytest.mark.parametrize("stack", ["DjPiggvarSite", "DjPiggvarTestSite"])
+def test_oidc_rollen_far_skriva_och_ta_bort_i_bada_stegens_bucket(
+    mallar: dict[str, Template], stack: str
+) -> None:
+    """T151: samma roll synkar sajten till test och produktion från main (research R29)."""
+    bucket = {"Fn::ImportValue": Match.string_like_regexp(f"^{stack}:.*SajtBucket")}
+    _oidc_rollen_har_satsen(
+        mallar["drift"],
+        {
+            "Action": Match.array_with(["s3:List*", "s3:DeleteObject*", "s3:PutObject"]),
+            "Resource": Match.array_with([bucket]),
+        },
+    )
+
+
+@pytest.mark.parametrize("stack", ["DjPiggvarSite", "DjPiggvarTestSite"])
+def test_oidc_rollen_far_invalidera_bada_stegens_distribution(
+    mallar: dict[str, Template], stack: str
+) -> None:
+    """T151: invalideringen gäller båda stegens distribution och inget annat."""
+    distribution = {
+        "Fn::Join": [
+            "",
+            [
+                "arn:aws:cloudfront::111111111111:distribution/",
+                {"Fn::ImportValue": Match.string_like_regexp(f"^{stack}:.*Distribution")},
+            ],
+        ]
+    }
+    _oidc_rollen_har_satsen(
+        mallar["drift"],
+        {"Sid": "Invalidering", "Resource": Match.array_with([distribution])},
+    )
 
 
 def test_oidc_rollen_far_vanta_pa_invalideringen(mallar: dict[str, Template]) -> None:

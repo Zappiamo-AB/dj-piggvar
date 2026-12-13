@@ -15,7 +15,7 @@ from aws_cdk import aws_logs as logs
 from aws_cdk import aws_ssm as ssm
 from constructs import Construct
 
-from stackar.miljo import Steg
+from stackar.steg_installningar import Steg
 
 URSPRUNGSHEMLIGHET = "/djpiggvar/ursprungshemlighet"
 GRANS_ANROP_PER_SEKUND = 20

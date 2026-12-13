@@ -11,8 +11,8 @@ import aws_cdk as cdk
 import pytest
 from aws_cdk.assertions import Match, Template
 
-from stackar.miljo import Steg, steg_for_produktion, steg_for_test
 from stackar.steg import skapa_steg
+from stackar.steg_installningar import Steg, steg_for_produktion, steg_for_test
 
 
 def _robots_beteende() -> dict[str, object]:

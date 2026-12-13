@@ -11,8 +11,8 @@ import os
 import aws_cdk as cdk
 
 from stackar.drift_stack import DriftStack, SesIdentitet
-from stackar.miljo import steg_for_produktion, steg_for_test
 from stackar.steg import skapa_steg
+from stackar.steg_installningar import steg_for_produktion, steg_for_test
 
 app = cdk.App()
 stockholm = cdk.Environment(account=os.environ.get("CDK_DEFAULT_ACCOUNT"), region="eu-north-1")
