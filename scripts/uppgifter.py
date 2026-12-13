@@ -1,9 +1,14 @@
 """Uppgifterna i `tasks.md` när flera sessioner arbetar parallellt (research R33).
 
-`nasta` skriver ut nästa lediga id. Den räknar med uppgifterna på `main` och i arbetskopian och
-med de uppgifter som öppna PR:er lägger till, så att två sessioner inte tar samma nummer:
+`nasta` skriver ut nästa lediga id. Den räknar med uppgifterna på `main` och i arbetskopian, med
+de uppgifter som öppna PR:er lägger till och med `tasks.md` i alla lokala worktrees
+(`git worktree list --porcelain`), också det som inte är committat (T230). Då tar två sessioner
+inte samma nummer, inte heller innan någon av dem har pushat:
 
     uv run python scripts/uppgifter.py nasta specs/001-webbplats-pris-bokning/tasks.md
+
+En worktree som saknar filen eller inte går att läsa hoppas över med en varning på stderr.
+`nasta` skriver ändå ut ett id, och `scripts/konflikter.py` märker en krock efter merge (T231).
 
 `bocka-av` körs av `.github/workflows/bocka-av.yml` efter merge. Den läser raden
 `Klara uppgifter: T169, T170` i PR-texten (miljövariabeln `PR_TEXT`) och bockar av uppgifterna
@@ -88,16 +93,43 @@ def uppgifter_i_text(text: str) -> set[str]:
     return set(UPPGIFTSRAD.findall(text))
 
 
-def nya_uppgifter_i_diff(diff: str, fil: str) -> set[str]:
-    """Id:n på uppgiftsrader som en diff lägger till i `fil`."""
-    nya: set[str] = set()
+def _uppgifter_pa_diffrader(diff: str, fil: str, tecken: str) -> set[str]:
+    """Id:n på uppgiftsrader i `fil` som börjar med `tecken`: `+` är tillagda, `-` borttagna."""
+    funna: set[str] = set()
     aktuell_fil = ""
     for rad in diff.splitlines():
         if rad.startswith("+++ "):
             aktuell_fil = rad.removeprefix("+++ b/")
-        elif aktuell_fil == fil and rad.startswith("+"):
-            nya |= uppgifter_i_text(rad[1:])
-    return nya
+        elif aktuell_fil == fil and rad.startswith(tecken):
+            funna |= uppgifter_i_text(rad[1:])
+    return funna
+
+
+def nya_uppgifter_i_diff(diff: str, fil: str) -> set[str]:
+    """Id:n på uppgiftsrader som en diff lägger till i `fil`."""
+    return _uppgifter_pa_diffrader(diff, fil, "+")
+
+
+def borttagna_uppgifter_i_diff(diff: str, fil: str) -> set[str]:
+    """Id:n på uppgiftsrader som en diff tar bort ur `fil`."""
+    return _uppgifter_pa_diffrader(diff, fil, "-")
+
+
+def worktree_kataloger(utskrift: str) -> list[Path]:
+    """Sökvägarna i utskriften från `git worktree list --porcelain`, i den ordning de står."""
+    start = "worktree "
+    return [Path(rad.removeprefix(start)) for rad in utskrift.splitlines() if rad.startswith(start)]
+
+
+def uppgifter_i_worktrees(kataloger: list[Path], fil: str) -> set[str]:
+    """Id:n i `fil` i varje worktree. En worktree som inte går att läsa hoppas över (T230)."""
+    funna: set[str] = set()
+    for katalog in kataloger:
+        try:
+            funna |= uppgifter_i_text((katalog / fil).read_text())
+        except (OSError, UnicodeDecodeError) as fel:
+            print(f"Varning: hoppar över worktreen {katalog}: {fel}", file=sys.stderr)
+    return funna
 
 
 def nasta_id(*kallor: set[str]) -> str:
@@ -265,7 +297,9 @@ def _nasta(fil: str) -> None:
     _kor("git", "fetch", "--quiet", "origin", "main")
     pa_main = uppgifter_i_text(_kor("git", "show", f"origin/main:{fil}"))
     lokalt = uppgifter_i_text(Path(fil).read_text())
-    print(nasta_id(pa_main, lokalt, _uppgifter_i_oppna_pr(fil)))
+    kataloger = worktree_kataloger(_kor("git", "worktree", "list", "--porcelain"))
+    i_worktrees = uppgifter_i_worktrees(kataloger, fil)
+    print(nasta_id(pa_main, lokalt, i_worktrees, _uppgifter_i_oppna_pr(fil)))
 
 
 def _bocka_av() -> None:
