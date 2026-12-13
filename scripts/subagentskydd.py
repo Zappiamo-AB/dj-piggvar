@@ -17,9 +17,13 @@ Skriptet svarar 0 för att tillåta och 2 för att neka, med skälet på standar
 - Klamrarna `{` och `}` är skaltecken och nekas i hela kommandot, också för `gh` och `git`.
   Skalet gör `{/utanför,src}` till två ord först när kommandot körs, efter att sökvägarna
   har prövats.
+- I `grep` och `git` nekas ett ord som inte är en flagga och som börjar med `*`, `?` eller
+  `[` (`JOKERTECKEN`), också inom citattecken. Skalet byter ut `*` mot filnamnen efter att
+  hooken har prövat kommandot, och en fil vars namn börjar med `--filter=` blir då en flagga.
+  `src/*` tillåts, eftersom det blir sökvägar som börjar med `src/`.
 - Kända rester för `grep`: skaltecken nekas också inom citattecken, så ett mönster med `|`,
-  `$`, omvänt snedstreck eller klamrar går inte, och ett mönster som ser ut som en sökväg
-  utanför repot nekas.
+  `$`, omvänt snedstreck eller klamrar går inte, ett mönster som börjar med ett jokertecken,
+  som `[X]`, går inte, och ett mönster som ser ut som en sökväg utanför repot nekas.
 - `SubagentHandback` släpps igenom. Med det lämnar subagenten sitt svar till sessionen som
   startade den. Det läser och skriver inga filer (issue #74, T212).
 
@@ -59,6 +63,10 @@ SKALTECKEN = frozenset(";&|<>`$\n\\{}")
 # har flaggor som kör kommandon och skriver filer.
 GREPS_KORTA_FLAGGOR = frozenset("rRnclLiwxvohHsEFeABCm0123456789")
 GREPS_LANGA_FLAGGOR = ("--include=", "--exclude=", "--exclude-dir=")
+# Tecknen som skalet byter ut mot filnamn. Ett ord i `grep` eller `git` får inte börja med
+# något av dem, eftersom ett filnamn som börjar med `-` då blir en flagga efter prövningen.
+JOKERTECKEN = ("*", "?", "[")
+KOMMANDON_UTAN_JOKERTECKEN = frozenset({"grep", "git"})
 # Fälten som är sökvägar. Grep har också `pattern`, men det är ett reguljärt uttryck.
 SOKVAGSFALT = {"Read": ("file_path",), "Grep": ("path",), "Glob": ("path", "pattern")}
 # Verktyget som subagenten lämnar sitt svar med. Claude Code lägger till det själv, så det står
@@ -100,6 +108,13 @@ def har_otillaten_grepflagga(ord_: list[str]) -> bool:
     return not all(ar_tillaten_grepflagga(flagga) for flagga in flaggor)
 
 
+def har_ord_som_borjar_med_jokertecken(ord_: list[str]) -> bool:
+    """Sant om kommandot är `grep` eller `git` och ett ord börjar med `*`, `?` eller `[`."""
+    if not KOMMANDON_UTAN_JOKERTECKEN.intersection(ord_[:1]):
+        return False
+    return any(ordet.startswith(JOKERTECKEN) for ordet in ord_[1:])
+
+
 def skal_att_neka(kommando: str) -> str | None:
     """Skälet att neka Bash-kommandot, eller None om det bara läser PR:en och repot."""
     ord_ = tolka(kommando)
@@ -109,6 +124,8 @@ def skal_att_neka(kommando: str) -> str | None:
         return "inga utdatafiler och inte --no-index"
     if har_otillaten_grepflagga(ord_):
         return "grep får bara ha flaggorna på tillåtlistan"
+    if har_ord_som_borjar_med_jokertecken(ord_):
+        return "i grep och git får ett ord inte börja med *, ? eller ["
     return None
 
 

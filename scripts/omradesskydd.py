@@ -29,9 +29,19 @@ tillåta och 2 för att neka, med skälet på standard fel.
   `--`. Tillåtlistan gäller bara `grep`, inte `gh` och `git`.
 - Efterarbetarens kommando prövas tecken för tecken (`FORBJUDNA_TECKEN`). Utanför
   citattecken nekas skaltecknen, alltså `;`, `&`, `|`, `<`, `>`, backtick, `$`, `#`,
-  radbrytning och omvänt snedstreck. Inom enkla citattecken tillåts alla tecken, eftersom
-  skalet inte kör något där. Inom dubbla citattecken nekas backtick och `$`, som kör
-  kommandon, och omvänt snedstreck, som annars kunde dölja var citatet slutar.
+  radbrytning, omvänt snedstreck och klamrarna `{` och `}`. Inom enkla citattecken tillåts
+  alla tecken, eftersom skalet inte kör något där. Inom dubbla citattecken nekas backtick
+  och `$`, som kör kommandon, och omvänt snedstreck, som annars kunde dölja var citatet
+  slutar.
+- Klamrarna nekas utanför citattecken, också för `gh` och `git`, eftersom skalet gör
+  `{'--filter=…',specs}` till en flagga och en sökväg först när kommandot körs, efter att
+  ordet har prövats mot tillåtlistan. Inom enkla och dubbla citattecken expanderar skalet
+  inte klamrar, så där tillåts de, till exempel i `--jq`.
+- I `grep` och `git` nekas ett ord som inte är en flagga och som börjar med `*`, `?` eller
+  `[` (`JOKERTECKEN`), också inom citattecken. Skalet byter ut `*` mot filnamnen efter att
+  hooken har prövat kommandot, och en fil vars namn börjar med `--filter=` blir då en flagga.
+  `src/*` tillåts, eftersom det blir sökvägar som börjar med `src/`. Regeln gäller inte `gh`,
+  eftersom kortens titlar börjar med `[NNN]`.
 - `Read`, `Grep`, `Glob` och `SubagentHandback` (svaret till sessionen som startade
   subagenten) släpps igenom för alla tre.
 
@@ -105,14 +115,16 @@ EFTERARBETARENS_KOMMANDON = frozenset(
 LANGSTA_BORJAN = 3
 # Tecken som kopplar ihop kommandon, styr om utdata eller kör ett kommando inne i ett annat.
 # `#` är med eftersom skalet slutar läsa raden där, så att ett citattecken efter det inte gäller.
-SKALTECKEN = frozenset(";&|<>`$\n\\#")
+# Klamrarna är med eftersom skalet gör `{a,b}` till två ord efter att orden har prövats.
+SKALTECKEN = frozenset(";&|<>`$\n\\#{}")
 # Lägena när efterarbetarens kommando läses tecken för tecken: utanför citattecken, eller
 # citattecknet som är öppet.
 UTANFOR_CITAT = ""
 ENKELT_CITAT = "'"
 DUBBELT_CITAT = '"'
 # Tecknen som nekas i varje läge. Inom enkla citattecken kör skalet ingenting. Inom dubbla
-# kör det det som står efter backtick och `$`, och `\\"` avslutar inte citatet.
+# kör det det som står efter backtick och `$`, och `\\"` avslutar inte citatet. Klamrar
+# expanderar skalet bara utanför citattecken.
 FORBJUDNA_TECKEN = {
     UTANFOR_CITAT: SKALTECKEN,
     ENKELT_CITAT: frozenset(),
@@ -125,6 +137,10 @@ FORBJUDNA_FLAGGOR = ("--output", "--no-index")
 # är ugrep, som har flaggor som kör kommandon och skriver filer.
 GREPS_KORTA_FLAGGOR = frozenset("rRnclLiwxvohHsEFeABCm0123456789")
 GREPS_LANGA_FLAGGOR = ("--include=", "--exclude=", "--exclude-dir=")
+# Tecknen som skalet byter ut mot filnamn. Ett ord i `grep` eller `git` får inte börja med
+# något av dem, eftersom ett filnamn som börjar med `-` då blir en flagga efter prövningen.
+JOKERTECKEN = ("*", "?", "[")
+KOMMANDON_UTAN_JOKERTECKEN = frozenset({"grep", "git"})
 NEKA = 2
 
 
@@ -267,6 +283,13 @@ def har_otillaten_grepflagga(ord_: list[str]) -> bool:
     return not all(ar_tillaten_grepflagga(flagga) for flagga in flaggor)
 
 
+def har_ord_som_borjar_med_jokertecken(ord_: list[str]) -> bool:
+    """Sant om kommandot är `grep` eller `git` och ett ord börjar med `*`, `?` eller `[`."""
+    if not KOMMANDON_UTAN_JOKERTECKEN.intersection(ord_[:1]):
+        return False
+    return any(ordet.startswith(JOKERTECKEN) for ordet in ord_[1:])
+
+
 def skal_att_neka_efterarbetaren(kommando: str) -> str | None:
     """Skälet att neka efterarbetarens Bash-kommando, eller None om det får köras."""
     ord_ = tolka_ett_kommando(kommando)
@@ -276,6 +299,8 @@ def skal_att_neka_efterarbetaren(kommando: str) -> str | None:
         return "efterarbetarens git-kommandon skriver inte till en fil och har inte --no-index"
     if har_otillaten_grepflagga(ord_):
         return "grep får bara ha flaggorna på tillåtlistan"
+    if har_ord_som_borjar_med_jokertecken(ord_):
+        return "i grep och git får ett ord inte börja med *, ? eller ["
     return None
 
 
