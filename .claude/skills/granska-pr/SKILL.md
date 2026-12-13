@@ -32,6 +32,8 @@ PR-numret är `$ARGUMENTS` (eller står i uppdraget du fick).
    samtidigt som CI, så kontrollerna pågår ofta när du börjar. Läs dem igen sist, precis innan
    du rapporterar, och skriv läget i sammanfattningen. Är en kontroll röd, säg vilken och om
    felet hänger ihop med något du har hittat. Pågår den fortfarande, säg det.
+   *Ägarens godkännande* är röd på PR:er från `dj-piggvar-agent` tills ägaren har godkänt dem.
+   Det är väntat och inget fynd, eftersom ägaren läser granskningen först (research R34).
 3. Läs de styrande dokumenten:
    - `.specify/memory/constitution.md` hela.
    - `CLAUDE.md`.

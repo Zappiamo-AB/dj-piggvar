@@ -61,6 +61,8 @@ jobs:
             commit ${{ github.event.pull_request.head.sha }}. PR:en är utcheckad i arbetskatalogen.
             CI och CodeScene körs samtidigt som du granskar. Läs deras läge med
             `gh pr checks` sist, precis innan du postar, och skriv det i sammanfattningen.
+            Statusen Ägarens godkännande är röd på PR:er från dj-piggvar-agent tills ägaren
+            har godkänt dem. Det är väntat och inget fynd.
             Läs .claude/skills/granska-pr/SKILL.md och följ den exakt. Du kör i CI: posta
             sammanfattningen med `gh pr comment` och svara inte med granskningen som meddelande.
           # Bara läsning och kommentarer. --permission-mode default gör listan strikt.
