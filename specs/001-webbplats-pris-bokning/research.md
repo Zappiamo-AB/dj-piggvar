@@ -867,6 +867,11 @@ webbläsaren. Om alla ändrade filer i PR:en matchar listan körs inget, varken 
 Playwright. Listan räknar upp det som säkert inte påverkar sajten, så att en ny katalog med
 sajtinnehåll hellre ger en onödig körning än ett missat underlag.
 
+*Ändrat 2026-12-13 (T191):* CI-jobbet *Bygge, sajttester och end-to-end* läser samma lista med
+`scripts/sajtandring.py` och hoppar över sina steg när alla ändrade filer matchar den. Jobbet är
+obligatoriskt i grenskyddet, så det körs och blir grönt i stället för att utebli. Ändringar i
+`ci.yml` kör alltid stegen.
+
 **Motivering**: Ägaren granskar genom att se resultatet, inte genom att läsa varje rad (constitution
 II). Före- och efterbilderna visar oväntade ändringar i utseendet, och bevisen kopplar varje
 scenario i specen till något som syns.
@@ -972,6 +977,8 @@ på ett sätt som verktygen inte ser, eller om ett kantfall saknas.
    kontroller (`gh pr checks --required --watch`). Är någon röd hoppas granskningen över med en
    notis, eftersom det inte är värt abonnemangets gränser att granska en PR som ändå ska ändras.
    Granskaren ser alltså färdiga testresultat. Det kostar några minuter väntetid på en runner.
+   *Ändrat 2026-12-13 (T190):* jobbet väntar tills alla kontroller som rulesetet kräver har
+   registrerats, i stället för en fast paus, och följer dem var 10:e sekund.
 7. **Manuellt**: i en ny lokal session körs `/granska-pr <nummer>` med samma instruktion, till
    exempel för att ställa följdfrågor eller när CI-granskningen inte kördes.
 
