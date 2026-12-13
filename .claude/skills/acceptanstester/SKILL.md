@@ -18,7 +18,7 @@ Kraven står i konstitutionen, princip II (`.specify/memory/constitution.md`), o
 | `tests/integration/` | Adaptrar och ingångar, API:et från anrop till svar | `make test` |
 | `tests/arkitektur/` | Reglerna för lager och kontexter (import-linter) | `make test` |
 | `tests/infra/` | CDK-stackarna, mot den syntetiserade mallen | `make test` |
-| `tests/innehall/` | Ögonblicksbilden av innehållet | `uv run pytest tests/innehall` (ingår inte i `make check`) |
+| `tests/innehall/` | Innehållet: ögonblicksbilden, källorna och byggkontrollerna | `make test` |
 | `tests/sajt/` | Den byggda sajten i `dist/`, utan webbläsare | `make check` |
 | `tests/e2e/` | Acceptansscenarier i Chromium och WebKit mot den lokala servern | `make e2e` |
 | `tests/smoke/` | Den driftsatta sajten | CI efter driftsättning, inte lokalt |
