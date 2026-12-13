@@ -1867,7 +1867,15 @@ använda dem mer:
      läsa, och hookkommandot slutar med `|| exit 2`.
    - *Inga skills.* `Skill` står inte bland verktygen. `granska-pr` har
      `disable-model-invocation: true` och kan inte heller förladdas med fältet `skills`, så
-     förgranskaren läser SKILL.md som fil.
+     förgranskaren läser SKILL.md som fil. Provet i T218 bekräftade det (R36 punkt 11).
+   - *Inte för PR:er som bara ändrar dokument* (ägarens beslut 2026-12-13, T218). En PR som
+     bara ändrar `specs/`, `docs/` och `CLAUDE.md` förgranskas inte. Den öppnas som utkast,
+     och när kontrollerna är klara markeras den som klar, så att CI granskar den.
+     Förgranskaren var den dyraste subagenten i provet i T217 (83 000–92 000 token per
+     körning), och granskningen i CI görs ändå. Ändrar PR:en något under `.claude/`
+     (agentdefinitioner, skills) eller en hook förgranskas den som förut, eftersom det
+     ändrar hur agenterna beter sig. Det som talar emot: förgranskningen av #88, som bara
+     ändrade dokument, gav rättelser. De fynden kommer nu först i CI-granskningen.
 3. **CI-granskningen är kvar och är den som gäller.** Förgranskaren är inte oberoende på samma
    sätt: den startas av sessionen som skrev koden, läser `.claude/` från grenen i stället för
    från `main` (R32 punkt 4) och har sessionens behörigheter. Den minskar antalet rundor men
@@ -2120,6 +2128,42 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
     form. Konstitutionen blir ingen skill, eftersom en kopia ger två källor. Skills pekar på
     principerna. `speckit-implement` används inte i det här arbetssättet, eftersom den
     implementerar i sessionen och bockar av i `tasks.md`.
+    *Resultat* (T218, 2026-12-13). Tre prov gjordes med en provagent och två provskills med
+    var sitt kodord, som togs bort efteråt:
+    - *En skill utan `disable-model-invocation` går att förladda.* En agent med bara `Glob`
+      återgav kodordet ur den skillen. Kodordet i skillen med `disable-model-invocation: true`
+      såg den inte.
+    - *Subagenterna får `CLAUDE.md`.* Utforskaren citerade regel 9 och raden om AWS-profilen
+      ordagrant, och loggen visade inga verktygsanrop före svaret.
+    - *En subagent med `Bash` får inte `Grep` och `Glob`*, fast de står i `tools`.
+      Efterarbetaren hade bara `Read` och `Bash`. Utforskaren, som inte har `Bash`, hade
+      `Read`, `Grep` och `Glob`. Hookarna nekade `grep` i `Bash` för efterarbetaren och
+      förgranskaren, så de kunde inte söka i filer. Det rättas i T222.
+    - *En förladdningsbar skill syns för alla sessioner i repot.* Provskillen stod i
+      huvudsessionens lista över skills, också med `user-invocable: false`.
+    - *Nya och ändrade agentdefinitioner lästes inte in i den pågående sessionen.* En ny
+      agenttyp hittades inte, och en ändring av utforskarens `tools` och `skills` gällde inte
+      för en utforskare som startades efteråt. Förladdningen prövades därför i en fristående
+      session (`claude -p` från arbetskatalogen). Det säger emot iakttagelsen i T217 att
+      hooken gällde subagenter som startades i samma session. Skillnaden är inte utredd.
+      Räkna med att en ändring i `.claude/agents/` gäller från nästa session.
+    - *Varje start kostar.* De två provkörningarna, som inte gjorde något arbete, använde
+      16 000 och 20 000 token. Med fjorton körningar är det ungefär en tredjedel till
+      hälften av de 640 000 i T217. Antalet körningar styr alltså kostnaden mer än
+      agentdefinitionernas längd (omkring 1 500 token per definition).
+
+    *Beslut efter provet* (ägaren 2026-12-13). Tre skills: `kodhalsa` (förladdas hos
+    implementeraren, och läses av huvudagenten när den skriver i `infra/`),
+    `acceptanstester` (testskrivaren) och `lager-och-kontexter` (implementeraren och
+    utforskaren). De säger hur reglerna uppfylls i det här repot och pekar på
+    konstitutionen, `CLAUDE.md`, kontextkartan och ordlistan för reglerna själva. Mallar och
+    texter och PR:ens och boardens form blev inga skills: `CLAUDE.md` säger det redan och når
+    subagenterna, så en skill hade blivit en andra källa. En förladdad skill läggs hel i
+    subagentens kontext och sparar därför inga token. Vinsten är en källa i stället för
+    flera. Agentdefinitionerna är kortade där de upprepade `CLAUDE.md` eller en skill.
+    `.claude/skills/` och `.claude/agents/` var redan skyddade: hela `.claude/` står i
+    `SKYDDADE_KATALOGER` i `scripts/agentprofil.py` och `scripts/agentskydd.py`, i
+    `STYRANDE_DOKUMENT` i `scripts/omradesskydd.py` och i `docs/autonomt.md`.
 12. **Lärdomar som gäller Zappiamo utöver det här repot** sparas i företagets gemensamma
     kunskapsbank på Google Drive med skillen `zappiamo-bibliotekarie`. Bara huvudagenten
     använder den, och den frågar ägaren först. Skillen finns i ägarens Claude-konto, inte i
@@ -2165,7 +2209,8 @@ dialogen till uppföljningen efter merge. Det tog 37 minuter från den nya grene
   listan och `$( )` nekas. Id:t står nu i agentdefinitionen i stället.
 - *Inte visat: att subagenterna får `CLAUDE.md`.* Subagenterna hänvisade till regler i
   `CLAUDE.md`, men de har `Read` och kan ha läst filen själva. Provet skiljer inte de två
-  fallen åt. Det prövas i T218, tillsammans med förladdningen av skills.
+  fallen åt. Det prövas i T218, tillsammans med förladdningen av skills. *Visat i T218*: de
+  får den, se punkt 11.
 - *Inte prövat: specens belopp och texter ordagrant.* T216 har inga acceptansscenarier, så
   provet säger inget om ett uppdrag som bara pekar räcker för det. Det prövas på nästa
   uppgift i US2 (T221, ägarens beslut 2026-12-13).

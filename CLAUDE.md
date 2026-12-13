@@ -100,7 +100,11 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   Läs själv uppgifterna i `tasks.md` och scenarierna i `spec.md`, så att du kan bedöma svaren.
   PR-beskrivningen får avsnittet *Delmoment* med en rad per subagent: statusraden och commiten.
   Planering görs i Spec Kit, inte med den inbyggda `Plan`. Parallellt arbete på olika issues
-  görs i egna sessioner med egna PR:er. Subagenternas svar börjar med `Status:`. Ett svar med
+  görs i egna sessioner med egna PR:er. Subagenterna har `CLAUDE.md` i kontexten och får
+  skills förladdade med fältet `skills` (`kodhalsa`, `acceptanstester`,
+  `lager-och-kontexter` i `.claude/skills/`). En skill som ska förladdas får inte ha
+  `disable-model-invocation`. En ändring i `.claude/agents/` gäller från nästa session.
+  Subagenternas svar börjar med `Status:`. Ett svar med
   `Status: kunde inte …`, eller utan statusrad, visas för ägaren och används inte. En autonom
   session startar inte `testskrivare`, `implementerare` eller `efterarbetare` förrän T203 är
   klar.
@@ -113,7 +117,9 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   *Blockerande* och *Bör åtgärdas* (styrande dokument rättar huvudagenten själv), och se till
   att PR-beskrivningen får avsnittet *Förgranskning* (fynden och vad som rättades eller
   avböjdes). Posta inte fynden som kommentar. Markera sedan PR:en som klar
-  (`gh pr ready`), så att CI granskar den.
+  (`gh pr ready`), så att CI granskar den. En PR som bara ändrar `specs/`, `docs/` och
+  `CLAUDE.md` förgranskas inte: markera den som klar när kontrollerna är klara. Ändras något
+  under `.claude/` eller en hook förgranskas den som vanligt.
 - Varje PR granskas av en agent med frisk kontext (research R32): automatiskt i CI, eller med
   `/granska-pr <nummer>` i en ny session. Den granskningen görs aldrig i samma session som
   skrev PR:en, och förgranskningen ersätter den inte. Granskningsregler ändras i

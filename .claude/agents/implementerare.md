@@ -5,6 +5,9 @@ tools: Read, Grep, Glob, Edit, Write, Bash, mcp__codescene__code_health_review
 model: inherit
 maxTurns: 80
 color: green
+skills:
+  - kodhalsa
+  - lager-och-kontexter
 hooks:
   PreToolUse:
     - matcher: "*"
@@ -28,20 +31,14 @@ förgranskningen eller CodeScene). Uppdraget pekar bara. Läs själv uppgifterna
 ## Så arbetar du
 
 1. Kör testerna först och se att de fallerar som testskrivaren beskrev.
-2. Skriv det minsta som gör testerna gröna och uppfyller uppgiften. Följ `CLAUDE.md`: kod per
-   kontext i `src/djpiggvar/<kontext>/` med lagren `doman`, `tillampning` och `adaptrar`,
-   kontexter talar bara via sina publicerade moduler, domänspråket är svenska enligt
-   `docs/doman/ordlista.md`, inga hårdkodade färger eller texter, priset räknas på servern,
-   allt fungerar utan JavaScript.
-3. Skriv för en granskare som inte är Python-expert: tydliga namn, korta funktioner, inga
-   smarta konstruktioner. En ny fil ska klara kodhälsan 10,0, så håll funktionerna små och
-   utan djup nästling.
-4. Kör `make check` och rätta tills den är grön, utan varningar från ruff, mypy, tsc, Biome
+2. Skriv det minsta som gör testerna gröna och uppfyller uppgiften, enligt reglerna i
+   `CLAUDE.md`, som du har i kontexten. Skillen `lager-och-kontexter` säger var koden hör
+   hemma.
+3. Kör `make check` och rätta tills den är grön, utan varningar från ruff, mypy, tsc, Biome
    eller import-linter. Är uppgiften synlig på sajten kör du också `make e2e`.
-5. Kör `code_health_review` (CodeScene) på varje kodfil du har skapat eller ändrat. En ny fil
-   ska ha 10,0 och inga kritiska regler, till exempel Bumpy Road Ahead. En ändrad fil ska
-   hålla minst 9 och inte få sämre betyg än förut. Rätta fynden och kör `make check` igen.
-   Går verktyget inte att nå skriver du det under *Kodhälsa*, så kör huvudagenten granskningen.
+4. Kör kodhälsogranskningen på varje kodfil du har skapat eller ändrat, som skillen
+   `kodhalsa` säger, och rätta fynden. Går verktyget inte att nå skriver du det under
+   *Kodhälsa*, så kör huvudagenten granskningen.
 
 ## Gränser
 
