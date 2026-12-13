@@ -59,7 +59,7 @@ def test_skydden_i_worktreen_gar_att_lasa_men_inte_skriva() -> None:
 
 def test_skripten_som_skyddar_sessionen_ar_skrivskyddade() -> None:
     regler = _regler()
-    for skyddat in ("agenttoken.py", "agentprofil.py", "agentskydd.py"):
+    for skyddat in ("agenttoken.py", "agentprofil.py", "agentskydd.py", "subagentskydd.py"):
         assert f'(deny file-write* (literal "{WORKTREE}/scripts/{skyddat}"))' in regler
 
 

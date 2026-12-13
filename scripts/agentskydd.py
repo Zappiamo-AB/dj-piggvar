@@ -1,0 +1,803 @@
+"""Policyn för en autonom agentsession: en `PreToolUse`-hook (research R34 punkt 3, T197).
+
+Claude Code skickar varje verktygsanrop som JSON på standard in. Skriptet svarar 0 för att
+tillåta och 2 för att neka, med skälet på standard fel, så att agenten får ett tydligt besked.
+Reglerna:
+
+- **Förstörande kommandon** nekas: `git reset --hard`, `git clean`, `git push --force` och
+  `--delete`, `git branch -D`, `git stash`, `rm -rf` utanför worktreen, `gh pr merge`, `gh api` mot
+  rulesets, hemligheter och merge, samt `orca`, `op`, `aws`, `cdk deploy`, `claude` och `nono`.
+  `uv add` och `npm install <paket>` nekas, eftersom ett nytt beroende är ägarens beslut.
+  Av `gh` tillåts bara `gh api`, eftersom de färdiga kommandona använder GraphQL, som är stängt.
+- **Skyddade filer** får inte skrivas: specen, konstitutionen, prisreglerna, ordlistan,
+  `infra/`, `.github/`, `.claude/`, skydden själva och verktygens konfiguration. Beskedet är
+  att stanna och fråga ägaren. En relativ sökväg prövas från varje katalog som
+  kommandot kan stå i efter `cd` och `git -C`. `find` med `-delete` eller `-exec` får bara
+  börja där inget skyddat finns, och kommandot efter `-exec` prövas som ett eget kommando.
+- **MCP**: bara CodeScenes granskningsverktyg.
+- **Efter 30 minuter** tillåts bara det som lämnar över: `git add`, `git commit`, `git push`,
+  `git status` och `gh api`.
+
+Hooken läser bara anropet. Ett skript som agenten skriver själv syns inte här. Därför är
+hooken ett skyddsräcke, och sandlådan och GitHub är gränserna. Skyddet nekar när det inte kan
+avgöra: ett anrop eller ett kommando som inte går att tolka, eller en starttid som saknas.
+
+Starten (`agent/i_sandladan.sh`) kopplar in hooken från klonen av `main`, med
+`claude --setting-sources project --settings "$(agentskydd.py installningar <worktree>)"`.
+Skriptet körs alltså aldrig från worktreen, och sessionens egna användarinställningar läses
+inte. Det använder bara standardbiblioteket och körs med datorns egen `python3`.
+"""
+
+# Datorns egen `python3` på macOS är 3.9.
+from __future__ import annotations
+
+import dataclasses
+import json
+import os
+import re
+import shlex
+import sys
+import time
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+GRANS_MINUTER = 30
+NEKA = 2
+SYSTEMETS_PYTHON = "/usr/bin/python3"
+# Samma lista som `CS_ENABLED_TOOLS` i `scripts/agentprofil.py`. Ett test håller dem lika.
+CODESCENE_VERKTYG = (
+    "code_health_review",
+    "code_health_score",
+    "pre_commit_code_health_safeguard",
+    "analyze_change_set",
+    "explain_code_health",
+)
+LASVERKTYG = frozenset({"Read", "Grep", "Glob"})
+SOKVAGSFALT = ("file_path", "notebook_path")
+
+SKYDDADE_KATALOGER = (".claude", ".github", "agent", "infra")
+SKYDDADE_FILER = (
+    ".mcp.json",
+    ".specify/memory/constitution.md",
+    "config/prisregler.toml",
+    "docs/doman/ordlista.md",
+    "scripts/agentskydd.py",
+    "scripts/agenttoken.py",
+    "scripts/agentprofil.py",
+    "scripts/subagentskydd.py",
+    # Verktygens konfiguration: ruff, mypy, import-linter, täckning, Biome, tsc och `make check`.
+    "pyproject.toml",
+    "biome.json",
+    "frontend/tsconfig.json",
+    "Makefile",
+    # Beroendena. Ett nytt beroende är ägarens beslut.
+    "package.json",
+)
+# Jämförs med små bokstäver, eftersom filsystemet på macOS inte skiljer på stora och små.
+SKYDDAT = re.compile(
+    "|".join(
+        [
+            r"specs/[^/]+/spec\.md",
+            *(re.escape(fil.casefold()) for fil in SKYDDADE_FILER),
+            *(re.escape(katalog) + "(/.*)?" for katalog in SKYDDADE_KATALOGER),
+        ]
+    )
+)
+
+# Kataloger som har en skyddad fil under sig, till exempel `config`. `find -delete` får inte
+# börja i en sådan, och inte heller i worktreen själv.
+OVER_SKYDDADE_FILER = sorted(
+    {str(katalog).casefold() for fil in SKYDDADE_FILER for katalog in Path(fil).parents} - {"."}
+)
+HAR_SKYDDAT = re.compile("|".join([r"specs(/[^/]+)?", *map(re.escape, OVER_SKYDDADE_FILER)]))
+
+SKILJETECKEN = "();<>|&"
+# Grupp 3 är resten av raden efter `<<EOF`, till exempel en omdirigering. Den behålls.
+HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n(?:.*?\n)?\s*\2\b", re.DOTALL)
+SKAL = frozenset({"bash", "sh", "zsh", "dash"})
+C_FLAGGA = re.compile(r"-\w*c\w*")
+# Ord som står framför ett annat program utan att ändra vad det gör.
+KOR_ETT_ANNAT_PROGRAM = frozenset(
+    {"env", "sudo", "command", "exec", "builtin", "nohup", "time", "timeout", "nice", "xargs"}
+    | {"npx", "uv", "uvx"}
+)
+SKALETS_ORD = frozenset({"{", "!", "if", "then", "else", "elif", "do", "while", "until"})
+FORLED = KOR_ETT_ANNAT_PROGRAM | SKALETS_ORD
+VARIABEL = re.compile(r"\w+=.*", re.DOTALL)
+KORT_FLAGGA = re.compile(r"-[A-Za-z]+")
+PA_PLATS = re.compile(r"--in-place.*|-\w*i\S*")
+
+GIT_FLAGGOR_MED_VARDE = frozenset({"-C", "-c", "--git-dir", "--work-tree", "--namespace"})
+GIT_TVANG = frozenset({"--force", "--force-with-lease", "--force-if-includes", "--mirror"})
+GIT_TAR_BORT = frozenset({"--delete", "--prune"})
+GIT_SKRIVER_FILER = frozenset({"checkout", "restore", "rm", "mv", "apply"})
+GIT_LAMNAR_OVER = frozenset({"add", "commit", "push", "status"})
+GH_SKYDDAT = ("graphql", "rulesets", "secrets", "/merge")
+CDK_UTAN_AWS = frozenset({"synth", "synthesize", "ls", "list", "doctor"})
+UTANFOR_SESSIONEN = frozenset({"orca", "op", "aws", "claude", "nono"})
+SKRIVER_FILER = frozenset({"mv", "cp", "touch", "truncate", "chmod", "ln", "install", "tee"})
+SKRIVER_PA_PLATS = frozenset({"sed", "perl"})
+BYTER_KATALOG = frozenset({"cd", "pushd"})
+# Varje `cd` kan fördubbla antalet kataloger som kommandot kan stå i. Fler än så här nekas.
+FLEST_KATALOGER = 16
+FIND_KOR = frozenset({"-exec", "-ok"})
+FIND_KOR_I_FILENS_KATALOG = frozenset({"-execdir", "-okdir"})
+FIND_SKRIVER = frozenset({"-delete"}) | FIND_KOR | FIND_KOR_I_FILENS_KATALOG
+FIND_SKRIVER_FIL = frozenset({"-fprint", "-fprint0", "-fprintf", "-fls"})
+FIND_ORD = FIND_SKRIVER | FIND_SKRIVER_FIL
+NPM_ANDRAR = ("install", "i", "add", "uninstall", "un", "rm", "remove")
+ANDRAR_BEROENDEN = frozenset(
+    {("uv", "add"), ("uv", "remove"), *(("npm", underkommando) for underkommando in NPM_ANDRAR)}
+)
+
+FRAGA_AGAREN = "är skyddad i en autonom session. Stanna och fråga ägaren"
+TIDEN_AR_SLUT = (
+    "Tiden är slut (30 minuter). Lämna över: git add, git commit, git push origin HEAD "
+    "och öppna ett utkast till PR med gh api (docs/autonomt.md)"
+)
+NYTT_BEROENDE = "ett ändrat beroende är ägarens beslut. Stanna och fråga ägaren"
+OTOLKBART = "kommandot går inte att tolka. Skriv det enklare, ett kommando i taget"
+DELAT_FIND = (
+    "ett find-uttryck står utan find och går inte att pröva. Skriv find med ett enda -exec, "
+    "sist i kommandot"
+)
+RECEPTEN = "bara gh api fungerar i en autonom session, se recepten i docs/autonomt.md"
+
+
+@dataclass(frozen=True)
+class Session:
+    projekt: Path  # sessionens worktree
+    katalog: Path  # katalogen som anropet körs i
+    tiden_ar_slut: bool
+    # Katalogerna som kommandot kan stå i efter `cd` tidigare i samma kommando.
+    efter_cd: tuple[Path, ...] = ()
+
+
+Regel = Callable[[list[str], Session], "str | None"]
+
+
+def forsta_skalet(skal: Iterable[str | None]) -> str | None:
+    """Det första skälet att neka, eller None om inget finns."""
+    return next((ett for ett in skal if ett is not None), None)
+
+
+# --- Sökvägar -------------------------------------------------------------------------------
+
+
+def kataloger(session: Session) -> list[Path]:
+    """Alla kataloger som en relativ sökväg kan räknas från: anropets, och varje katalog som
+    ett `cd` tidigare i kommandot kan ha lett till.
+
+    Hooken vet inte om ett `cd` gäller nästa kommando, till exempel när det står i en
+    parentes. Därför läggs kataloger bara till, och en sökväg prövas från var och en.
+    """
+    return [session.katalog, *session.efter_cd]
+
+
+def i_katalogen(mal: str, session: Session) -> Session:
+    """Sessionen efter `cd <mål>`, räknat från varje katalog som kommandot kan stå i."""
+    nya = {(katalog / Path(mal).expanduser()).resolve() for katalog in kataloger(session)}
+    return dataclasses.replace(session, efter_cd=tuple(sorted(nya.union(session.efter_cd))))
+
+
+def relativt_projektet(hel: Path, projekt: Path) -> str | None:
+    """Sökvägen räknad från worktreen, med små bokstäver. None om den ligger utanför.
+    Worktreen själv blir en tom text."""
+    text = str(hel).casefold()
+    rot = str(projekt).casefold()
+    if text == rot:
+        return ""
+    return text[len(rot) + 1 :] if text.startswith(f"{rot}/") else None
+
+
+def i_projektet(sokvag: str, session: Session) -> list[str | None]:
+    """Sökvägen räknad från worktreen, en gång per katalog som den kan räknas från.
+
+    `~`, `..` och symboliska länkar löses upp. None betyder utanför worktreen.
+    """
+    hela = [(katalog / Path(sokvag).expanduser()).resolve() for katalog in kataloger(session)]
+    return [relativt_projektet(hel, session.projekt) for hel in hela]
+
+
+def ar_skyddad(sokvag: str, session: Session) -> bool:
+    relativa = [ett for ett in i_projektet(sokvag, session) if ett is not None]
+    return any(SKYDDAT.fullmatch(relativ) for relativ in relativa)
+
+
+def stannar_i_projektet(sokvag: str, session: Session) -> bool:
+    """Sant om sökvägen ligger under worktreen. Worktreen själv och variabler räknas inte."""
+    return "$" not in sokvag and all(i_projektet(sokvag, session))
+
+
+def utan_skyddat(sokvag: str, session: Session) -> bool:
+    """Sant om katalogen ligger i worktreen och varken är skyddad eller har något skyddat
+    under sig."""
+    if not stannar_i_projektet(sokvag, session) or ar_skyddad(sokvag, session):
+        return False
+    return not any(HAR_SKYDDAT.fullmatch(str(relativ)) for relativ in i_projektet(sokvag, session))
+
+
+def skal_for_skyddade(sokvagar: Iterable[str], session: Session) -> str | None:
+    """Skälet att neka om någon av sökvägarna är en skyddad fil."""
+    skyddade = [sokvag for sokvag in sokvagar if ar_skyddad(sokvag, session)]
+    return f"{skyddade[0]} {FRAGA_AGAREN}" if skyddade else None
+
+
+def utan_flaggor(argument: list[str]) -> list[str]:
+    return [ett for ett in argument if not ett.startswith("-")]
+
+
+def korta_flaggor(argument: list[str]) -> str:
+    """Bokstäverna i alla korta flaggor, så att `-uf` räknas som både `-u` och `-f`."""
+    return "".join(ett[1:] for ett in argument if KORT_FLAGGA.fullmatch(ett))
+
+
+def langa_flaggor(argument: list[str]) -> set[str]:
+    """De långa flaggorna utan värde, så att `--force-with-lease=gren` räknas som flaggan."""
+    return {ett.split("=")[0] for ett in argument if ett.startswith("--")}
+
+
+# --- Tolka kommandot ------------------------------------------------------------------------
+
+
+def ar_citattecken(citat: str, tecken: str, forra: str) -> bool:
+    """Sant om tecknet öppnar eller stänger ett citat. Efter ett bakstreck gör det inte det,
+    utom inne i enkla citattecken, där bakstrecket är ett vanligt tecken."""
+    if tecken not in "'\"":
+        return False
+    return forra != "\\" or citat == "'"
+
+
+def citat_efter(citat: str, tecken: str, forra: str) -> str:
+    """Vilket citattecken som är öppet efter det här tecknet. Tom text om inget är öppet."""
+    if not ar_citattecken(citat, tecken, forra):
+        return citat
+    if not citat:
+        return tecken
+    return "" if tecken == citat else citat
+
+
+def avslutar_find(kommando: str, plats: int, citat: str) -> bool:
+    """Sant om `;` på platsen inte är ett skiljetecken för skalet: `\\;`, `';'` eller `";"`.
+    Så avslutas `find -exec`. Efter två bakstreck är `;` ett vanligt skiljetecken."""
+    fore = kommando[max(plats - 2, 0) : plats]
+    if not citat:
+        return fore.endswith("\\") and not fore.endswith("\\\\")
+    return fore.endswith(citat) and kommando[plats + 1 : plats + 2] == citat
+
+
+def for_tolken(kommando: str, plats: int, citat: str) -> str:
+    """Tecknet som tolken ska se. `$` och backtick i enkla citattecken blir mellanslag, för
+    där kör skalet inget. Ett `;` som avslutar `find -exec` blir `+`, så att kommandot inte
+    delas där."""
+    tecken = kommando[plats]
+    if citat == "'" and tecken in "$`":
+        return " "
+    if tecken == ";" and avslutar_find(kommando, plats, citat):
+        return "+"
+    return tecken
+
+
+def dolj_for_tolken(kommando: str) -> str:
+    """Kommandot med de tecken utbytta som tolken annars läser fel, se `for_tolken`."""
+    resultat = []
+    citat = ""
+    forra = ""
+    for plats, tecken in enumerate(kommando):
+        citat = citat_efter(citat, tecken, forra)
+        resultat.append(for_tolken(kommando, plats, citat))
+        forra = tecken
+    return "".join(resultat)
+
+
+def forbered(kommando: str) -> str:
+    """Tar bort heredoc-texter och gör radbrytningar till `;`, så att varje rad blir ett
+    eget kommando. En rad som slutar med bakstreck fortsätter på nästa."""
+    utan_heredoc = HEREDOC.sub(r"\3 ", kommando)
+    return dolj_for_tolken(utan_heredoc.replace("\\\n", " ").replace("\n", " ; "))
+
+
+def ord_i(kommando: str) -> list[str] | None:
+    """Orden i kommandot med skaltecknen som egna ord, eller None om det inte går att tolka."""
+    tolk = shlex.shlex(forbered(kommando), posix=True, punctuation_chars=SKILJETECKEN)
+    tolk.whitespace_split = True
+    tolk.commenters = ""
+    try:
+        return list(tolk)
+    except ValueError:
+        return None
+
+
+def ar_omdirigering(ett: str) -> bool:
+    return ">" in ett and set(ett) <= set("<>&|")
+
+
+def ar_skiljetecken(ett: str) -> bool:
+    """Sant för `;`, `&&`, `|` och parenteser. Ett tomt ord (`''`) är ett vanligt argument."""
+    return bool(ett) and set(ett) <= set(SKILJETECKEN) and not ar_omdirigering(ett)
+
+
+def dela(alla_ord: list[str]) -> list[list[str]]:
+    """Delar orden i enkla kommandon vid `;`, `&&`, `||`, `|`, `&` och parenteser."""
+    kommandon: list[list[str]] = [[]]
+    for ett in alla_ord:
+        if ar_skiljetecken(ett):
+            kommandon.append([])
+        else:
+            kommandon[-1].append(ett)
+    return [enkelt for enkelt in kommandon if enkelt]
+
+
+def program(enkelt: list[str]) -> str:
+    """Programmets namn utan katalog, så att `/usr/bin/git` räknas som `git`."""
+    return os.path.basename(enkelt[0]) if enkelt else ""
+
+
+def utan_variabler(enkelt: list[str]) -> list[str]:
+    """Kommandot utan variabler framför, som i `GIT_PAGER=cat git log`."""
+    plats = 0
+    while plats < len(enkelt) and VARIABEL.fullmatch(enkelt[plats]):
+        plats += 1
+    return enkelt[plats:]
+
+
+def fran_forsta_bevakade(enkelt: list[str]) -> list[str]:
+    """Kommandot från det första program som har en regel. Tomt om inget har det."""
+    platser = [plats for plats, ett in enumerate(enkelt) if os.path.basename(ett) in BEVAKADE]
+    return enkelt[platser[0] :] if platser else []
+
+
+def karnan(enkelt: list[str]) -> list[str]:
+    """Kommandot utan variabler och förled, till exempel `git clean` i `sudo -n git clean`."""
+    utan = utan_variabler(enkelt)
+    return fran_forsta_bevakade(utan[1:]) if program(utan) in FORLED else utan
+
+
+def efter_c_flaggan(enkelt: list[str]) -> list[str]:
+    """Texten som ett skal kör med `-c`, också när flaggan står i en klunga som `-lc`."""
+    platser = [plats for plats, ett in enumerate(enkelt) if C_FLAGGA.fullmatch(ett)]
+    return enkelt[platser[0] + 1 : platser[0] + 2] if platser else []
+
+
+def texter_till_skal(enkelt: list[str]) -> list[str]:
+    """Texten efter `-c` för varje skal i kommandot, också bakom `find -exec` och `xargs`."""
+    platser = [plats for plats, ett in enumerate(enkelt) if os.path.basename(ett) in SKAL]
+    return [text for plats in platser for text in efter_c_flaggan(enkelt[plats:])]
+
+
+def texter_i_andra_skal(enkelt: list[str]) -> list[str]:
+    """Text som körs som egna kommandon: `$(...)` och backtick, `bash -c` och `eval`.
+
+    Ett kommando mellan backtick kan vara delat på flera ord. Därför prövas hela kommandot
+    en gång till, med `$(` och backtick som skiljetecken.
+    """
+    hela = " ".join(enkelt)
+    texter = [hela.replace("$(", " ; ").replace("`", " ; ")] if "$(" in hela or "`" in hela else []
+    texter.extend(texter_till_skal(enkelt))
+    karna = karnan(enkelt)
+    if program(karna) == "eval":
+        texter.append(" ".join(karna[1:]))
+    return texter
+
+
+def enkla_kommandon(kommando: str) -> list[list[str]] | None:
+    """Alla enkla kommandon i texten, också de som körs i ett annat skal. None om något
+    inte går att tolka."""
+    ko = [kommando]
+    resultat: list[list[str]] = []
+    while ko:
+        alla_ord = ord_i(ko.pop())
+        if alla_ord is None:
+            return None
+        for enkelt in dela(alla_ord):
+            resultat.append(enkelt)
+            ko.extend(texter_i_andra_skal(enkelt))
+    return resultat
+
+
+def omdirigeringar(enkelt: list[str]) -> list[str]:
+    """Filerna som kommandot skriver till med `>` och `>>`."""
+    return [enkelt[plats + 1] for plats, ett in enumerate(enkelt[:-1]) if ar_omdirigering(ett)]
+
+
+# --- Regler för git -------------------------------------------------------------------------
+
+
+def git_argument(enkelt: list[str]) -> list[str]:
+    """Underkommandot och dess argument, utan gits egna flaggor före det (`-C`, `-c`)."""
+    rest = enkelt[1:]
+    while rest and rest[0].startswith("-"):
+        rest = rest[2:] if rest[0] in GIT_FLAGGOR_MED_VARDE else rest[1:]
+    return rest
+
+
+def git_reset(argument: list[str]) -> str | None:
+    if "--hard" in argument:
+        return "git reset --hard förstör ändringar som inte är incheckade"
+    return None
+
+
+def git_clean(_argument: list[str]) -> str | None:
+    return "git clean tar bort filer som inte går att få tillbaka"
+
+
+def tvingar_push(argument: list[str]) -> bool:
+    tvang = GIT_TVANG & langa_flaggor(argument) or "f" in korta_flaggor(argument)
+    return bool(tvang) or any(ett.startswith("+") for ett in argument)
+
+
+def push_tar_bort(argument: list[str]) -> bool:
+    tar_bort = GIT_TAR_BORT & langa_flaggor(argument) or "d" in korta_flaggor(argument)
+    return bool(tar_bort) or any(ett.startswith(":") for ett in argument)
+
+
+def git_push(argument: list[str]) -> str | None:
+    if tvingar_push(argument):
+        return "git push med tvång skriver över historiken på GitHub"
+    if push_tar_bort(argument):
+        return "git push som tar bort en gren på GitHub är inte tillåtet"
+    return None
+
+
+def git_branch(argument: list[str]) -> str | None:
+    korta = korta_flaggor(argument)
+    langa = langa_flaggor(argument)
+    tar_bort = "d" in korta or "--delete" in langa
+    tvingar = "f" in korta or "--force" in langa
+    tar_bort_med_tvang = tar_bort and tvingar
+    if "D" in korta or tar_bort_med_tvang:
+        return "git branch -D tar bort en gren som inte är mergad. Använd -d"
+    return None
+
+
+def git_stash(argument: list[str]) -> str | None:
+    if argument[:1] in (["list"], ["show"]):
+        return None
+    return "git stash delas med andra worktrees. Gör en commit i stället"
+
+
+GIT_REGLER: dict[str, Callable[[list[str]], str | None]] = {
+    "reset": git_reset,
+    "clean": git_clean,
+    "push": git_push,
+    "branch": git_branch,
+    "stash": git_stash,
+}
+
+
+def git_skyddade(argument: list[str], session: Session) -> str | None:
+    """`git checkout`, `restore`, `rm`, `mv` och `apply` får inte peka på en skyddad fil."""
+    if argument[:1] and argument[0] in GIT_SKRIVER_FILER:
+        return skal_for_skyddade(utan_flaggor(argument[1:]), session)
+    return None
+
+
+def i_gits_katalog(enkelt: list[str], session: Session) -> Session:
+    """Sessionen i katalogen som `git -C <katalog>` pekar på. Flaggan kan stå flera gånger
+    före underkommandot, och varje gång räknas från den förra."""
+    fore = enkelt[: len(enkelt) - len(git_argument(enkelt))]
+    for plats in [plats for plats, ett in enumerate(fore[:-1]) if ett == "-C"]:
+        session = i_katalogen(fore[plats + 1], session)
+    return session
+
+
+def regel_git(enkelt: list[str], session: Session) -> str | None:
+    argument = git_argument(enkelt)
+    underkommando = argument[0] if argument else ""
+    forstorande = GIT_REGLER.get(underkommando, lambda _argument: None)
+    skyddade = git_skyddade(argument, i_gits_katalog(enkelt, session))
+    return forsta_skalet([forstorande(argument[1:]), skyddade])
+
+
+# --- Regler för andra program ---------------------------------------------------------------
+
+
+def regel_rm(enkelt: list[str], session: Session) -> str | None:
+    mal = utan_flaggor(enkelt[1:])
+    rekursivt = "--recursive" in enkelt or bool(set(korta_flaggor(enkelt)) & {"r", "R"})
+    if rekursivt and not all(stannar_i_projektet(ett, session) for ett in mal):
+        return "rm -r utanför worktreen är inte tillåtet"
+    return skal_for_skyddade(mal, session)
+
+
+def regel_gh(enkelt: list[str], _session: Session) -> str | None:
+    argument = enkelt[1:]
+    if argument[:2] == ["pr", "merge"]:
+        return "agenten mergar aldrig. Ägaren mergar"
+    if argument[:1] != ["api"]:
+        return RECEPTEN
+    # Fält som `-f body=...` och uttryck till `--jq` är text, inte adressen som anropas.
+    adresser = [ett for ett in argument if not re.search(r"[\s=]", ett)]
+    if any(skyddat in adress for adress in adresser for skyddat in GH_SKYDDAT):
+        return "gh api mot rulesets, hemligheter, merge och GraphQL är inte tillåtet"
+    return None
+
+
+def regel_cdk(enkelt: list[str], _session: Session) -> str | None:
+    underkommando = utan_flaggor(enkelt[1:])[:1]
+    if underkommando and underkommando[0] not in CDK_UTAN_AWS:
+        return "cdk mot AWS är inte tillåtet i en autonom session. Stanna och fråga ägaren"
+    return None
+
+
+def regel_utanfor_sessionen(enkelt: list[str], _session: Session) -> str | None:
+    return f"{program(enkelt)} når utanför sessionen och är inte tillåtet i en autonom session"
+
+
+def regel_skriver_filer(enkelt: list[str], session: Session) -> str | None:
+    return skal_for_skyddade(utan_flaggor(enkelt[1:]), session)
+
+
+def regel_skriver_pa_plats(enkelt: list[str], session: Session) -> str | None:
+    """`sed -i` och `perl -pi` ändrar filen de läser."""
+    if any(PA_PLATS.fullmatch(ett) for ett in enkelt[1:]):
+        return skal_for_skyddade(utan_flaggor(enkelt[1:]), session)
+    return None
+
+
+def find_borjar_fel(enkelt: list[str], session: Session) -> str | None:
+    """`find` med `-delete` eller `-exec` får bara börja i kataloger utan skyddade filer."""
+    flaggor = [plats for plats, ett in enumerate(enkelt) if ett.startswith("-")]
+    start = enkelt[1 : flaggor[0]] if flaggor else []
+    if start and all(utan_skyddat(ett, session) for ett in start):
+        return None
+    return (
+        "find med -delete eller -exec får bara börja i en katalog i worktreen utan skyddade "
+        "filer, till exempel src eller tests"
+    )
+
+
+def find_kor(enkelt: list[str], session: Session) -> str | None:
+    """Kommandot efter `-exec` prövas med samma regler som om det stod för sig.
+
+    `-execdir` kör kommandot i katalogen där filen hittades, så hooken vet inte varifrån en
+    relativ sökväg räknas. Ett program med en regel nekas därför efter `-execdir`.
+    """
+    platser = [plats for plats, ett in enumerate(enkelt) if ett in FIND_SKRIVER - {"-delete"}]
+    if len(platser) > 1:
+        return "find med mer än ett -exec går inte att pröva. Dela upp det i flera kommandon"
+    inre = fran_forsta_bevakade(enkelt[platser[0] + 1 :]) if platser else []
+    if inre and FIND_KOR_I_FILENS_KATALOG & set(enkelt):
+        return f"find -execdir med {program(inre)} går inte att pröva. Använd -exec"
+    return REGLER.get(program(inre), ingen_regel)(inre, session)
+
+
+def find_skriver_fil(enkelt: list[str], session: Session) -> str | None:
+    """`-fprint`, `-fprintf` och `-fls` skriver till filen som står efter flaggan."""
+    filer = [enkelt[plats + 1] for plats, ett in enumerate(enkelt[:-1]) if ett in FIND_SKRIVER_FIL]
+    return skal_for_skyddade(filer, session)
+
+
+def regel_find(enkelt: list[str], session: Session) -> str | None:
+    skriver_fil = find_skriver_fil(enkelt, session)
+    if not FIND_SKRIVER & set(enkelt):
+        return skriver_fil
+    return forsta_skalet([skriver_fil, find_borjar_fel(enkelt, session), find_kor(enkelt, session)])
+
+
+def regel_cd(enkelt: list[str], _session: Session) -> str | None:
+    """`cd -`, `popd` och ett mål med en variabel går inte att följa. Då vet hooken inte
+    varifrån de följande sökvägarna räknas."""
+    gar_att_folja = program(enkelt) in BYTER_KATALOG and not any(
+        ett == "-" or "$" in ett or "`" in ett for ett in enkelt[1:]
+    )
+    if gar_att_folja:
+        return None
+    return "cd -, popd och cd till en variabel går inte att följa. Skriv katalogen som den är"
+
+
+REGLER: dict[str, Regel] = {
+    "git": regel_git,
+    "rm": regel_rm,
+    "find": regel_find,
+    **dict.fromkeys(BYTER_KATALOG | {"popd"}, regel_cd),
+    "gh": regel_gh,
+    "cdk": regel_cdk,
+    **dict.fromkeys(UTANFOR_SESSIONEN, regel_utanfor_sessionen),
+    **dict.fromkeys(SKRIVER_FILER, regel_skriver_filer),
+    **dict.fromkeys(SKRIVER_PA_PLATS, regel_skriver_pa_plats),
+}
+BEVAKADE = frozenset(REGLER) | SKAL | {"eval"}
+
+
+def ingen_regel(_enkelt: list[str], _session: Session) -> str | None:
+    return None
+
+
+def skal_for_beroenden(enkelt: list[str]) -> str | None:
+    """`uv add` och `npm install <paket>` ändrar beroendena, också bakom `env` eller `sudo`.
+    Utan paket installeras bara det som redan står i låsfilen, och det är tillåtet."""
+    par = [(os.path.basename(ett), enkelt[plats + 1]) for plats, ett in enumerate(enkelt[:-1])]
+    platser = [plats for plats, ett in enumerate(par) if ett in ANDRAR_BEROENDEN]
+    andrar = bool(platser) and bool(utan_flaggor(enkelt[platser[0] + 2 :]))
+    return NYTT_BEROENDE if andrar else None
+
+
+def efter_cd(enkelt: list[str], session: Session) -> Session:
+    """Sessionen efter kommandot. `cd` och `pushd` byter katalog för kommandona som följer.
+    Utan mål går `cd` till hemkatalogen."""
+    karna = utan_variabler(enkelt)
+    if program(karna) not in BYTER_KATALOG:
+        return session
+    mal = utan_flaggor(karna[1:])
+    return i_katalogen(mal[0] if mal else "~", session)
+
+
+def skal_for_delat_find(enkelt: list[str]) -> str | None:
+    """Ord som `-exec`, `-delete` och `-fprint` utan ett `find` före dem.
+
+    Ett `find` ska inte delas vid `\\;` (se `for_tolken`). Skulle det ändå delas har den andra
+    delen ingen regel, så den nekas här, också när ett annat `find` står längre in i den.
+    """
+    ord_fran_find = [plats for plats, ett in enumerate(enkelt) if ett in FIND_ORD]
+    find = [plats for plats, ett in enumerate(enkelt) if os.path.basename(ett) == "find"]
+    utan_find_fore = bool(ord_fran_find) and ord_fran_find[0] < min(find, default=len(enkelt))
+    return DELAT_FIND if utan_find_fore else None
+
+
+# --- Tidsgränsen ----------------------------------------------------------------------------
+
+
+def lamnar_over(karna: list[str]) -> bool:
+    """Sant för kommandona som får köras när tiden är slut. `cat` behövs för ett
+    commit-meddelande i en heredoc."""
+    namn = program(karna)
+    if namn == "git":
+        return git_argument(karna)[:1] in [[ett] for ett in sorted(GIT_LAMNAR_OVER)]
+    return namn == "cat" or karna[:2] == ["gh", "api"]
+
+
+def skal_for_tiden(karna: list[str], session: Session) -> str | None:
+    if session.tiden_ar_slut and not lamnar_over(karna):
+        return TIDEN_AR_SLUT
+    return None
+
+
+# --- Anropet --------------------------------------------------------------------------------
+
+
+def skal_att_neka_kommando(enkelt: list[str], session: Session) -> str | None:
+    """Skälet att neka ett enkelt kommando, eller None om det får köras."""
+    karna = karnan(enkelt)
+    regel = REGLER.get(program(karna), ingen_regel)
+    return forsta_skalet(
+        [
+            skal_for_tiden(karna, session),
+            skal_for_skyddade(omdirigeringar(enkelt), session),
+            skal_for_beroenden(enkelt),
+            skal_for_delat_find(enkelt),
+            regel(karna, session),
+        ]
+    )
+
+
+def skal_att_neka_bash(kommando: str, session: Session) -> str | None:
+    kommandon = enkla_kommandon(kommando)
+    if kommandon is None:
+        return OTOLKBART
+    skal = []
+    for enkelt in kommandon:
+        skal.append(skal_att_neka_kommando(enkelt, session))
+        session = efter_cd(enkelt, session)
+    if len(session.efter_cd) > FLEST_KATALOGER:
+        skal.append("för många cd i ett kommando. Dela upp det i flera anrop")
+    return forsta_skalet(skal)
+
+
+def skal_att_neka_mcp(verktyg: str) -> str | None:
+    if verktyg in {f"mcp__codescene__{namn}" for namn in CODESCENE_VERKTYG}:
+        return None
+    return f"MCP-verktyget {verktyg} är inte tillåtet. Bara CodeScenes granskning är det"
+
+
+def skal_att_neka_verktyg(verktyg: str, indata: Mapping[str, Any], session: Session) -> str | None:
+    """Skälet att neka ett annat verktyg än Bash."""
+    if session.tiden_ar_slut:
+        return TIDEN_AR_SLUT
+    if verktyg.startswith("mcp__"):
+        return skal_att_neka_mcp(verktyg)
+    if verktyg in LASVERKTYG:
+        return None
+    return skal_for_skyddade([str(indata[f]) for f in SOKVAGSFALT if f in indata], session)
+
+
+def skal_att_neka_anrop(anrop: Mapping[str, Any], session: Session) -> str | None:
+    """Skälet att neka verktygsanropet, eller None om det får köras."""
+    verktyg = str(anrop.get("tool_name", ""))
+    indata = anrop.get("tool_input")
+    if not verktyg or not isinstance(indata, dict):
+        return "anropet går inte att läsa"
+    if verktyg == "Bash":
+        return skal_att_neka_bash(str(indata.get("command", "")), session)
+    return skal_att_neka_verktyg(verktyg, indata, session)
+
+
+# --- Sessionen och hooken -------------------------------------------------------------------
+
+
+def starttid(text: str) -> float | None:
+    try:
+        return float(text)
+    except ValueError:
+        return None
+
+
+def las_session(anrop: Mapping[str, Any], worktree: str, start: str, nu: float) -> Session | None:
+    """Sessionen ur hookkommandots argument, eller None om de inte går att läsa."""
+    borjade = starttid(start)
+    if not worktree.startswith("/") or borjade is None:
+        return None
+    rot = Path(worktree).resolve()
+    tiden_ar_slut = nu - borjade >= GRANS_MINUTER * 60
+    return Session(rot, rot / str(anrop.get("cwd", "")), tiden_ar_slut)
+
+
+def las_anrop() -> dict[str, Any]:
+    """Anropet från standard in, eller ett tomt anrop (som nekas) om det inte går att läsa."""
+    try:
+        anrop = json.load(sys.stdin)
+    except ValueError:
+        return {}
+    return anrop if isinstance(anrop, dict) else {}
+
+
+def hookkommando(skriptfil: Path, worktree: str, start: int) -> str:
+    """Kommandot som Claude Code kör före varje verktygsanrop.
+
+    Worktreen och starttiden står i kommandot och inte i miljön, eftersom en inställningsfil
+    med lägre rang kan ändra hookens miljö med nyckeln `env` (prövat 2026-12-13). `-I` gör
+    att python inte läser `PYTHONPATH` och liknande. Kommandot svarar 2 om skriptet kraschar
+    eller inte startar, annars hade Claude Code släppt igenom anropet.
+    """
+    delar = [SYSTEMETS_PYTHON, "-I", str(skriptfil), "hook", worktree, str(start)]
+    return f"{shlex.join(delar)} || exit {NEKA}"
+
+
+def installningar(skriptfil: Path, worktree: str, start: int) -> dict[str, Any]:
+    """Inställningarna som starten ger Claude Code med `--settings`.
+
+    `disableAllHooks` sätts här, eftersom en fil med lägre rang annars kan stänga av hooken
+    (prövat 2026-12-13). `permissions.deny` gäller i alla behörighetslägen och beror inte på
+    skriptet.
+    """
+    hook = {"type": "command", "command": hookkommando(skriptfil, worktree, start), "timeout": 10}
+    return {
+        "disableAllHooks": False,
+        "hooks": {"PreToolUse": [{"matcher": "*", "hooks": [hook]}]},
+        "permissions": {
+            "deny": [f"Bash({namn} *)" for namn in ("gh pr merge", *sorted(UTANFOR_SESSIONEN))]
+        },
+    }
+
+
+def provar_anropet(worktree: str, start: str) -> int:
+    """Hooken: läser anropet på standard in och svarar 0 för att tillåta eller 2 för att neka."""
+    anrop = las_anrop()
+    session = las_session(anrop, worktree, start, time.time())
+    if session is None:
+        skal: str | None = "sessionens worktree eller starttid går inte att läsa"
+    else:
+        skal = skal_att_neka_anrop(anrop, session)
+    if skal is None:
+        return 0
+    print(f"Nekat av agentskyddet: {skal}.", file=sys.stderr)
+    return NEKA
+
+
+def main(argument: list[str]) -> int:
+    """`installningar <worktree>` skriver inställningarna, `hook <worktree> <start>` prövar
+    ett anrop. Allt annat nekas, så att en felskriven hook inte släpper igenom något."""
+    if argument[:1] == ["installningar"] and len(argument) == 2:
+        skriptfil = Path(__file__).resolve()
+        print(json.dumps(installningar(skriptfil, argument[1], int(time.time()))))
+        return 0
+    if argument[:1] == ["hook"] and len(argument) == 3:
+        return provar_anropet(argument[1], argument[2])
+    print("agentskydd: installningar <worktree> | hook <worktree> <start>", file=sys.stderr)
+    return NEKA
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

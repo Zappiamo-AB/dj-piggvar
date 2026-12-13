@@ -4,21 +4,23 @@ En autonom session arbetar från uppgift till öppen PR utan att ägaren godkän
 Den körs i en sandlåda och arbetar som GitHub-appen `dj-piggvar-agent`. Beslutet och skälen
 står i research R34, reglerna i konstitutionen (Arbetsflöde och kvalitetsgrindar).
 
-**Läget 2026-12-13**: sandlådan och starten finns (T196). Hooks, Stop-hook och revisionsspår
-(T197, T198) och härdningen av agentgranskningen (T205) återstår. Autonoma sessioner får inte
-användas för riktigt arbete förrän de är klara.
+**Läget 2026-12-13**: sandlådan och starten finns (T196), och hooken som nekar förstörande
+kommandon och skyddade filer (T197). Stop-hook och revisionsspår (T198) och härdningen av
+agentgranskningen (T205) återstår. Autonoma sessioner får inte användas för riktigt arbete
+förrän de är klara.
 
 ## Vad en session kan och inte kan
 
 | | |
 |---|---|
 | Skriva | sin worktree, sessionens egen katalog (ny för varje session) och gits data: `objects/`, `refs/`, `logs/` och den egna worktreens gitdata (inte andra worktrees) |
-| Läsa men inte skriva | `.claude/`, `.github/`, `agent/`, `.mcp.json`, `scripts/agenttoken.py`, `scripts/agentprofil.py`, `scripts/agentskydd.py` och allt annat i huvudrepots `.git`: `config`, `hooks`, `commondir`, worktreens `.git` och pekarfilerna för alla worktrees |
+| Läsa men inte skriva | `.claude/`, `.github/`, `agent/`, `.mcp.json`, `scripts/agenttoken.py`, `scripts/agentprofil.py`, `scripts/agentskydd.py`, `scripts/subagentskydd.py` och allt annat i huvudrepots `.git`: `config`, `hooks`, `commondir`, worktreens `.git` och pekarfilerna för alla worktrees |
 | Inte skapa | ett eget repo (`.git`) någonstans under worktreen |
 | Inte nå | `~/.aws`, `~/.ssh`, ägarens `~/.claude`, nyckelringen, 1Password, Orca, inställningsfilen och sessionens profil |
 | Nätverk | Anthropic, GitHub, PyPI och npm. Allt annat nekas |
 | GitHub | läsa allt publikt, pusha grenar, skapa och ändra PR:er och issues i det här repot, kommentera och sätta etiketter. Inte merga, inte ändra arbetsflöden eller rulesets |
-| Tid | högst 35 minuter, sedan stoppas sessionen |
+| Hooken nekar | förstörande kommandon, skrivning till skyddade filer, andra MCP-verktyg än CodeScenes granskning och, efter 30 minuter, allt utom överlämningen (se *Det hooken nekar*) |
+| Tid | efter 30 minuter bara överlämning, efter 35 minuter stoppas sessionen |
 
 Sessionen ser aldrig appens nyckel, appens token eller Claude-inloggningen. Nonos proxy
 lägger på dem utanför sandlådan.
@@ -86,9 +88,41 @@ Starten gör det här, i ordning:
 4. Startar en vakt som stoppar sessionen efter 35 minuter.
 5. Kör `agent/i_sandladan.sh` i sandlådan. Det svarar i förväg på Claude Codes
    välkomstdialog och på frågan om mappen är betrodd, och startar Claude Code i auto-läget
-   utan MCP-servrar. Konfigurationen och cacharna ligger i sessionens egen katalog, så
+   utan MCP-servrar. Det kopplar också in hooken `scripts/agentskydd.py` från klonen med
+   `--settings`. Sessionens egna användarinställningar läses inte
+   (`--setting-sources project`), så en session kan inte stänga av hooken genom att skriva
+   en `settings.json`. Går inställningarna inte att skapa, startar ingen session. Konfigurationen och cacharna ligger i sessionens egen katalog, så
    inställningar, hooks, minne och paket följer inte med från en annan session. 1Password frågar efter godkännande första gången sessionen
    når Anthropic och första gången den når GitHub.
+
+## Det hooken nekar
+
+`scripts/agentskydd.py` körs före varje verktygsanrop och svarar med ett skäl när det nekar.
+Hooken är ett skyddsräcke som ger ett tydligt besked. Gränserna är sandlådan och GitHub.
+
+| Regel | Nekas | Gör i stället |
+|---|---|---|
+| Förstörande git | `git reset --hard`, `git clean`, `git push --force` (också `-f`, `--force-with-lease` och `+gren`), `git push --delete` och `:gren`, `git branch -D`, `git stash` utom `list` och `show` | en ny commit, `git revert`, `git branch -d` |
+| Radering | `rm -r` med ett mål utanför worktreen, worktreen själv eller en variabel i sökvägen. `find` med `-delete` eller `-exec` som börjar i worktreens rot, utanför worktreen eller i en katalog med skyddade filer (`config`, `docs`, `scripts`, `specs`, `frontend`), `find -execdir` med till exempel `rm`, och `find` med mer än ett `-exec` | sökvägar inne i worktreen, och `find src …` eller `find tests …` |
+| GitHub | `gh pr merge`, alla färdiga `gh`-kommandon, `gh api` mot rulesets, hemligheter, merge och GraphQL | recepten med `gh api` nedan |
+| Utanför sessionen | `orca`, `op`, `aws`, `claude`, `nono`, `cdk` utom `synth`, `ls` och `doctor` | stanna och fråga ägaren |
+| Beroenden | `uv add`, `uv remove`, `npm install <paket>`, `npm uninstall` och npm:s alias för dem | stanna och fråga ägaren |
+| Skyddade filer | skrivning med filverktygen, `>`, `tee`, `sed -i`, `cp`, `mv`, `rm`, `git checkout` med flera till `specs/*/spec.md`, konstitutionen, `config/prisregler.toml`, `docs/doman/ordlista.md`, `infra/`, `.github/`, `.claude/`, `agent/`, skyddsskripten, `pyproject.toml`, `package.json`, `biome.json`, `frontend/tsconfig.json` och `Makefile` | stanna och fråga ägaren |
+| MCP | alla MCP-verktyg utom CodeScenes fem granskningsverktyg | – |
+| Efter 30 minuter | allt utom `git add`, `git commit`, `git push`, `git status` och `gh api` | lämna över: pusha och öppna ett utkast till PR som säger vad som återstår |
+
+Hooken nekar också ett kommando som den inte kan tolka, till exempel med ett oavslutat
+citattecken. Skriv då kommandot enklare. Ett ord från `find` (`-exec`, `-delete`, `-fprint`
+med flera) i ett kommando som inte är `find` nekas också, till exempel
+`grep -n -- -exec fil`: sök då med ett mönster som `[-]exec`. Den prövar varje del av ett sammansatt kommando,
+också det som står i `bash -c "..."`, `$(...)` och efter `env`, `sudo` eller `xargs`. En
+relativ sökväg prövas från anropets katalog och från varje katalog som ett `cd` tidigare i
+samma kommando kan ha lett till, och efter `git -C`. Därför kan `cd src && echo x >
+pyproject.toml` nekas fast filen ligger i `src`: skriv då hela sökvägen utan `cd`. `cd -`,
+`popd` och `cd` till en variabel nekas, eftersom hooken inte kan följa dem.
+
+Ändra reglerna i `scripts/agentskydd.py` med testerna i `tests/unit/test_agentskydd.py`, i en
+vanlig PR. De gäller när ägaren har mergat.
 
 ## För agenten: GitHub i en autonom session
 
@@ -127,6 +161,10 @@ sedan grenen skapades måste grenen uppdateras, annars blir PR:en inte granskad
 - **"Kunde inte hämta main"**: datorn når inte GitHub. Ingen session startas, med avsikt.
 - **503 från GitHub eller Anthropic i sandlådan**: proxyn fick ingen token. Är 1Password
   upplåst, och stämmer platserna i inställningsfilen?
+- **"Nekat av agentskyddet: …"**: hooken nekade anropet, och skälet står efter kolonet. Är
+  regeln fel, ändra den i `scripts/agentskydd.py` i en vanlig PR.
+- **Varje anrop nekas med "starttid går inte att läsa" eller liknande**: hookkommandot är
+  trasigt. Hooken nekar hellre än släpper igenom. Starta en ny session.
 - **Ett verktyg behöver en värd eller en katalog som nekas**: lägg till den i
   `scripts/agentprofil.py` i en vanlig PR. Den gäller när ägaren har mergat.
 
@@ -139,6 +177,12 @@ sedan grenen skapades måste grenen uppdateras, annars blir PR:en inte granskad
 - **CodeScene-MCP:n går inte i sandlådan.** Dess verktyg kontrollerar licensen utan att
   använda proxyn (T208). En session kan inte köra `code_health_review` före commit och
   rättar kodhälsan efter kontrollen i CI.
+- **Hooken ser bara anropet.** Ett skript som sessionen skriver och kör prövas inte, och
+  inte heller en patch till `git apply`. Specen, prisreglerna, ordlistan, `infra/` och
+  verktygens konfiguration är inte skrivskyddade i sandlådan, så en ändring den vägen
+  stoppas först när ägaren läser PR:ens diff.
+- **Ingen Stop-hook och inget revisionsspår ännu** (T198). Besluten loggas inte, och en
+  session kan sluta utan att `make check` är grön.
 - **Worktreen är inte en gräns mot ägaren.** Allt i den kan en session ha skrivit, också
   `Makefile`, tester och `.venv`. Kör inte kod från en autonom sessions worktree utanför
   sandlådan förrän PR:en är granskad.

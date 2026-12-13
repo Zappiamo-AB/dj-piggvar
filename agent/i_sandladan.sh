@@ -8,12 +8,25 @@
 #   2. Frågan om att lita på mappen. Ägaren har valt worktreen genom att starta sessionen.
 #   3. Frågan om projektets MCP-servrar. CodeScene-MCP:n fungerar inte i sandlådan (T208),
 #      så sessionen körs utan MCP-servrar.
-# Argumenten skickas vidare till claude och står före flaggorna för MCP, eftersom
-# --mcp-config annars läser uppgiftens text som ett av sina värden.
+#
+# Hooken som är sessionens policy (scripts/agentskydd.py, T197) kopplas in här, från klonen av
+# main som det här skriptet körs från, inte från worktreen. Inställningarna ges med --settings,
+# som går före alla inställningsfiler. --setting-sources project gör att sessionens egna
+# användarinställningar (settings.json i CLAUDE_CONFIG_DIR, som sessionen kan skriva) inte
+# läses alls. CLAUDE.md och subagenterna i .claude/ läses fortfarande. Går inställningarna
+# inte att skapa, startar ingen session.
+#
+# Argumenten skickas vidare till claude och står före flaggorna, eftersom --mcp-config annars
+# läser uppgiftens text som ett av sina värden.
 set -eu
+
+REGLER="$(cd "$(dirname "$0")/.." && pwd -P)"
+INSTALLNINGAR="$(/usr/bin/python3 -I "${REGLER}/scripts/agentskydd.py" installningar "${PWD}")"
+[ -n "${INSTALLNINGAR}" ] || exit 1
 
 mkdir -p "${CLAUDE_CONFIG_DIR}"
 printf '{"hasCompletedOnboarding":true,"projects":{"%s":{"hasTrustDialogAccepted":true}}}' "${PWD}" \
   >"${CLAUDE_CONFIG_DIR}/.claude.json"
 
-exec claude --permission-mode auto "$@" --strict-mcp-config --mcp-config '{"mcpServers":{}}'
+exec claude --permission-mode auto "$@" --setting-sources project --settings "${INSTALLNINGAR}" \
+  --strict-mcp-config --mcp-config '{"mcpServers":{}}'
