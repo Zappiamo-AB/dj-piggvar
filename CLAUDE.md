@@ -67,18 +67,50 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   `git rebase --onto origin/main <den mergade grenen>`. Då flyttas bara de egna commitarna,
   och de gamla commitarna från den mergade PR:en ger inga konflikter.
 - `main` ska alltid gå att driftsätta. Merge till `main` driftsätter.
-- Subagenter (research R35): när en PR påbörjas och uppgiften rör mer än några kända filer,
-  starta subagenten `utforskare` med task-id:n som uppdrag (inte den inbyggda `Explore`). Den
-  pekar ut filer, mönster, tester och begrepp. Läs själv uppgifterna i `tasks.md`, scenarierna
-  i `spec.md` och kontrakten som den pekar på, eftersom testerna ska ha specens belopp och
-  texter ordagrant. Använd inte subagenter för att implementera eller planera: parallellt
-  arbete görs i egna sessioner med egna PR:er. Subagenternas svar börjar med `Status:`. Ett
-  svar med `Status: kunde inte …`, eller utan statusrad, visas för ägaren och används inte.
+- Huvudagent och subagenter (research R36): sessionen som tar sig an en issue är huvudagent.
+  Det gäller sessioner där ägaren godkänner stegen, inte autonoma sessioner.
+  Den börjar med en dialog med ägaren om vad som ska byggas, vilka uppgifter som ingår i PR:en
+  och vad som är oklart, och startar inget delmoment förrän ägaren har sagt ja. Huvudagenten
+  skriver själv de styrande dokumenten (`specs/`, konstitutionen, `CLAUDE.md`, `.claude/`) och
+  all dokumentation i `docs/`, och kör `git` och `gh pr`. Den skriver inte kod, tester, mallar, innehåll,
+  skript eller konfiguration. Det gör subagenterna, i den här ordningen:
+  1. `utforskare` (research R35) med task-id:n som uppdrag, när uppgiften rör mer än några
+     kända filer (inte den inbyggda `Explore`). Den pekar ut filer, mönster, tester och begrepp.
+  2. `testskrivare` skriver testerna ur specen och visar att de fallerar. Huvudagenten gör en
+     commit med de röda testerna.
+  3. `implementerare` skriver koden tills `make check` är grön och kör `code_health_review`
+     på filerna den har ändrat. Den ändrar inte testerna. Huvudagenten gör en commit när det
+     är grönt. Säger den att en gren saknar test går grenarna till `testskrivare` i ett nytt
+     varv.
+  4. `forgranskare` på utkastet (nästa punkt). Rättelser går till `testskrivare` eller
+     `implementerare`, inte till huvudagenten.
+  5. `efterarbetare` flyttar kortet på boarden (`Flytta #12 till Review`), sammanställer ett
+     förslag till PR-beskrivning (`PR-beskrivning för #74`) och följer upp när ägaren har
+     mergat (`Efter merge av #74`).
+
+  Undantag: kod i `infra/` och annat som rör AWS skriver huvudagenten själv, efter ägarens ja
+  till ändringen, eftersom subagenterna saknar AWS-verktygen. Testerna i `tests/infra/`
+  skrivs av `testskrivare` först, som annars.
+
+  Uppdragen pekar, de återberättar inte: task-id, `fil:rad` till scenarier, kontrakt och
+  mönster (gärna utforskarens svar som det är) och ägarens beslut ordagrant. Skriv inte av
+  belopp, texter eller scenarier i ett uppdrag, eftersom testerna ska ha specens ordagrant.
+  Läs själv uppgifterna i `tasks.md` och scenarierna i `spec.md`, så att du kan bedöma svaren.
+  PR-beskrivningen får avsnittet *Delmoment* med en rad per subagent: statusraden och commiten.
+  Planering görs i Spec Kit, inte med den inbyggda `Plan`. Parallellt arbete på olika issues
+  görs i egna sessioner med egna PR:er. Subagenternas svar börjar med `Status:`. Ett svar med
+  `Status: kunde inte …`, eller utan statusrad, visas för ägaren och används inte. En autonom
+  session startar inte `testskrivare`, `implementerare` eller `efterarbetare` förrän T203 är
+  klar.
+- Lärdomar som gäller Zappiamo utöver det här repot (arbetssätt, verktyg, misstag att undvika)
+  hör hemma i företagets kunskapsbank på Google Drive. Huvudagenten föreslår ägaren att spara
+  dem med skillen `zappiamo-bibliotekarie`, om sessionen har den, och sparar först efter ett ja.
 - Förgranskning (research R35): öppna PR:en som utkast (`gh pr create --draft`). Utkast får CI
   men ingen agentgranskning. När kontrollerna är klara startas subagenten `forgranskare` med
-  bara PR-numret som uppdrag. Visa ägaren svaret som det är, rätta *Blockerande* och
-  *Bör åtgärdas*, och skriv avsnittet *Förgranskning* i PR-beskrivningen (fynden och vad som
-  rättades eller avböjdes). Posta inte fynden som kommentar. Markera sedan PR:en som klar
+  bara PR-numret som uppdrag. Visa ägaren svaret som det är, låt subagenterna rätta
+  *Blockerande* och *Bör åtgärdas* (styrande dokument rättar huvudagenten själv), och se till
+  att PR-beskrivningen får avsnittet *Förgranskning* (fynden och vad som rättades eller
+  avböjdes). Posta inte fynden som kommentar. Markera sedan PR:en som klar
   (`gh pr ready`), så att CI granskar den.
 - Varje PR granskas av en agent med frisk kontext (research R32): automatiskt i CI, eller med
   `/granska-pr <nummer>` i en ny session. Den granskningen görs aldrig i samma session som
@@ -98,7 +130,7 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   pushar den grenen och öppnar ett utkast till PR som säger vad som återstår.
 - Ändringar i `design-system/` publiceras också till designsystemet i Claude, artefakten
   [DJ Piggvar](https://claude.ai/artifact/L82J83o1mBHqBzbBBvmSbG) (typen Design System).
-  Agenten publicerar med Artifact-verktyget: läs artefaktens filer, skicka de ändrade filerna
+  Huvudagenten publicerar efter implementerarens commit, med Artifact-verktyget: läs artefaktens filer, skicka de ändrade filerna
   under `project/` och indexet `project/design-system.json` sist. Repot är källan.
   `/design-sync` används inte, eftersom den skriver till fristående Claude Design
   (claude.ai/design), som stänger 2026-12-14.
@@ -119,7 +151,8 @@ Repot äger innehållet: user stories och acceptansscenarier finns i `spec.md`, 
   i Orca, som visar issuen men inte projektets fält.
 - CI skriver också fältet Framdrift på boarden efter varje merge (T173). Uppdatera det för hand
   bara om arbetsflödet *Bocka av* varnar för att `PROJEKT_TOKEN` saknas eller misslyckas.
-- Agenten uppdaterar Status med `gh project item-edit` när den byter steg. Status Done stänger
+- Status uppdateras med `gh project item-edit` när arbetet byter steg (huvudagenten lämnar
+  det till `efterarbetare`, research R36). Status Done stänger
   issuen automatiskt.
 - Nya idéer och buggar läggs som issues utan status (inkorgen). När något ska byggas blir det en
   ny spec eller ett tillägg i en befintlig, och då får det egna fas-kort.
