@@ -1087,7 +1087,11 @@ rader och nya uppgifter som läggs sist i samma fas.
    id:na på `main`, vid push till `main` och när PR:en uppdateras. En krock ger etiketten
    `konflikt` och en kommentar som namnger id:na. Etiketten tas bort först när PR:en varken
    har textkonflikt eller id-krock. Etiketten varnar men spärrar inte merge. Ägaren valde att
-   pröva med det.
+   pröva med det. Tolkningar i testerna: en rad som PR:en bara formulerar om (samma id tas
+   bort och läggs till) är ingen krock, id jämförs per `tasks.md`, och en krock ger etiketten
+   också när GitHub inte har räknat ut textkonflikten än. Känd rest: kommentaren skrivs bara
+   när etiketten sätts, så en PR som redan har etiketten för en textkonflikt får inte veta om
+   id-krocken förrän etiketten har tagits bort och satts igen.
 
 Squash är standard vid merge. Det minskar inte antalet konflikter, men en konflikt löses med en
 ombasning utan att historiken på `main` skrivs om.
