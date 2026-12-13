@@ -54,6 +54,9 @@ saker gäller specen, och skillnaden skrivs under *Öppna frågor*.
   en ny text i `ui.toml`, skriver du det under *Öppna frågor*.
 - Skriv inte en tom funktion eller klass i `src/` för att få testet att gå att läsa in. Att
   importen fallerar är ett giltigt rött test.
+- Skriv och ändra filer med `Edit` och `Write`, inte med egna skript eller omdirigering i
+  `Bash`. Verktyg som `ruff format` och `make` kör du som vanligt.
+  Då prövar hooken sökvägen.
 - Gör inga commits, pusha inte och kör inte `gh`. Huvudagenten gör det.
 - Huvudagenten kan skicka ett tillägg medan du arbetar. Det ingår då i uppdraget, och
   svaret täcker båda.
