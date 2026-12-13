@@ -1620,6 +1620,14 @@ efter merge. Provet på en PR från appen görs inte, se sist):
   provet med `bwrap`, och kördes en gång till på #83 (körning 49152103054 i GitHub Actions):
   `kernel.apparmor_restrict_unprivileged_userns` sattes till 0 och `bwrap --unshare-pid`
   fungerade.
+- *Kontrollen efter merge* (2026-12-13, #89, körning 49153269981): den första PR:en efter
+  merge av härdningen fick sin agentgranskning. Isoleringssteget gick igenom, granskaren
+  läste diffen, `tasks.md`, R34 och `CLAUDE.md` i utcheckningen och läget i CI, och
+  kommentaren postades med `gh pr comment`. Rensad miljö, eget PID-namnrum, `Read(./**)`
+  och neka-listan stoppar alltså inte en vanlig granskning. T205 är därmed klar. #89 hade en
+  liten diff (två filer), så provet visar inte att långa verktygssvar, som Claude Code
+  sparar i `~/.claude`, går att läsa. Det står i issue #85 och syns på nästa större PR: en
+  granskare som bara ser början av diffen är tecknet.
 
 **Prov av hooks 2026-12-13** (T197, Claude Code 2.1.332, nono 0.83.0):
 
