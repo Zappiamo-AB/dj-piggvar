@@ -191,9 +191,9 @@ Projektet visar också upp etablerade designprinciper.
   manuellt. Steget motsvarar Review på projektboarden.
 - En autonom agentsession arbetar från uppgift till öppen PR utan att ägaren godkänner varje
   steg. Den får bara köras när alla fyra skydden gäller:
-  1. **Gräns mot produktionen.** Agenten har en egen identitet på GitHub. Den kan inte merga till
-     `main`, inte godkänna sin egen PR och inte ändra arbetsflödena i CI. Ägaren godkänner och
-     mergar varje PR.
+  1. **Gräns mot produktionen.** Agenten har en egen identitet på GitHub. En PR som agenten har
+     skapat eller ändrat går inte att merga förrän ägaren har godkänt den senaste ändringen.
+     Agenten kan inte godkänna en PR och inte ändra arbetsflödena i CI. Ägaren mergar.
   2. **Sandlåda.** Sessionen har skrivrätt bara till sin arbetskopia, ingen åtkomst till
      hemligheter och nätverk bara till en lista av värdar. Inloggningar läggs på utanför
      sandlådan, så att agenten aldrig ser dem.
