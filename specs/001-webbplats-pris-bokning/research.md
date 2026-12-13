@@ -1099,7 +1099,7 @@ En worktree har sina git-data i huvudrepots `.git`, som delas med alla andra ses
    - *Bara det här arbetsflödet kan sätta statusen*: inget annat arbetsflöde har
      `statuses: write`, appen har inte den rätten, och rulesetet kräver att statusen kommer
      från GitHub Actions. Appen kan inte ändra arbetsflödet, och skriptet tas från `main`.
-   - *Agentgranskningen räknar inte statusen* (T196): granskningen hoppar över en PR med en
+   - *Agentgranskningen räknar inte statusen* (#60, T195): granskningen hoppar över en PR med en
      röd obligatorisk kontroll. Statusen är röd på agentens PR:er tills ägaren har godkänt,
      och ägaren vill läsa granskningen före godkännandet. Väntesteget i
      `agentgranskning.yml` bortser därför från *Ägarens godkännande*. Felet hittades vid
@@ -1118,7 +1118,12 @@ En worktree har sina git-data i huvudrepots `.git`, som delas med alla andra ses
      Claude-abonnemang. Granskaren läser grenens diff, så text därifrån kan försöka lura den.
      Skyddet är att appen inte kan ändra arbetsflödet, att granskaren läser `.claude/` från
      `main` (R32 punkt 4) och att den bara har verktyg för att läsa och för att kommentera
-     PR:en. Provkörningen (T199) prövar att en gren inte kan få granskaren att visa token.
+     PR:en. Inloggningen ligger i granskarens miljö under körningen. Action:ens egen
+     spärrlista (`restrict_untrusted_prs`) lägger inte till något skydd här, eftersom den gäller
+     kommandon som ändå inte är tillåtna. Två vägar är inte prövade: att granskaren läser sin
+     egen miljö med filverktyget och skriver ut den i en kommentar, och att ett tillåtet
+     git-kommando får skriva till gits konfiguration. T205 prövar dem och härdar granskningen,
+     **innan någon autonom session öppnar en PR**.
 2. **Sandlådan är gränsen på datorn.** Varje autonom session startas med `nono` och en profil
    som versioneras i repot. Sandlådan gäller allt som sessionen startar: Bash, skript som agenten
    själv skriver och lokala MCP-servrar.
@@ -1257,8 +1262,9 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
 **Att verifiera i uppgifterna**:
 
 - T195: att agentgranskningen (R32) granskar PR:er som appen öppnar.
-  `anthropics/claude-code-action` kan neka en körning som en app har startat om appen inte
-  står i `allowed_bots`. Det är inte kontrollerat, och lager 4 bygger på den granskningen.
+  `anthropics/claude-code-action` nekar en körning som en app har startat om appen inte står
+  i `allowed_bots` (prövat 2026-12-13 på #62). Appen står där nu. Att granskningen sedan skrivs
+  återstår att se, och lager 4 bygger på den granskningen.
   *Prövat 2026-12-13 med appens token* (`docs/drift.md` §3): appen kan pusha och öppna en PR,
   CI startar, GitHub nekar merge, nya arbetsflöden och eget godkännande, och statusen
   *Ägarens godkännande* följer appens ändringar, också på ägarens grenar.
