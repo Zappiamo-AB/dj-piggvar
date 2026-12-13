@@ -25,17 +25,34 @@ def _kataloger_med_testfiler() -> list[str]:
     )
 
 
+def _raden_kor_pytest(rad: str) -> bool:
+    return "pytest" in rad.split()
+
+
+def _delar_av_sokvagen(ordet: str) -> list[str]:
+    return ordet.rstrip("/").split("/")
+
+
+def _ar_katalog_direkt_under_tests(ordet: str) -> bool:
+    delar = _delar_av_sokvagen(ordet)
+    return len(delar) == 2 and delar[0] == "tests"
+
+
+def _kataloger_i_raden(rad: str) -> set[str]:
+    """Namnen på de kataloger direkt under tests/ som står som ord i raden."""
+    return {
+        _delar_av_sokvagen(ordet)[1]
+        for ordet in rad.split()
+        if _ar_katalog_direkt_under_tests(ordet)
+    }
+
+
 def _kataloger_som_pytest_kor(rader: list[str]) -> set[str]:
     """Namnen på de kataloger under tests/ som står som argument till pytest."""
-    kataloger = set()
+    kataloger: set[str] = set()
     for rad in rader:
-        ord_i_raden = rad.split()
-        if "pytest" not in ord_i_raden:
-            continue
-        for ordet in ord_i_raden:
-            delar = ordet.rstrip("/").split("/")
-            if len(delar) == 2 and delar[0] == "tests":
-                kataloger.add(delar[1])
+        if _raden_kor_pytest(rad):
+            kataloger.update(_kataloger_i_raden(rad))
     return kataloger
 
 
