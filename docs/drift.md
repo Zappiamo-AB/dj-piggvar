@@ -57,8 +57,8 @@ Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas 
       Ta inte bort den, då förnyas certifikatet inte.
 - [x] Certifikatet utfärdat (ISSUED) 2026-12-13 och inskrivet under `test_certifikat_arn` i
       `infra/cdk.json`.
-- [ ] Lägg in CNAME `test.djpiggvar` → teststegets distribution (utdata `DistributionDoman` från
-      `DjPiggvarTestSite`) när T148 är driftsatt, och kontrollera att
+- [x] Lägg in CNAME `test.djpiggvar` → `d26c0iu9nei36s.cloudfront.net` (2026-12-13) (utdata
+      `DistributionDoman` från `DjPiggvarTestSite`) hos GoDaddy och kontrollera att
       https://test.djpiggvar.zappiamo.se svarar.
 
 Testmiljön (T148, T150, research R29): stackarna `DjPiggvarTestApi` och `DjPiggvarTestSite` med
@@ -70,6 +70,8 @@ röktesterna går igenom. För hand:
 
 Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7DEC`
 (`delkodtg3ccwo.cloudfront.net`), bucket `djpiggvarsite-sajtbucket2728c516-l6a3covsa1nd`.
+Teststeget: HTTP API `8493e275m6`, tabell `djpiggvar-test`, CloudFront `E3C2Z1SA22HUIP`
+(`d26c0iu9nei36s.cloudfront.net`), bucket `djpiggvartestsite-sajtbucket2728c516-xitenykuijmf`.
 
 ## 3. GitHub
 
@@ -325,3 +327,5 @@ kan gå till alla adresser när identiteten är verifierad.
 | 2026-12-13 | Agentgranskning på appens PR | Claude | T195. Skrevs på #62 efter `allowed_bots` (#64) och sedan appen uppdaterat grenen mot `main` |
 | 2026-12-13 | Certifikat för `test.djpiggvar` begärt i us-east-1 | Claude | T149. Väntar på CNAME hos GoDaddy |
 | 2026-12-13 | CNAME för validering av `test.djpiggvar` hos GoDaddy | Jonas | T149. Certifikatet utfärdat efter någon minut |
+| 2026-12-13 | Första driftsättningen via teststeget | Claude | #72 (T148, T150, T151). 7 min 25 s, varav 5 min 26 s för teststegets nya distribution. Röktesterna 5 av 5 |
+| 2026-12-13 | CNAME `test.djpiggvar` hos GoDaddy | Jonas | T149. https://test.djpiggvar.zappiamo.se svarar med certifikatet från ACM, `noindex` och `robots.txt`. Röktesterna 5 av 5 mot adressen |
