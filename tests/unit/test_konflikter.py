@@ -3,6 +3,8 @@
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
 import konflikter as skript
@@ -47,6 +49,93 @@ def test_kommentaren_forklarar_varfor_ci_saknas() -> None:
 
 def test_kommentaren_har_receptet_for_en_squash_mergad_bas() -> None:
     assert "git rebase --onto origin/main" in skript.KOMMENTAR
+
+
+TASKS_FIL = "specs/001-webbplats/tasks.md"
+ANNAN_TASKS_FIL = "specs/002-annat/tasks.md"
+
+DIFF_MED_NYA_ID = f"""diff --git a/{TASKS_FIL} b/{TASKS_FIL}
+--- a/{TASKS_FIL}
++++ b/{TASKS_FIL}
+@@ -360,3 +360,5 @@
+ - [X] T192 Oförändrad uppgift
++- [ ] T223 Ny uppgift
++- [ ] T224 Ny uppgift till
+ - [ ] T010 Oförändrad uppgift
+"""
+
+DIFF_MED_ANDRAD_RAD = f"""diff --git a/{TASKS_FIL} b/{TASKS_FIL}
+--- a/{TASKS_FIL}
++++ b/{TASKS_FIL}
+@@ -360,3 +360,3 @@
+ - [ ] T010 Oförändrad uppgift
+-- [ ] T192 Gammal formulering
++- [ ] T192 Ny formulering
+"""
+
+
+def _pr_med_krock(mergeable: str, etiketter: tuple[str, ...] = ()) -> skript.Pr:
+    return skript.Pr(
+        nummer=1,
+        mergeable=mergeable,
+        etiketter=frozenset(etiketter),
+        id_krockar=("T223", "T224"),
+    )
+
+
+def test_krockande_id_ar_pr_ens_tillagda_id_som_finns_pa_main() -> None:
+    pa_main = {TASKS_FIL: {"T001", "T192", "T223"}}
+    assert skript.krockande_id(DIFF_MED_NYA_ID, pa_main) == ["T223"]
+
+
+def test_krockande_id_namns_i_nummerordning() -> None:
+    pa_main = {TASKS_FIL: {"T224", "T223"}}
+    assert skript.krockande_id(DIFF_MED_NYA_ID, pa_main) == ["T223", "T224"]
+
+
+def test_nya_id_som_inte_finns_pa_main_krockar_inte() -> None:
+    assert skript.krockande_id(DIFF_MED_NYA_ID, {TASKS_FIL: {"T001", "T192"}}) == []
+
+
+def test_andrad_rad_for_en_befintlig_uppgift_ar_ingen_krock() -> None:
+    assert skript.krockande_id(DIFF_MED_ANDRAD_RAD, {TASKS_FIL: {"T010", "T192"}}) == []
+
+
+def test_samma_id_i_en_annan_specs_tasks_ar_ingen_krock() -> None:
+    pa_main = {TASKS_FIL: {"T001"}, ANNAN_TASKS_FIL: {"T223", "T224"}}
+    assert skript.krockande_id(DIFF_MED_NYA_ID, pa_main) == []
+
+
+def test_pr_utan_angivna_id_krockar_har_inga() -> None:
+    assert _pr(1, "MERGEABLE").id_krockar == ()
+
+
+@pytest.mark.parametrize("mergeable", ["MERGEABLE", "CONFLICTING", "UNKNOWN"])
+def test_id_krock_utan_etikett_far_etikett_och_kommentar(mergeable: str) -> None:
+    assert skript.atgard(_pr_med_krock(mergeable)) == skript.Atgard.MARK
+
+
+@pytest.mark.parametrize("mergeable", ["MERGEABLE", "CONFLICTING", "UNKNOWN"])
+def test_id_krock_med_etikett_behaller_etiketten(mergeable: str) -> None:
+    assert skript.atgard(_pr_med_krock(mergeable, (ETIKETT,))) == skript.Atgard.INGEN
+
+
+def test_kommentaren_vid_id_krock_namnger_id_na() -> None:
+    kommentar = skript.kommentar(_pr_med_krock("MERGEABLE"))
+    assert "T223" in kommentar
+    assert "T224" in kommentar
+
+
+def test_kommentaren_vid_bara_textkonflikt_ar_den_vanliga() -> None:
+    assert skript.kommentar(_pr(1, "CONFLICTING")) == skript.KOMMENTAR
+
+
+def test_textkonflikt_och_id_krock_ger_en_enda_kommentar() -> None:
+    kommentar = skript.kommentar(_pr_med_krock("CONFLICTING"))
+    assert isinstance(kommentar, str)
+    assert "git rebase origin/main" in kommentar
+    assert "T223" in kommentar
+    assert "T224" in kommentar
 
 
 def test_korning_for_en_pr_ror_bara_den_pr_en() -> None:
