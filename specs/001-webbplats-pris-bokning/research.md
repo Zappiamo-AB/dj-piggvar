@@ -1376,9 +1376,23 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
 - *End-to-end går inte i sandlådan*: Chromium nekas att registrera sin Mach-tjänst, och
   testservern nekas att lyssna på en port. En session kör `make check` och läser end-to-end
   från CI (T207).
-- *Inte prövat än*: start från Orca och Orcas statusvisning, en session med dialog (bara
-  `claude -p` är prövat) och om auto-läget finns med inloggningen från `claude setup-token`.
-  Det går först när startskriptet finns på `main`, eftersom starten alltid hämtar det därifrån.
+- *Efter merge av #69* (prövat 2026-12-13 med skripten från `main`):
+  - En riktig start från klonen: sessionen körde `git fetch origin main` och `gh api` genom
+    proxyn utan fel, och git-identiteten var `dj-piggvar-agent[bot]`. Felet med `git fetch`
+    i ett tidigare prov berodde alltså på att klonen hade den gamla `agenttoken.py`.
+  - Start från Orca: `orca terminal create --command` körde startskriptet i en terminal i
+    worktreen. Orca visar sessionen som en vanlig terminal, utan agentstatus, eftersom Orcas
+    miljövariabler inte släpps in i sandlådan.
+  - En session med dialog avslutades först direkt. I en ny konfigurationskatalog visar
+    Claude Code en välkomstdialog som kontrollerar anslutningen mot `platform.claude.com`,
+    som inte står på nätverkslistan. Därefter frågar den om mappen är betrodd och om
+    projektets MCP-servrar. `agent/i_sandladan.sh` körs därför först inne i sandlådan: det
+    markerar välkomsten som klar och mappen som betrodd i sessionens egen konfiguration, och
+    startar Claude Code utan MCP-servrar. Listan över värdar behövde inte växa.
+  - Auto-läget finns med inloggningen från `claude setup-token`: sessionen startade med
+    "auto mode on" och svarade.
+  - 1Password ger nono 30 sekunder att hämta inloggningen till Anthropic. Hinner ägaren
+    inte godkänna startar sessionen ändå, och Claude Code svarar "Not logged in".
 - *CodeScene-MCP:n* kan inte logga in med webbläsare i sandlådan. Den stöder en personlig
   token i `CS_ACCESS_TOKEN`, som ägaren har lagt i 1Password. MCP:n behöver tre saker till i
   sandlådan: en egen konfigurationskatalog (`CS_CONFIG_DIR`), eftersom ägarens har ägarens
