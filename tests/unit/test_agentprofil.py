@@ -345,3 +345,13 @@ def test_nono_godkanner_profilen(tmp_path: Path) -> None:
         ("nono", "profile", "validate", str(fil)), capture_output=True, text=True, check=False
     )
     assert svar.returncode == 0, svar.stdout + svar.stderr
+
+
+@pytest.mark.parametrize("namn", ["OP_SERVICE_ACCOUNT_TOKEN", "DJPIGGVAR_TJANSTEKONTO_TOKEN"])
+def test_tjanstekontots_token_nar_inte_sandladan(namn: str) -> None:
+    """Starten ger token till nono och proxyn (research R34, T211). Sandlådan ärver den inte."""
+    miljo = _profil()["environment"]
+    assert isinstance(miljo, dict)
+    assert namn not in miljo["allow_vars"]
+    assert namn not in miljo["set_vars"]
+    assert namn not in json.dumps(_profil())
