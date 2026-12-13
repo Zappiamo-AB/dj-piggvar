@@ -1856,6 +1856,13 @@ använda dem mer:
        därför ett ord som inte är en flagga och som börjar med `*`, `?` eller `[`, också
        när det står inom citattecken. `src/*` tillåts, eftersom det expanderar till
        sökvägar som börjar med `src/`. Samma regel gäller efterarbetaren (R36 punkt 6).
+       Följden är att ett sökmönster inte heller kan börja med de tecknen: `grep '[X]'`
+       nekas. Subagenten söker då på ett ord i mönstret i stället.
+     - *Känd rest* (implementeraren i T222): en flagga med jokertecken i `git`, till
+       exempel `git diff --out*`, kan expandera till en fil i repots rot som heter
+       `--output=…`, och `gh pr view *` kan på samma sätt få en flagga från ett filnamn.
+       Det kräver att en fil med ett sådant namn redan finns i arbetskopian. Det rättas
+       inte här: hooken är ett skyddsräcke mot misstag, inte en gräns (R36 punkt 3).
      - *Känd rest* (testskrivaren i T222): skaltecken nekas också inom citattecken, så ett
        mönster med `|`, `$`, `\` eller klamrar går inte. Förgranskaren söker då efter ett
        ord i taget.
