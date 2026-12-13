@@ -22,6 +22,11 @@ tillåta och 2 för att neka, med skälet på standard fel.
   `FORBJUDNA_FLAGGOR`, som skriver till en fil eller läser filer utanför repot.
 - På listan står också `grep` (T222), eftersom efterarbetaren inte får verktygen `Grep` och
   `Glob` när den har `Bash`. `rg` står inte där, eftersom flaggan `--pre` kör ett kommando.
+  `grep` får bara ha flaggorna på tillåtlistan (`GREPS_KORTA_FLAGGOR` och
+  `GREPS_LANGA_FLAGGOR`, samma som i `scripts/subagentskydd.py`). `grep` i Claude Codes `Bash`
+  är ugrep, där `--filter` kör ett kommando och `--save-config` skriver en fil. Alla andra
+  ord som börjar med `-` nekas, också `-f` och `--file=`, som läser mönster ur en fil, och
+  `--`. Tillåtlistan gäller bara `grep`, inte `gh` och `git`.
 - Efterarbetarens kommando prövas tecken för tecken (`FORBJUDNA_TECKEN`). Utanför
   citattecken nekas skaltecknen, alltså `;`, `&`, `|`, `<`, `>`, backtick, `$`, `#`,
   radbrytning och omvänt snedstreck. Inom enkla citattecken tillåts alla tecken, eftersom
@@ -115,6 +120,11 @@ FORBJUDNA_TECKEN = {
 }
 # Flaggor som skriver till en fil, eller som låter `git diff` läsa filer utanför repot.
 FORBJUDNA_FLAGGOR = ("--output", "--no-index")
+# Flaggorna som `grep` får ha (research R35 punkt 2 och R36 punkt 6). Korta flaggor får stå
+# ihop, som `-rn` och `-A3`. Alla andra ord som börjar med `-` nekas, eftersom `grep` i `Bash`
+# är ugrep, som har flaggor som kör kommandon och skriver filer.
+GREPS_KORTA_FLAGGOR = frozenset("rRnclLiwxvohHsEFeABCm0123456789")
+GREPS_LANGA_FLAGGOR = ("--include=", "--exclude=", "--exclude-dir=")
 NEKA = 2
 
 
@@ -241,6 +251,22 @@ def har_forbjuden_flagga(ord_: list[str]) -> bool:
     return ord_[:1] == ["git"] and any(ordet.startswith(FORBJUDNA_FLAGGOR) for ordet in ord_)
 
 
+def ar_tillaten_grepflagga(flagga: str) -> bool:
+    """Sant om flaggan står på tillåtlistan: `--include=*.py`, eller korta flaggor som `-rn`."""
+    if flagga.startswith(GREPS_LANGA_FLAGGOR):
+        return True
+    korta = flagga[1:]
+    return bool(korta) and GREPS_KORTA_FLAGGOR.issuperset(korta)
+
+
+def har_otillaten_grepflagga(ord_: list[str]) -> bool:
+    """Sant om kommandot är `grep` och har ett ord som börjar med `-` utanför tillåtlistan."""
+    if ord_[:1] != ["grep"]:
+        return False
+    flaggor = [ordet for ordet in ord_[1:] if ordet.startswith("-")]
+    return not all(ar_tillaten_grepflagga(flagga) for flagga in flaggor)
+
+
 def skal_att_neka_efterarbetaren(kommando: str) -> str | None:
     """Skälet att neka efterarbetarens Bash-kommando, eller None om det får köras."""
     ord_ = tolka_ett_kommando(kommando)
@@ -248,6 +274,8 @@ def skal_att_neka_efterarbetaren(kommando: str) -> str | None:
         return "efterarbetaren kör bara sina gh-kommandon, läsande git och grep, ett i taget"
     if har_forbjuden_flagga(ord_):
         return "efterarbetarens git-kommandon skriver inte till en fil och har inte --no-index"
+    if har_otillaten_grepflagga(ord_):
+        return "grep får bara ha flaggorna på tillåtlistan"
     return None
 
 

@@ -10,9 +10,16 @@ Skriptet svarar 0 för att tillåta och 2 för att neka, med skälet på standar
 - `Bash` får bara läsa PR:en med `gh pr view|diff|checks`, historiken med
   `git log|diff|show` och söka i filer med `grep` (T222), ett kommando i taget, och bara med
   sökvägar i repot. `rg` tillåts inte, eftersom flaggan `--pre` kör ett kommando.
-- Kända rester för `grep`: en sökväg inne i en flagga, till exempel `--file=/etc/hosts`, prövas
-  inte. Skaltecken nekas också inom citattecken, så ett mönster med `|`, `$` eller omvänt
-  snedstreck går inte, och ett mönster som ser ut som en sökväg utanför repot nekas.
+- `grep` får bara ha flaggorna på tillåtlistan (`GREPS_KORTA_FLAGGOR` och
+  `GREPS_LANGA_FLAGGOR`). `grep` i Claude Codes `Bash` är ugrep, där `--filter` kör ett
+  kommando och `--save-config` skriver en fil. Alla andra ord som börjar med `-` nekas, också
+  `-f` och `--file=`, som läser mönster ur en fil, och `--`.
+- Klamrarna `{` och `}` är skaltecken och nekas i hela kommandot, också för `gh` och `git`.
+  Skalet gör `{/utanför,src}` till två ord först när kommandot körs, efter att sökvägarna
+  har prövats.
+- Kända rester för `grep`: skaltecken nekas också inom citattecken, så ett mönster med `|`,
+  `$`, omvänt snedstreck eller klamrar går inte, och ett mönster som ser ut som en sökväg
+  utanför repot nekas.
 - `SubagentHandback` släpps igenom. Med det lämnar subagenten sitt svar till sessionen som
   startade den. Det läser och skriver inga filer (issue #74, T212).
 
@@ -45,7 +52,13 @@ TILLATNA = frozenset(
 # Så många ord kan ett tillåtet kommando börja med: `grep`, `git log` eller `gh pr view`.
 LANGSTA_BORJAN = 3
 # Tecken som kopplar ihop kommandon, styr om utdata eller kör ett kommando inne i ett annat.
-SKALTECKEN = frozenset(";&|<>`$\n\\")
+# Klamrarna är med eftersom skalet gör `{a,b}` till två ord efter att sökvägarna har prövats.
+SKALTECKEN = frozenset(";&|<>`$\n\\{}")
+# Flaggorna som `grep` får ha (research R35 punkt 2). Korta flaggor får stå ihop, som `-rn`
+# och `-A3`. Alla andra ord som börjar med `-` nekas, eftersom `grep` i `Bash` är ugrep, som
+# har flaggor som kör kommandon och skriver filer.
+GREPS_KORTA_FLAGGOR = frozenset("rRnclLiwxvohHsEFeABCm0123456789")
+GREPS_LANGA_FLAGGOR = ("--include=", "--exclude=", "--exclude-dir=")
 # Fälten som är sökvägar. Grep har också `pattern`, men det är ett reguljärt uttryck.
 SOKVAGSFALT = {"Read": ("file_path",), "Grep": ("path",), "Glob": ("path", "pattern")}
 # Verktyget som subagenten lämnar sitt svar med. Claude Code lägger till det själv, så det står
@@ -71,6 +84,22 @@ def ar_tillatet(ord_: list[str]) -> bool:
     return any(tuple(ord_[:antal]) in TILLATNA for antal in range(1, LANGSTA_BORJAN + 1))
 
 
+def ar_tillaten_grepflagga(flagga: str) -> bool:
+    """Sant om flaggan står på tillåtlistan: `--include=*.py`, eller korta flaggor som `-rn`."""
+    if flagga.startswith(GREPS_LANGA_FLAGGOR):
+        return True
+    korta = flagga[1:]
+    return bool(korta) and GREPS_KORTA_FLAGGOR.issuperset(korta)
+
+
+def har_otillaten_grepflagga(ord_: list[str]) -> bool:
+    """Sant om kommandot är `grep` och har ett ord som börjar med `-` utanför tillåtlistan."""
+    if ord_[:1] != ["grep"]:
+        return False
+    flaggor = [ordet for ordet in ord_[1:] if ordet.startswith("-")]
+    return not all(ar_tillaten_grepflagga(flagga) for flagga in flaggor)
+
+
 def skal_att_neka(kommando: str) -> str | None:
     """Skälet att neka Bash-kommandot, eller None om det bara läser PR:en och repot."""
     ord_ = tolka(kommando)
@@ -78,6 +107,8 @@ def skal_att_neka(kommando: str) -> str | None:
         return "bara gh pr view|diff|checks, git log|diff|show och grep, ett kommando i taget"
     if any(o.startswith(FORBJUDNA_FLAGGOR) for o in ord_):
         return "inga utdatafiler och inte --no-index"
+    if har_otillaten_grepflagga(ord_):
+        return "grep får bara ha flaggorna på tillåtlistan"
     return None
 
 
