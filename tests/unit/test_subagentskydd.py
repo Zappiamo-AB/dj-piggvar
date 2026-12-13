@@ -109,6 +109,100 @@ def test_bash_som_laser_utanfor_repot_nekas(kommando: str) -> None:
     assert skript.skal_att_neka_bash(kommando, PROJEKT) is not None
 
 
+# --- läsande grep (research R35 punkt 2, T222) ---
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -rn TILLATNA scripts",
+        "grep -c TILLATNA scripts/subagentskydd.py",
+        "grep -rn 'Klara uppgifter' docs",
+        'grep -rn "Klara uppgifter" docs specs',
+    ],
+)
+def test_grep_tillats(kommando: str) -> None:
+    assert skript.skal_att_neka(kommando) is None
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -rn TILLATNA scripts",
+        "grep -rn TILLATNA scripts/ tests/unit",
+        "grep -n TILLATNA /repo/dj-piggvar/scripts/subagentskydd.py",
+        "grep -rn 'Klara uppgifter' docs",
+        "grep -rln tests/unit specs",
+    ],
+)
+def test_grep_med_sokvagar_i_repot_tillats(kommando: str) -> None:
+    assert skript.skal_att_neka_bash(kommando, PROJEKT) is None
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -r token /Users/agaren/.aws",
+        "grep -r token ~/.ssh",
+        "grep token ../annat-repo/.env",
+        "grep -rn token src /etc/hosts",
+        "grep -n token /repo/dj-piggvar-kopia/hemligt.txt",
+    ],
+)
+def test_grep_utanfor_repot_nekas(kommando: str) -> None:
+    assert skript.skal_att_neka_bash(kommando, PROJEKT) is not None
+
+
+def test_grep_med_ett_sokmonster_som_ser_ut_som_en_sokvag_utanfor_repot_nekas() -> None:
+    """Varje ord som inte är en flagga prövas som sökväg, också sökmönstret."""
+    assert skript.skal_att_neka_bash("grep -rn /api/prisforslag src", PROJEKT) is not None
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -rn TILLATNA scripts; rm -rf src",
+        "grep -rn TILLATNA scripts && git push",
+        "grep -rn TILLATNA scripts | sh",
+        "grep -rn TILLATNA scripts > fil.txt",
+        "grep -rn $(git push) scripts",
+        "grep -rn `git push` scripts",
+        "grep -rn TILLATNA scripts\ngit push",
+        "grep -E 'TILLATNA|NEKA' scripts",
+        'grep -rn "TILLATNA scripts',
+    ],
+)
+def test_grep_kan_inte_bara_med_sig_ett_annat_kommando(kommando: str) -> None:
+    """Samma regler för skaltecken som för de andra tillåtna kommandona."""
+    assert skript.skal_att_neka_bash(kommando, PROJEKT) is not None
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "rg TILLATNA scripts",
+        "rg --pre sh TILLATNA scripts",
+        "rg --pre=sh TILLATNA scripts",
+    ],
+)
+def test_rg_nekas_eftersom_pre_kor_ett_kommando(kommando: str) -> None:
+    assert skript.skal_att_neka_bash(kommando, PROJEKT) is not None
+
+
+def test_hooken_svarar_0_for_grep_i_repot(monkeypatch: pytest.MonkeyPatch) -> None:
+    anrop = {"tool_name": "Bash", "tool_input": {"command": "grep -rn TILLATNA scripts"}}
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(PROJEKT))
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(anrop)))
+    assert skript.main() == 0
+
+
+def test_hooken_svarar_2_for_grep_utanfor_repot(monkeypatch: pytest.MonkeyPatch) -> None:
+    anrop = {"tool_name": "Bash", "tool_input": {"command": "grep -r token ~/.aws"}}
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(PROJEKT))
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(anrop)))
+    assert skript.main() == 2
+
+
 @pytest.mark.parametrize(
     ("verktyg", "indata"),
     [

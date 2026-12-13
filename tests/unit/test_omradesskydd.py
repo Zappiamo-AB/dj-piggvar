@@ -685,6 +685,93 @@ def test_efterarbetaren_nekas_trasiga_citattecken(monkeypatch: pytest.MonkeyPatc
     assert kor_hooken(monkeypatch, EFTERARBETARE, bash('gh pr view "79')) == NEKA
 
 
+# --- efterarbetare: läsande grep (research R36 punkt 6, T222) ---
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -rn T222 specs/001-webbplats-pris-bokning/tasks.md",
+        "grep -c T222 specs/001-webbplats-pris-bokning/tasks.md",
+        "grep -rn 'Klara uppgifter' docs",
+        'grep -rn "Klara uppgifter" docs specs',
+    ],
+)
+def test_efterarbetaren_far_kora_grep(monkeypatch: pytest.MonkeyPatch, kommando: str) -> None:
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == TILLAT
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -E 'T221|T222' specs/001-webbplats-pris-bokning/tasks.md",
+        "grep -c '^- \\[X\\]' specs/001-webbplats-pris-bokning/tasks.md",
+        "grep -rn 'Refs #73' docs",
+        "grep -rn 'kostar $5; eller `mer`' docs",
+        'grep -rn "Refs #73" docs',
+        'grep -E "T221|T222" specs/001-webbplats-pris-bokning/tasks.md',
+    ],
+)
+def test_efterarbetarens_grep_foljer_reglerna_for_citattecken(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    """Inom enkla citattecken tillåts allt, inom dubbla allt utom backtick, `$` och `\\`."""
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == TILLAT
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        'grep -rn "$(gh pr merge 79)" specs',
+        'grep -rn "`gh pr merge 79`" specs',
+        'grep -rn "hemma i $HOME" specs',
+        'grep -c "^- \\[X\\]" specs/001-webbplats-pris-bokning/tasks.md',
+    ],
+)
+def test_efterarbetarens_grep_nekas_backtick_dollar_och_snedstreck_inom_dubbla_citattecken(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == NEKA
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -rn T222 specs; gh pr merge 79",
+        "grep -rn T222 specs && gh pr merge 79",
+        "grep -rn T222 specs || gh issue close 73",
+        "grep -rn T222 specs | sh",
+        "grep -rn T222 specs > fil.txt",
+        "grep -rn $(gh pr merge 79) specs",
+        "grep -rn `gh pr merge 79` specs",
+        "grep -rn T222 specs\ngh pr merge 79",
+        "grep -rn T222 specs # 'gh pr merge 79'",
+        "grep -E 'T221|T222' specs | sh",
+        "grep -E 'T221|T222' specs; gh pr merge 79",
+        'grep -rn "T222 specs',
+        "'grep -rn T222 specs'",
+    ],
+)
+def test_efterarbetarens_grep_kan_inte_bara_med_sig_ett_annat_kommando(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == NEKA
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "rg T222 specs",
+        "rg --pre sh T222 specs",
+        "rg --pre=sh T222 specs",
+    ],
+)
+def test_efterarbetaren_far_inte_kora_rg_eftersom_pre_kor_ett_kommando(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == NEKA
+
+
 # --- alla roller ---
 
 
