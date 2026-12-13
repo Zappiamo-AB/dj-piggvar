@@ -7,8 +7,12 @@ Skriptet svarar 0 för att tillåta och 2 för att neka, med skälet på standar
 
 - `Read`, `Grep` och `Glob` får bara läsa inne i repot (`CLAUDE_PROJECT_DIR`), så att en text
   i en PR inte kan få en subagent att läsa till exempel `~/.aws` och återge det.
-- `Bash` får bara läsa PR:en med `gh pr view|diff|checks` och historiken med
-  `git log|diff|show`, ett kommando i taget, och bara med sökvägar i repot.
+- `Bash` får bara läsa PR:en med `gh pr view|diff|checks`, historiken med
+  `git log|diff|show` och söka i filer med `grep` (T222), ett kommando i taget, och bara med
+  sökvägar i repot. `rg` tillåts inte, eftersom flaggan `--pre` kör ett kommando.
+- Kända rester för `grep`: en sökväg inne i en flagga, till exempel `--file=/etc/hosts`, prövas
+  inte. Skaltecken nekas också inom citattecken, så ett mönster med `|`, `$` eller omvänt
+  snedstreck går inte, och ett mönster som ser ut som en sökväg utanför repot nekas.
 - `SubagentHandback` släpps igenom. Med det lämnar subagenten sitt svar till sessionen som
   startade den. Det läser och skriver inga filer (issue #74, T212).
 
@@ -35,8 +39,11 @@ TILLATNA = frozenset(
         ("git", "log"),
         ("git", "diff"),
         ("git", "show"),
+        ("grep",),
     }
 )
+# Så många ord kan ett tillåtet kommando börja med: `grep`, `git log` eller `gh pr view`.
+LANGSTA_BORJAN = 3
 # Tecken som kopplar ihop kommandon, styr om utdata eller kör ett kommando inne i ett annat.
 SKALTECKEN = frozenset(";&|<>`$\n\\")
 # Fälten som är sökvägar. Grep har också `pattern`, men det är ett reguljärt uttryck.
@@ -60,15 +67,15 @@ def tolka(kommando: str) -> list[str]:
 
 
 def ar_tillatet(ord_: list[str]) -> bool:
-    """Sant om kommandot börjar med något av de tillåtna, till exempel `gh pr view`."""
-    return tuple(ord_[:2]) in TILLATNA or tuple(ord_[:3]) in TILLATNA
+    """Sant om kommandot börjar med något av de tillåtna, till exempel `gh pr view` eller `grep`."""
+    return any(tuple(ord_[:antal]) in TILLATNA for antal in range(1, LANGSTA_BORJAN + 1))
 
 
 def skal_att_neka(kommando: str) -> str | None:
-    """Skälet att neka Bash-kommandot, eller None om det bara läser PR:en."""
+    """Skälet att neka Bash-kommandot, eller None om det bara läser PR:en och repot."""
     ord_ = tolka(kommando)
     if not ar_tillatet(ord_):
-        return "bara gh pr view|diff|checks och git log|diff|show, ett kommando i taget"
+        return "bara gh pr view|diff|checks, git log|diff|show och grep, ett kommando i taget"
     if any(o.startswith(FORBJUDNA_FLAGGOR) for o in ord_):
         return "inga utdatafiler och inte --no-index"
     return None
@@ -93,8 +100,9 @@ def skal_att_neka_bash(kommando: str, projekt: Path) -> str | None:
     """Som `skal_att_neka`, och dessutom inga sökvägar utanför repot.
 
     git växlar själv till läget `--no-index`, som läser vilka filer som helst, när en sökväg
-    ligger utanför repot. Därför prövas varje ord som inte är en flagga. Revisioner som
-    `origin/main..HEAD` och `HEAD:fil` blir sökvägar i repot och tillåts.
+    ligger utanför repot, och `grep` läser de filer det får. Därför prövas varje ord som inte
+    är en flagga, också sökmönstret till `grep`. Revisioner som `origin/main..HEAD` och
+    `HEAD:fil` blir sökvägar i repot och tillåts.
     """
     skal = skal_att_neka(kommando)
     if skal is not None:

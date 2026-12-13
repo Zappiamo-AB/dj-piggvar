@@ -20,6 +20,8 @@ tillåta och 2 för att neka, med skälet på standard fel.
   `EFTERARBETARENS_KOMMANDON`, ett kommando i taget. Där finns inte `gh pr merge`,
   `gh pr close` eller `gh issue close`. Dess git-kommandon får inte ha flaggorna i
   `FORBJUDNA_FLAGGOR`, som skriver till en fil eller läser filer utanför repot.
+- På listan står också `grep` (T222), eftersom efterarbetaren inte får verktygen `Grep` och
+  `Glob` när den har `Bash`. `rg` står inte där, eftersom flaggan `--pre` kör ett kommando.
 - Efterarbetarens kommando prövas tecken för tecken (`FORBJUDNA_TECKEN`). Utanför
   citattecken nekas skaltecknen, alltså `;`, `&`, `|`, `<`, `>`, backtick, `$`, `#`,
   radbrytning och omvänt snedstreck. Inom enkla citattecken tillåts alla tecken, eftersom
@@ -31,8 +33,8 @@ tillåta och 2 för att neka, med skälet på standard fel.
 Känd begränsning: för `testskrivare` och `implementerare` nekas bara de namngivna kommandona.
 `Bash` kan skriva filer på andra sätt, till exempel med omdirigering eller ett eget skript, och
 det stoppar inte hooken. Sökvägsreglerna gäller alltså `Edit` och `Write`, inte `Bash`.
-Efterarbetarens git-kommandon prövas inte heller mot sökvägar utanför repot. Bara flaggan
-`--no-index` nekas.
+Efterarbetarens git-kommandon och `grep` prövas inte heller mot sökvägar utanför repot. För
+git nekas bara flaggan `--no-index`.
 
 Claude Code nekar bara när hooken svarar 2, så skyddet nekar när det inte kan avgöra: en okänd
 roll, ett anrop som inte går att läsa, ett okänt verktyg eller en saknad projektkatalog.
@@ -90,8 +92,12 @@ EFTERARBETARENS_KOMMANDON = frozenset(
         ("git", "diff"),
         ("git", "show"),
         ("git", "fetch"),
+        ("grep",),
     }
 )
+# Så många ord kan ett av efterarbetarens kommandon börja med: `grep`, `git log` eller
+# `gh pr view`.
+LANGSTA_BORJAN = 3
 # Tecken som kopplar ihop kommandon, styr om utdata eller kör ett kommando inne i ett annat.
 # `#` är med eftersom skalet slutar läsa raden där, så att ett citattecken efter det inte gäller.
 SKALTECKEN = frozenset(";&|<>`$\n\\#")
@@ -224,12 +230,9 @@ def tolka_ett_kommando(kommando: str) -> list[str]:
 
 
 def star_pa_efterarbetarens_lista(ord_: list[str]) -> bool:
-    """Sant om kommandot börjar med något av efterarbetarens, till exempel `gh pr view`."""
-    borjan_med_tva_ord = tuple(ord_[:2])
-    borjan_med_tre_ord = tuple(ord_[:3])
-    return (
-        borjan_med_tva_ord in EFTERARBETARENS_KOMMANDON
-        or borjan_med_tre_ord in EFTERARBETARENS_KOMMANDON
+    """Sant om kommandot börjar med något av efterarbetarens, som `gh pr view` eller `grep`."""
+    return any(
+        tuple(ord_[:antal]) in EFTERARBETARENS_KOMMANDON for antal in range(1, LANGSTA_BORJAN + 1)
     )
 
 
@@ -242,7 +245,7 @@ def skal_att_neka_efterarbetaren(kommando: str) -> str | None:
     """Skälet att neka efterarbetarens Bash-kommando, eller None om det får köras."""
     ord_ = tolka_ett_kommando(kommando)
     if not star_pa_efterarbetarens_lista(ord_):
-        return "efterarbetaren kör bara sina gh- och läsande git-kommandon, ett kommando i taget"
+        return "efterarbetaren kör bara sina gh-kommandon, läsande git och grep, ett i taget"
     if har_forbjuden_flagga(ord_):
         return "efterarbetarens git-kommandon skriver inte till en fil och har inte --no-index"
     return None
