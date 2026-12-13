@@ -169,9 +169,9 @@ kan gå till alla adresser när identiteten är verifierad.
       språk engelska). Beviljad samma dag (`ProductionAccessEnabled: true`).
 - [x] DMARC finns för zappiamo.se (2026-12-13): `v=DMARC1; p=none; rua=mailto:dmarc@zappiamo.com`.
       SPF för zappiamo.se pekar på Google Workspace och ändras inte.
-- [ ] Skapa SES-identiteten `zappiamo.se` med Easy DKIM och MAIL FROM `bounce.zappiamo.se` (T188).
-      Den skapas av `DjPiggvarDrift` vid driftsättningen efter merge.
-- [ ] Lägg in posterna hos GoDaddy (T080). De tre DKIM-CNAME finns som utdata från stacken:
+- [x] Skapa SES-identiteten `zappiamo.se` med Easy DKIM och MAIL FROM `bounce.zappiamo.se` (T188).
+      Den skapas av `DjPiggvarDrift` vid driftsättningen efter merge. Skapad 2026-12-13.
+- [x] Lägg in posterna hos GoDaddy (T080), gjort 2026-12-13. De tre DKIM-CNAME finns som utdata från stacken:
 
   ```sh
   aws cloudformation describe-stacks --stack-name DjPiggvarDrift --profile zappiamo \
@@ -186,7 +186,13 @@ kan gå till alla adresser när identiteten är verifierad.
   - TXT: `v=spf1 include:amazonses.com ~all`
 
   Jämför med värdena som SES-konsolen visar under identiteten innan de läggs in.
-- [ ] Kontrollera att identiteten blir verifierad (DKIM `SUCCESS`, MAIL FROM `SUCCESS`).
+- [x] Kontrollera att identiteten blir verifierad (DKIM `SUCCESS`, MAIL FROM `SUCCESS`).
+      Verifierad 2026-12-13 inom några minuter efter att posterna lagts in:
+
+  ```sh
+  aws sesv2 get-email-identity --email-identity zappiamo.se --profile zappiamo \
+    --region eu-north-1 --query "{dkim: DkimAttributes.Status, mailFrom: MailFromAttributes.MailFromDomainStatus}"
+  ```
 
 ## Logg
 
@@ -206,3 +212,6 @@ kan gå till alla adresser när identiteten är verifierad.
 | 2026-12-12 | SSM-parametern `/djpiggvar/ursprungshemlighet` | Claude | T177. Direktanrop mot execute-api ger 403 i produktion |
 | 2026-12-12 | Kall start mätt (T057) | Claude | 1,62 s i klienten vid kall start, 0,16–0,44 s varmt. SC-001 klaras inte vid kall start (T186), se §5 |
 | 2026-12-13 | Ansökan om att lämna SES-sandlådan | Claude | Status PENDING. Ingen verifierad domän än, se §6 och T188 |
+| 2026-12-13 | SES-produktionsåtkomst beviljad | AWS | Ärende 179712109400620 GRANTED, 50 000 mejl per dygn. Spärrlistan för BOUNCE och COMPLAINT är på |
+| 2026-12-13 | SES-identiteten `zappiamo.se` | Claude | Skapad av `DjPiggvarDrift` vid driftsättningen av #50 (T188) |
+| 2026-12-13 | DKIM-CNAME, MX och SPF för `bounce` hos GoDaddy | Jonas | T080. Kontrollerade mot ns71.domaincontrol.com. DKIM och MAIL FROM `SUCCESS` efter några minuter |
