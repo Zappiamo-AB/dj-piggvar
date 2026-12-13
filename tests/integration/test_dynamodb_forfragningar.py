@@ -13,6 +13,7 @@ from typing import Any
 import boto3
 import pytest
 from boto3.dynamodb.types import TypeDeserializer
+from botocore.exceptions import ClientError
 from moto import mock_aws
 
 from djpiggvar.forfragningar import (
@@ -413,3 +414,45 @@ def test_referenskrock_skriver_inte_over_den_sparade_forfragan(dynamodb: Any) ->
     assert post is not None
     assert post["kontakt"]["kundtyp"] == "foretag"
     assert _post(dynamodb, ANNAN_NYCKEL) is None
+
+
+# --- Fel som inte är ett villkor kastas vidare ---
+
+
+class _AvbrytUtanVillkor:
+    """En klient där transaktionen avbryts av något annat än våra villkor, till exempel en
+    krock med en annan transaktion. Skälen kommer ett per skrivning, som i DynamoDB."""
+
+    def transact_write_items(self, **_: Any) -> None:
+        raise ClientError(
+            {
+                "Error": {"Code": "TransactionCanceledException", "Message": "Avbruten"},
+                "CancellationReasons": [
+                    {"Code": "None"},
+                    {"Code": "TransactionConflict"},
+                ],
+            },
+            "TransactWriteItems",
+        )
+
+
+def test_fel_fran_dynamodb_som_inte_ar_en_avbruten_transaktion_kastas_vidare(
+    dynamodb: Any,
+) -> None:
+    """Saknas tabellen finns inga skäl till avbrott, så felet ska inte bli ett utfall."""
+    dynamodb.delete_table(TableName=TABELL)
+    arkiv = DynamoDbForfragningar(TABELL, dynamodb)
+
+    with pytest.raises(ClientError) as fel:
+        arkiv.spara(_forfragan(A), dubblettnyckel=NYCKEL, skicka_igen=None)
+
+    assert fel.value.response["Error"]["Code"] == "ResourceNotFoundException"
+
+
+def test_avbruten_transaktion_dar_inget_av_villkoren_slog_fel_kastas_vidare() -> None:
+    arkiv = DynamoDbForfragningar(TABELL, _AvbrytUtanVillkor())  # type: ignore[arg-type]
+
+    with pytest.raises(ClientError) as fel:
+        arkiv.spara(_forfragan(A), dubblettnyckel=NYCKEL, skicka_igen=None)
+
+    assert fel.value.response["Error"]["Code"] == "TransactionCanceledException"
