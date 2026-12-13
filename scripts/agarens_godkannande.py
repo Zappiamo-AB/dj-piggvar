@@ -83,7 +83,7 @@ def bedom(pr: Pr, agare: frozenset[str]) -> Beslut:
         return Beslut(GRON, "Ägarens egen PR, inget godkännande behövs")
     if godkand_av_agare(pr, agare):
         return Beslut(GRON, "Ägaren har godkänt den senaste commiten")
-    return Beslut(ROD, "Agenten har ändrat PR:en. Ägaren godkänner den senaste commiten")
+    return Beslut(ROD, "Kräver ägarens godkännande av den senaste commiten")
 
 
 def inblandade(pr: Pr) -> set[str]:

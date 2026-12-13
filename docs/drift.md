@@ -183,7 +183,11 @@ Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7
       EOF
       ```
 - [ ] Kontrollera appen med dess egen token (T195). Görs när `scripts/agenttoken.py` finns
-      (T196).
+      (T196), och **innan någon autonom session körs**.
+      - Statusen *Ägarens godkännande* blir röd på en av ägarens PR:er när appen ändrar
+        grenen, både med `git push` och med contents-API:t (`PUT /contents/<fil>`). Skyddet
+        bygger på att grenens aktivitet visar appen som aktör. Med ägarens inloggning syns
+        båda sätten (prövat 2026-12-13), men det är inte prövat med appens token.
       - Appen kan pusha en gren och öppna en PR, men inte merga den: `gh pr merge` med appens
         token ska nekas. Det är skyddet mot produktionen i R34 punkt 1.
       - En PR som appen öppnar startar arbetsflödena i CI och får en agentgranskning. Lägg
