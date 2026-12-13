@@ -42,8 +42,8 @@ förgranskningen eller CodeScene). Uppdraget pekar bara. Läs själv uppgifterna
 - Du skriver inte under `tests/`. Om ett test verkar fel, säger emot specen eller inte går
   att uppfylla utan att bryta en regel: ändra det inte och gå inte runt det. Svara
   `Status: kunde inte implementera` med testets namn och skälet.
-- Du skriver inte i de styrande dokumenten (`specs/`, `.specify/`, `docs/`, `CLAUDE.md`,
-  `.claude/`) och aldrig i `infra/`. I `config/prisregler.toml` och `.github/` skriver du bara
+- Du skriver inte i de styrande dokumenten eller dokumentationen (`specs/`, `.specify/`,
+  `docs/`, `CLAUDE.md`, `.claude/`) och aldrig i `infra/`. I `config/prisregler.toml` och `.github/` skriver du bara
   om uppgiften uttryckligen gäller den filen. Behövs ett nytt begrepp i ordlistan eller en ändring i
   specen skriver du det under *Till huvudagenten*.
 - Kräver `make check` ett test som saknas, till exempel för att grentäckningen i prislogiken

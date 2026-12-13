@@ -1691,10 +1691,22 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
    avsnitt i `spec.md` och `tasks.md` som issuen länkar till, och börjar med en dialog med
    ägaren: vad som ska byggas, vilka uppgifter som ingår i den här PR:en och vad som är oklart.
    Inget delmoment startas förrän ägaren har sagt ja till omfattningen. Huvudagenten skriver
-   själv de styrande dokumenten (`specs/`, `.specify/memory/constitution.md`, `docs/doman/`,
-   `CLAUDE.md` och `.claude/`) och PR-beskrivningens innehåll, och kör `git` och `gh pr`.
-   Den skriver inte kod, tester, mallar, innehåll, skript eller konfiguration. En PR som bara
-   ändrar styrande dokument behöver därför inga skrivande subagenter.
+   själv de styrande dokumenten (`specs/`, `.specify/memory/constitution.md`, `CLAUDE.md` och
+   `.claude/`), all dokumentation i `docs/` och PR-beskrivningens innehåll, och kör `git` och
+   `gh pr`. Den skriver inte kod, tester, mallar, innehåll, skript eller konfiguration. En PR
+   som bara ändrar styrande dokument och dokumentation behöver därför inga skrivande subagenter.
+   - *Hela `docs/`, inte bara `docs/doman/`* (agentgranskningen av #77). Många uppgifter
+     skriver i `docs/drift.md`, `docs/autonomt.md` och `docs/redigerare.md`, och subagenterna
+     får inte skriva i `docs/`. Utan det här hade ingen fått skriva dem.
+   - *Undantag: `infra/` och AWS.* Uppgifter som rör `infra/` eller AWS lämnas inte till
+     implementeraren, som saknar AWS-skills och AWS-MCP:n. Den koden skriver huvudagenten
+     själv, efter ägarens ja till ändringen (bekräftat av ägaren 2026-12-13 efter
+     förgranskningen av #77). Inget tekniskt hindrar det, eftersom regeln i punkt 2 är en
+     skriven regel utan hook, och det stämmer med att en session stannar och frågar när något
+     rör AWS. Testerna i `tests/infra/` skrivs av testskrivaren först.
+   - *Designsystemet.* Ändringar i `design-system/` skrivs av implementeraren. Huvudagenten
+     publicerar dem till artefakten i Claude efter commiten, eftersom subagenterna inte har
+     Artifact-verktyget.
 2. **Regeln står i `CLAUDE.md`, utan hook.** Ägaren valde en skriven regel framför en
    `PreToolUse`-hook som nekar huvudsessionens `Edit` och `Write`. En hook kräver
    `.claude/settings.json`, som då gäller alla sessioner i repot, också de som rättar ett
@@ -1770,10 +1782,11 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
    frisk kontext och kvalitetsgrindarna gäller oförändrat, och granskningen i CI blir inte
    mindre oberoende av att koden skrevs av en subagent.
 10. **Autonoma sessioner (R34) väntar.** Arbetssättet gäller sessioner där ägaren godkänner
-    stegen. En autonom session får inte starta skrivande subagenter förrän T203 har visat att
-    hooks och sandlådan gäller också för dem, och dialogen måste då vara förd innan sessionen
-    startar. Det tas upp i samband med T199.
-
+    stegen. En autonom session får inte starta `testskrivare`, `implementerare` eller
+    `efterarbetare` förrän T203 har visat att hooks och sandlådan gäller också för dem, och
+    dialogen måste då vara förd innan sessionen startar. Efterarbetaren räknas dit: den
+    skriver inga filer, men den skapar issues och ändrar boarden med `Bash` utan hook. Det tas
+    upp i samband med T199.
 11. **Skills för subagenterna bestäms efter provet** (T218). Det som en subagent behöver veta
     om projektet står tills vidare i agentdefinitionen och i `CLAUDE.md`, som subagenterna får.
     Efter provkörningen (T217) lyfts det som återkommer ut till egna skills i
@@ -1781,12 +1794,7 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
     (DDD), acceptanstesternas mönster, kodhälsa, mallar och texter, och PR:ens och boardens
     form. Konstitutionen blir ingen skill, eftersom en kopia ger två källor. Skills pekar på
     principerna. `speckit-implement` används inte i det här arbetssättet, eftersom den
-    implementerar i sessionen och bockar av i `tasks.md`. Uppgifter som rör `infra/` eller AWS
-    lämnas inte till implementeraren, som saknar AWS-skills och AWS-MCP:n. Den koden skriver
-    huvudagenten själv, efter ägarens ja till ändringen (bekräftat av ägaren 2026-12-13 efter
-    förgranskningen av #77). Det är ett uttalat undantag från punkt 1, som inget tekniskt
-    hindrar eftersom regeln i punkt 2 är en skriven regel utan hook, och det stämmer med att en session stannar och frågar när något rör AWS.
-    Testerna i `tests/infra/` skrivs av testskrivaren först.
+    implementerar i sessionen och bockar av i `tasks.md`.
 12. **Lärdomar som gäller Zappiamo utöver det här repot** sparas i företagets gemensamma
     kunskapsbank på Google Drive med skillen `zappiamo-bibliotekarie`. Bara huvudagenten
     använder den, och den frågar ägaren först. Skillen finns i ägarens Claude-konto, inte i

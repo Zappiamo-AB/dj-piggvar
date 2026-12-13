@@ -71,8 +71,8 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   Det gäller sessioner där ägaren godkänner stegen, inte autonoma sessioner.
   Den börjar med en dialog med ägaren om vad som ska byggas, vilka uppgifter som ingår i PR:en
   och vad som är oklart, och startar inget delmoment förrän ägaren har sagt ja. Huvudagenten
-  skriver själv de styrande dokumenten (`specs/`, konstitutionen, `docs/doman/`, `CLAUDE.md`,
-  `.claude/`) och kör `git` och `gh pr`. Den skriver inte kod, tester, mallar, innehåll,
+  skriver själv de styrande dokumenten (`specs/`, konstitutionen, `CLAUDE.md`, `.claude/`) och
+  all dokumentation i `docs/`, och kör `git` och `gh pr`. Den skriver inte kod, tester, mallar, innehåll,
   skript eller konfiguration. Det gör subagenterna, i den här ordningen:
   1. `utforskare` (research R35) med task-id:n som uppdrag, när uppgiften rör mer än några
      kända filer (inte den inbyggda `Explore`). Den pekar ut filer, mönster, tester och begrepp.
@@ -100,7 +100,8 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   Planering görs i Spec Kit, inte med den inbyggda `Plan`. Parallellt arbete på olika issues
   görs i egna sessioner med egna PR:er. Subagenternas svar börjar med `Status:`. Ett svar med
   `Status: kunde inte …`, eller utan statusrad, visas för ägaren och används inte. En autonom
-  session startar inga skrivande subagenter förrän T203 är klar.
+  session startar inte `testskrivare`, `implementerare` eller `efterarbetare` förrän T203 är
+  klar.
 - Lärdomar som gäller Zappiamo utöver det här repot (arbetssätt, verktyg, misstag att undvika)
   hör hemma i företagets kunskapsbank på Google Drive. Huvudagenten föreslår ägaren att spara
   dem med skillen `zappiamo-bibliotekarie`, om sessionen har den, och sparar först efter ett ja.
@@ -129,7 +130,7 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   pushar den grenen och öppnar ett utkast till PR som säger vad som återstår.
 - Ändringar i `design-system/` publiceras också till designsystemet i Claude, artefakten
   [DJ Piggvar](https://claude.ai/artifact/L82J83o1mBHqBzbBBvmSbG) (typen Design System).
-  Agenten publicerar med Artifact-verktyget: läs artefaktens filer, skicka de ändrade filerna
+  Huvudagenten publicerar efter implementerarens commit, med Artifact-verktyget: läs artefaktens filer, skicka de ändrade filerna
   under `project/` och indexet `project/design-system.json` sist. Repot är källan.
   `/design-sync` används inte, eftersom den skriver till fristående Claude Design
   (claude.ai/design), som stänger 2026-12-14.
