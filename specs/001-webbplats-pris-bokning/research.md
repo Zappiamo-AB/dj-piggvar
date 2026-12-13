@@ -1849,6 +1849,13 @@ använda dem mer:
      - *Klamrar är skaltecken* (förgranskningen av #90). Skalet gör `{/utanför,src}` till
        två ord innan kommandot startar, och sökvägsregeln ser bara ett ord i repot. `{` och
        `}` nekas därför i hela kommandot, också för `gh` och `git`.
+     - *Ett ord får inte börja med ett jokertecken* (agentgranskningen av #90). Skalet
+       byter ut `*` mot filnamnen efter att hooken har prövat kommandot. En PR kan lägga
+       till en fil i repots rot med ett namn som börjar med `--filter=`, och då blir
+       `grep -rn ord *` ett kommando med en förbjuden flagga. I `grep` och `git` nekas
+       därför ett ord som inte är en flagga och som börjar med `*`, `?` eller `[`, också
+       när det står inom citattecken. `src/*` tillåts, eftersom det expanderar till
+       sökvägar som börjar med `src/`. Samma regel gäller efterarbetaren (R36 punkt 6).
      - *Känd rest* (testskrivaren i T222): skaltecken nekas också inom citattecken, så ett
        mönster med `|`, `$`, `\` eller klamrar går inte. Förgranskaren söker då efter ett
        ord i taget.
@@ -2105,7 +2112,11 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
    kommando. `grep` får bara ha flaggorna på tillåtlistan i R35 punkt 2, samma lista för
    båda rollerna, eftersom `grep` i `Bash` är ugrep och `--filter` kör ett kommando
    (förgranskningen av #90). Utan den regeln hade efterarbetaren kunnat köra `gh pr merge`
-   genom `grep`. Skriptet är bland de skyddade filerna i `scripts/agentskydd.py`
+   genom `grep`. Två regler till håller tillåtlistan (agentgranskningen av #90): `{` och `}`
+   nekas utanför citattecken, eftersom skalet annars gör `{'--filter=…',specs}` till en
+   flagga och en sökväg efter att hooken har prövat ordet, och i `grep` och `git` nekas
+   ett ord som inte är en flagga och som börjar med `*`, `?` eller `[` (R35 punkt 2).
+   Inom enkla citattecken tillåts klamrar som förut, till exempel i `--jq`. Skriptet är bland de skyddade filerna i `scripts/agentskydd.py`
    och sandlådans profil (R34 punkt 3), som T216 kräver.
 7. **Stegen följer Spec Kit och boardens Status.**
 
