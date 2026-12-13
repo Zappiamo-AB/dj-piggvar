@@ -70,6 +70,8 @@ tillval_okant = "Ett av tillvalen finns inte längre. Ladda om sidan och försö
 datum_ogiltigt = "Välj ett datum."
 starttid_ogiltig = "Skriv starttiden som tt:mm, till exempel 20:00."
 for_manga = "Du har räknat ut många priser på kort tid. Vänta en stund och försök igen."
+for_manga_forfragningar = "Du har skickat många förfrågningar på kort tid. Vänta en stund och försök igen."
+pris_andrat = "Priset har ändrats. Kontrollera det nya priset och skicka igen."
 
 # Fel när ett tillval väljs utan det som det kräver. Nyckeln är tillvalets id.
 [fel.kraver]
@@ -137,6 +139,29 @@ fodelsedag = "Födelsedag"
 student = "Studentfest"
 klubb = "Klubb"
 privatfest = "Privatfest"
+
+# Tack-sidan efter en förfrågan utan JavaScript (US2-1, contracts/sajt.md). Har noindex.
+[tack]
+titel = "Tack för din förfrågan | DJ Piggvar"
+beskrivning = "Vi har tagit emot din bokningsförfrågan till DJ Piggvar."
+rubrik = "Tack för din förfrågan"
+besked = "Det här är en förfrågan och inte en bekräftad bokning. Du får en bekräftelse via mejl, och DJ Piggvar återkommer till dig."
+referens = "Referensnummer"
+till_start = "Till startsidan"
+
+# Frågan om möjlig dubblett (FR-056, US2-9, contracts/sajt.md). `fraga` är meddelandet i
+# API:ts svar. Sidan utan JavaScript har noindex.
+[mojlig_dubblett]
+titel = "Skicka förfrågan igen? | DJ Piggvar"
+beskrivning = "Du har redan skickat en förfrågan för samma event."
+rubrik = "Du har redan skickat en förfrågan för samma event"
+fraga = "Du skickade en förfrågan för samma event kl. {tid} ({referens}). Vill du skicka den här också?"
+besked = "Om du inte svarar ja gäller den första förfrågan, och den här sparas inte."
+referens = "Referensnummer"
+skickad = "Skickad"
+klockslag = "kl. {tid}"
+ja = "Ja, skicka den här också"
+nej = "Nej, behåll den första"
 
 [sidan_finns_inte]
 titel = "Sidan finns inte | DJ Piggvar"

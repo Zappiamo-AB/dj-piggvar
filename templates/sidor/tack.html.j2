@@ -1,0 +1,17 @@
+{#- Tack-sidan efter en förfrågan utan JavaScript (T070, contracts/sajt.md). Renderas av API:t
+    och har noindex. Referensnumret visas i mono (designsystemets BookingForm). -#}
+{% extends "bas.html.j2" %}
+{% block innehall %}
+<header class="sajt-sidrubrik">
+  <h1 class="h1">{{ t("tack.rubrik") }}<span class="dp-dot">.</span></h1>
+  <p class="lead">{{ t("tack.besked") }}</p>
+</header>
+
+<section class="sajt-sektion">
+  <dl class="sajt-kvitto">
+    <dt class="dp-label">{{ t("tack.referens") }}</dt>
+    <dd class="meta">{{ referens }}</dd>
+  </dl>
+  <a class="dp-btn dp-btn--secondary" href="/">{{ t("tack.till_start") }}</a>
+</section>
+{% endblock %}

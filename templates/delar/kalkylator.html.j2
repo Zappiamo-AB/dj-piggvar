@@ -62,11 +62,15 @@
        data-text-fel="{{ t('fel.allmant') }}"
        data-text-tomt="{{ t('pris.tomt') }}">
     <span class="dp-eyebrow">{{ t("pris.rubrik") }}</span>
+    {% if fel.get("_") %}
+    <p class="dp-error">{{ fel.get("_") }}</p>
+    {% endif %}
+    {% for meddelande in lage.ovriga_fel %}
+    <p class="dp-error">{{ meddelande }}</p>
+    {% endfor %}
     {% if lage.forslag %}
     {% include "delar/prisrader.html.j2" %}
-    {% elif fel.get("_") %}
-    <p class="dp-error">{{ fel.get("_") }}</p>
-    {% else %}
+    {% elif not fel.get("_") %}
     <p class="dp-hint">{{ t("pris.tomt") }}</p>
     {% endif %}
   </div>

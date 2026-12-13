@@ -23,7 +23,15 @@ from djpiggvar.prissattning import (
 )
 from djpiggvar.webbplats.tillampning.pris_och_boka import text_id_for_sidan
 
-API_TEXTER = frozenset({"fel.allmant", "fel.for_manga"})
+API_TEXTER = frozenset(
+    {
+        "fel.allmant",
+        "fel.for_manga",
+        "fel.for_manga_forfragningar",
+        "fel.pris_andrat",
+        "mojlig_dubblett.fraga",
+    }
+)
 
 
 def validera(rot: Path, foretag_fil: Path) -> list[str]:

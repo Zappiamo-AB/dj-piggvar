@@ -10,6 +10,7 @@ from collections.abc import Mapping
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
+from djpiggvar.forfragningar.doman.referens import Referens
 from djpiggvar.forfragningar.doman.varden import (
     ADRESS_MAX,
     ANTAL_GASTER_MAX,
@@ -192,12 +193,15 @@ def _inskick(
         visad_summa_inkl_moms=_visad_summa(data.get("visad_summa_inkl_moms")),
         prisversion=_prisversion(data.get("prisversion")),
         webbplats=_honeypot(data.get("webbplats")),
+        skicka_igen=_skicka_igen(data.get("skicka_igen")),
     )
 
 
-# Jämförelsefälten och honeypot-fältet läses utan valideringsfel. De är inga uppgifter som
-# besökaren ska rätta: summan och prisversionen används bara för att jämföra (research R10),
-# och spam ska få samma tysta svar som ett lyckat inskick (research R7, US2-7).
+# Jämförelsefälten, honeypot-fältet och `skicka_igen` läses utan valideringsfel. De är inga
+# uppgifter som besökaren ska rätta: summan och prisversionen används bara för att jämföra
+# (research R10), spam ska få samma tysta svar som ett lyckat inskick (research R7, US2-7),
+# och ett `skicka_igen` utanför referensmönstret ger frågan som vanligt (ägarens beslut
+# 2026-12-13, T070).
 
 
 def _visad_summa(varde: object) -> int | None:
@@ -225,6 +229,16 @@ def _honeypot(varde: object) -> str:
     if isinstance(varde, str):
         return varde.strip()
     return str(varde)
+
+
+def _skicka_igen(varde: object) -> Referens | None:
+    """Referensen som besökaren har svarat ja på (FR-056). Annars räknas fältet som saknat."""
+    if not isinstance(varde, str):
+        return None
+    try:
+        return Referens(varde)
+    except ValueError:
+        return None
 
 
 def _fakturering(indata: ForfraganIndata) -> Faktureringsuppgifter | None:
