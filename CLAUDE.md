@@ -67,9 +67,23 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   `git rebase --onto origin/main <den mergade grenen>`. Då flyttas bara de egna commitarna,
   och de gamla commitarna från den mergade PR:en ger inga konflikter.
 - `main` ska alltid gå att driftsätta. Merge till `main` driftsätter.
+- Subagenter (research R35): när en PR påbörjas och uppgiften rör mer än några kända filer,
+  starta subagenten `utforskare` med task-id:n som uppdrag (inte den inbyggda `Explore`). Den
+  pekar ut filer, mönster, tester och begrepp. Läs själv uppgifterna i `tasks.md`, scenarierna
+  i `spec.md` och kontrakten som den pekar på, eftersom testerna ska ha specens belopp och
+  texter ordagrant. Använd inte subagenter för att implementera eller planera: parallellt
+  arbete görs i egna sessioner med egna PR:er. Subagenternas svar börjar med `Status:`. Ett
+  svar med `Status: kunde inte …`, eller utan statusrad, visas för ägaren och används inte.
+- Förgranskning (research R35): öppna PR:en som utkast (`gh pr create --draft`). Utkast får CI
+  men ingen agentgranskning. När kontrollerna är klara startas subagenten `forgranskare` med
+  bara PR-numret som uppdrag. Visa ägaren svaret som det är, rätta *Blockerande* och
+  *Bör åtgärdas*, och skriv avsnittet *Förgranskning* i PR-beskrivningen (fynden och vad som
+  rättades eller avböjdes). Posta inte fynden som kommentar. Markera sedan PR:en som klar
+  (`gh pr ready`), så att CI granskar den.
 - Varje PR granskas av en agent med frisk kontext (research R32): automatiskt i CI, eller med
-  `/granska-pr <nummer>` i en ny session. Granska aldrig en PR i samma session som skrev den.
-  Granskningsregler ändras i `.claude/skills/granska-pr/SKILL.md` och gäller från nästa PR.
+  `/granska-pr <nummer>` i en ny session. Den granskningen görs aldrig i samma session som
+  skrev PR:en, och förgranskningen ersätter den inte. Granskningsregler ändras i
+  `.claude/skills/granska-pr/SKILL.md` och gäller från nästa PR.
   CI granskar när PR:en öppnas, inte vid varje push. Ny granskning begärs med etiketten
   `granska-igen` (T176). Rätta *Blockerande* och *Bör åtgärdas* i PR:en. *Förslag* som bara rör
   formuleringar samlas till en senare PR eller avböjs med en rad i svaret, så att varje rättelse
