@@ -12,6 +12,7 @@ import re
 import tomllib
 from collections.abc import Iterator
 from datetime import UTC, date, datetime, timedelta
+from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
@@ -231,6 +232,23 @@ def _ar_noindex(html: str) -> bool:
     return '<meta name="robots" content="noindex">' in html and 'rel="canonical"' not in html
 
 
+def _visar_texten(sida: str, text_id: str) -> None:
+    """Sidan visar texten med `text_id` ur content/sv/ui.toml.
+
+    Har texten platshållare (`{referens}`) prövas varje fast del för sig, eftersom
+    värdena sätts in när sidan renderas.
+    """
+    nod: Any = SPRAK
+    for del_ in text_id.split("."):
+        assert isinstance(nod, dict), f"{text_id} saknas i content/sv/ui.toml"
+        assert del_ in nod, f"{text_id} saknas i content/sv/ui.toml"
+        nod = nod[del_]
+    assert isinstance(nod, str), f"{text_id} är ingen text"
+    text = " ".join(unescape(sida).split())
+    for fast_del in re.split(r"\{[^}]*\}", nod):
+        assert " ".join(fast_del.split()) in text, f"sidan visar inte {text_id}"
+
+
 def _visas_i_mono(html: str, text: str) -> bool:
     """Sant om texten står ensam i ett element med en klass vars stil har `--font-mono`."""
     monster = rf'<\w+[^>]*class="([^"]*)"[^>]*>\s*{re.escape(text)}\s*<'
@@ -389,6 +407,20 @@ def test_us2_s7_honeypot_ger_201_med_kvitto_utan_att_nagot_sparas(tabell: str) -
     assert _poster(tabell) == [], "inget sparas, inget räknas och inget mejl skickas"
 
 
+def test_us2_s1_tack_sidan_sager_att_det_ar_en_forfragan() -> None:
+    """US2-1: bekräftelsen är en förfrågan, inte en bekräftad bokning (text-id `tack.besked`)."""
+    svar = _anropa_formular(GILTIGT_FORMULAR)
+    assert svar["statusCode"] == 201
+    _visar_texten(svar["body"], "tack.besked")
+
+
+def test_us2_s7_tack_sidan_vid_honeypot_sager_att_det_ar_en_forfragan() -> None:
+    """US2-7: spam får samma tack-sida som ett lyckat inskick."""
+    svar = _anropa_formular({**GILTIGT_FORMULAR, "webbplats": "https://spam.example"})
+    assert svar["statusCode"] == 201
+    _visar_texten(svar["body"], "tack.besked")
+
+
 def test_us2_s7_honeypot_i_formular_ger_tack_sidan_utan_att_nagot_sparas(tabell: str) -> None:
     svar = _anropa_formular({**GILTIGT_FORMULAR, "webbplats": "https://spam.example"})
     assert svar["statusCode"] == 201
@@ -537,6 +569,14 @@ def test_mojlig_dubblett_raknas_inte_mot_begransningarna(tabell: str) -> None:
 
 
 # --- T219: sidan för möjlig dubblett utan JavaScript ----------------------------------------
+
+
+def test_us2_s9_sidan_for_mojlig_dubblett_ger_beskedet_att_den_forsta_galler() -> None:
+    """US2-9: utan JavaScript är sidan själv beskedet (text-id `mojlig_dubblett.besked`)."""
+    _anropa_json(MED_TILLVAL)
+    svar = _anropa_formular(GILTIGT_FORMULAR)
+    assert svar["statusCode"] == 409
+    _visar_texten(svar["body"], "mojlig_dubblett.besked")
 
 
 def test_us2_s9_formular_ger_sidan_for_mojlig_dubblett(tabell: str) -> None:
