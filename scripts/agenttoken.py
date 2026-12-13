@@ -19,6 +19,10 @@ i miljövariabeln `DJPIGGVAR_AGENT_NYCKEL` (`op://valv/objekt/fält`):
 Skriptet använder bara standardbiblioteket, så att det går att köra utan `uv sync`.
 """
 
+# Nonos proxy kör skriptet med datorns egen `python3`. På macOS är det Python 3.9, som inte
+# förstår `bytes | None` utan den här raden.
+from __future__ import annotations
+
 import base64
 import json
 import os

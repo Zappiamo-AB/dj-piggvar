@@ -1278,6 +1278,52 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
   inte skrivbar, och att Orcas statusvisning fungerar för en session i sandlådan.
 - T197: att hooks och `permissions.deny` gäller i alla behörighetslägen.
 
+**Prov i sandlådan 2026-12-13** (T196, nono 0.83.0, Claude Code 2.1.332, macOS):
+
+- *Filsystemet*: profilen bygger på nonos `python-dev` med grupperna `git_config` och
+  `node_runtime`. Utan tillägg nekas `~/.aws`, `~/.ssh`, `~/.claude`, nyckelringen och Orcas
+  data. Skrivskydd inne i det skrivbara går inte med `filesystem.deny`, som nekar även
+  läsning. Det görs med egna Seatbelt-regler (`unsafe_macos_seatbelt_rules`), till exempel
+  `(deny file-write* (subpath "<worktree>/.claude"))`. Prövat för `.claude/`, `.mcp.json`,
+  `.github/` samt `hooks` och `config` i huvudrepots `.git`: läsning går, skrivning och
+  namnbyte nekas. Reglerna kräver hela sökvägar, så starten skapar dem per worktree.
+- *Git*: ägarens `~/.gitconfig` läser in fler filer som sandlådan nekar, och då nekas varje
+  git-kommando. Sessionen får därför en egen global git-konfiguration (`GIT_CONFIG_GLOBAL`)
+  med appens namn och e-post, och `GIT_CONFIG_NOSYSTEM=1`.
+- *Nätverk*: med `network.allow_domain` når sandlådan bara värdarna på listan, och direkta
+  anslutningar förbi proxyn nekas. `make check` behövde inga värdar utöver PyPI.
+- *GitHub genom proxyn*: `gh api` och `git push` fungerar som `dj-piggvar-agent[bot]`.
+  Sandlådan ser bara en skenbar token på 64 tecken. Två vägar behövs: `api.github.com` med
+  huvudet `Authorization: token …`, och `github.com` med `inject_mode: basic_auth`, där
+  proxyn måste få `x-access-token:<token>` från token-skriptet.
+- *Regler per anrop* (`endpoint_rules`) är en lista över det som är tillåtet. Ett anrop
+  utanför listan skickas vidare utan token och får 401 av GitHub. Prövat: skapa PR och
+  kommentera går, merge, rulesets och andra repon nekas.
+- *GraphQL är stängt*: `gh pr create`, `gh pr view` och andra färdiga `gh`-kommandon
+  använder `POST /graphql`, där en merge inte går att skilja från en läsning. Sessionen
+  använder därför REST genom `gh api`. Hooken (T197) nekar de färdiga kommandona med en
+  hänvisning till recepten i `docs/autonomt.md`.
+- *Claude Code*: startar i sandlådan med `CLAUDE_CONFIG_DIR` i agentens egen katalog och
+  inloggningen genom proxyn (vägen `api.anthropic.com`, token från `claude setup-token` i
+  1Password, läst med `op://`). Sandlådan ser bara en skenbar token. Inga andra värdar
+  behövdes med `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`.
+- *Miljövariabler*: utan filter ärver sandlådan allt, bland annat Orcas token för
+  agentstatus och nyckelns plats i 1Password. `environment.allow_vars` släpper bara in en
+  kort lista (`PATH`, `HOME`, `TERM` med flera), och resten sätts med `set_vars`.
+- *Egna cachar*: `make check` är grön i sandlådan (453 och 16 tester) när uv, npm och CDK
+  (jsii) får egna cachar i agentens katalog. Ägarens cachar delas inte, eftersom en
+  skrivbar delad cache vore en väg ut ur sandlådan.
+- *Token-skriptet*: nonos proxy kör det med datorns `python3`, som är 3.9 på macOS.
+  Skriptet föll där och är rättat.
+- *Inte prövat än*: start från Orca och Orcas statusvisning, Playwright i sandlådan
+  (`make e2e`), tidsgränsen och klonen av `main`.
+- *CodeScene-MCP:n* kan inte logga in med webbläsare i sandlådan. Den stöder en personlig
+  token i `CS_ACCESS_TOKEN`. Ägaren behöver skapa en sådan för att regel 9 ska gå att följa
+  i en autonom session. Till dess fångar bara kontrollen i CI kodhälsan.
+- *Worktreen är inte en gräns mot ägaren*: allt i worktreen kan en session ha skrivit,
+  också `Makefile`, tester och `.venv`. Kör inte kod från en autonom sessions worktree
+  utanför sandlådan förrän PR:en är granskad.
+
 **Källa**: `nono run --help`, `nono profile guide` och `nono profile groups` (0.83.0),
 `orca --help`, `orca agent launch --help`, `orca terminal create --help` och
 `orca skills get orca-per-workspace-env` (1.4.308) samt rulesetet `main` via `gh api`, lästa
