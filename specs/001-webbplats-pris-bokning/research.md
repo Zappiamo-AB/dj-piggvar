@@ -1591,6 +1591,9 @@ använda dem mer:
    Orca-sessioner med egna PR:er (R33), så att ägaren ser varje del. En subagent som
    implementerar gömmer arbetet inne i en annan session. Planering görs i Spec Kit (`plan.md`),
    så den inbyggda typen `Plan` dubblerar steget.
+   *Ersatt 2026-12-13 av R36 i den del som gäller implementation*: en huvudagent lämnar
+   tester och implementation till subagenterna `testskrivare` och `implementerare`, med en
+   commit per delmoment så att arbetet syns.
 
 **Motivering**: Utforskaren håller sessionens kontext till det som styr ändringen, och
 förgranskningen flyttar fynden till innan PR:en öppnas för granskning, utan att ta bort
@@ -1664,3 +1667,140 @@ filens text blir subagentens systemprompt och att den inte får huvudsessionens 
 ändringar i `.claude/agents/` läses in utan omstart, och att hooks och `permissions.deny` från
 inställningarna gäller också inne i subagenter, med fälten `agent_id` och `agent_type` i
 hookens indata. Det sista prövas i T203.
+
+## R36. Huvudagent och subagenter för en issue (beslut 2026-12-13)
+
+**Bakgrund**: Issue #73. Hittills har en session gjort allt i en PR själv: läst specen, skrivit
+testerna, skrivit koden och uppdaterat boarden. R35 gav den två subagenter som bara läser
+(`utforskare` och `forgranskare`) och sade i punkt 4 nej till subagenter som implementerar.
+Ägaren vill ändra arbetssättet: en huvudagent tar sig an en issue på projektboarden, för en
+dialog med ägaren först och lämnar sedan delmomenten till subagenter, i takt med stegen i
+Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
+
+- **Dialogen och samordningen behöver kontexten.** En session som skriver koden fyller sin
+  kontext med filer och testkörningar. Det som ägaren och sessionen kom överens om i början
+  sammanfattas bort i långa sessioner.
+- **Två läsningar av specen.** När samma agent skriver testet och koden tolkar den specen en
+  gång. Ett test som skrivs av en agent och uppfylls av en annan prövar tolkningen.
+- **Testerna först går att visa.** Princip II kräver att testet fallerar innan koden skrivs. Med
+  ett eget delmoment för testerna finns det en commit där de är röda.
+
+**Beslut** (ägarens svar 2026-12-13):
+
+1. **Huvudagenten äger dialogen, spec-dokumenten och samordningen.** Den läser issuen och de
+   avsnitt i `spec.md` och `tasks.md` som issuen länkar till, och börjar med en dialog med
+   ägaren: vad som ska byggas, vilka uppgifter som ingår i den här PR:en och vad som är oklart.
+   Inget delmoment startas förrän ägaren har sagt ja till omfattningen. Huvudagenten skriver
+   själv de styrande dokumenten (`specs/`, `.specify/memory/constitution.md`, `docs/doman/`,
+   `CLAUDE.md` och `.claude/`) och PR-beskrivningens innehåll, och kör `git` och `gh pr`.
+   Den skriver inte kod, tester, mallar, innehåll, skript eller konfiguration. En PR som bara
+   ändrar styrande dokument behöver därför inga skrivande subagenter.
+2. **Regeln står i `CLAUDE.md`, utan hook.** Ägaren valde en skriven regel framför en
+   `PreToolUse`-hook som nekar huvudsessionens `Edit` och `Write`. En hook kräver
+   `.claude/settings.json`, som då gäller alla sessioner i repot, också de som rättar ett
+   stavfel. Om regeln inte hålls blir hooken en uppgift.
+3. **Två skrivande subagenter: `testskrivare` och `implementerare`.**
+   - `testskrivare` (`.claude/agents/testskrivare.md`) skriver testerna ur specen, ett per
+     acceptansscenario med scenariots id i namnet, kör dem och visar att de fallerar av rätt
+     skäl. Den skriver bara under `tests/`.
+   - `implementerare` (`.claude/agents/implementerare.md`) skriver koden tills testerna och
+     `make check` är gröna. Den skriver inte under `tests/` och inte i de styrande dokumenten.
+     Om ett test verkar fel stannar den med `Status: kunde inte implementera`, och
+     huvudagenten tar frågan till testskrivaren eller ägaren. Så kan ett test inte anpassas
+     till koden utan att det syns.
+   - Båda har `model: inherit` och verktygen `Read`, `Grep`, `Glob`, `Edit`, `Write` och
+     `Bash`. Implementeraren har också CodeScene-MCP:ns `code_health_review`. De gör inga
+     commits, pushar inte och rör inte PR:en eller boarden.
+   - Gränserna mellan dem är regler i agentdefinitionerna. En hook som nekar skrivning utanför
+     respektive område är T216.
+4. **Uppdraget pekar, det återberättar inte.** Samma regel som i R35 punkt 1, åt andra hållet.
+   Huvudagenten skickar task-id:n, pekare med `fil:rad` till scenarier, kontrakt och mönster
+   (gärna utforskarens svar som det är) och ägarens beslut från dialogen ordagrant. Den skriver
+   inte av belopp, texter eller scenarier i uppdraget. Subagenten läser dem själv i specen,
+   eftersom testerna ska ha dem ordagrant.
+5. **En commit per delmoment.** Huvudagenten gör en commit när testskrivaren är klar (röda
+   tester) och en när implementeraren är klar (grönt), och fler om förgranskningen leder till
+   rättelser. PR:en squashas vid merge, så `main` påverkas inte av den röda commiten.
+   Implementeraren kör själv `code_health_review` på filerna den har ändrat (regel 9) och
+   rättar fynden innan den svarar, så att granskningens utdata inte hamnar i huvudagentens
+   kontext. Resultatet står i dess svar. Går verktyget inte att nå säger svaret det, och då
+   kör huvudagenten granskningen före commiten.
+   Det här svarar på invändningen i R35 punkt 4, att en subagent som implementerar gömmer
+   arbetet: ägaren ser varje delmoment som en egen commit i PR:en, och subagenternas
+   statusrader står i PR-beskrivningen under *Delmoment*.
+6. **Subagenten `efterarbetare`** (`.claude/agents/efterarbetare.md`, `model: sonnet`, verktygen
+   `Read`, `Grep`, `Glob` och `Bash` för `gh`) gör tre saker, en per uppdrag:
+   - *Status*: flyttar issuens kort på boarden med `gh project item-edit` när huvudagenten
+     byter steg.
+   - *PR-beskrivning*: sammanställer ett förslag till beskrivning (task-id, `Klara uppgifter:`,
+     `Refs`/`Closes`, *Delmoment* och *Förgranskning*) ur commits, `tasks.md` och det
+     huvudagenten skickar. Förgranskarens fynd skickas oförändrade.
+   - *Efter merge*: kontrollerar att *Bocka av* och framdriften gick igenom och att issuen
+     stängdes om fasen blev klar, och lägger uppskjutna fynd som issues utan status (inkorgen).
+   Det CI redan gör efter merge (bocka av i `tasks.md`, fältet Framdrift, framdriften i issuen)
+   ligger kvar i CI. Efterarbetaren kontrollerar det, den gör det inte.
+7. **Stegen följer Spec Kit och boardens Status.**
+
+   | Status | Vem | Vad |
+   |--------|-----|-----|
+   | Specify, Clarify | huvudagenten och ägaren | Dialogen. Ändrat beteende skrivs in i specen först (`/speckit-specify`, `/speckit-clarify`) |
+   | Plan, Tasks | huvudagenten | `plan.md`, `research.md` och `tasks.md`, med `utforskare` för att hitta i koden |
+   | Implement | `testskrivare`, sedan `implementerare` | Röda tester, sedan grönt. En commit per delmoment |
+   | Review | `forgranskare`, sedan CI | Utkast, förgranskning, rättelser genom subagenterna, `gh pr ready` |
+   | Done | ägaren mergar, `efterarbetare` följer upp | Uppföljning efter merge |
+
+   En issue på boarden är en fas eller en user story och rymmer ofta fler uppgifter än en kort
+   PR. Huvudagenten och ägaren delar den i PR:er i dialogen, och stegen Implement och Review
+   går ett varv per PR.
+8. **R35 punkt 4 ersätts** i den del som gäller implementation. Resten av R35 gäller:
+   utforskaren, förgranskningen, att CI-granskningen är den som gäller och att planering görs i
+   Spec Kit och inte med den inbyggda typen `Plan`. Parallellt arbete på olika issues görs
+   fortfarande i egna sessioner med egna PR:er (R33). Statusraden gäller alla subagenter: ett
+   svar med `Status: kunde inte …`, eller utan statusrad, visas för ägaren och används inte.
+9. **Konstitutionen ändras inte.** Den nämner inte subagenter. Testerna först, granskningen med
+   frisk kontext och kvalitetsgrindarna gäller oförändrat, och granskningen i CI blir inte
+   mindre oberoende av att koden skrevs av en subagent.
+10. **Autonoma sessioner (R34) väntar.** Arbetssättet gäller sessioner där ägaren godkänner
+    stegen. En autonom session får inte starta skrivande subagenter förrän T203 har visat att
+    hooks och sandlådan gäller också för dem, och dialogen måste då vara förd innan sessionen
+    startar. Det tas upp i samband med T199.
+
+11. **Skills för subagenterna bestäms efter provet** (T218). Det som en subagent behöver veta
+    om projektet står tills vidare i agentdefinitionen och i `CLAUDE.md`, som subagenterna får.
+    Efter provkörningen (T217) lyfts det som återkommer ut till egna skills i
+    `.claude/skills/`, som förladdas med fältet `skills`: tänkta är lagren och kontexterna
+    (DDD), acceptanstesternas mönster, kodhälsa, mallar och texter, och PR:ens och boardens
+    form. Konstitutionen blir ingen skill, eftersom en kopia ger två källor. Skills pekar på
+    principerna. `speckit-implement` används inte i det här arbetssättet, eftersom den
+    implementerar i sessionen och bockar av i `tasks.md`. Uppgifter som rör `infra/` eller AWS
+    lämnas inte till implementeraren, som saknar AWS-skills och AWS-MCP:n.
+12. **Lärdomar som gäller Zappiamo utöver det här repot** sparas i företagets gemensamma
+    kunskapsbank på Google Drive med skillen `zappiamo-bibliotekarie`. Bara huvudagenten
+    använder den, och den frågar ägaren först. Skillen finns i ägarens Claude-konto, inte i
+    repot, så sessioner i CI och autonoma sessioner har den inte.
+
+**Motivering**: Huvudagentens kontext hålls till issuen, specen och ägarens beslut. Testerna
+skrivs och uppfylls av olika agenter, och ordningen syns i PR:ens commits. Kostnaden är
+abonnemangstid för överlämningarna och att varje subagent läser in sig från början.
+
+**Alternativ som övervägdes**: att huvudagenten inte skriver något alls i repot, med en
+subagent per Spec Kit-steg (dialogen med ägaren och spec-dokumenten hör ihop, och en
+återberättelse till en subagent kan tappa det ägaren sade), att huvudagenten får skriva allt
+utom `src/` och `tests/` (otydligare gräns), en hook som nekar huvudagentens skrivningar (se
+punkt 2), en enda byggare som skriver både test och kod (färre överlämningar, men en enda
+tolkning av specen), en tredje subagent för refaktorering och kodhälsa (mer abonnemangstid per
+PR, kan läggas till om implementeraren ofta lämnar fynd från CodeScene) och att huvudagenten
+själv gör efterarbetet på boarden som i dag.
+
+**Att verifiera i uppgifterna**:
+
+- T217: att arbetssättet fungerar på en riktig issue. Att subagenterna får `CLAUDE.md`, håller
+  sig till sina områden utan hook och svarar i den fasta formen, att ett MCP-verktyg i fältet
+  `tools` (`mcp__codescene__code_health_review`) når implementeraren, hur många överlämningar och
+  hur lång tid en PR tar jämfört med förut, och om uppdrag som bara pekar räcker för att
+  testerna ska få specens belopp och texter ordagrant. Agentdefinitionerna är inte provkörda
+  när beslutet skrivs.
+
+**Källa**: issue #73 och ägarens svar på fyra frågor i sessionen 2026-12-13 (vad huvudagenten
+får skriva, hur regeln hålls, hur tester och implementation delas och vad efterarbetet
+omfattar). R35 för subagenternas fält, statusraden och att subagenter får `CLAUDE.md`.
