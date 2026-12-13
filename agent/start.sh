@@ -134,5 +134,4 @@ echo "start: session ${NAMN}, högst $((TIDSGRANS_SEKUNDER / 60)) minuter. Logg:
 # Inloggningar till 1Password i miljön tas bort, så att ägaren godkänner i 1Password-appen.
 exec env -u OP_SERVICE_ACCOUNT_TOKEN -u OP_CONNECT_HOST -u OP_CONNECT_TOKEN \
   nono run -s -v --name "${NAMN}" --profile "${SESSION}/profil.json" --allow-cwd \
-  --log-file "${SESSION}/nono.log" -- \
-  /bin/sh -c 'mkdir -p "${CLAUDE_CONFIG_DIR}" && exec claude --permission-mode auto "$@"' claude "$@"
+  --log-file "${SESSION}/nono.log" -- /bin/sh "${KLON}/agent/i_sandladan.sh" "$@"

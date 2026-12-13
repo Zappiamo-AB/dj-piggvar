@@ -64,7 +64,11 @@ Kör alltid skriptet i klonen, aldrig kopian i en worktree:
 ~/.local/share/dj-piggvar-agent/regler/agent/start.sh <worktree> "<uppgiften>"
 ```
 
-Från Orca, så att sessionen syns som en terminal i worktreen:
+Det som står efter worktreen skickas vidare till `claude`, till exempel `-p "<uppgiften>"`
+för en körning utan dialog. Modellen är Claude Codes förval. Välj en annan med `--model`.
+
+Från Orca, så att sessionen syns som en terminal i worktreen. Orca visar den som en vanlig
+terminal, utan agentstatus:
 
 ```sh
 orca terminal create --worktree path:<worktree> \
@@ -80,8 +84,10 @@ Starten gör det här, i ordning:
    skriva.
 3. Skapar sessionens nono-profil med `scripts/agentprofil.py`.
 4. Startar en vakt som stoppar sessionen efter 35 minuter.
-5. Kör Claude Code i sandlådan. Konfigurationen och cacharna ligger i sessionens egen
-   katalog, så inställningar, hooks, minne och paket följer inte med från en annan session. 1Password frågar efter godkännande första gången sessionen
+5. Kör `agent/i_sandladan.sh` i sandlådan. Det svarar i förväg på Claude Codes
+   välkomstdialog och på frågan om mappen är betrodd, och startar Claude Code i auto-läget
+   utan MCP-servrar. Konfigurationen och cacharna ligger i sessionens egen katalog, så
+   inställningar, hooks, minne och paket följer inte med från en annan session. 1Password frågar efter godkännande första gången sessionen
    når Anthropic och första gången den når GitHub.
 
 ## För agenten: GitHub i en autonom session
@@ -128,6 +134,8 @@ sedan grenen skapades måste grenen uppdateras, annars blir PR:en inte granskad
 
 - **End-to-end-testerna går inte i sandlådan.** Chromium och den lokala testservern nekas.
   En session kör `make check` och läser resultatet av end-to-end från CI.
+- **Inga MCP-servrar.** Sessionen startas utan projektets `.mcp.json`, eftersom den enda
+  servern där är CodeScene.
 - **CodeScene-MCP:n går inte i sandlådan.** Dess verktyg kontrollerar licensen utan att
   använda proxyn (T208). En session kan inte köra `code_health_review` före commit och
   rättar kodhälsan efter kontrollen i CI.
