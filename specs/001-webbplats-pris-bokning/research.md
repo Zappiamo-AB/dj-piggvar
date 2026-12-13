@@ -1149,7 +1149,8 @@ En worktree har sina git-data i huvudrepots `.git`, som delas med alla andra ses
      kör git utanför sandlådan, så skrivrätt dit vore en väg ut. På macOS kan nono neka en
      sökväg inne i en tillåten katalog (`filesystem.deny`), på Linux går det inte. Hur en
      sökväg görs läsbar men inte skrivbar prövas i T196.
-   - *Det som körs utanför sandlådan*: startskriptet, nono-profilen och `scripts/agenttoken.py`
+   - *Det som körs utanför sandlådan*: `agent/start.sh`, `scripts/agentprofil.py` (som
+     skapar nono-profilen) och `scripts/agenttoken.py`
      körs aldrig från worktreen, där sessionen har skrivrätt, och läses inte heller genom
      huvudrepots `.git`. Där kan en session peka om `origin/main`, och nästa session skulle då
      köra dess kod utanför sandlådan. Filerna körs i stället från **en egen klon av `main`**
@@ -1277,6 +1278,124 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
   vilka värdar en hel session behöver (inte bara `make check`), hur en sökväg görs läsbar men
   inte skrivbar, och att Orcas statusvisning fungerar för en session i sandlådan.
 - T197: att hooks och `permissions.deny` gäller i alla behörighetslägen.
+
+**Prov i sandlådan 2026-12-13** (T196, nono 0.83.0, Claude Code 2.1.332, macOS):
+
+- *Filsystemet*: profilen bygger på nonos `python-dev` med grupperna `git_config` och
+  `node_runtime`. Utan tillägg nekas `~/.aws`, `~/.ssh`, `~/.claude`, nyckelringen och Orcas
+  data. Skrivskydd inne i det skrivbara går inte med `filesystem.deny`, som nekar även
+  läsning. Det görs med egna Seatbelt-regler (`unsafe_macos_seatbelt_rules`), till exempel
+  `(deny file-write* (subpath "<worktree>/.claude"))`. Prövat för `.claude/`, `.mcp.json`,
+  `.github/` samt `hooks` och `config` i huvudrepots `.git`: läsning går, skrivning och
+  namnbyte nekas. Reglerna kräver hela sökvägar, så starten skapar dem per worktree.
+- *Gits data är skrivskyddad utom det git behöver skriva* (agentgranskningen av #69, två
+  rundor). Git läser pekare och inställningar på många ställen: `config`, `hooks` och
+  `commondir` i `.git`, och `commondir`, `gitdir`, `config` och `config.worktree` i
+  `.git/worktrees/<namn>/`. Med en ändrad pekare läser git en konfiguration som sessionen har
+  skrivit, och den kan köra ett kommando nästa gång ägaren eller Orca kör git utanför
+  sandlådan. Den första rättelsen räknade upp farliga filer och missade två vägar. Skyddet är
+  därför vänt: allt i huvudrepots `.git` nekas, och bara `objects/`, `refs/`, `logs/`, några
+  filer i roten (`packed-refs` med flera) och sessionens egen gitdata släpps igenom. Andra
+  worktrees gitdata är skrivskyddad, så en session kan inte köa filer eller flytta `HEAD` i
+  en annan worktree (tredje granskningen). Objekt och referenser delas av alla worktrees och
+  är skrivbara. En session kan alltså flytta en gren som en annan worktree står på. Det kör
+  ingen kod, det syns i `git status` och `git log`, och det som är pushat finns kvar på GitHub.
+  Katalogerna själva går inte att ta bort, byta namn på eller ersätta med en länk. Prövat:
+  15 försök nekades, bland annat granskarens två vägar, och `git status`, `add`, `commit`,
+  grenbyte, taggar och `gc` fungerar. Följder: git kan inte spara en uppströmsgren i
+  `config`, så sessionen pushar med `git push origin HEAD`, och en session körs bara i en
+  egen worktree, inte i huvudutcheckningen.
+- *Egna repon i worktreen är förbjudna.* Prövat utanför repot med git 2.56.1: när en
+  underkatalog med eget `.git` läggs in som undermodul kör `git status` i det yttre repot ett
+  kommando ur undermodulens `config`. Worktreen är skrivbar, så det vore en väg ut som inte
+  kräver något av ägaren, eftersom Orca kör `git status` själv. Sandlådan nekar därför att
+  skapa `.git` var som helst under worktreen, och starten vägrar om worktreen redan har ett
+  eget repo eller en undermodul.
+- *Kvar att göra på ägarens dator*: ett repo utan `.git` (bara `HEAD`, `objects/` och
+  `refs/` i en katalog) går inte att förbjuda med sökvägar. Git läser ett sådant bara om git
+  körs med just den katalogen som arbetskatalog. Inställningen
+  `git config --global safe.bareRepository explicit` stänger det. Den är satt på ägarens
+  dator 2026-12-13, och starten vägrar när den saknas.
+- *Git*: ägarens `~/.gitconfig` läser in fler filer som sandlådan nekar, och då nekas varje
+  git-kommando. Sessionen får därför en egen global git-konfiguration (`GIT_CONFIG_GLOBAL`)
+  med appens namn och e-post, och `GIT_CONFIG_NOSYSTEM=1`.
+- *Nätverk*: med `network.allow_domain` når sandlådan bara värdarna på listan, och direkta
+  anslutningar förbi proxyn nekas. `make check` behövde inga värdar utöver PyPI.
+- *GitHub genom proxyn*: `gh api` och `git push` fungerar som `dj-piggvar-agent[bot]`.
+  Sandlådan ser bara en skenbar token på 64 tecken. Två vägar behövs: `api.github.com` med
+  huvudet `Authorization: token …`, och `github.com` med `inject_mode: basic_auth`, där
+  proxyn måste få `x-access-token:<token>` från token-skriptet.
+- *Regler per anrop* (`endpoint_rules`) är en lista över det som är tillåtet. Ett anrop
+  utanför listan skickas vidare utan token och får 401 av GitHub. Prövat: skapa PR och
+  kommentera går, merge, rulesets och andra repon nekas.
+- *GraphQL är stängt*: `gh pr create`, `gh pr view` och andra färdiga `gh`-kommandon
+  använder `POST /graphql`, där en merge inte går att skilja från en läsning. Sessionen
+  använder därför REST genom `gh api`. Hooken (T197) nekar de färdiga kommandona med en
+  hänvisning till recepten i `docs/autonomt.md`.
+- *Claude Code*: startar i sandlådan med `CLAUDE_CONFIG_DIR` i agentens egen katalog och
+  inloggningen genom proxyn (vägen `api.anthropic.com`, token från `claude setup-token` i
+  1Password, läst med `op://`). Sandlådan ser bara en skenbar token. Inga andra värdar
+  behövdes med `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`.
+- *Miljövariabler*: utan filter ärver sandlådan allt, bland annat Orcas token för
+  agentstatus och nyckelns plats i 1Password. `environment.allow_vars` släpper bara in en
+  kort lista (`PATH`, `HOME`, `TERM` med flera), och resten sätts med `set_vars`.
+- *Egna cachar*: `make check` är grön i sandlådan (453 och 16 tester) när uv, npm och CDK
+  (jsii) får egna cachar i agentens katalog. Ägarens cachar delas inte, eftersom en
+  skrivbar delad cache vore en väg ut ur sandlådan.
+- *Token-skriptet*: nonos proxy kör det med datorns `python3`, som är 3.9 på macOS.
+  Skriptet föll där och är rättat.
+- *Start och tidsgräns*: `agent/start.sh` kördes från klonen och startade Claude Code i
+  sandlådan med profilen från `scripts/agentprofil.py`. Sessionen körde ett git-kommando och
+  svarade. Med gränsen satt till tio sekunder stoppades en session efter tolv, och inget blev
+  kvar. Att döda nono räcker inte: det som körs i sandlådan lever då vidare. `nono stop`
+  avslutar båda.
+- *En egen katalog per session, och starten skriver aldrig där en session kan skriva*
+  (fjärde och femte agentgranskningen av #69). Starten körs utanför sandlådan. Den första
+  versionen kopierade git-konfigurationen till en katalog som alla sessioner fick skriva i,
+  och städade Claude Codes konfiguration där. En session kunde då lägga en länk som nästa
+  start skrev över eller raderade igenom, eller byta hela katalogen mot en länk till ägarens
+  hemkatalog. Sessionerna kunde också skriva i varandras konfiguration och cachar, så att en
+  session kunde ge nästa en hook eller ett ändrat paket. Nu gäller:
+  - Varje session får en ny, egen katalog (`hem/<session>`) för Claude Codes konfiguration,
+    `gh` och cacharna för uv, npm och CDK. Starten skapar den med `mkdir`, som vägrar om
+    namnet finns.
+  - Den gemensamma katalogen ovanför (`hem`) är inte skrivbar i någon sandlåda. Bara starten
+    skriver där, och bara för att skapa sessionens katalog.
+  - Git-konfigurationen skrivs i sessionens katalog för loggar, där sandlådan bara får läsa
+    just den filen.
+  - Inget följer med mellan sessioner, och inget städas utifrån. Priset är att cacharna
+    börjar tomma i varje session och att gamla kataloger tas bort för hand.
+
+  Prövat: en session kan varken läsa eller skriva i en annan sessions katalog, och inte
+  skapa något i den gemensamma katalogen. Regeln för allt som körs utanför sandlådan: skriv,
+  kopiera och radera aldrig där en session kan skriva. `agent/start.sh` har inga
+  automatiska tester, och T210 flyttar det mesta av det till Python med tester.
+- *Den riktiga profilen*: skrivning nekas i `.claude/`, `agent/`, skyddsskripten och klonen.
+  Inställningsfilen, sessionens profil, `op` och `orca` går inte att nå. Bara CodeScene-MCP:n
+  finns i sessionen, inga anslutningar från claude.ai.
+- *End-to-end går inte i sandlådan*: Chromium nekas att registrera sin Mach-tjänst, och
+  testservern nekas att lyssna på en port. En session kör `make check` och läser end-to-end
+  från CI (T207).
+- *Inte prövat än*: start från Orca och Orcas statusvisning, en session med dialog (bara
+  `claude -p` är prövat) och om auto-läget finns med inloggningen från `claude setup-token`.
+  Det går först när startskriptet finns på `main`, eftersom starten alltid hämtar det därifrån.
+- *CodeScene-MCP:n* kan inte logga in med webbläsare i sandlådan. Den stöder en personlig
+  token i `CS_ACCESS_TOKEN`, som ägaren har lagt i 1Password. MCP:n behöver tre saker till i
+  sandlådan: en egen konfigurationskatalog (`CS_CONFIG_DIR`), eftersom ägarens har ägarens
+  inloggning, läsrätt till cachen där MCP:n packar upp sitt verktyg
+  (`~/Library/Caches/codehealth-mcp`) och värden `api.codescene.io`. Med `CS_ENABLED_TOOLS`
+  får sessionen bara granskningsverktygen. Prövat 2026-12-13: MCP:n startar och kör sitt
+  verktyg `cs`, men granskningen går inte. `cs` kontrollerar sin licens mot
+  `api.codescene.io` utan att använda proxyn, och sandlådan nekar anslutningar förbi proxyn.
+  Felet visas som "Access token is invalid or expired", fast token fungerar. Verktygets egen
+  kontroll (`cs conn-check`) säger att servern inte går att nå, och proxyn såg inget anrop.
+  Att öppna för direkta anslutningar vore att släppa nätverkslistan, eftersom Seatbelt inte
+  kan välja värd. Raden för CodeScene i inställningsfilen lämnas därför tom, och bara
+  kontrollen i CI fångar kodhälsan i en autonom session. T208 utreder om just `cs` kan få en
+  egen sandlåda med eget nätverk (nonos `command_policies`), medan sessionen behåller listan.
+- *Worktreen är inte en gräns mot ägaren*: allt i worktreen kan en session ha skrivit,
+  också `Makefile`, tester och `.venv`. Kör inte kod från en autonom sessions worktree
+  utanför sandlådan förrän PR:en är granskad.
 
 **Källa**: `nono run --help`, `nono profile guide` och `nono profile groups` (0.83.0),
 `orca --help`, `orca agent launch --help`, `orca terminal create --help` och

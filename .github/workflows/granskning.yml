@@ -33,6 +33,8 @@ on:
       - "scripts/konflikter.py"
       - "scripts/agarens_godkannande.py"
       - "scripts/agenttoken.py"
+      - "scripts/agentprofil.py"
+      - "agent/**"
       - "scripts/sajtandring.py"
 
 permissions:

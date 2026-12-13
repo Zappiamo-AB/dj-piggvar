@@ -1,0 +1,9 @@
+# Global git-konfiguration för en autonom session (research R34). Ägarens ~/.gitconfig
+# används inte i sandlådan. Commits görs i GitHub-appens namn, så att det syns vem som skrev dem.
+[user]
+	name = dj-piggvar-agent[bot]
+	email = 368479296+dj-piggvar-agent[bot]@users.noreply.github.com
+# Git får inte skriva i repots config i sandlådan. Därför sparas ingen uppströmsgren när en
+# gren skapas eller pushas. Pusha med: git push origin HEAD
+[branch]
+	autoSetupMerge = false

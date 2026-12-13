@@ -163,3 +163,30 @@ def test_main_utan_nyckelns_plats_ger_slutkod_1_och_ett_meddelande(
     utdata = capsys.readouterr()
     assert utdata.out == ""
     assert utdata.err.startswith("agenttoken: ")
+
+
+def test_utdata_for_api_ar_bara_token() -> None:
+    assert skript.utdata("ghs_prov", []) == "ghs_prov"
+
+
+def test_utdata_for_git_har_anvandarnamnet_som_github_kraver() -> None:
+    """Nonos proxy gör basic auth av texten, och GitHub vill ha `x-access-token` som namn."""
+    assert skript.utdata("ghs_prov", ["--git"]) == "x-access-token:ghs_prov"
+
+
+SYSTEMETS_PYTHON = Path("/usr/bin/python3")
+
+
+@pytest.mark.skipif(not SYSTEMETS_PYTHON.exists(), reason="datorn saknar /usr/bin/python3")
+def test_skriptet_gar_att_kora_med_datorns_egen_python() -> None:
+    """Nonos proxy kör skriptet med datorns `python3`, som på macOS är Python 3.9."""
+    skriptfil = Path(__file__).resolve().parents[2] / "scripts" / "agenttoken.py"
+    svar = subprocess.run(
+        (str(SYSTEMETS_PYTHON), str(skriptfil)),
+        capture_output=True,
+        text=True,
+        check=False,
+        env={"PATH": "/usr/bin:/bin"},
+    )
+    assert svar.returncode == 1
+    assert svar.stderr.startswith("agenttoken: ")
