@@ -4,22 +4,23 @@ En autonom session arbetar från uppgift till öppen PR utan att ägaren godkän
 Den körs i en sandlåda och arbetar som GitHub-appen `dj-piggvar-agent`. Beslutet och skälen
 står i research R34, reglerna i konstitutionen (Arbetsflöde och kvalitetsgrindar).
 
-**Läget 2026-12-13**: sandlådan och starten finns (T196), och hooken som nekar förstörande
-kommandon och skyddade filer (T197). Stop-hook och revisionsspår (T198) och härdningen av
-agentgranskningen (T205) återstår. Autonoma sessioner får inte användas för riktigt arbete
-förrän de är klara.
+**Läget 2026-12-13**: sandlådan och starten finns (T196), hooken som nekar förstörande
+kommandon och skyddade filer (T197) och Stop-hooken, revisionsspåret och kommandot `fraga`
+(T198). Härdningen av agentgranskningen (T205) återstår. Autonoma sessioner får inte användas
+för riktigt arbete förrän den är klar.
 
 ## Vad en session kan och inte kan
 
 | | |
 |---|---|
 | Skriva | sin worktree, sessionens egen katalog (ny för varje session) och gits data: `objects/`, `refs/`, `logs/` och den egna worktreens gitdata (inte andra worktrees) |
-| Läsa men inte skriva | `.claude/`, `.github/`, `agent/`, `.mcp.json`, `scripts/agenttoken.py`, `scripts/agentprofil.py`, `scripts/agentskydd.py`, `scripts/subagentskydd.py` och allt annat i huvudrepots `.git`: `config`, `hooks`, `commondir`, worktreens `.git` och pekarfilerna för alla worktrees |
+| Läsa men inte skriva | `.claude/`, `.github/`, `agent/`, `.mcp.json`, `scripts/agenttoken.py`, `scripts/agentprofil.py`, `scripts/agentskydd.py`, `scripts/agentsession.py`, `scripts/agentstopp.py`, `scripts/subagentskydd.py` och allt annat i huvudrepots `.git`: `config`, `hooks`, `commondir`, worktreens `.git` och pekarfilerna för alla worktrees |
 | Inte skapa | ett eget repo (`.git`) någonstans under worktreen |
 | Inte nå | `~/.aws`, `~/.ssh`, ägarens `~/.claude`, nyckelringen, 1Password, Orca, inställningsfilen och sessionens profil |
 | Nätverk | Anthropic, GitHub, PyPI och npm. Allt annat nekas |
 | GitHub | läsa allt publikt, pusha grenar, skapa och ändra PR:er och issues i det här repot, kommentera och sätta etiketter. Inte merga, inte ändra arbetsflöden eller rulesets |
 | Hooken nekar | förstörande kommandon, skrivning till skyddade filer, andra MCP-verktyg än CodeScenes granskning och, efter 30 minuter, allt utom överlämningen (se *Det hooken nekar*) |
+| Sluta | bara när `make check` är grön, efter en fråga till ägaren eller när tiden är slut (se *Så slutar en session*) |
 | Tid | efter 30 minuter bara överlämning, efter 35 minuter stoppas sessionen |
 
 Sessionen ser aldrig appens nyckel, appens token eller Claude-inloggningen. Nonos proxy
@@ -88,8 +89,9 @@ Starten gör det här, i ordning:
 4. Startar en vakt som stoppar sessionen efter 35 minuter.
 5. Kör `agent/i_sandladan.sh` i sandlådan. Det svarar i förväg på Claude Codes
    välkomstdialog och på frågan om mappen är betrodd, och startar Claude Code i auto-läget
-   utan MCP-servrar. Det kopplar också in hooken `scripts/agentskydd.py` från klonen med
-   `--settings`. Sessionens egna användarinställningar läses inte
+   utan MCP-servrar. Det kopplar också in hookarna från klonen med `--settings`:
+   `scripts/agentskydd.py` prövar varje verktygsanrop, och `scripts/agentstopp.py` körs när
+   sessionen vill sluta. Sessionens egna användarinställningar läses inte
    (`--setting-sources project`), så en session kan inte stänga av hooken genom att skriva
    en `settings.json`. Går inställningarna inte att skapa, startar ingen session. Konfigurationen och cacharna ligger i sessionens egen katalog, så
    inställningar, hooks, minne och paket följer inte med från en annan session. 1Password frågar efter godkännande första gången sessionen
@@ -107,9 +109,9 @@ Hooken är ett skyddsräcke som ger ett tydligt besked. Gränserna är sandlåda
 | GitHub | `gh pr merge`, alla färdiga `gh`-kommandon, `gh api` mot rulesets, hemligheter, merge och GraphQL | recepten med `gh api` nedan |
 | Utanför sessionen | `orca`, `op`, `aws`, `claude`, `nono`, `cdk` utom `synth`, `ls` och `doctor` | stanna och fråga ägaren |
 | Beroenden | `uv add`, `uv remove`, `npm install <paket>`, `npm uninstall` och npm:s alias för dem | stanna och fråga ägaren |
-| Skyddade filer | skrivning med filverktygen, `>`, `tee`, `sed -i`, `cp`, `mv`, `rm`, `git checkout` med flera till `specs/*/spec.md`, konstitutionen, `config/prisregler.toml`, `docs/doman/ordlista.md`, `infra/`, `.github/`, `.claude/`, `agent/`, skyddsskripten, `pyproject.toml`, `package.json`, `biome.json`, `frontend/tsconfig.json` och `Makefile` | stanna och fråga ägaren |
+| Skyddade filer | skrivning med filverktygen, `>`, `tee`, `sed -i`, `cp`, `mv`, `rm`, `git checkout` med flera till `specs/*/spec.md`, konstitutionen, `config/prisregler.toml`, `docs/doman/ordlista.md`, `infra/`, `.github/`, `.claude/`, `agent/`, skyddsskripten (`scripts/agent*.py` och `scripts/subagentskydd.py`), `pyproject.toml`, `package.json`, `biome.json`, `frontend/tsconfig.json` och `Makefile` | stanna och fråga ägaren |
 | MCP | alla MCP-verktyg utom CodeScenes fem granskningsverktyg | – |
-| Efter 30 minuter | allt utom `git add`, `git commit`, `git push`, `git status` och `gh api` | lämna över: pusha och öppna ett utkast till PR som säger vad som återstår |
+| Efter 30 minuter | allt utom `git add`, `git commit`, `git push`, `git status`, `gh api` och kommandot `fraga` | lämna över: pusha och öppna ett utkast till PR som säger vad som återstår |
 
 Hooken nekar också ett kommando som den inte kan tolka, till exempel med ett oavslutat
 citattecken. Skriv då kommandot enklare. Ett ord från `find` (`-exec`, `-delete`, `-fprint`
@@ -122,7 +124,54 @@ pyproject.toml` nekas fast filen ligger i `src`: skriv då hela sökvägen utan 
 `popd` och `cd` till en variabel nekas, eftersom hooken inte kan följa dem.
 
 Ändra reglerna i `scripts/agentskydd.py` med testerna i `tests/unit/test_agentskydd.py`, i en
-vanlig PR. De gäller när ägaren har mergat.
+vanlig PR. De gäller när ägaren har mergat. Stop-hooken har sina tester i
+`tests/unit/test_agentstopp.py` och revisionsspåret i `tests/unit/test_agentsession.py`.
+
+## Så slutar en session
+
+När sessionen vill sluta kör Stop-hooken (`scripts/agentstopp.py`) `make check` i worktreen. Sessionen får sluta på ett
+av tre sätt (research R34, *Så slutar en session*):
+
+1. **Grön**: `make check` går igenom.
+2. **Fråga till ägaren**: sessionen har kört kommandot nedan. Då körs inte `make check`.
+3. **Tiden är slut**: 30 minuter har gått. En `make check` som pågår då avbryts.
+
+Är `make check` röd får sessionen beskedet "Stoppat av agentskyddet: make check är röd" med
+slutet av utskriften, och fortsätter.
+
+**För agenten**: när du inte kommer vidare utan ägaren (en skyddad fil, en otydlig spec, ett
+nytt beroende, något som kostar pengar eller rör AWS, eller ett acceptanstest som måste
+ändras), ställ frågan så här:
+
+```sh
+python3 scripts/agentskydd.py fraga "<frågan>"
+```
+
+Skriv kommandot så, utan `uv run` framför, annars känner hooken inte igen det. Pusha sedan det
+som är gjort, öppna ett utkast till PR med frågan överst i beskrivningen och avsluta med frågan
+som ditt sista svar. Kommandot fungerar också efter 30 minuter.
+
+## Revisionsspåret
+
+Hookarna skriver en rad JSON per beslut i
+`~/.local/share/dj-piggvar-agent/hem/<session>/revisionsspar.jsonl`:
+
+```json
+{"tid": "2026-12-13T13:55:01+00:00", "session": "…", "verktyg": "Bash", "beslut": "nekat", "regel": "git clean tar bort filer som inte går att få tillbaka", "anrop": "git clean -n", "fraga": ""}
+```
+
+`regel` är skälet när anropet nekades. `anrop` är kommandot eller filen, högst 500 tecken.
+Stop-hookens rader har verktyget `Stop` och regeln `make check är grön`, `make check är röd`,
+`fråga till ägaren` eller `tiden är slut`. Nekade anrop och frågor hittas så här:
+
+```sh
+grep -h '"nekat"' ~/.local/share/dj-piggvar-agent/hem/<session>/revisionsspar.jsonl
+grep -h -v '"fraga": ""' ~/.local/share/dj-piggvar-agent/hem/<session>/revisionsspar.jsonl
+```
+
+Går en rad inte att skriva nekas anropet. Filen ligger i sessionens egen katalog, eftersom
+hookarna körs i sandlådan, så en session kan själv skriva i den. Den är underlag för att
+justera reglerna (T199), inte ett bevis. Nonos logg skrivs utanför sandlådan.
 
 ## För agenten: GitHub i en autonom session
 
@@ -151,8 +200,8 @@ sedan grenen skapades måste grenen uppdateras, annars blir PR:en inte granskad
 ## Felsökning
 
 - **Loggen** för en session ligger i `~/.local/state/dj-piggvar-agent/sessioner/<session>/nono.log`,
-  tillsammans med profilen som användes. Sessionens historik i Claude Code och dess cachar
-  ligger i `~/.local/share/dj-piggvar-agent/hem/<session>/`. Katalogerna tas inte bort
+  tillsammans med profilen som användes. Sessionens historik i Claude Code, dess cachar och
+  revisionsspåret ligger i `~/.local/share/dj-piggvar-agent/hem/<session>/`. Katalogerna tas inte bort
   automatiskt och kan bli stora. Ta bort gamla för hand med `rm -rf <katalog>`, utan
   snedstreck sist, så att en länk inte följs.
 - **"Not logged in · Please run /login"**: 1Password fick inget godkännande inom 30 sekunder,
@@ -163,8 +212,11 @@ sedan grenen skapades måste grenen uppdateras, annars blir PR:en inte granskad
   upplåst, och stämmer platserna i inställningsfilen?
 - **"Nekat av agentskyddet: …"**: hooken nekade anropet, och skälet står efter kolonet. Är
   regeln fel, ändra den i `scripts/agentskydd.py` i en vanlig PR.
-- **Varje anrop nekas med "starttid går inte att läsa" eller liknande**: hookkommandot är
-  trasigt. Hooken nekar hellre än släpper igenom. Starta en ny session.
+- **Varje anrop nekas med "starttid går inte att läsa" eller "revisionsspåret går inte att
+  skriva"**: hookkommandot är trasigt eller sessionens katalog saknas. Hooken nekar hellre än
+  släpper igenom. Starta en ny session.
+- **Sessionen slutar inte**: `make check` är röd och Stop-hooken låter den fortsätta tills
+  tiden är slut. Revisionsspåret visar varje försök som en rad med verktyget `Stop`.
 - **Ett verktyg behöver en värd eller en katalog som nekas**: lägg till den i
   `scripts/agentprofil.py` i en vanlig PR. Den gäller när ägaren har mergat.
 
@@ -181,8 +233,10 @@ sedan grenen skapades måste grenen uppdateras, annars blir PR:en inte granskad
   inte heller en patch till `git apply`. Specen, prisreglerna, ordlistan, `infra/` och
   verktygens konfiguration är inte skrivskyddade i sandlådan, så en ändring den vägen
   stoppas först när ägaren läser PR:ens diff.
-- **Ingen Stop-hook och inget revisionsspår ännu** (T198). Besluten loggas inte, och en
-  session kan sluta utan att `make check` är grön.
+- **Stop-hooken kör worktreens `Makefile`.** En session som har ändrat `Makefile` eller
+  testerna kan få `make check` grön ändå. Kontrollerna i CI och ägarens läsning av diffen är
+  grinden.
+- **Revisionsspåret är skrivbart för sessionen**, se *Revisionsspåret*.
 - **Worktreen är inte en gräns mot ägaren.** Allt i den kan en session ha skrivit, också
   `Makefile`, tester och `.venv`. Kör inte kod från en autonom sessions worktree utanför
   sandlådan förrän PR:en är granskad.

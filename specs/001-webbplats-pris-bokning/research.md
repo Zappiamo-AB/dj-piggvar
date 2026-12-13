@@ -1211,8 +1211,9 @@ prövas i T196. Sessioner med godkännanden startas som i dag.
 **Så slutar en session**: på ett av tre sätt, och Stop-hooken släpper bara igenom dem.
 
 1. **Grön**: `make check` går igenom. Sessionen har öppnat en PR.
-2. **Fråga till ägaren**: agenten kör `scripts/agentskydd.py fraga "<frågan>"`. Frågan skrivs i
-   revisionsspåret och visas i terminalen, och Stop-hooken släpper igenom även på rött. Det som
+2. **Fråga till ägaren**: agenten kör `python3 scripts/agentskydd.py fraga "<frågan>"`. Frågan
+   skrivs i revisionsspåret av hooken, som ser anropet, och agenten avslutar med frågan som sitt
+   sista svar, så att den syns i terminalen. Stop-hooken släpper igenom även på rött. Det som
    är gjort pushas till grenen, och en PR öppnas i så fall som utkast med frågan överst.
 3. **Tiden är slut**: en autonom session får ta högst 30 minuter, eftersom PR:erna ska vara
    små. Efter 30 minuter tillåter hooken bara det som behövs för att lämna över: `git add`,
@@ -1225,6 +1226,7 @@ En PR från en session som slutade på rött är ett utkast och säger varför.
 **Revisionsspår**: hookskriptet skriver en rad per beslut (tid, session, verktyg, tillåtet eller
 nekat, regel) i en loggfil utanför worktreen. Nono loggar nekade fil- och nätverksanrop. Loggarna
 läses efter varje provkörning och är underlaget för att släppa på eller dra åt reglerna.
+Filen är `revisionsspar.jsonl` i sessionens egen katalog (T198, se *Prov av Stop-hooken*).
 
 **När agenten stannar och frågar ägaren**: när en hook nekar en skyddad fil, när specen är
 otydlig eller säger emot sig själv, när uppgiften kräver ett nytt beroende (constitution III),
@@ -1573,6 +1575,64 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
   varje commit från agenten (punkt 1).
 - *Subagenter*: dokumentationen säger att hooks från inställningarna också körs för
   subagenternas verktygsanrop. Det prövas i T203.
+
+**Prov av Stop-hooken 2026-12-13** (T198, Claude Code 2.1.332):
+
+- *Tre skript i stället för ett.* `scripts/agentstopp.py stopp <worktree> <start> <logg>` är
+  Stop-hooken. `scripts/agentsession.py` har det som hookarna delar: platsen som starten
+  bestämmer, tidsgränsen och revisionsspåret. `scripts/agentskydd.py` har kvar policyn och
+  inställningarna, och får kommandot `fraga "<frågan>"`. `installningar` tar nu också loggens
+  sökväg. Den första versionen lade allt i `agentskydd.py`, och då föll filens kodhälsa från
+  10,0 till 8,8 (*Low Cohesion*). Stop-hooken ligger i samma inställningar som starten redan
+  ger med `--settings`, och slutar som den andra hooken med `|| exit 2`. De nya skripten är
+  skyddade som de andra: skrivskyddade i sandlådan (`scripts/agentprofil.py`) och nekade av
+  hooken.
+- *`python3 -E -s` i stället för `-I`.* Med `-I` finns inte skriptets katalog i pythons
+  sökväg, så `agentskydd.py` hittar inte `agentsession.py`. `-E` och `-s` gör det `-I` gjorde
+  för miljön (`PYTHONPATH` och användarens paket läses inte), och skriptets katalog, klonens
+  `scripts/`, är kvar först i sökvägen. Ingen sandlåda kan skriva där. Prövat med
+  `PYTHONPATH` satt till en annan katalog: hooken nekade som förut.
+- *Stop-hooken*: kör `make check` i worktreen. Svaret 2 gör att sessionen fortsätter, med
+  slutet av utskriften (40 rader) som besked. Den släpper igenom utan att köra kontrollen
+  när revisionsspåret har en fråga till ägaren och när 30 minuter har gått. Kontrollen får
+  bara den tid som är kvar till gränsen. Tar tiden slut avbryts den, med allt den har
+  startat (egen processgrupp), och sessionen får lämna över. Claude Codes egen tidsgräns för
+  hooken är satt en minut efter sessionens, så att det är skriptet som svarar. Går starttiden
+  inte att läsa svarar hooken 2.
+- *Kommandot `fraga` skriver inte själv i loggen.* Agenten kör kopian i sin worktree, som
+  inte vet var loggen ligger och inte ska lita på miljön för det. `PreToolUse`-hooken från
+  klonen känner igen anropet (`python3 scripts/agentskydd.py fraga …`, också med hel sökväg
+  eller utan `python3`) och skriver frågan i samma rad som beslutet, om anropet tilläts.
+  Kommandot skriver ut frågan och vad agenten gör sedan: pushar, öppnar ett utkast till PR
+  med frågan överst och avslutar med frågan. `uv run python scripts/agentskydd.py fraga`
+  känns inte igen, och det står i `docs/autonomt.md`.
+- *Revisionsspåret*: en rad JSON per beslut med `tid` (UTC), `session` (Claude Codes
+  `session_id`), `verktyg`, `beslut`, `regel` (skälet när anropet nekades), `anrop`
+  (kommandot eller filen, högst 500 tecken) och `fraga`. Stop-hooken skriver rader med
+  verktyget `Stop`. Går en rad inte att skriva nekas verktygsanropet. Stop-hooken låter
+  däremot inte loggen avgöra: `make check` gör det.
+- *Var loggen ligger*: i sessionens egen katalog,
+  `~/.local/share/dj-piggvar-agent/hem/<session>/revisionsspar.jsonl`, bredvid
+  `CLAUDE_CONFIG_DIR`. Hookarna körs i sandlådan som samma användare som sessionen, så en fil
+  som hooken kan skriva kan sessionen också skriva, var den än ligger. Katalogen bredvid
+  nonos logg övervägdes, men den hade bara gett en ny skrivbar plats utanför sessionens
+  katalog. Loggen är därför underlag för att justera reglerna, inte ett bevis. En session kan
+  också skriva en egen rad med en fråga och på så vis sluta på rött. Då är PR:en ändå röd i
+  CI. `installningar` vägrar en logg som ligger i worktreen.
+- *Prövat i en nästlad session utan sandlåda* (`claude -p --setting-sources project
+  --settings …` i ett provrepo där `make check` kräver filen `klar`): sessionen svarade,
+  Stop-hooken svarade 2 med "make check är röd", sessionen körde `touch klar` och fick sedan
+  sluta. Revisionsspåret hade tre rader: `Stop` nekat, `Bash` tillåtet, `Stop` tillåtet med
+  regeln `make check är grön`. Stop-hooken körs alltså också med `-p`. I ett andra prov
+  ställde sessionen en fråga med `fraga` i stället för att rätta, och fick sluta på rött med
+  regeln `fråga till ägaren`.
+- *Datorns Python 3.9*: ruff bytte `timezone.utc` mot `datetime.UTC`, som inte finns i 3.9.
+  Tiden skrivs därför med `time.strftime`. Skripten prövades med `/usr/bin/python3 -E -s`.
+- *Inte prövat i sandlådan ännu*: att `make check` går att starta i en egen processgrupp och
+  avbryta där, och att den tillfälliga filen för utskriften går att skapa. Det görs i
+  provkörningen (T199).
+- *Känd rest*: Stop-hooken kör worktreens `Makefile`, som sandlådan inte skrivskyddar.
+  Hooken ser inte om PR:en är öppnad, bara om `make check` är grön.
 
 **Källa**: Claude Codes dokumentation om hooks, inställningar, behörigheter och
 behörighetslägen (`code.claude.com/docs/en/hooks`, `/settings`, `/permissions`,

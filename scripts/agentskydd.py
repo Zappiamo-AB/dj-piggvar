@@ -16,14 +16,22 @@ Reglerna:
   börja där inget skyddat finns, och kommandot efter `-exec` prövas som ett eget kommando.
 - **MCP**: bara CodeScenes granskningsverktyg.
 - **Efter 30 minuter** tillåts bara det som lämnar över: `git add`, `git commit`, `git push`,
-  `git status` och `gh api`.
+  `git status`, `gh api` och kommandot `fraga`.
+
+**Frågan till ägaren**: agenten kör `python3 scripts/agentskydd.py fraga "<frågan>"`.
+Kommandot visar bara frågan. Det är hooken, som ser anropet, som skriver frågan i
+revisionsspåret. Kopian av skriptet i worktreen behöver alltså inte veta var loggen ligger.
+
+**Revisionsspåret** (`scripts/agentsession.py`): varje beslut blir en rad i en loggfil utanför
+worktreen. Går raden inte att skriva nekas anropet.
 
 Hooken läser bara anropet. Ett skript som agenten skriver själv syns inte här. Därför är
 hooken ett skyddsräcke, och sandlådan och GitHub är gränserna. Skyddet nekar när det inte kan
 avgöra: ett anrop eller ett kommando som inte går att tolka, eller en starttid som saknas.
 
-Starten (`agent/i_sandladan.sh`) kopplar in hooken från klonen av `main`, med
-`claude --setting-sources project --settings "$(agentskydd.py installningar <worktree>)"`.
+Starten (`agent/i_sandladan.sh`) kopplar in hooken från klonen av `main`, tillsammans med
+Stop-hooken `scripts/agentstopp.py` (T198), med
+`claude --setting-sources project --settings "$(agentskydd.py installningar <worktree> <logg>)"`.
 Skriptet körs alltså aldrig från worktreen, och sessionens egna användarinställningar läses
 inte. Det använder bara standardbiblioteket och körs med datorns egen `python3`.
 """
@@ -43,9 +51,27 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-GRANS_MINUTER = 30
-NEKA = 2
+from agentsession import (
+    GRANS_MINUTER,
+    NEKA,
+    OLASLIG_SESSION,
+    Plats,
+    las_anrop,
+    rad,
+    skriv_rad,
+    starttid,
+)
+
 SYSTEMETS_PYTHON = "/usr/bin/python3"
+# `-E` och `-s` gör att python inte läser `PYTHONPATH` och liknande ur miljön. Katalogen som
+# skriptet ligger i (klonens `scripts/`) är kvar i sökvägen, så att modulerna hittar varandra.
+PYTHONFLAGGOR = ("-E", "-s")
+STOPPSKRIPT = "agentstopp.py"
+# Stop-hooken avbryter själv `make check` när tiden är slut. Claude Codes egen gräns för
+# hooken ligger en minut efter, så att det är skriptet som svarar.
+STOPP_TIDSGRANS = GRANS_MINUTER * 60 + 60
+SKRIPTNAMN = "agentskydd.py"
+PYTHON = re.compile(r"python[\d.]*")
 # Samma lista som `CS_ENABLED_TOOLS` i `scripts/agentprofil.py`. Ett test håller dem lika.
 CODESCENE_VERKTYG = (
     "code_health_review",
@@ -64,6 +90,8 @@ SKYDDADE_FILER = (
     "config/prisregler.toml",
     "docs/doman/ordlista.md",
     "scripts/agentskydd.py",
+    "scripts/agentsession.py",
+    "scripts/agentstopp.py",
     "scripts/agenttoken.py",
     "scripts/agentprofil.py",
     "scripts/subagentskydd.py",
@@ -144,6 +172,11 @@ DELAT_FIND = (
     "sist i kommandot"
 )
 RECEPTEN = "bara gh api fungerar i en autonom session, se recepten i docs/autonomt.md"
+OSKRIVBAR_LOGG = "revisionsspåret går inte att skriva"
+EFTER_FRAGAN = (
+    "Frågan står i revisionsspåret. Pusha det som är gjort, öppna ett utkast till PR med "
+    "frågan överst och avsluta med frågan som ditt sista svar, så att ägaren ser den."
+)
 
 
 @dataclass(frozen=True)
@@ -637,6 +670,36 @@ def skal_for_delat_find(enkelt: list[str]) -> str | None:
     return DELAT_FIND if utan_find_fore else None
 
 
+# --- Frågan till ägaren ---------------------------------------------------------------------
+
+
+def utan_python(enkelt: list[str]) -> list[str]:
+    """Kommandot utan `python3` och dess flaggor framför skriptet."""
+    if not PYTHON.fullmatch(program(enkelt)):
+        return enkelt
+    rest = enkelt[1:]
+    while rest and rest[0].startswith("-"):
+        rest = rest[1:]
+    return rest
+
+
+def fragan_i(enkelt: list[str]) -> str:
+    """Frågan i `python3 scripts/agentskydd.py fraga "<frågan>"`. Tom text för allt annat."""
+    rest = utan_python(utan_variabler(enkelt))
+    if program(rest) != SKRIPTNAMN or rest[1:2] != ["fraga"]:
+        return ""
+    return " ".join(rest[2:])
+
+
+def fragan_i_anropet(anrop: Mapping[str, Any]) -> str:
+    """Frågan till ägaren i ett Bash-anrop, eller tom text."""
+    indata = anrop.get("tool_input")
+    if anrop.get("tool_name") != "Bash" or not isinstance(indata, dict):
+        return ""
+    kommandon = enkla_kommandon(str(indata.get("command", ""))) or []
+    return next((fraga for fraga in map(fragan_i, kommandon) if fraga), "")
+
+
 # --- Tidsgränsen ----------------------------------------------------------------------------
 
 
@@ -646,7 +709,7 @@ def lamnar_over(karna: list[str]) -> bool:
     namn = program(karna)
     if namn == "git":
         return git_argument(karna)[:1] in [[ett] for ett in sorted(GIT_LAMNAR_OVER)]
-    return namn == "cat" or karna[:2] == ["gh", "api"]
+    return namn == "cat" or karna[:2] == ["gh", "api"] or bool(fragan_i(karna))
 
 
 def skal_for_tiden(karna: list[str], session: Session) -> str | None:
@@ -717,13 +780,6 @@ def skal_att_neka_anrop(anrop: Mapping[str, Any], session: Session) -> str | Non
 # --- Sessionen och hooken -------------------------------------------------------------------
 
 
-def starttid(text: str) -> float | None:
-    try:
-        return float(text)
-    except ValueError:
-        return None
-
-
 def las_session(anrop: Mapping[str, Any], worktree: str, start: str, nu: float) -> Session | None:
     """Sessionen ur hookkommandots argument, eller None om de inte går att läsa."""
     borjade = starttid(start)
@@ -734,68 +790,97 @@ def las_session(anrop: Mapping[str, Any], worktree: str, start: str, nu: float) 
     return Session(rot, rot / str(anrop.get("cwd", "")), tiden_ar_slut)
 
 
-def las_anrop() -> dict[str, Any]:
-    """Anropet från standard in, eller ett tomt anrop (som nekas) om det inte går att läsa."""
-    try:
-        anrop = json.load(sys.stdin)
-    except ValueError:
-        return {}
-    return anrop if isinstance(anrop, dict) else {}
+def hookkommando(skriptfil: Path, handelse: str, plats: Plats) -> str:
+    """Kommandot som Claude Code kör före varje verktygsanrop (`hook`) eller när sessionen
+    vill sluta (`stopp`).
 
-
-def hookkommando(skriptfil: Path, worktree: str, start: int) -> str:
-    """Kommandot som Claude Code kör före varje verktygsanrop.
-
-    Worktreen och starttiden står i kommandot och inte i miljön, eftersom en inställningsfil
-    med lägre rang kan ändra hookens miljö med nyckeln `env` (prövat 2026-12-13). `-I` gör
-    att python inte läser `PYTHONPATH` och liknande. Kommandot svarar 2 om skriptet kraschar
-    eller inte startar, annars hade Claude Code släppt igenom anropet.
+    Worktreen, starttiden och loggen står i kommandot och inte i miljön, eftersom en
+    inställningsfil med lägre rang kan ändra hookens miljö med nyckeln `env` (prövat
+    2026-12-13). Kommandot svarar 2 om skriptet kraschar eller inte startar, annars hade
+    Claude Code släppt igenom.
     """
-    delar = [SYSTEMETS_PYTHON, "-I", str(skriptfil), "hook", worktree, str(start)]
-    return f"{shlex.join(delar)} || exit {NEKA}"
+    delar = [SYSTEMETS_PYTHON, *PYTHONFLAGGOR, str(skriptfil), handelse]
+    return f"{shlex.join([*delar, *dataclasses.astuple(plats)])} || exit {NEKA}"
 
 
-def installningar(skriptfil: Path, worktree: str, start: int) -> dict[str, Any]:
+def installningar(skriptfil: Path, plats: Plats) -> dict[str, Any]:
     """Inställningarna som starten ger Claude Code med `--settings`.
 
-    `disableAllHooks` sätts här, eftersom en fil med lägre rang annars kan stänga av hooken
+    `disableAllHooks` sätts här, eftersom en fil med lägre rang annars kan stänga av hookarna
     (prövat 2026-12-13). `permissions.deny` gäller i alla behörighetslägen och beror inte på
     skriptet.
     """
-    hook = {"type": "command", "command": hookkommando(skriptfil, worktree, start), "timeout": 10}
+    hook = {"type": "command", "command": hookkommando(skriptfil, "hook", plats), "timeout": 10}
+    stopp = {
+        "type": "command",
+        "command": hookkommando(skriptfil.with_name(STOPPSKRIPT), "stopp", plats),
+        "timeout": STOPP_TIDSGRANS,
+    }
     return {
         "disableAllHooks": False,
-        "hooks": {"PreToolUse": [{"matcher": "*", "hooks": [hook]}]},
+        "hooks": {
+            "PreToolUse": [{"matcher": "*", "hooks": [hook]}],
+            "Stop": [{"hooks": [stopp]}],
+        },
         "permissions": {
             "deny": [f"Bash({namn} *)" for namn in ("gh pr merge", *sorted(UTANFOR_SESSIONEN))]
         },
     }
 
 
-def provar_anropet(worktree: str, start: str) -> int:
+def provar_anropet(plats: Plats) -> int:
     """Hooken: läser anropet på standard in och svarar 0 för att tillåta eller 2 för att neka."""
     anrop = las_anrop()
-    session = las_session(anrop, worktree, start, time.time())
-    if session is None:
-        skal: str | None = "sessionens worktree eller starttid går inte att läsa"
-    else:
-        skal = skal_att_neka_anrop(anrop, session)
+    session = las_session(anrop, plats.worktree, plats.start, time.time())
+    skal = OLASLIG_SESSION if session is None else skal_att_neka_anrop(anrop, session)
+    raden = rad(anrop, str(anrop.get("tool_name", "")), skal is None, skal or "")
+    if skal is None:
+        raden["fraga"] = fragan_i_anropet(anrop)
+    if not skriv_rad(plats.logg, raden):
+        skal = skal or OSKRIVBAR_LOGG
     if skal is None:
         return 0
     print(f"Nekat av agentskyddet: {skal}.", file=sys.stderr)
     return NEKA
 
 
+# --- Kommandona -------------------------------------------------------------------------------
+
+
+def skriver_installningarna(worktree: str, logg: str) -> int:
+    """Skriver inställningarna för en session som börjar nu. Loggen ska ligga utanför
+    worktreen, där sessionens vanliga arbete inte rör den."""
+    if not logg.startswith("/") or f"{logg}/".startswith(f"{worktree}/"):
+        print("agentskydd: loggen ska vara en hel sökväg utanför worktreen", file=sys.stderr)
+        return NEKA
+    plats = Plats(worktree, str(int(time.time())), logg)
+    print(json.dumps(installningar(Path(__file__).resolve(), plats)))
+    return 0
+
+
+def visar_fragan(delar: list[str]) -> int:
+    """Kommandot `fraga`. Hooken, som ser anropet, skriver frågan i revisionsspåret."""
+    print(f"Fråga till ägaren: {' '.join(delar)}\n{EFTER_FRAGAN}")
+    return 0
+
+
+ANVANDNING = (
+    "agentskydd: installningar <worktree> <logg> | hook <worktree> <start> <logg> | fraga <frågan>"
+)
+
+
 def main(argument: list[str]) -> int:
-    """`installningar <worktree>` skriver inställningarna, `hook <worktree> <start>` prövar
-    ett anrop. Allt annat nekas, så att en felskriven hook inte släpper igenom något."""
-    if argument[:1] == ["installningar"] and len(argument) == 2:
-        skriptfil = Path(__file__).resolve()
-        print(json.dumps(installningar(skriptfil, argument[1], int(time.time()))))
-        return 0
-    if argument[:1] == ["hook"] and len(argument) == 3:
-        return provar_anropet(argument[1], argument[2])
-    print("agentskydd: installningar <worktree> | hook <worktree> <start>", file=sys.stderr)
+    """`installningar` skriver inställningarna, `hook` prövar ett anrop och `fraga` visar en
+    fråga till ägaren. Allt annat nekas, så att en felskriven hook inte släpper igenom något."""
+    kommando = argument[0] if argument else ""
+    rest = argument[1:]
+    if kommando == "hook" and len(rest) == 3:
+        return provar_anropet(Plats(*rest))
+    if kommando == "installningar" and len(rest) == 2:
+        return skriver_installningarna(*rest)
+    if kommando == "fraga" and rest:
+        return visar_fragan(rest)
+    print(ANVANDNING, file=sys.stderr)
     return NEKA
 
 

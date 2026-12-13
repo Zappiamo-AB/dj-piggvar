@@ -126,7 +126,9 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   ordlistan, `infra/`, `.github/`, verktygens konfiguration eller skydden själva): försök inte
   gå runt det, utan stanna och fråga ägaren. Stanna också när specen är otydlig, när ett nytt
   beroende behövs, när något kostar pengar eller rör AWS, och när `make check` inte blir grön
-  utan att ändra ett acceptanstest. En session får ta högst 30 minuter. Blir den inte klar
+  utan att ändra ett acceptanstest. Frågan ställs med
+  `python3 scripts/agentskydd.py fraga "<frågan>"` (`docs/autonomt.md`, *Så slutar en session*),
+  annars låter Stop-hooken inte sessionen sluta på rött. En session får ta högst 30 minuter. Blir den inte klar
   pushar den grenen och öppnar ett utkast till PR som säger vad som återstår.
 - Ändringar i `design-system/` publiceras också till designsystemet i Claude, artefakten
   [DJ Piggvar](https://claude.ai/artifact/L82J83o1mBHqBzbBBvmSbG) (typen Design System).
