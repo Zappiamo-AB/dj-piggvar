@@ -1047,9 +1047,7 @@ kommer aldrig), ett fast id-intervall per session (kräver samordning som skript
 och GitHub merge queue (löser semantiska konflikter men inte textkonflikter, kan läggas till
 senare).
 
-## R34. Autonoma agentsessioner med skyddsräcken (utkast 2026-12-13)
-
-*Utkast. Inget är beslutat förrän ägaren har svarat på de öppna frågorna sist i posten (T193).*
+## R34. Autonoma agentsessioner med skyddsräcken (beslut 2026-12-13)
 
 **Bakgrund**: I dag godkänner ägaren agentens verktygsanrop ett i taget. Det gör looparna
 långsamma, och ägaren har cirka 8 timmar i veckan. Målet är att en session arbetar självständigt
@@ -1071,12 +1069,15 @@ En worktree har sina git-data i huvudrepots `.git`, som delas med alla andra ses
 3. **Agenten förstör lokalt arbete**, till exempel med `git reset --hard` eller `rm -rf`. Det är
    det minst allvarliga, eftersom allt som är pushat finns kvar på GitHub.
 
-**Förslag till beslut**: fyra lager, där varje lager antar att de andra kan brista.
+**Beslut**: fyra lager, där varje lager antar att de andra kan brista.
 
-1. **GitHub är gränsen mot produktionen.** Rulesetet på `main` kräver ett godkännande, och
-   agenten arbetar med en egen identitet som bara når det här repot. Då kan den pusha grenar och
-   öppna PR:er, men inte godkänna sin egen PR. Ägaren godkänner och mergar som i dag. Det här
-   lagret ligger utanför agentens dator och går inte att kringgå lokalt.
+1. **GitHub är gränsen mot produktionen.** Agenten får ett eget konto, **ett maskinkonto för
+   alla sessioner**. Sessionerna skiljs åt med gren och PR, inte med konto. Kontot är medlem i
+   organisationen med skrivrätt bara till det här repot, och dess token gäller bara repot och
+   saknar rätten `workflows`, så att GitHub nekar en push som ändrar `.github/workflows/`.
+   Rulesetet på `main` kräver ett godkännande, som faller när något nytt pushas. Agenten kan
+   alltså pusha grenar och öppna PR:er, men inte godkänna sin egen PR. Ägaren godkänner och
+   mergar som i dag. Det här lagret ligger utanför agentens dator och går inte att kringgå lokalt.
 2. **Sandlådan är gränsen på datorn.** Varje autonom session startas med `nono` och en profil
    som versioneras i repot. Sandlådan gäller allt som sessionen startar: Bash, skript som agenten
    själv skriver och lokala MCP-servrar.
@@ -1087,15 +1088,22 @@ En worktree har sina git-data i huvudrepots `.git`, som delas med alla andra ses
      Principen är att det inte ska finnas något värt att stjäla inne i sandlådan.
    - *Skrivskyddat inne i det skrivbara*: `.claude/`, `.mcp.json`, hookskripten samt `hooks/`
      och `config` i `.git`. Git kör krokar och inställningar därifrån även när ägaren eller Orca
-     kör git utanför sandlådan, så skrivrätt dit vore en väg ut.
+     kör git utanför sandlådan, så skrivrätt dit vore en väg ut. På macOS kan nono neka en
+     sökväg inne i en tillåten katalog (`filesystem.deny`), på Linux går det inte.
    - *Nätverk*: bara värdar på en lista (Anthropic, GitHub, PyPI, npm och CodeScene) genom nonos
      proxy. Listan tas fram genom att köra `make check` i sandlådan och läsa nonos logg.
+   - *GitHub genom proxyn*: nonos proxy lägger på maskinkontots token, så att agenten aldrig
+     ser den. Proxyn har regler per metod och sökväg och nekar anropen för merge, rulesets och
+     hemligheter även om en hook kringgås.
+   - *Orca*: ingen åtkomst till Orcas uttag i `~/Library/Application Support/orca`. Med
+     kommandot `orca` kan en session annars skriva i en terminal utanför sandlådan
+     (`orca terminal send`) eller skicka mejl (`orca gmail send`).
 3. **Hooks är policyn.** PreToolUse-hooks i `.claude/settings.json` anropar ett Python-skript
    med tester (`scripts/agentskydd.py`). En hook läser bara anropet och kan kringgås med ett
    skript som agenten skriver själv. Därför är hooks skyddsräcken, inte gränsen. De gör tre saker:
    - **Nekar förstörande kommandon**: `git reset --hard`, `git clean`, `git push --force`,
      `git branch -D`, bar `git stash`, `rm -rf` utanför worktreen, `gh pr merge`,
-     `gh api` mot rulesets och hemligheter, samt `aws` och `cdk deploy`.
+     `gh api` mot rulesets och hemligheter, `orca` samt `aws` och `cdk deploy`.
    - **Gör kravgränsen mekanisk**: skrivning till `spec.md`, `constitution.md`,
      `config/prisregler.toml`, `docs/doman/ordlista.md`, `infra/`, `.github/workflows/`,
      granskningsinstruktionen och verktygens konfiguration (ruff, mypy, import-linter, CodeScene,
@@ -1109,6 +1117,17 @@ En worktree har sina git-data i huvudrepots `.git`, som delas med alla andra ses
    sessionen avsluta på rött. CI, CodeScene och agentgranskningen med frisk kontext (R32) gäller
    oförändrat. Ägaren läser PR:en, granskningen och bevisen (R30) i stället för varje verktygsanrop.
 
+**Start från Orca**: Orca 1.4.308 har ingen inställning för att lägga ett kommando runt agenten
+när den startas som chatt. En autonom session startas därför som terminal med ett startskript:
+`orca terminal create --worktree <worktree> --command "<startskript>"`. Skriptet kör Claude Code
+i sandlådan. Sessionen syns som en terminal i Orca, i worktreen som Orca redan har skapat. Om
+Orcas statusvisning ska fungera behöver sandlådan nå Orcas lokala port för agentstatus, och det
+prövas i T196. Sessioner med godkännanden startas som i dag.
+
+**Tidsgräns**: en autonom session får ta högst 30 minuter, eftersom PR:erna ska vara små. Efter
+30 minuter nekar hooken nya verktygsanrop med beskedet att sammanfatta läget i PR:en eller i
+terminalen. Startskriptet avslutar sessionen efter 35 minuter om den ändå fortsätter.
+
 **Revisionsspår**: hookskriptet skriver en rad per beslut (tid, session, verktyg, tillåtet eller
 nekat, regel) i en loggfil utanför worktreen. Nono loggar nekade fil- och nätverksanrop. Loggarna
 läses efter varje provkörning och är underlaget för att släppa på eller dra åt reglerna.
@@ -1120,7 +1139,7 @@ ett test som hör till ett acceptansscenario. Allt annat avgör agenten själv o
 
 **Behörighetsläge**: första steget är Claude Codes auto-läge tillsammans med sandlådan och
 hooks. `--dangerously-skip-permissions` används först när provkörningen (T199) visar att
-lagren håller, och bara inne i sandlådan. Varje autonom session får ett tak för antal varv.
+lagren håller, och bara inne i sandlådan.
 
 **Motivering**: Varje lager täcker det som de andra inte ser. GitHub skyddar produktionen även
 om datorn är komprometterad. Sandlådan håller även om en hook kringgås. Hooks ger agenten ett
@@ -1128,30 +1147,29 @@ tydligt besked i stället för ett oförklarligt fel från sandlådan, och gör 
 till en kontroll i stället för en uppmaning. Grindarna i CI fångar det som ändå slinker igenom.
 Reglerna ligger i repot och granskas i PR som all annan kod.
 
-**Alternativ som övervägdes**: bara Claude Codes inbyggda sandlåda (gäller Bash men inte lokala
+**Alternativ som övervägdes**: en GitHub App i stället för ett maskinkonto (inget extra konto
+och token som gäller en timme, men den måste skapas om inför varje session), ett konto per
+session (GitHubs villkor tillåter ett kostnadsfritt maskinkonto per person, och spårbarheten
+finns redan i gren och PR), bara Claude Codes inbyggda sandlåda (gäller Bash men inte lokala
 MCP-servrar, kan kombineras med nono senare), bara hooks (går att kringgå med ett eget skript),
-`--dangerously-skip-permissions` utan sandlåda (ingen gräns alls), en container eller virtuell
-maskin per session (starkast, men Playwright med WebKit och Orcas worktrees blir krångligare på
-macOS), sessioner i molnet (Claude Code på webben, ingen åtkomst till ägarens dator men mindre
-kontroll över verktygskedjan) och en egen klon per session i stället för en worktree (ingen delad
-`.git`, men Orca bygger på worktrees).
+`--dangerously-skip-permissions` utan sandlåda (ingen gräns alls), Orcas miljörecept
+(`environmentRecipes` i `orca.yaml`, en egen container eller virtuell maskin per arbetsyta:
+starkast, men kräver en avbild med verktygskedjan och inloggningen, och Playwright med WebKit
+blir krångligare), sessioner i molnet (Claude Code på webben, ingen åtkomst till ägarens dator
+men mindre kontroll över verktygskedjan) och en egen klon per session i stället för en worktree
+(ingen delad `.git`, men Orca bygger på worktrees).
 
-**Öppna frågor till ägaren** (T193):
+**Ägarens svar 2026-12-13** (T193): eget konto för agenten, nonos proxy för åtkomsten till
+GitHub, listan över skyddade filer i punkt 3 gäller tills provkörningen visar annat, och högst
+30 minuter per session.
 
-1. **Agentens identitet på GitHub**: en GitHub App eller ett eget konto? Med ägarens inloggning
-   går kravet på ett godkännande inte att införa, eftersom ägaren då inte kan godkänna PR:er
-   som är skapade i ägarens namn.
-2. **Åtkomsten till GitHub i sandlådan**: en token i miljön, eller nonos proxy som lägger på
-   token utan att agenten ser den?
-3. **Listan över skyddade filer** i punkt 3: är den rätt, för lång eller för kort?
-4. **Orca**: startar Orca sessionen genom ett eget kommando, så att `nono run` kan läggas runt
-   den, eller behövs ett startskript vid sidan av?
-5. **Kostnadstak**: hur många varv eller hur lång tid får en autonom session ta?
+**Att verifiera i uppgifterna**: att hooks och `permissions.deny` gäller i alla
+behörighetslägen, vilka värdar inloggningen med Claude-abonnemanget behöver, att git och `gh`
+fungerar genom nonos proxy med token från nyckelringen, och att Orcas statusvisning fungerar för
+en session i sandlådan.
 
-**Att verifiera i uppgifterna**: att nono kan skrivskydda en underkatalog i en skrivbar katalog
-på macOS, att hooks och `permissions.deny` gäller i alla behörighetslägen, och vilka värdar
-inloggningen med Claude-abonnemanget behöver.
-
-**Källa**: `nono --help`, `nono profile list` och `nono profile groups` (0.83.0) samt rulesetet
-`main` via `gh api`, lästa 2026-12-13. Dokumentationen för Claude Codes hooks, sandlåda och
-behörighetslägen läses i T196 och T197 och läggs till här.
+**Källa**: `nono run --help`, `nono profile guide` och `nono profile groups` (0.83.0),
+`orca --help`, `orca agent launch --help`, `orca terminal create --help` och
+`orca skills get orca-per-workspace-env` (1.4.308) samt rulesetet `main` via `gh api`, lästa
+2026-12-13. Dokumentationen för Claude Codes hooks, sandlåda och behörighetslägen läses i T196
+och T197 och läggs till här.
