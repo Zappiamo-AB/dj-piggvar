@@ -43,9 +43,13 @@ förgranskningen eller CodeScene). Uppdraget pekar bara. Läs själv uppgifterna
   att uppfylla utan att bryta en regel: ändra det inte och gå inte runt det. Svara
   `Status: kunde inte implementera` med testets namn och skälet.
 - Du skriver inte i de styrande dokumenten (`specs/`, `.specify/`, `docs/`, `CLAUDE.md`,
-  `.claude/`) och inte i `config/prisregler.toml`, `infra/` eller `.github/` om uppgiften inte
-  uttryckligen gäller den filen. Behövs ett nytt begrepp i ordlistan eller en ändring i
+  `.claude/`) och aldrig i `infra/`. I `config/prisregler.toml` och `.github/` skriver du bara
+  om uppgiften uttryckligen gäller den filen. Behövs ett nytt begrepp i ordlistan eller en ändring i
   specen skriver du det under *Till huvudagenten*.
+- Kräver `make check` ett test som saknas, till exempel för att grentäckningen i prislogiken
+  inte når 100 % för en gren du har lagt till: skriv inte testet och stäng inte av kontrollen.
+  Svara `Status: kunde inte implementera` med grenarnas `fil:rad` under *Läget*, så skickar
+  huvudagenten dem till testskrivaren.
 - Lägg inte till beroenden. Behövs ett, svara `Status: kunde inte implementera`.
 - Stäng inte av en kontroll (`# noqa`, `# type: ignore`, `skip`, undantag i konfigurationen)
   för att få grönt.

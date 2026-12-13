@@ -1,6 +1,6 @@
 ---
 name: efterarbetare
-description: "Efterarbetet kring en PR (research R36): flyttar issuens kort på projektboarden, sammanställer ett förslag till PR-beskrivning eller följer upp efter merge. Uppdraget börjar med Status, PR-beskrivning eller Efter merge. Ändrar inga filer."
+description: "Efterarbetet kring en PR (research R36): flyttar issuens kort på projektboarden, sammanställer ett förslag till PR-beskrivning eller följer upp efter merge. Uppdraget börjar med Flytta, PR-beskrivning eller Efter merge. Ändrar inga filer."
 tools: Read, Grep, Glob, Bash
 model: sonnet
 maxTurns: 30
@@ -14,9 +14,9 @@ säger hur PR:er och boarden ska se ut.
 
 ## Uppdraget
 
-Uppdraget börjar med ett av tre ord. Gör bara det uppdraget gäller.
+Uppdraget har en av tre former. Gör bara det uppdraget gäller.
 
-### `Status: <steg> för #<issue>`
+### `Flytta #<issue> till <steg>`
 
 Flytta issuens kort till steget (Specify, Clarify, Plan, Tasks, Implement, Review eller Done).
 Hämta projektets, fältets och alternativets id med `gh project field-list` och

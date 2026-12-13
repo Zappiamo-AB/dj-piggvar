@@ -1713,6 +1713,11 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
      commits, pushar inte och rör inte PR:en eller boarden.
    - Gränserna mellan dem är regler i agentdefinitionerna. En hook som nekar skrivning utanför
      respektive område är T216.
+   - *Grenar utan test* (förgranskningen av #77). `make check` kräver 100 % grentäckning i
+     prislogiken, och testskrivaren kan inte veta vilka grenar koden får. Behöver
+     implementeraren en gren som inget test når skriver den inte testet och stänger inte av
+     kontrollen. Den svarar `Status: kunde inte implementera` med grenarnas `fil:rad`, och
+     huvudagenten skickar dem till testskrivaren i ett nytt varv.
 4. **Uppdraget pekar, det återberättar inte.** Samma regel som i R35 punkt 1, åt andra hållet.
    Huvudagenten skickar task-id:n, pekare med `fil:rad` till scenarier, kontrakt och mönster
    (gärna utforskarens svar som det är) och ägarens beslut från dialogen ordagrant. Den skriver
@@ -1730,7 +1735,7 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
    statusrader står i PR-beskrivningen under *Delmoment*.
 6. **Subagenten `efterarbetare`** (`.claude/agents/efterarbetare.md`, `model: sonnet`, verktygen
    `Read`, `Grep`, `Glob` och `Bash` för `gh`) gör tre saker, en per uppdrag:
-   - *Status*: flyttar issuens kort på boarden med `gh project item-edit` när huvudagenten
+   - *Flytta kortet*: flyttar issuens kort på boarden med `gh project item-edit` när huvudagenten
      byter steg.
    - *PR-beskrivning*: sammanställer ett förslag till beskrivning (task-id, `Klara uppgifter:`,
      `Refs`/`Closes`, *Delmoment* och *Förgranskning*) ur commits, `tasks.md` och det
@@ -1739,6 +1744,10 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
      stängdes om fasen blev klar, och lägger uppskjutna fynd som issues utan status (inkorgen).
    Det CI redan gör efter merge (bocka av i `tasks.md`, fältet Framdrift, framdriften i issuen)
    ligger kvar i CI. Efterarbetaren kontrollerar det, den gör det inte.
+   Efterarbetaren har `Bash` utan hook, läser text ur PR:er och issues och har ägarens `gh`.
+   Att den inte mergar, stänger eller ändrar filer är tills vidare bara en regel i
+   agentdefinitionen. En hook som håller dess `Bash` till de kommandon uppdragen behöver
+   ingår i T216 (förgranskningen av #77).
 7. **Stegen följer Spec Kit och boardens Status.**
 
    | Status | Vem | Vad |
@@ -1773,7 +1782,10 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
     form. Konstitutionen blir ingen skill, eftersom en kopia ger två källor. Skills pekar på
     principerna. `speckit-implement` används inte i det här arbetssättet, eftersom den
     implementerar i sessionen och bockar av i `tasks.md`. Uppgifter som rör `infra/` eller AWS
-    lämnas inte till implementeraren, som saknar AWS-skills och AWS-MCP:n.
+    lämnas inte till implementeraren, som saknar AWS-skills och AWS-MCP:n. Den koden skriver
+    huvudagenten själv, efter ägarens ja till ändringen. Det är ett uttalat undantag från
+    punkt 1, och det stämmer med att en session stannar och frågar när något rör AWS.
+    Testerna i `tests/infra/` skrivs av testskrivaren först.
 12. **Lärdomar som gäller Zappiamo utöver det här repot** sparas i företagets gemensamma
     kunskapsbank på Google Drive med skillen `zappiamo-bibliotekarie`. Bara huvudagenten
     använder den, och den frågar ägaren först. Skillen finns i ägarens Claude-konto, inte i
