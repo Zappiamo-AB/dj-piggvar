@@ -57,11 +57,52 @@ def test_skripten_som_skyddar_sessionen_ar_skrivskyddade() -> None:
         assert f'(deny file-write* (literal "{WORKTREE}/scripts/{skyddat}"))' in regler
 
 
-def test_gits_krokar_och_konfiguration_ar_skrivskyddade() -> None:
-    """Git kör dem också när ägaren eller Orca kör git utanför sandlådan."""
-    regler = _regler()
-    assert f'(deny file-write* (subpath "{GITDIR}/hooks"))' in regler
-    assert f'(deny file-write* (literal "{GITDIR}/config"))' in regler
+GIT = "/Users/agare/repon/dj-piggvar/\\.git"  # huvudrepots .git som mönster
+
+
+def _git_regler() -> list[str]:
+    return skript.skydda_git(_session())
+
+
+def test_allt_i_gits_data_ar_skrivskyddat_om_inget_annat_sags() -> None:
+    """Git läser pekare och inställningar på många ställen. Därför är allt nekat först, och
+    bara det git behöver skriva släpps igenom, i stället för en lista över det som är farligt."""
+    assert _git_regler()[0] == f'(deny file-write* (subpath "{GITDIR}"))'
+
+
+def test_git_far_skriva_objekt_referenser_och_loggar() -> None:
+    assert f'(allow file-write* (regex #"^{GIT}/(objects|refs|logs)/.+$"))' in _git_regler()
+
+
+def test_katalogerna_for_objekt_och_referenser_gar_inte_att_byta_ut() -> None:
+    """Mönstret kräver något efter katalogens namn, så katalogen själv är kvar under förbudet."""
+    for regel in _git_regler():
+        if regel.startswith("(allow"):
+            assert "(objects|refs|logs)$" not in regel
+            assert "/worktrees$" not in regel
+
+
+def test_sessionens_worktree_far_skriva_sin_egen_gitdata() -> None:
+    assert f'(allow file-write* (regex #"^{GIT}/worktrees/[^/]+/.+$"))' in _git_regler()
+
+
+def test_pekarfilerna_i_alla_worktrees_ar_skrivskyddade() -> None:
+    """Förbudet står efter tillåtelsen ovan. I Seatbelt gäller den sista regeln som matchar."""
+    regler = _git_regler()
+    tillatelse = f'(allow file-write* (regex #"^{GIT}/worktrees/[^/]+/.+$"))'
+    filer = "(commondir|gitdir|config|config\\.worktree)"
+    forbud = f'(deny file-write* (regex #"^{GIT}/worktrees/[^/]+/{filer}$"))'
+    assert regler.index(forbud) > regler.index(tillatelse)
+
+
+def test_inget_i_roten_av_gits_data_ar_skrivbart_utom_det_git_behover() -> None:
+    """`commondir`, `config`, `hooks` och `worktrees` i roten får ingen tillåtelse."""
+    rot = f'(allow file-write* (regex #"^{GIT}/(packed-refs|shallow|gc\\.pid|gc\\.log)'
+    tillatelser = [regel for regel in _git_regler() if regel.startswith("(allow")]
+    i_roten = [regel for regel in tillatelser if regel.startswith(rot)]
+    assert len(i_roten) == 1
+    for farligt in ("commondir", "config", "hooks", "HEAD", "index"):
+        assert farligt not in i_roten[0]
 
 
 def test_worktreens_pekare_till_gits_data_ar_skrivskyddad() -> None:
@@ -70,21 +111,16 @@ def test_worktreens_pekare_till_gits_data_ar_skrivskyddad() -> None:
     assert f'(deny file-write* (literal "{WORKTREE}/.git"))' in _regler()
 
 
-def test_pekarfilerna_i_alla_worktrees_ar_skrivskyddade() -> None:
-    """Gäller alla worktrees, så att en session inte kan peka om en annan sessions git."""
-    monster = "/Users/agare/repon/dj-piggvar/\\.git/worktrees/[^/]+"
-    filer = "(commondir|gitdir|config|config\\.worktree)"
-    assert f'(deny file-write* (regex #"^{monster}/{filer}$"))' in _regler()
+def test_inget_eget_repo_gar_att_skapa_inne_i_worktreen() -> None:
+    """Ett repo i en underkatalog som läggs in som undermodul får sin konfiguration läst av
+    `git status` i worktreen, också när ägaren eller Orca kör det utanför sandlådan."""
+    worktree = "/Users/agare/orca/dj-piggvar/Övergripande-frågor"
+    assert f'(deny file-write* (regex #"^{worktree}/(.+/)?\\.git(/.*)?$"))' in _regler()
 
 
-def test_en_worktrees_katalog_i_gits_data_gar_inte_att_byta_ut() -> None:
-    """Annars kan en förberedd katalog med egen konfiguration flyttas in på dess plats."""
-    monster = "/Users/agare/repon/dj-piggvar/\\.git/worktrees/[^/]+"
-    assert f'(deny file-write-create file-write-unlink (regex #"^{monster}$"))' in _regler()
-
-
-def test_huvudutcheckningens_worktree_konfiguration_ar_skrivskyddad() -> None:
-    assert f'(deny file-write* (literal "{GITDIR}/config.worktree"))' in _regler()
+def test_gits_regler_ingar_i_profilen_efter_ovriga_skrivskydd() -> None:
+    regler = _regler()
+    assert regler[-len(_git_regler()) :] == _git_regler()
 
 
 def test_tecken_med_betydelse_i_ett_monster_tas_bokstavligt() -> None:

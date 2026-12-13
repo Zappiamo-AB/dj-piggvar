@@ -1288,14 +1288,30 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
   `(deny file-write* (subpath "<worktree>/.claude"))`. Prövat för `.claude/`, `.mcp.json`,
   `.github/` samt `hooks` och `config` i huvudrepots `.git`: läsning går, skrivning och
   namnbyte nekas. Reglerna kräver hela sökvägar, så starten skapar dem per worktree.
-- *Gits pekarfiler* (agentgranskningen av #69): det räcker inte att skydda `hooks` och
-  `config`. Filen `.git` i en worktree och filerna `commondir`, `gitdir`, `config` och
-  `config.worktree` i `.git/worktrees/<namn>/` säger var git ska läsa sin data och
-  konfiguration. Med en ändrad pekare läser git en konfiguration som sessionen har skrivit,
-  och den kan köra ett kommando nästa gång ägaren eller Orca kör git utanför sandlådan. De
-  filerna är skrivskyddade för alla worktrees, och katalogerna under `.git/worktrees/` går
-  inte att ta bort, byta namn på eller flytta in. Prövat: elva försök att skriva, byta ut
-  eller flytta in nekades, och `git status`, `git commit` och grenbyte fungerar.
+- *Gits data är skrivskyddad utom det git behöver skriva* (agentgranskningen av #69, två
+  rundor). Git läser pekare och inställningar på många ställen: `config`, `hooks` och
+  `commondir` i `.git`, och `commondir`, `gitdir`, `config` och `config.worktree` i
+  `.git/worktrees/<namn>/`. Med en ändrad pekare läser git en konfiguration som sessionen har
+  skrivit, och den kan köra ett kommando nästa gång ägaren eller Orca kör git utanför
+  sandlådan. Den första rättelsen räknade upp farliga filer och missade två vägar. Skyddet är
+  därför vänt: allt i huvudrepots `.git` nekas, och bara `objects/`, `refs/`, `logs/`, några
+  filer i roten (`packed-refs` med flera) och worktreens egen gitdata släpps igenom.
+  Katalogerna själva går inte att ta bort, byta namn på eller ersätta med en länk. Prövat:
+  15 försök nekades, bland annat granskarens två vägar, och `git status`, `add`, `commit`,
+  grenbyte, taggar och `gc` fungerar. Följder: git kan inte spara en uppströmsgren i
+  `config`, så sessionen pushar med `git push origin HEAD`, och en session körs bara i en
+  egen worktree, inte i huvudutcheckningen.
+- *Egna repon i worktreen är förbjudna.* Prövat utanför repot med git 2.56.1: när en
+  underkatalog med eget `.git` läggs in som undermodul kör `git status` i det yttre repot ett
+  kommando ur undermodulens `config`. Worktreen är skrivbar, så det vore en väg ut som inte
+  kräver något av ägaren, eftersom Orca kör `git status` själv. Sandlådan nekar därför att
+  skapa `.git` var som helst under worktreen, och starten vägrar om worktreen redan har ett
+  eget repo eller en undermodul.
+- *Kvar att göra på ägarens dator*: ett repo utan `.git` (bara `HEAD`, `objects/` och
+  `refs/` i en katalog) går inte att förbjuda med sökvägar. Git läser ett sådant bara om git
+  körs med just den katalogen som arbetskatalog. Inställningen
+  `git config --global safe.bareRepository explicit` stänger det, och den står som ett steg
+  i `docs/autonomt.md`.
 - *Git*: ägarens `~/.gitconfig` läser in fler filer som sandlådan nekar, och då nekas varje
   git-kommando. Sessionen får därför en egen global git-konfiguration (`GIT_CONFIG_GLOBAL`)
   med appens namn och e-post, och `GIT_CONFIG_NOSYSTEM=1`.

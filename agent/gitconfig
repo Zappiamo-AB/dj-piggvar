@@ -3,5 +3,7 @@
 [user]
 	name = dj-piggvar-agent[bot]
 	email = 368479296+dj-piggvar-agent[bot]@users.noreply.github.com
-[push]
-	autoSetupRemote = true
+# Git får inte skriva i repots config i sandlådan. Därför sparas ingen uppströmsgren när en
+# gren skapas eller pushas. Pusha med: git push origin HEAD
+[branch]
+	autoSetupMerge = false

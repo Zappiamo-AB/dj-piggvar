@@ -116,22 +116,41 @@ def bokstavligt(sokvag: str) -> str:
     return "".join(f"\\{tecken}" if tecken in MONSTERTECKEN else tecken for tecken in sokvag)
 
 
-def _skydda_gits_pekare(session: Session) -> list[str]:
-    """Filerna som säger var gits data och konfiguration ligger.
+def skydda_git(session: Session) -> list[str]:
+    """Regler för huvudrepots `.git`: allt är skrivskyddat utom det git behöver skriva.
 
-    Git läser dem också när ägaren eller Orca kör git utanför sandlådan. En ändrad pekare kan
-    leda git till en konfiguration som sessionen har skrivit, och den kan köra kommandon.
-    Reglerna gäller alla worktrees, inte bara sessionens egen.
+    Git läser pekare och inställningar på många ställen i sin data (`config`, `hooks`,
+    `commondir`, `worktrees/<namn>/gitdir` med flera), också när ägaren eller Orca kör git
+    utanför sandlådan. En ändrad pekare kan leda git till en konfiguration som sessionen har
+    skrivit, och den kan köra kommandon. Därför nekas allt först, och bara data släpps igenom.
+
+    I Seatbelt gäller den sista regeln som matchar, så ordningen här betyder något. Mönstren
+    kräver något efter katalogens namn. Katalogerna själva går därför inte att ta bort, byta
+    namn på eller ersätta med en länk.
     """
-    worktrees = f"{bokstavligt(kontrollera_sokvag(session.gitdir))}/worktrees/[^/]+"
+    git = bokstavligt(kontrollera_sokvag(session.gitdir))
+    worktrees = f"{git}/worktrees/[^/]+"
+    rotfiler = "(packed-refs|shallow|gc\\.pid|gc\\.log)(\\.lock|\\.new)?"
     pekare = "(commondir|gitdir|config|config\\.worktree)"
     return [
-        _skrivskydda_fil(f"{session.worktree}/.git"),
-        _skrivskydda_fil(f"{session.gitdir}/config.worktree"),
+        _skrivskydda_katalog(session.gitdir),
+        f'(allow file-write* (regex #"^{git}/(objects|refs|logs)/.+$"))',
+        f'(allow file-write* (regex #"^{git}/{rotfiler}$"))',
+        f'(allow file-write* (regex #"^{worktrees}/.+$"))',
         f'(deny file-write* (regex #"^{worktrees}/{pekare}$"))',
-        # En katalog får inte tas bort eller flyttas in, annars kan en förberedd katalog med
-        # egna pekare ta dess plats.
-        f'(deny file-write-create file-write-unlink (regex #"^{worktrees}$"))',
+    ]
+
+
+def _skydda_worktreens_git(session: Session) -> list[str]:
+    """Worktreens pekare till gits data, och förbud mot egna repon inne i worktreen.
+
+    Ett repo i en underkatalog som läggs in som undermodul får sin konfiguration läst av
+    `git status` i worktreen. Prövat 2026-12-13: git körde då ett kommando ur den.
+    """
+    worktree = bokstavligt(kontrollera_sokvag(session.worktree))
+    return [
+        _skrivskydda_fil(f"{session.worktree}/.git"),
+        f'(deny file-write* (regex #"^{worktree}/(.+/)?\\.git(/.*)?$"))',
     ]
 
 
@@ -139,11 +158,8 @@ def skrivskydd(session: Session) -> list[str]:
     """Seatbelt-regler som gör skydden läsbara men inte skrivbara."""
     kataloger = [f"{session.worktree}/{namn}" for namn in SKYDDADE_KATALOGER]
     filer = [f"{session.worktree}/{namn}" for namn in SKYDDADE_FILER]
-    # Git kör krokar och inställningar härifrån även utanför sandlådan.
-    kataloger.append(f"{session.gitdir}/hooks")
-    filer.append(f"{session.gitdir}/config")
     regler = [_skrivskydda_katalog(k) for k in kataloger] + [_skrivskydda_fil(f) for f in filer]
-    return regler + _skydda_gits_pekare(session)
+    return regler + _skydda_worktreens_git(session) + skydda_git(session)
 
 
 def github_anrop() -> list[dict[str, str]]:

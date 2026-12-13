@@ -12,8 +12,9 @@ användas för riktigt arbete förrän de är klara.
 
 | | |
 |---|---|
-| Skriva | sin worktree, huvudrepots `.git` och agentens egen katalog |
-| Läsa men inte skriva | `.claude/`, `.github/`, `agent/`, `.mcp.json`, `scripts/agenttoken.py`, `scripts/agentprofil.py`, `scripts/agentskydd.py`, `hooks` och `config` i `.git` samt gits pekarfiler (worktreens `.git` och `commondir`, `gitdir`, `config` och `config.worktree` för alla worktrees) |
+| Skriva | sin worktree, agentens egen katalog och gits data: `objects/`, `refs/`, `logs/` och worktreens egen gitdata |
+| Läsa men inte skriva | `.claude/`, `.github/`, `agent/`, `.mcp.json`, `scripts/agenttoken.py`, `scripts/agentprofil.py`, `scripts/agentskydd.py` och allt annat i huvudrepots `.git`: `config`, `hooks`, `commondir`, worktreens `.git` och pekarfilerna för alla worktrees |
+| Inte skapa | ett eget repo (`.git`) någonstans under worktreen |
 | Inte nå | `~/.aws`, `~/.ssh`, ägarens `~/.claude`, nyckelringen, 1Password, Orca, inställningsfilen och sessionens profil |
 | Nätverk | Anthropic, GitHub, PyPI och npm. Allt annat nekas |
 | GitHub | läsa allt publikt, pusha grenar, skapa och ändra PR:er och issues i det här repot, kommentera och sätta etiketter. Inte merga, inte ändra arbetsflöden eller rulesets |
@@ -32,7 +33,16 @@ lägger på dem utanför sandlådan.
    git clone https://github.com/Zappiamo-AB/dj-piggvar.git ~/.local/share/dj-piggvar-agent/regler
    ```
 
-3. Inställningsfilen `~/.config/dj-piggvar-agent/installningar` med platserna i 1Password.
+3. Stäng av repon utan `.git` i gits egna inställningar. En session kan inte skapa ett eget
+   repo med `.git` i worktreen, men en katalog med bara `HEAD`, `objects/` och `refs/` går
+   inte att förbjuda. Git läser en sådan bara om det körs i just den katalogen, och den här
+   inställningen stänger även det:
+
+   ```sh
+   git config --global safe.bareRepository explicit
+   ```
+
+4. Inställningsfilen `~/.config/dj-piggvar-agent/installningar` med platserna i 1Password.
    Inga hemligheter står i filen, och den ligger inte i repot:
 
    ```
@@ -79,7 +89,7 @@ Använd `gh api`:
 
 ```sh
 R=repos/Zappiamo-AB/dj-piggvar
-git push origin HEAD                                            # grenen
+git push origin HEAD                                            # grenen (git push utan argument fungerar inte)
 gh api -X POST $R/pulls -f title="…" -f head=<gren> -f base=main -f body="…"   # öppna PR
 gh api -X POST $R/pulls -f title="…" -f head=<gren> -f base=main -F draft=true -f body="…"   # utkast
 gh api -X PATCH $R/pulls/<nr> -f body="…"                       # ändra beskrivningen
@@ -118,4 +128,9 @@ sedan grenen skapades måste grenen uppdateras, annars blir PR:en inte granskad
   sandlådan förrän PR:en är granskad.
 - **Appen kan merga en PR vars kontroller är gröna** om den kommer förbi sandlådan (research
   R34, *Känd rest*). Proxyn stoppar det, GitHub gör det inte.
+- **Bara i en egen worktree.** Starten vägrar i huvudutcheckningen, och om worktreen har ett
+  eget repo eller en undermodul.
+- **Git kan inte ändra repots inställningar.** `git config` utan `--global`, `git remote add`
+  och `git branch --set-upstream-to` nekas. Sessionens egna inställningar ligger i agentens
+  katalog.
 - **Bara macOS.** Skrivskydden bygger på Seatbelt-regler som nono inte kan uttrycka på Linux.

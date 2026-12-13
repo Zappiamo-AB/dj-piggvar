@@ -95,6 +95,15 @@ GITDIR="$(cd "${WORKTREE}" && cd "$(git rev-parse --git-common-dir)" && pwd -P)"
 case "${GITDIR}/" in
 "${HEM}/"*) avbryt "Worktreen pekar på gits data i agentens katalog: ${GITDIR}" ;;
 esac
+# I huvudutcheckningen ligger index och HEAD i roten av .git, som är skrivskyddad i sandlådan.
+[ "${GITDIR}" != "${WORKTREE}/.git" ] ||
+  avbryt "En autonom session körs i en egen worktree, inte i huvudutcheckningen."
+# En tidigare session ska inte ha lämnat ett eget repo eller en undermodul i worktreen.
+# git status läser en sådan konfiguration, också utanför sandlådan.
+if [ -n "$(find "${WORKTREE}" -mindepth 2 -name .git -not -path "${WORKTREE}/.git/*" -print -quit)" ] ||
+  git -C "${WORKTREE}" ls-files --stage | grep -q '^160000 '; then
+  avbryt "Worktreen innehåller ett eget repo eller en undermodul. Ta bort det före start."
+fi
 NAMN="djp-$(date +%H%M%S)-$$"
 SESSION="${SESSIONER}/$(date +%Y%m%d)-${NAMN}"
 
