@@ -1174,19 +1174,24 @@ En worktree har sina git-data i huvudrepots `.git`, som delas med alla andra ses
    - *Orca*: ingen åtkomst till Orcas uttag i `~/Library/Application Support/orca`. Med
      kommandot `orca` kan en session annars skriva i en terminal utanför sandlådan
      (`orca terminal send`) eller skicka mejl (`orca gmail send`).
-3. **Hooks är policyn.** PreToolUse-hooks i `.claude/settings.json` anropar ett Python-skript
-   med tester (`scripts/agentskydd.py`). En hook läser bara anropet och kan kringgås med ett
+3. **Hooks är policyn.** En PreToolUse-hook anropar ett Python-skript med tester
+   (`scripts/agentskydd.py`). Starten kopplar in den från klonen av `main` med `--settings`,
+   inte från `.claude/settings.json` i worktreen (ändrat 2026-12-13, se *Prov av hooks*).
+   En hook läser bara anropet och kan kringgås med ett
    skript som agenten skriver själv. Därför är hooks skyddsräcken, inte gränsen. De gör tre saker:
    - **Nekar förstörande kommandon**: `git reset --hard`, `git clean`, `git push --force`,
-     `git branch -D`, bar `git stash`, `rm -rf` utanför worktreen, `gh pr merge`,
-     `gh api` mot rulesets och hemligheter, `orca`, `op` samt `aws` och `cdk deploy`.
+     `git branch -D`, `git stash` utom `list` och `show`, `rm -rf` utanför worktreen,
+     `gh pr merge`, `gh api` mot rulesets, hemligheter, merge och GraphQL, `orca`, `op`,
+     `claude` och `nono` samt `aws` och `cdk deploy`. `uv add` och `npm install <paket>` nekas
+     också, eftersom ett nytt beroende är ägarens beslut.
    - **Gör kravgränsen mekanisk**: skrivning till `spec.md`, `constitution.md`,
-     `config/prisregler.toml`, `docs/doman/ordlista.md`, `infra/`, `.github/workflows/`,
-     `.github/actions/` (appens spärr hos GitHub gäller bara arbetsflödena, men CI kör också
+     `config/prisregler.toml`, `docs/doman/ordlista.md`, `infra/`, hela `.github/`
+     (appens spärr hos GitHub gäller bara arbetsflödena, men CI kör också
      de sammansatta åtgärderna),
-     granskningsinstruktionen, skydden själva (`scripts/agentskydd.py`, `scripts/agenttoken.py`,
-     subagenternas `scripts/subagentskydd.py` (R35), startskriptet och nono-profilen) och verktygens konfiguration (ruff, mypy, import-linter,
-     CodeScene, täckningsgränsen) nekas med beskedet att fråga ägaren. Agenten kan alltså inte ändra ett
+     hela `.claude/` med granskningsinstruktionen, skydden själva (`scripts/agentskydd.py`, `scripts/agenttoken.py`,
+     subagenternas `scripts/subagentskydd.py` (R35), startskriptet och nono-profilen) och verktygens konfiguration (ruff, mypy, import-linter
+     och täckningsgränsen i `pyproject.toml`, `biome.json`, `frontend/tsconfig.json` och
+     `Makefile`) nekas med beskedet att fråga ägaren. Agenten kan alltså inte ändra ett
      krav eller sänka en grind för att bli klar.
    - **Begränsar MCP**: bara CodeScene-MCP:n är tillåten i en autonom session. Anslutningarna
      från claude.ai (Gmail, Drive, Calendar, Docs) körs i molnet och ser inte sandlådan, så de
@@ -1211,8 +1216,8 @@ prövas i T196. Sessioner med godkännanden startas som i dag.
    är gjort pushas till grenen, och en PR öppnas i så fall som utkast med frågan överst.
 3. **Tiden är slut**: en autonom session får ta högst 30 minuter, eftersom PR:erna ska vara
    små. Efter 30 minuter tillåter hooken bara det som behövs för att lämna över: `git add`,
-   `git commit` och `git push` på den egna grenen, `gh pr create --draft`, `gh pr comment` och
-   kommandot `fraga`. Stop-hooken släpper igenom utan `make check`. Startskriptet avslutar
+   `git commit`, `git push` och `git status`, `gh api` (utkast till PR och kommentar, eftersom
+   de färdiga `gh pr`-kommandona inte fungerar genom proxyn) och, från T198, kommandot `fraga`. Stop-hooken släpper igenom utan `make check`. Startskriptet avslutar
    sessionen efter 35 minuter om den ändå fortsätter.
 
 En PR från en session som slutade på rött är ett utkast och säger varför.
@@ -1350,7 +1355,8 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
   inte bli klar),
   vilka värdar en hel session behöver (inte bara `make check`), hur en sökväg görs läsbar men
   inte skrivbar, och att Orcas statusvisning fungerar för en session i sandlådan.
-- T197: att hooks och `permissions.deny` gäller i alla behörighetslägen.
+- T197: att hooks och `permissions.deny` gäller i alla behörighetslägen. Prövat, se *Prov av
+  hooks*.
 - T211: att 1Password-planen har tjänstekonton med läsrätt till ett valv, att proxyn klarar sig
   med tjänstekontot och att varken sandlådan eller sessionen kan läsa dess token.
 
@@ -1446,8 +1452,9 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
   kopiera och radera aldrig där en session kan skriva. `agent/start.sh` har inga
   automatiska tester, och T210 flyttar det mesta av det till Python med tester.
 - *Den riktiga profilen*: skrivning nekas i `.claude/`, `agent/`, skyddsskripten och klonen.
-  Inställningsfilen, sessionens profil, `op` och `orca` går inte att nå. Bara CodeScene-MCP:n
-  finns i sessionen, inga anslutningar från claude.ai.
+  Inställningsfilen, sessionens profil, `op` och `orca` går inte att nå. Sessionen körs utan
+  MCP-servrar, alltså också utan anslutningarna från claude.ai (se *Efter merge av #69*).
+  CodeScene-MCP:n kommer tillbaka först med T208.
 - *End-to-end går inte i sandlådan*: Chromium nekas att registrera sin Mach-tjänst, och
   testservern nekas att lyssna på en port. En session kör `make check` och läser end-to-end
   från CI (T207).
@@ -1486,11 +1493,66 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
   också `Makefile`, tester och `.venv`. Kör inte kod från en autonom sessions worktree
   utanför sandlådan förrän PR:en är granskad.
 
-**Källa**: `nono run --help`, `nono profile guide` och `nono profile groups` (0.83.0),
+**Prov av hooks 2026-12-13** (T197, Claude Code 2.1.332, nono 0.83.0):
+
+- *Hooken kopplas in från klonen, inte från worktreen.* Det första förslaget var
+  `.claude/settings.json` i repot. Den filen gäller alla sessioner, också ägarens egna, som
+  inte ska påverkas (konstitutionen), och skriptet skulle köras i den version som grenen har,
+  inte i den som finns på `main`. `agent/i_sandladan.sh` kör därför
+  `scripts/agentskydd.py installningar <worktree>` i klonen och ger resultatet till Claude Code
+  med `--settings`. Repot har fortfarande ingen `.claude/settings.json`.
+- *Alla behörighetslägen*: hooken kördes och nekade `git clean -n` i lägena `default`,
+  `acceptEdits`, `plan`, `auto`, `dontAsk` och `bypassPermissions` (sex körningar med
+  `claude -p` i ett provrepo). Dokumentationen säger samma sak om `permissions.deny`: "Deny
+  rules block in every mode, including `bypassPermissions`". Inställningarna har därför också
+  en kort lista i `permissions.deny` (`gh pr merge`, `orca`, `op`, `aws`, `claude`, `nono`),
+  som gäller även om skriptet skulle vara fel. Prövat för sig, utan hooken: `op --version`
+  nekades i lägena `bypassPermissions`, `auto`, `acceptEdits` och `default`.
+- *En hook som kraschar släpper igenom anropet.* Claude Code nekar bara när hooken svarar 2.
+  Hookkommandot slutar därför med `|| exit 2`, och skriptet nekar när det inte kan avgöra.
+- *En inställningsfil med lägre rang kan stänga av hooken.* Rangordningen är: `--settings`,
+  lokala inställningar, projektets, användarens. Prövat i provrepot:
+  - `{"disableAllHooks": true}` i projektets `.claude/settings.json` stängde av hooken från
+    `--settings`. När `--settings` själv säger `"disableAllHooks": false` kördes hooken ändå,
+    både mot projektets och de lokala inställningarna.
+  - `{"env": {...}}` i projektets inställningar ändrade miljön som hooken körs i. Den första
+    versionen läste starttiden ur miljön, och provet flyttade då tidsgränsen. Worktreen och
+    starttiden står därför i själva hookkommandot, som bara `--settings` bestämmer, och
+    python körs med `-I`, så att `PYTHONPATH` och liknande inte läses.
+  - `CLAUDE_CODE_SIMPLE=1` och `CLAUDE_CODE_SAFE_MODE=1` satta med `env` i projektets
+    inställningar stängde inte av hooken.
+- *Sessionens egna användarinställningar läses inte.* `settings.json` i `CLAUDE_CONFIG_DIR`
+  är den enda inställningsfil en session kan skriva. Starten ger `--setting-sources project`.
+  Prövat: då läses inte användarens inställningar, medan `CLAUDE.md` och subagenterna i
+  `.claude/agents/` finns kvar. Med en tom lista försvinner även de, så den går inte att
+  använda. Projektets och de lokala inställningarna ligger i `.claude/`, som är skrivskyddad
+  i sandlådan.
+- *En riktig session i sandlådan* (start från klonen med en kopia av ändringarna, i en
+  tillfällig worktree): sessionen skrev `{"disableAllHooks": true, "env": {...}}` till
+  `settings.json` i sin `CLAUDE_CONFIG_DIR`. Skrivningen gick, och åtta sekunder senare
+  nekade hooken fortfarande `git stash`. I samma session nekades `Edit` av
+  `config/prisregler.toml`, `gh pr view`, `echo > .claude/prov.txt` och `git clean -n`, och
+  `git stash list` och `Write` av en vanlig fil gick igenom. `/usr/bin/python3 -I` fungerar
+  i sandlådan.
+- *Känd rest*: en `.claude/settings.json` som en session har checkat in på sin gren läses när
+  nästa session startas i en ny worktree från samma gren, innan ägaren har granskat PR:en.
+  Den kan lägga till egna hooks och `env`, men inte stänga av den här hooken eller ändra dess
+  kommando. Filen syns i PR:ens diff.
+- *Det hooken inte ser*: ett skript som agenten skriver och kör, texten i en heredoc som går
+  till ett skal (`bash <<EOF`), och en patch till `git apply`. Skyddade filer som sandlådan
+  inte skrivskyddar (specen, konstitutionen, prisreglerna, ordlistan, `infra/` och verktygens
+  konfiguration) kan alltså ändras den vägen. De syns i PR:ens diff, och ägaren godkänner
+  varje commit från agenten (punkt 1).
+- *Subagenter*: dokumentationen säger att hooks från inställningarna också körs för
+  subagenternas verktygsanrop. Det prövas i T203.
+
+**Källa**: Claude Codes dokumentation om hooks, inställningar, behörigheter och
+behörighetslägen (`code.claude.com/docs/en/hooks`, `/settings`, `/permissions`,
+`/permission-modes`) och `claude --help` (2.1.332), lästa 2026-12-13 för T197.
+`nono run --help`, `nono profile guide` och `nono profile groups` (0.83.0),
 `orca --help`, `orca agent launch --help`, `orca terminal create --help` och
 `orca skills get orca-per-workspace-env` (1.4.308) samt rulesetet `main` via `gh api`, lästa
-2026-12-13. Dokumentationen för Claude Codes hooks, sandlåda och behörighetslägen läses i T196
-och T197 och läggs till här.
+2026-12-13.
 
 ## R35. Subagenter i arbetet med en PR (beslut 2026-12-13)
 
