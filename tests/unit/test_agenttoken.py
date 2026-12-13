@@ -122,3 +122,9 @@ def test_utan_nyckelns_plats_sager_felet_vad_som_saknas() -> None:
 def test_nyckelns_plats_maste_vara_i_1password() -> None:
     with pytest.raises(skript.Tokenfel):
         skript.nyckelns_plats({skript.NYCKEL_VARIABEL: "/Users/nagon/nyckel.pem"})
+
+
+def test_op_far_inte_tjanstekontot_fran_miljon() -> None:
+    """Utan tjänstekonto måste ägaren godkänna läsningen med Touch ID."""
+    miljo = {"PATH": "/usr/bin", skript.TJANSTEKONTO_VARIABEL: "hemligt"}
+    assert skript.op_miljo(miljo) == {"PATH": "/usr/bin"}

@@ -41,7 +41,8 @@ jobs:
       # Vänta på grenskyddets obligatoriska kontroller (CI-jobben och CodeScene). Kontrollerna
       # registreras när deras körningar startar, så jobbet väntar först tills alla som rulesetet
       # kräver finns på PR:en, i högst två minuter (T190). Röd CI ger ingen granskning: rätta
-      # först, nästa push granskas.
+      # först, nästa push granskas. Statusen Ägarens godkännande räknas inte: den är röd på
+      # agentens PR:er tills ägaren har godkänt, och ägaren vill läsa granskningen först (R34).
       - name: Vänta på de obligatoriska kontrollerna
         id: ci
         if: env.HAR_TOKEN == 'true'
@@ -61,12 +62,22 @@ jobs:
               sleep 5
             done
           fi
-          if gh pr checks "$PR" --repo "$GITHUB_REPOSITORY" --required --watch --fail-fast --interval 10; then
-            echo "gron=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::En obligatorisk kontroll är röd. Ingen agentgranskning förrän CI är grön."
-            echo "gron=false" >> "$GITHUB_OUTPUT"
+          # Följ kontrollerna var 10:e sekund i högst 30 minuter. Lägena är pass, fail,
+          # pending, skipping och cancel.
+          OVRIGA='[.[] | select(.name != "Ägarens godkännande") | .bucket]'
+          GRON=false
+          for forsok in $(seq 180); do
+            LAGEN=$(gh pr checks "$PR" --repo "$GITHUB_REPOSITORY" --required --json name,bucket -q "$OVRIGA") || true
+            case "$LAGEN" in
+              *fail*|*cancel*) break ;;
+              *pending*|"") sleep 10 ;;
+              *) GRON=true; break ;;
+            esac
+          done
+          if [ "$GRON" != "true" ]; then
+            echo "::notice::En obligatorisk kontroll är röd eller blev inte klar. Ingen agentgranskning förrän CI är grön."
           fi
+          echo "gron=$GRON" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v4
         if: env.HAR_TOKEN == 'true' && steps.ci.outputs.gron == 'true'

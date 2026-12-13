@@ -4,6 +4,8 @@ En autonom session får aldrig se appens privata nyckel eller dess token. Skript
 **utanför sandlådan**, av nonos proxy, som lägger på token på sessionens anrop till GitHub:
 
 1. Den privata nyckeln läses från 1Password med `op read`. Den skrivs aldrig till disk.
+   Ett tjänstekonto i miljön (`OP_SERVICE_ACCOUNT_TOKEN`) används inte, så att läsningen
+   alltid kräver att ägaren godkänner med Touch ID.
 2. Skriptet signerar en JWT med `openssl`. Den gäller i högst tio minuter.
 3. GitHub byter JWT:n mot en token som gäller i en timme, bara för det här repot och utan rätt
    till arbetsflöden.
@@ -33,6 +35,7 @@ REPO = "dj-piggvar"
 # Token får mindre än appen har: organisationens projekt behövs inte för att pusha och öppna PR.
 RATTIGHETER = {"contents": "write", "pull_requests": "write", "issues": "write"}
 NYCKEL_VARIABEL = "DJPIGGVAR_AGENT_NYCKEL"
+TJANSTEKONTO_VARIABEL = "OP_SERVICE_ACCOUNT_TOKEN"
 BAKAT_SEKUNDER = 60  # klockorna hos GitHub och på datorn går inte exakt lika
 GILTIG_SEKUNDER = 540  # GitHub tillåter högst tio minuter från iat till exp
 TIDSGRANS_SEKUNDER = 30
@@ -106,8 +109,19 @@ def nyckelns_plats(miljo: Mapping[str, str]) -> str:
     return plats
 
 
+def op_miljo(miljo: Mapping[str, str]) -> dict[str, str]:
+    """Miljön för `op` utan tjänstekonto, så att nyckeln bara går att läsa med Touch ID."""
+    return {namn: varde for namn, varde in miljo.items() if namn != TJANSTEKONTO_VARIABEL}
+
+
 def _las_nyckel(plats: str) -> str:
-    svar = subprocess.run(("op", "read", plats), capture_output=True, text=True, check=False)
+    svar = subprocess.run(
+        ("op", "read", plats),
+        capture_output=True,
+        text=True,
+        check=False,
+        env=op_miljo(os.environ),
+    )
     if svar.returncode != 0:
         raise Tokenfel("op kunde inte läsa nyckeln. Är 1Password upplåst och platsen rätt?")
     return svar.stdout
