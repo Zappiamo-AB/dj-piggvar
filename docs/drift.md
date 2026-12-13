@@ -61,6 +61,13 @@ Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas 
       `DjPiggvarTestSite`) när T148 är driftsatt, och kontrollera att
       https://test.djpiggvar.zappiamo.se svarar.
 
+Testmiljön (T148, T150, research R29): stackarna `DjPiggvarTestApi` och `DjPiggvarTestSite` med
+tabellen `djpiggvar-test`. Den skickar `X-Robots-Tag: noindex` och svarar på `/robots.txt` med
+`Disallow: /`. `deploy.yml` driftsätter först teststeget och `DjPiggvarDrift`, synkar sajten,
+kör `tests/smoke` mot teststegets CloudFront-adress och driftsätter produktionen bara om
+röktesterna går igenom. För hand:
+`uv run pytest tests/smoke --base-url https://test.djpiggvar.zappiamo.se --testmiljo`.
+
 Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7DEC`
 (`delkodtg3ccwo.cloudfront.net`), bucket `djpiggvarsite-sajtbucket2728c516-l6a3covsa1nd`.
 

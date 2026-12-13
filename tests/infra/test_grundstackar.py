@@ -169,3 +169,39 @@ def test_dkim_posterna_visas_efter_driftsattningen(
         f"SesDkim{nummer}{del_}",
         {"Value": {"Fn::GetAtt": [identitet, f"DkimDNSToken{attribut}{nummer}"]}},
     )
+
+
+def _oidc_rollens_rattigheter(mall: Template) -> str:
+    return str(mall.find_resources("AWS::IAM::Policy"))
+
+
+def test_oidc_rollen_far_synka_och_invalidera_bada_stegen(mallar: dict[str, Template]) -> None:
+    """T151: samma roll driftsätter test och produktion från main (research R29)."""
+    rattigheter = _oidc_rollens_rattigheter(mallar["drift"])
+    for stack in ("DjPiggvarSite", "DjPiggvarTestSite"):
+        assert f"{stack}:ExportsOutputFnGetAttSajtBucket" in rattigheter
+        assert f"{stack}:ExportsOutputRefDistribution" in rattigheter
+
+
+def test_oidc_rollen_far_vanta_pa_invalideringen(mallar: dict[str, Template]) -> None:
+    """deploy.yml väntar tills invalideringen är klar innan röktesterna körs (T150)."""
+    mallar["drift"].has_resource_properties(
+        "AWS::IAM::Policy",
+        {
+            "PolicyDocument": {
+                "Statement": Match.array_with(
+                    [
+                        Match.object_like(
+                            {
+                                "Sid": "Invalidering",
+                                "Action": [
+                                    "cloudfront:CreateInvalidation",
+                                    "cloudfront:GetInvalidation",
+                                ],
+                            }
+                        )
+                    ]
+                )
+            }
+        },
+    )

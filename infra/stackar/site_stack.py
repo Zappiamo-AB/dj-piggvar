@@ -1,6 +1,8 @@
 """Statiska sidor i S3 bakom CloudFront, och /api/* till HTTP API:t (research R3).
 
 Säkerhetshuvudena följer contracts/sajt.md. `frame-src` för musiktjänsterna läggs till i US5.
+Teststeget (research R29) skickar också `X-Robots-Tag: noindex` och svarar på /robots.txt
+med en fil som stänger ute alla sökmotorer, direkt från CloudFront.
 """
 
 from aws_cdk import CfnOutput, Duration, RemovalPolicy, Stack
@@ -12,6 +14,7 @@ from aws_cdk import aws_ssm as ssm
 from constructs import Construct
 
 from stackar.api_stack import URSPRUNGSHEMLIGHET
+from stackar.miljo import Steg
 
 # Headern som CloudFront lägger till och Lambdan kontrollerar (T177, research R7).
 URSPRUNGSHEADER = "x-djpiggvar-ursprung"
@@ -35,17 +38,25 @@ function handler(event) {
 }
 """
 
+# Teststegets robots.txt, som CloudFront svarar med utan att fråga bucketen.
+ROBOTS_TEST = """
+function handler(event) {
+  return {
+    statusCode: 200,
+    statusDescription: 'OK',
+    headers: {
+      'content-type': { value: 'text/plain; charset=utf-8' },
+      'x-robots-tag': { value: 'noindex' }
+    },
+    body: { encoding: 'text', data: 'User-agent: *\\nDisallow: /\\n' }
+  };
+}
+"""
+
 
 class SiteStack(Stack):
     def __init__(
-        self,
-        scope: Construct,
-        construct_id: str,
-        *,
-        doman: str,
-        certifikat_arn: str | None,
-        api_doman: str,
-        **kwargs: object,
+        self, scope: Construct, construct_id: str, *, steg: Steg, api_doman: str, **kwargs: object
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)  # type: ignore[arg-type]
 
@@ -57,45 +68,21 @@ class SiteStack(Stack):
             enforce_ssl=True,
             removal_policy=RemovalPolicy.RETAIN,
         )
-
-        omskrivning = cloudfront.Function(
-            self,
-            "Omskrivning",
-            code=cloudfront.FunctionCode.from_inline(OMSKRIVNING),
-            runtime=cloudfront.FunctionRuntime.JS_2_0,
-        )
-
-        sakerhetshuvuden = self._sakerhetshuvuden()
-
-        api_beteende = cloudfront.BehaviorOptions(
-            origin=self._api_origin(api_doman),
-            allowed_methods=cloudfront.AllowedMethods.ALLOW_ALL,
-            cache_policy=cloudfront.CachePolicy.CACHING_DISABLED,
-            origin_request_policy=self._api_headerpolicy(),
-            viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.HTTPS_ONLY,
-            response_headers_policy=sakerhetshuvuden,
-        )
+        sakerhetshuvuden = self._sakerhetshuvuden(steg.testmiljo)
+        sajt_origin = origins.S3BucketOrigin.with_origin_access_control(self.bucket)
 
         self.distribution = cloudfront.Distribution(
             self,
             "Distribution",
-            **self._egen_doman(doman, certifikat_arn),  # type: ignore[arg-type]
+            **self._egen_doman(steg.doman, steg.certifikat_arn),  # type: ignore[arg-type]
             default_root_object="index.html",
             price_class=cloudfront.PriceClass.PRICE_CLASS_100,
             http_version=cloudfront.HttpVersion.HTTP2_AND_3,
-            default_behavior=cloudfront.BehaviorOptions(
-                origin=origins.S3BucketOrigin.with_origin_access_control(self.bucket),
-                viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-                cache_policy=cloudfront.CachePolicy.CACHING_OPTIMIZED,
-                response_headers_policy=sakerhetshuvuden,
-                function_associations=[
-                    cloudfront.FunctionAssociation(
-                        function=omskrivning,
-                        event_type=cloudfront.FunctionEventType.VIEWER_REQUEST,
-                    )
-                ],
-            ),
-            additional_behaviors={"/api/*": api_beteende},
+            default_behavior=self._sidornas_beteende(sajt_origin, sakerhetshuvuden),
+            additional_behaviors={
+                "/api/*": self._api_beteende(api_doman, sakerhetshuvuden),
+                **self._robots_for_test(steg.testmiljo, sajt_origin, sakerhetshuvuden),
+            },
             error_responses=[
                 cloudfront.ErrorResponse(
                     http_status=403, response_http_status=404, response_page_path="/404.html"
@@ -110,11 +97,48 @@ class SiteStack(Stack):
         CfnOutput(self, "DistributionId", value=self.distribution.distribution_id)
         CfnOutput(self, "DistributionDoman", value=self.distribution.distribution_domain_name)
 
-    def _sakerhetshuvuden(self) -> cloudfront.ResponseHeadersPolicy:
+    def _sidornas_beteende(
+        self, sajt_origin: cloudfront.IOrigin, sakerhetshuvuden: cloudfront.IResponseHeadersPolicy
+    ) -> cloudfront.BehaviorOptions:
+        """Sidorna från bucketen, med cache och omskrivning av /sida/ till /sida/index.html."""
+        omskrivning = cloudfront.Function(
+            self,
+            "Omskrivning",
+            code=cloudfront.FunctionCode.from_inline(OMSKRIVNING),
+            runtime=cloudfront.FunctionRuntime.JS_2_0,
+        )
+        return cloudfront.BehaviorOptions(
+            origin=sajt_origin,
+            viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+            cache_policy=cloudfront.CachePolicy.CACHING_OPTIMIZED,
+            response_headers_policy=sakerhetshuvuden,
+            function_associations=[
+                cloudfront.FunctionAssociation(
+                    function=omskrivning,
+                    event_type=cloudfront.FunctionEventType.VIEWER_REQUEST,
+                )
+            ],
+        )
+
+    def _api_beteende(
+        self, api_doman: str, sakerhetshuvuden: cloudfront.IResponseHeadersPolicy
+    ) -> cloudfront.BehaviorOptions:
+        """/api/* till HTTP API:t, utan cache."""
+        return cloudfront.BehaviorOptions(
+            origin=self._api_origin(api_doman),
+            allowed_methods=cloudfront.AllowedMethods.ALLOW_ALL,
+            cache_policy=cloudfront.CachePolicy.CACHING_DISABLED,
+            origin_request_policy=self._api_headerpolicy(),
+            viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.HTTPS_ONLY,
+            response_headers_policy=sakerhetshuvuden,
+        )
+
+    def _sakerhetshuvuden(self, testmiljo: bool) -> cloudfront.ResponseHeadersPolicy:
         """Säkerhetshuvudena enligt contracts/sajt.md, för både sidor och API."""
         return cloudfront.ResponseHeadersPolicy(
             self,
             "Sakerhetshuvuden",
+            custom_headers_behavior=self._noindex_for_test(testmiljo),
             security_headers_behavior=cloudfront.ResponseSecurityHeadersBehavior(
                 content_security_policy=cloudfront.ResponseHeadersContentSecurityPolicy(
                     content_security_policy=INNEHALLSPOLICY, override=True
@@ -134,6 +158,44 @@ class SiteStack(Stack):
                 ),
             ),
         )
+
+    @staticmethod
+    def _noindex_for_test(testmiljo: bool) -> cloudfront.ResponseCustomHeadersBehavior | None:
+        """Teststeget ska inte hamna i sökmotorer (research R29). Produktionen får inget."""
+        if not testmiljo:
+            return None
+        noindex = cloudfront.ResponseCustomHeader(
+            header="X-Robots-Tag", value="noindex", override=True
+        )
+        return cloudfront.ResponseCustomHeadersBehavior(custom_headers=[noindex])
+
+    def _robots_for_test(
+        self,
+        testmiljo: bool,
+        sajt_origin: cloudfront.IOrigin,
+        sakerhetshuvuden: cloudfront.IResponseHeadersPolicy,
+    ) -> dict[str, cloudfront.BehaviorOptions]:
+        """Teststegets /robots.txt, som stänger ute alla sökmotorer. Produktionen får inget."""
+        if not testmiljo:
+            return {}
+        robots = cloudfront.Function(
+            self,
+            "RobotsTest",
+            code=cloudfront.FunctionCode.from_inline(ROBOTS_TEST),
+            runtime=cloudfront.FunctionRuntime.JS_2_0,
+        )
+        beteende = cloudfront.BehaviorOptions(
+            origin=sajt_origin,
+            viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+            cache_policy=cloudfront.CachePolicy.CACHING_DISABLED,
+            response_headers_policy=sakerhetshuvuden,
+            function_associations=[
+                cloudfront.FunctionAssociation(
+                    function=robots, event_type=cloudfront.FunctionEventType.VIEWER_REQUEST
+                )
+            ],
+        )
+        return {"/robots.txt": beteende}
 
     def _egen_doman(self, doman: str, certifikat_arn: str | None) -> dict[str, object]:
         """Domänen och certifikatet för distributionen, eller inget.

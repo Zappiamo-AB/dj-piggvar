@@ -1,6 +1,7 @@
 """CDK-appen för DJ Piggvar (research R3, R4).
 
-Alla stackar ligger i projektets region eu-north-1: ApiStack, SiteStack och DriftStack.
+Alla stackar ligger i projektets region eu-north-1. Varje steg, test och produktion, har en
+ApiStack och en SiteStack (stackar/steg.py, research R29). DriftStack är gemensam.
 Certifikatet för CloudFront och budgeten skapas med AWS CLI (scripts/skapa_certifikat.sh,
 scripts/skapa_budget.sh), eftersom projektets regler inte tillåter CloudFormation i us-east-1.
 """
@@ -9,26 +10,28 @@ import os
 
 import aws_cdk as cdk
 
-from stackar.api_stack import ApiStack
 from stackar.drift_stack import DriftStack, SesIdentitet
-from stackar.site_stack import SiteStack
+from stackar.miljo import steg_for_produktion, steg_for_test
+from stackar.steg import skapa_steg
 
 app = cdk.App()
 stockholm = cdk.Environment(account=os.environ.get("CDK_DEFAULT_ACCOUNT"), region="eu-north-1")
 
-api = ApiStack(
+
+def _kontext(nyckel: str) -> str | None:
+    varde = app.node.try_get_context(nyckel)
+    return str(varde) if varde else None
+
+
+lambda_paket = str(_kontext("lambda_paket"))
+produktion = skapa_steg(
     app,
-    "DjPiggvarApi",
-    lambda_paket=str(app.node.try_get_context("lambda_paket")),
+    steg_for_produktion(str(_kontext("doman")), _kontext("certifikat_arn"), lambda_paket),
     env=stockholm,
 )
-certifikat_arn = app.node.try_get_context("certifikat_arn") or None
-site = SiteStack(
+test = skapa_steg(
     app,
-    "DjPiggvarSite",
-    doman=str(app.node.try_get_context("doman")),
-    certifikat_arn=str(certifikat_arn) if certifikat_arn else None,
-    api_doman=api.api_doman,
+    steg_for_test(str(_kontext("test_doman")), _kontext("test_certifikat_arn"), lambda_paket),
     env=stockholm,
 )
 drift = DriftStack(
@@ -36,8 +39,7 @@ drift = DriftStack(
     "DjPiggvarDrift",
     github_oidc_repo=str(app.node.try_get_context("github_oidc_repo")),
     larm_epost=str(app.node.try_get_context("larm_epost")),
-    sajt_bucket=site.bucket,
-    distribution=site.distribution,
+    sajter=[produktion.site, test.site],
     env=stockholm,
 )
 SesIdentitet(drift, "SesIdentitet", doman=str(app.node.try_get_context("ses_doman")))
