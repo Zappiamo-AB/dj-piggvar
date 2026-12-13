@@ -1562,6 +1562,14 @@ använda dem mer:
      `Agent`, `Skill` eller MCP-verktyg. Hooken gäller alla verktyg (`matcher: "*"`) och nekar
      de verktyg den inte känner till, så den är ett andra skydd om ett verktyg ändå kommer
      med, till exempel genom fältet `memory`, som lägger till `Write` och `Edit`.
+   - *Svaret måste släppas igenom* (issue #74, T212). Subagenten lämnar sitt svar med
+     verktyget `SubagentHandback`, som Claude Code lägger till själv och som inte står i
+     `tools`. Det går genom hooken som alla andra verktyg. Vid förgranskningen av #72 nekades
+     det som okänt verktyg, så förgranskaren granskade i fyra minuter men kunde inte svara.
+     Skyddet släpper därför igenom just det verktyget, som bara lämnar text till sessionen.
+     `matcher` är kvar som `"*"`, så att andra okända verktyg fortfarande nekas. Om Claude
+     Code byter namn på verktyget nekas svaret igen, och då syns det på att subagenten slutar
+     utan rapport.
    - *Fast svar* (T206). Svaret börjar alltid med `Status: granskad` eller
      `Status: kunde inte granska` och följer sedan formen i agentdefinitionen, utan inledning
      eller filsökvägar efteråt. De första proven lade till sådant, och utan en statusrad gick

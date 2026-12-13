@@ -159,6 +159,13 @@ def test_hooken_svarar_0_for_lasning_i_repot(monkeypatch: pytest.MonkeyPatch) ->
     assert kor_hooken(monkeypatch, anrop) == 0
 
 
+def test_hooken_slapper_igenom_verktyget_som_lamnar_svaret(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    anrop = {"tool_name": "SubagentHandback", "tool_input": {"message": "Status: granskad"}}
+    assert kor_hooken(monkeypatch, anrop) == 0
+
+
 def test_hooken_svarar_2_och_forklarar_nar_den_nekar(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

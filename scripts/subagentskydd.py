@@ -9,6 +9,8 @@ Skriptet svarar 0 för att tillåta och 2 för att neka, med skälet på standar
   i en PR inte kan få en subagent att läsa till exempel `~/.aws` och återge det.
 - `Bash` får bara läsa PR:en med `gh pr view|diff|checks` och historiken med
   `git log|diff|show`, ett kommando i taget, och bara med sökvägar i repot.
+- `SubagentHandback` släpps igenom. Med det lämnar subagenten sitt svar till sessionen som
+  startade den. Det läser och skriver inga filer (issue #74, T212).
 
 Claude Code nekar bara när hooken svarar 2, så skyddet nekar när det inte kan avgöra: ett anrop
 som inte går att läsa, ett okänt verktyg eller en saknad projektkatalog. Hookkommandot i
@@ -40,6 +42,9 @@ SKALTECKEN = frozenset(";&|<>`$\n\\")
 # Fälten som är sökvägar. Grep har också `pattern`, men det är ett reguljärt uttryck.
 SOKVAGSFALT = {"Read": ("file_path",), "Grep": ("path",), "Glob": ("path", "pattern")}
 # Flaggor som skriver till en fil, eller som låter `git diff` läsa filer utanför repot.
+# Verktyget som subagenten lämnar sitt svar med. Claude Code lägger till det själv, så det står
+# inte i `tools` i agentdefinitionerna, men det går genom hooken som alla andra verktyg.
+SVARSVERKTYG = "SubagentHandback"
 FORBJUDNA_FLAGGOR = ("--output", "--no-index")
 NEKA = 2
 
@@ -110,6 +115,8 @@ def skal_att_neka_anrop(anrop: dict[str, object], projekt: Path) -> str | None:
     indata = anrop.get("tool_input")
     if not isinstance(indata, dict):
         return "anropet går inte att läsa"
+    if verktyg == SVARSVERKTYG:
+        return None
     if verktyg == "Bash":
         return skal_att_neka_bash(str(indata.get("command", "")), projekt)
     if verktyg in SOKVAGSFALT:
