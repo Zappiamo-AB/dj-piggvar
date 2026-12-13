@@ -1616,7 +1616,9 @@ Provet på en PR från appen återstår, se sist):
   med en stor diff, får sin granskning och kommentaren postas. Då är T205 klar. Går det
   inte tas steg 2 i härdningen bort först. Installationen av `bubblewrap` gick igenom på
   runnern (Ubuntu 26.04) i körningen för #83, där själva granskningen hoppades över eftersom
-  PR:en ändrar arbetsflödet.
+  PR:en ändrar arbetsflödet. Efter rättelsen kördes steget en gång till på #83:
+  `kernel.apparmor_restrict_unprivileged_userns` sattes till 0 och `bwrap --unshare-pid`
+  fungerade.
 
 **Prov av hooks 2026-12-13** (T197, Claude Code 2.1.332, nono 0.83.0):
 

@@ -6,8 +6,8 @@ står i research R34, reglerna i konstitutionen (Arbetsflöde och kvalitetsgrind
 
 **Läget 2026-12-13**: sandlådan och starten finns (T196), hooken som nekar förstörande
 kommandon och skyddade filer (T197) och Stop-hooken, revisionsspåret och kommandot `fraga`
-(T198). Härdningen av agentgranskningen (T205) återstår. Autonoma sessioner får inte användas
-för riktigt arbete förrän den är klar.
+(T198), och agentgranskningen i CI är härdad mot text från agentens gren (T205). Nästa steg
+är provkörningen (T199). Kända hål och rester i skydden står i issue #85.
 
 ## Vad en session kan och inte kan
 
