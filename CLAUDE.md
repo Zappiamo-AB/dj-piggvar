@@ -77,9 +77,9 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   skript eller konfiguration. Det gör subagenterna, i den här ordningen:
   1. `utforskare` (research R35) med task-id:n som uppdrag, när uppgiften rör mer än några
      kända filer (inte den inbyggda `Explore`). Den pekar ut filer, mönster, tester och begrepp.
-  2. `testskrivare` skriver testerna ur specen och visar att de fallerar. Huvudagenten kör
-     `code_health_review` på nya och ändrade testfiler, eftersom testskrivaren saknar
-     verktyget och grinden gäller testfiler också, och gör en commit med de röda testerna.
+  2. `testskrivare` skriver testerna ur specen, visar att de fallerar och kör
+     `code_health_review` på testfilerna den har ändrat, eftersom grinden gäller testfiler
+     också. Huvudagenten gör en commit med de röda testerna.
   3. `implementerare` skriver koden tills `make check` är grön och kör `code_health_review`
      på filerna den har ändrat. Den ändrar inte testerna. Huvudagenten gör en commit när det
      är grönt. Säger den att en gren saknar test går grenarna till `testskrivare` i ett nytt
@@ -103,7 +103,8 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   Planering görs i Spec Kit, inte med den inbyggda `Plan`. Parallellt arbete på olika issues
   görs i egna sessioner med egna PR:er. Subagenterna har `CLAUDE.md` i kontexten och får
   skills förladdade med fältet `skills` (`kodhalsa`, `acceptanstester`,
-  `lager-och-kontexter` i `.claude/skills/`). En skill som ska förladdas får inte ha
+  `lager-och-kontexter` i `.claude/skills/`) och `code_health_review` (testskrivaren och
+  implementeraren). En skill som ska förladdas får inte ha
   `disable-model-invocation`. En ändring i `.claude/agents/` gäller från nästa session.
   Subagenternas svar börjar med `Status:`. Ett svar med
   `Status: kunde inte …`, eller utan statusrad, visas för ägaren och används inte. En autonom

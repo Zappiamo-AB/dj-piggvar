@@ -2237,7 +2237,7 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
       hooken gällde subagenter som startades i samma session. Skillnaden är inte utredd.
       Räkna med att en ändring i `.claude/agents/` gäller från nästa session.
     - *Kodhälsogrinden gäller testfiler, och testskrivaren har inget verktyg för den*
-      (PR #90). CodeScene i CI fällde testet för T223 för Bumpy Road Ahead i en
+      (PR #90). CodeScene i CI fällde testet för T225 för Bumpy Road Ahead i en
       hjälpfunktion. Implementeraren granskar bara kodfilerna den själv har ändrat, och
       hooken i punkt 3 gav bara den `code_health_review`. Huvudagenten körde därför
       granskningen på testfilerna i #90. Sedan T224 har testskrivaren verktyget och

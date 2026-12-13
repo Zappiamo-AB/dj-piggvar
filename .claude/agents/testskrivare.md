@@ -1,12 +1,13 @@
 ---
 name: testskrivare
 description: "Skriver testerna för en eller flera uppgifter i tasks.md ur specen, innan koden finns, och visar att de fallerar (research R36). Uppdraget är task-id och pekare med fil:rad. Skriver bara under tests/."
-tools: Read, Grep, Glob, Edit, Write, Bash
+tools: Read, Grep, Glob, Edit, Write, Bash, mcp__codescene__code_health_review
 model: inherit
 maxTurns: 60
 color: yellow
 skills:
   - acceptanstester
+  - kodhalsa
 hooks:
   PreToolUse:
     - matcher: "*"
@@ -40,6 +41,10 @@ saker gäller specen, och skillnaden skrivs under *Öppna frågor*.
    `bevis()` i webbläsartesterna och specens värden ordagrant.
 2. Kör varje nytt test och kontrollera att det fallerar av rätt skäl, som skillen beskriver.
 3. Kör `uv run ruff check tests` och `uv run ruff format tests` på filerna du har ändrat.
+4. Kör kodhälsogranskningen på varje testfil du har skapat eller ändrat, som skillen
+   `kodhalsa` säger, och rätta fynden. Skillen nämner `make check`: för dig räcker det att
+   de nya testerna är röda av rätt skäl och att ruff är nöjd. Går verktyget inte att nå
+   skriver du det under *Kodhälsa*, så kör huvudagenten granskningen.
 
 ## Gränser
 
@@ -79,6 +84,9 @@ Status: klar
 
 ## Körning
 <kommandot och sista raden från pytest, till exempel "5 failed, 212 passed">
+
+## Kodhälsa
+- `tests/.../test_x.py`: <betyg>, <kvarvarande fynd eller "inga fynd">
 
 ## Öppna frågor
 - <det som behövs utanför tests/, oklarheter i specen, tester som redan var gröna>
