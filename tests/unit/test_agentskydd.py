@@ -513,12 +513,17 @@ def test_vanligt_arbete_efter_byte_av_katalog_tillats(kommando: str, projekt: Pa
         "find src -maxdepth 0 -exec true ';' -exec rm config/prisregler.toml ';'",
         "find src -maxdepth 0 -exec git status {} + -exec rm config/prisregler.toml {} +",
         "find src -maxdepth 0 -execdir true \\; -execdir rm config/prisregler.toml \\;",
-        "find src -maxdepth 0 -exec true \\; -delete",
+        "find config -maxdepth 0 -exec true \\; -delete",
         "find src -maxdepth 0 -exec true \\; , -exec rm config/prisregler.toml \\;",
         "find src -maxdepth 0 -exec true \\; ! -fprint config/prisregler.toml",
         "find src -maxdepth 0 -exec true \\; -o -fls config/prisregler.toml",
         "find src -maxdepth 0 -exec sh -c 'rm config/prisregler.toml' \\;",
         "find src -maxdepth 0 -exec bash -lc 'git clean -fd' +",
+        "find src -exec true \\; ! -fprint config/prisregler.toml -o -exec find src -name x \\;",
+        "find src -exec true \\; ! -fls config/prisregler.toml -o -exec find src -name x \\;",
+        "find src -exec true ';' ! -fprint config/prisregler.toml -o -exec find src -name x ';'",
+        'find src -exec true ";" ! -fprint config/prisregler.toml -o -exec find src -name x ";"',
+        "find src -name x \\; -fprint config/prisregler.toml",
     ],
 )
 def test_find_som_skriver_dar_skyddade_filer_finns_nekas(kommando: str, projekt: Path) -> None:
@@ -537,6 +542,9 @@ def test_find_som_skriver_dar_skyddade_filer_finns_nekas(kommando: str, projekt:
         "find src -name '*.py' -exec grep -l agentskydd {} \\;",
         "find src -name '*.py' -exec grep -l agentskydd {} \\; -print",
         "find src -name '*.py' -exec sh -c 'wc -l \"$1\"' _ {} \\;",
+        "sudo find src -name '*.orig' -delete",
+        "find src -name '*.orig' -exec true \\; -delete",
+        "env LC_ALL=C find tests -name '*.orig' -exec rm {} +",
     ],
 )
 def test_find_som_laser_eller_stadar_utan_skyddade_filer_tillats(
@@ -563,7 +571,38 @@ def test_stora_bokstaver_hjalper_inte(projekt: Path) -> None:
 
 @pytest.mark.parametrize(
     "kommando",
-    ["true; -exec rm config/prisregler.toml", "true; , -delete", "true; ! -fprint x"],
+    [
+        "echo 'a';'git' clean -fd",
+        'echo "a";"git" clean -fd',
+        "echo a\\\\; git clean -fd",
+        'bash -c "git status; git clean -fd"',
+        "bash -c 'git status;git clean -fd'",
+    ],
+)
+def test_ett_riktigt_semikolon_intill_citattecken_delar_kommandot(
+    kommando: str, projekt: Path
+) -> None:
+    """Bara `\\;`, `';'` och `";"` räknas som avslutningen på `find -exec`."""
+    assert _bash(kommando, projekt) is not None
+
+
+@pytest.mark.parametrize("slut", ["\\;", "';'", '";"'])
+def test_find_delas_inte_vid_sin_avslutning(slut: str) -> None:
+    """Femte granskningen av #75: `\\;` avslutar `-exec` och är inget skiljetecken."""
+    kommandon = skript.enkla_kommandon(f"find src -exec true {slut} -print; ls")
+    assert kommandon is not None
+    assert [enkelt[0] for enkelt in kommandon] == ["find", "ls"]
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "true; -exec rm config/prisregler.toml",
+        "true; , -delete",
+        "true; ! -fprint x",
+        "true; ! -fprint config/prisregler.toml -o -exec find src -name x",
+        "true; ! -delete -o -exec sudo find src -name x",
+    ],
 )
 def test_en_del_med_ett_ord_fran_find_utan_find_nekas(kommando: str, projekt: Path) -> None:
     """Den uppstår när `\\;` har delat ett `find`, och går då inte att pröva."""

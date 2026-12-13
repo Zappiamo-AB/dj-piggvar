@@ -126,6 +126,7 @@ FIND_KOR = frozenset({"-exec", "-ok"})
 FIND_KOR_I_FILENS_KATALOG = frozenset({"-execdir", "-okdir"})
 FIND_SKRIVER = frozenset({"-delete"}) | FIND_KOR | FIND_KOR_I_FILENS_KATALOG
 FIND_SKRIVER_FIL = frozenset({"-fprint", "-fprint0", "-fprintf", "-fls"})
+FIND_ORD = FIND_SKRIVER | FIND_SKRIVER_FIL
 NPM_ANDRAR = ("install", "i", "add", "uninstall", "un", "rm", "remove")
 ANDRAR_BEROENDEN = frozenset(
     {("uv", "add"), ("uv", "remove"), *(("npm", underkommando) for underkommando in NPM_ANDRAR)}
@@ -258,14 +259,35 @@ def citat_efter(citat: str, tecken: str, forra: str) -> str:
     return "" if tecken == citat else citat
 
 
-def dolj_i_enkla_citat(kommando: str) -> str:
-    """Byter `$` och backtick inne i enkla citattecken mot mellanslag. Där kör skalet inget."""
+def avslutar_find(kommando: str, plats: int, citat: str) -> bool:
+    """Sant om `;` på platsen inte är ett skiljetecken för skalet: `\\;`, `';'` eller `";"`.
+    Så avslutas `find -exec`. Efter två bakstreck är `;` ett vanligt skiljetecken."""
+    fore = kommando[max(plats - 2, 0) : plats]
+    if not citat:
+        return fore.endswith("\\") and not fore.endswith("\\\\")
+    return fore.endswith(citat) and kommando[plats + 1 : plats + 2] == citat
+
+
+def for_tolken(kommando: str, plats: int, citat: str) -> str:
+    """Tecknet som tolken ska se. `$` och backtick i enkla citattecken blir mellanslag, för
+    där kör skalet inget. Ett `;` som avslutar `find -exec` blir `+`, så att kommandot inte
+    delas där."""
+    tecken = kommando[plats]
+    if citat == "'" and tecken in "$`":
+        return " "
+    if tecken == ";" and avslutar_find(kommando, plats, citat):
+        return "+"
+    return tecken
+
+
+def dolj_for_tolken(kommando: str) -> str:
+    """Kommandot med de tecken utbytta som tolken annars läser fel, se `for_tolken`."""
     resultat = []
     citat = ""
     forra = ""
-    for tecken in kommando:
+    for plats, tecken in enumerate(kommando):
         citat = citat_efter(citat, tecken, forra)
-        resultat.append(" " if citat == "'" and tecken in "$`" else tecken)
+        resultat.append(for_tolken(kommando, plats, citat))
         forra = tecken
     return "".join(resultat)
 
@@ -274,7 +296,7 @@ def forbered(kommando: str) -> str:
     """Tar bort heredoc-texter och gör radbrytningar till `;`, så att varje rad blir ett
     eget kommando. En rad som slutar med bakstreck fortsätter på nästa."""
     utan_heredoc = HEREDOC.sub(r"\3 ", kommando)
-    return dolj_i_enkla_citat(utan_heredoc.replace("\\\n", " ").replace("\n", " ; "))
+    return dolj_for_tolken(utan_heredoc.replace("\\\n", " ").replace("\n", " ; "))
 
 
 def ord_i(kommando: str) -> list[str] | None:
@@ -604,13 +626,15 @@ def efter_cd(enkelt: list[str], session: Session) -> Session:
 
 
 def skal_for_delat_find(enkelt: list[str]) -> str | None:
-    """Ord som `-exec`, `-delete` och `-fprint` i ett kommando som inte är `find`.
+    """Ord som `-exec`, `-delete` och `-fprint` utan ett `find` före dem.
 
-    Tolken kan inte skilja `\\;` från ett riktigt `;`. `find … -exec x \\; -exec y \\;` delas
-    därför i två, och den andra delen börjar med `-exec`, `!` eller `,` och har ingen regel.
+    Ett `find` ska inte delas vid `\\;` (se `for_tolken`). Skulle det ändå delas har den andra
+    delen ingen regel, så den nekas här, också när ett annat `find` står längre in i den.
     """
-    ord_fran_find = (FIND_SKRIVER | FIND_SKRIVER_FIL) & set(enkelt)
-    return DELAT_FIND if ord_fran_find and program(karnan(enkelt)) != "find" else None
+    ord_fran_find = [plats for plats, ett in enumerate(enkelt) if ett in FIND_ORD]
+    find = [plats for plats, ett in enumerate(enkelt) if os.path.basename(ett) == "find"]
+    utan_find_fore = bool(ord_fran_find) and ord_fran_find[0] < min(find, default=len(enkelt))
+    return DELAT_FIND if utan_find_fore else None
 
 
 # --- Tidsgränsen ----------------------------------------------------------------------------
