@@ -686,10 +686,13 @@ def ar_worktreens_skript(sokvag: str, session: Session) -> bool:
 def fragan_i(enkelt: list[str], session: Session) -> str:
     """Frågan i `python3 scripts/agentskydd.py fraga '<frågan>'`. Tom text för allt annat,
     också när kommandot har variabler framför eller flaggor till python."""
-    rest = enkelt[1:] if enkelt[:1] and enkelt[0] in PYTHON else enkelt
-    if rest[1:2] != ["fraga"] or not ar_worktreens_skript(rest[0], session):
-        return ""
-    return " ".join(rest[2:])
+    ar_fraga = (
+        len(enkelt) > 3
+        and enkelt[0] in PYTHON
+        and ar_worktreens_skript(enkelt[1], session)
+        and enkelt[2] == "fraga"
+    )
+    return " ".join(enkelt[3:]) if ar_fraga else ""
 
 
 def fragan_i_anropet(anrop: Mapping[str, Any], session: Session) -> str:

@@ -55,6 +55,8 @@ INTE_KOMMANDOT_FRAGA = (
     "uv run python scripts/agentskydd.py fraga x",
     "cd src && python3 scripts/agentskydd.py fraga x",
     "/tmp/python3 scripts/agentskydd.py fraga x",
+    # Skriptet är inte körbart, så utan python3 ställs ingen fråga (agentgranskningen av #82).
+    "scripts/agentskydd.py fraga x",
 )
 
 
@@ -155,7 +157,6 @@ def test_hooken_nekar_nar_revisionssparet_inte_gar_att_skriva(
         'python3 scripts/agentskydd.py fraga "Ska priset ändras?"',
         "/usr/bin/python3 scripts/agentskydd.py fraga Ska priset ändras?",
         "python3 ./scripts/agentskydd.py fraga 'Ska priset ändras?'",
-        "scripts/agentskydd.py fraga 'Ska priset ändras?'",
         'git add -A && python3 scripts/agentskydd.py fraga "Ska priset ändras?"',
     ],
 )
