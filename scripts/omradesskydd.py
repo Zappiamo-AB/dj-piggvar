@@ -20,19 +20,36 @@ tillåta och 2 för att neka, med skälet på standard fel.
   `EFTERARBETARENS_KOMMANDON`, ett kommando i taget. Där finns inte `gh pr merge`,
   `gh pr close` eller `gh issue close`. Dess git-kommandon får inte ha flaggorna i
   `FORBJUDNA_FLAGGOR`, som skriver till en fil eller läser filer utanför repot.
+- På listan står också `grep` (T222), eftersom efterarbetaren inte får verktygen `Grep` och
+  `Glob` när den har `Bash`. `rg` står inte där, eftersom flaggan `--pre` kör ett kommando.
+  `grep` får bara ha flaggorna på tillåtlistan (`GREPS_KORTA_FLAGGOR` och
+  `GREPS_LANGA_FLAGGOR`, samma som i `scripts/subagentskydd.py`). `grep` i Claude Codes `Bash`
+  är ugrep, där `--filter` kör ett kommando och `--save-config` skriver en fil. Alla andra
+  ord som börjar med `-` nekas, också `-f` och `--file=`, som läser mönster ur en fil, och
+  `--`. Tillåtlistan gäller bara `grep`, inte `gh` och `git`.
 - Efterarbetarens kommando prövas tecken för tecken (`FORBJUDNA_TECKEN`). Utanför
   citattecken nekas skaltecknen, alltså `;`, `&`, `|`, `<`, `>`, backtick, `$`, `#`,
-  radbrytning och omvänt snedstreck. Inom enkla citattecken tillåts alla tecken, eftersom
-  skalet inte kör något där. Inom dubbla citattecken nekas backtick och `$`, som kör
-  kommandon, och omvänt snedstreck, som annars kunde dölja var citatet slutar.
+  radbrytning, omvänt snedstreck och klamrarna `{` och `}`. Inom enkla citattecken tillåts
+  alla tecken, eftersom skalet inte kör något där. Inom dubbla citattecken nekas backtick
+  och `$`, som kör kommandon, och omvänt snedstreck, som annars kunde dölja var citatet
+  slutar.
+- Klamrarna nekas utanför citattecken, också för `gh` och `git`, eftersom skalet gör
+  `{'--filter=…',specs}` till en flagga och en sökväg först när kommandot körs, efter att
+  ordet har prövats mot tillåtlistan. Inom enkla och dubbla citattecken expanderar skalet
+  inte klamrar, så där tillåts de, till exempel i `--jq`.
+- I `grep` och `git` nekas ett ord som inte är en flagga och som börjar med `*`, `?` eller
+  `[` (`JOKERTECKEN`), också inom citattecken. Skalet byter ut `*` mot filnamnen efter att
+  hooken har prövat kommandot, och en fil vars namn börjar med `--filter=` blir då en flagga.
+  `src/*` tillåts, eftersom det blir sökvägar som börjar med `src/`. Regeln gäller inte `gh`,
+  eftersom kortens titlar börjar med `[NNN]`.
 - `Read`, `Grep`, `Glob` och `SubagentHandback` (svaret till sessionen som startade
   subagenten) släpps igenom för alla tre.
 
 Känd begränsning: för `testskrivare` och `implementerare` nekas bara de namngivna kommandona.
 `Bash` kan skriva filer på andra sätt, till exempel med omdirigering eller ett eget skript, och
 det stoppar inte hooken. Sökvägsreglerna gäller alltså `Edit` och `Write`, inte `Bash`.
-Efterarbetarens git-kommandon prövas inte heller mot sökvägar utanför repot. Bara flaggan
-`--no-index` nekas.
+Efterarbetarens git-kommandon och `grep` prövas inte heller mot sökvägar utanför repot. För
+git nekas bara flaggan `--no-index`.
 
 Claude Code nekar bara när hooken svarar 2, så skyddet nekar när det inte kan avgöra: en okänd
 roll, ett anrop som inte går att läsa, ett okänt verktyg eller en saknad projektkatalog.
@@ -90,18 +107,24 @@ EFTERARBETARENS_KOMMANDON = frozenset(
         ("git", "diff"),
         ("git", "show"),
         ("git", "fetch"),
+        ("grep",),
     }
 )
+# Så många ord kan ett av efterarbetarens kommandon börja med: `grep`, `git log` eller
+# `gh pr view`.
+LANGSTA_BORJAN = 3
 # Tecken som kopplar ihop kommandon, styr om utdata eller kör ett kommando inne i ett annat.
 # `#` är med eftersom skalet slutar läsa raden där, så att ett citattecken efter det inte gäller.
-SKALTECKEN = frozenset(";&|<>`$\n\\#")
+# Klamrarna är med eftersom skalet gör `{a,b}` till två ord efter att orden har prövats.
+SKALTECKEN = frozenset(";&|<>`$\n\\#{}")
 # Lägena när efterarbetarens kommando läses tecken för tecken: utanför citattecken, eller
 # citattecknet som är öppet.
 UTANFOR_CITAT = ""
 ENKELT_CITAT = "'"
 DUBBELT_CITAT = '"'
 # Tecknen som nekas i varje läge. Inom enkla citattecken kör skalet ingenting. Inom dubbla
-# kör det det som står efter backtick och `$`, och `\\"` avslutar inte citatet.
+# kör det det som står efter backtick och `$`, och `\\"` avslutar inte citatet. Klamrar
+# expanderar skalet bara utanför citattecken.
 FORBJUDNA_TECKEN = {
     UTANFOR_CITAT: SKALTECKEN,
     ENKELT_CITAT: frozenset(),
@@ -109,6 +132,15 @@ FORBJUDNA_TECKEN = {
 }
 # Flaggor som skriver till en fil, eller som låter `git diff` läsa filer utanför repot.
 FORBJUDNA_FLAGGOR = ("--output", "--no-index")
+# Flaggorna som `grep` får ha (research R35 punkt 2 och R36 punkt 6). Korta flaggor får stå
+# ihop, som `-rn` och `-A3`. Alla andra ord som börjar med `-` nekas, eftersom `grep` i `Bash`
+# är ugrep, som har flaggor som kör kommandon och skriver filer.
+GREPS_KORTA_FLAGGOR = frozenset("rRnclLiwxvohHsEFeABCm0123456789")
+GREPS_LANGA_FLAGGOR = ("--include=", "--exclude=", "--exclude-dir=")
+# Tecknen som skalet byter ut mot filnamn. Ett ord i `grep` eller `git` får inte börja med
+# något av dem, eftersom ett filnamn som börjar med `-` då blir en flagga efter prövningen.
+JOKERTECKEN = ("*", "?", "[")
+KOMMANDON_UTAN_JOKERTECKEN = frozenset({"grep", "git"})
 NEKA = 2
 
 
@@ -224,12 +256,9 @@ def tolka_ett_kommando(kommando: str) -> list[str]:
 
 
 def star_pa_efterarbetarens_lista(ord_: list[str]) -> bool:
-    """Sant om kommandot börjar med något av efterarbetarens, till exempel `gh pr view`."""
-    borjan_med_tva_ord = tuple(ord_[:2])
-    borjan_med_tre_ord = tuple(ord_[:3])
-    return (
-        borjan_med_tva_ord in EFTERARBETARENS_KOMMANDON
-        or borjan_med_tre_ord in EFTERARBETARENS_KOMMANDON
+    """Sant om kommandot börjar med något av efterarbetarens, som `gh pr view` eller `grep`."""
+    return any(
+        tuple(ord_[:antal]) in EFTERARBETARENS_KOMMANDON for antal in range(1, LANGSTA_BORJAN + 1)
     )
 
 
@@ -238,13 +267,40 @@ def har_forbjuden_flagga(ord_: list[str]) -> bool:
     return ord_[:1] == ["git"] and any(ordet.startswith(FORBJUDNA_FLAGGOR) for ordet in ord_)
 
 
+def ar_tillaten_grepflagga(flagga: str) -> bool:
+    """Sant om flaggan står på tillåtlistan: `--include=*.py`, eller korta flaggor som `-rn`."""
+    if flagga.startswith(GREPS_LANGA_FLAGGOR):
+        return True
+    korta = flagga[1:]
+    return bool(korta) and GREPS_KORTA_FLAGGOR.issuperset(korta)
+
+
+def har_otillaten_grepflagga(ord_: list[str]) -> bool:
+    """Sant om kommandot är `grep` och har ett ord som börjar med `-` utanför tillåtlistan."""
+    if ord_[:1] != ["grep"]:
+        return False
+    flaggor = [ordet for ordet in ord_[1:] if ordet.startswith("-")]
+    return not all(ar_tillaten_grepflagga(flagga) for flagga in flaggor)
+
+
+def har_ord_som_borjar_med_jokertecken(ord_: list[str]) -> bool:
+    """Sant om kommandot är `grep` eller `git` och ett ord börjar med `*`, `?` eller `[`."""
+    if not KOMMANDON_UTAN_JOKERTECKEN.intersection(ord_[:1]):
+        return False
+    return any(ordet.startswith(JOKERTECKEN) for ordet in ord_[1:])
+
+
 def skal_att_neka_efterarbetaren(kommando: str) -> str | None:
     """Skälet att neka efterarbetarens Bash-kommando, eller None om det får köras."""
     ord_ = tolka_ett_kommando(kommando)
     if not star_pa_efterarbetarens_lista(ord_):
-        return "efterarbetaren kör bara sina gh- och läsande git-kommandon, ett kommando i taget"
+        return "efterarbetaren kör bara sina gh-kommandon, läsande git och grep, ett i taget"
     if har_forbjuden_flagga(ord_):
         return "efterarbetarens git-kommandon skriver inte till en fil och har inte --no-index"
+    if har_otillaten_grepflagga(ord_):
+        return "grep får bara ha flaggorna på tillåtlistan"
+    if har_ord_som_borjar_med_jokertecken(ord_):
+        return "i grep och git får ett ord inte börja med *, ? eller ["
     return None
 
 

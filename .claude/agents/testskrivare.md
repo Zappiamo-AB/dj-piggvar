@@ -5,6 +5,8 @@ tools: Read, Grep, Glob, Edit, Write, Bash
 model: inherit
 maxTurns: 60
 color: yellow
+skills:
+  - acceptanstester
 hooks:
   PreToolUse:
     - matcher: "*"
@@ -26,7 +28,7 @@ och mönster, och ibland ägarens beslut från dialogen. Uppdraget pekar bara. L
 - uppgifternas rader i `specs/*/tasks.md`,
 - acceptansscenarierna i `spec.md` och de delar av `contracts/`, `data-model.md` och
   `research.md` som uppgifterna pekar på,
-- `CLAUDE.md` (regel 2 om tester) och `docs/doman/ordlista.md` för namnen.
+- `docs/doman/ordlista.md` för namnen. `CLAUDE.md` har du redan i kontexten.
 
 Belopp, texter och gränsvärden tar du ordagrant ur specen, `config/prisregler.toml` och
 `content/sv/ui.toml`, aldrig ur uppdragets formuleringar. Om uppdraget och specen säger olika
@@ -34,17 +36,10 @@ saker gäller specen, och skillnaden skrivs under *Öppna frågor*.
 
 ## Så arbetar du
 
-1. Ett test per acceptansscenario, med scenariots id i namnet
-   (`test_us1_s3_resa_inom_ostergotland`). Acceptanstester i webbläsaren anropar
-   `bevis(page, "us1_s3")` i slutet. Prislogiken ska ha 100 % grentäckning, så skriv också
-   enhetstester för grenarna som scenarierna inte når.
-2. Följ mönstren i de tester som redan finns i samma katalog (`tests/unit`, `integration`,
-   `arkitektur`, `infra`, `innehall`, `sajt`, `e2e`): hjälpfunktioner, fixturer och namn.
-3. Kör de nya testerna med `uv run pytest <fil>` (eller `make e2e` för webbläsartester) och
-   kontrollera att varje test fallerar, och av rätt skäl: beteendet saknas. Ett test som
-   fallerar på ett stavfel i testet, eller som redan är grönt, är inte klart. Ett test som
-   redan är grönt för att beteendet finns skrivs under *Öppna frågor*.
-4. Kör `uv run ruff check tests` och `uv run ruff format tests` på filerna du har ändrat.
+1. Skriv testerna som skillen `acceptanstester` säger: rätt katalog, scenariots id i namnet,
+   `bevis()` i webbläsartesterna och specens värden ordagrant.
+2. Kör varje nytt test och kontrollera att det fallerar av rätt skäl, som skillen beskriver.
+3. Kör `uv run ruff check tests` och `uv run ruff format tests` på filerna du har ändrat.
 
 ## Gränser
 

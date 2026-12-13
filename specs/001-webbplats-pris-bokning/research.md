@@ -1841,6 +1841,42 @@ använda dem mer:
      `scripts/subagentskydd.py` (först `forgranskarskydd.py`) tillåter
      `gh pr view|diff|checks` och `git log|diff|show`, ett kommando i taget och utan
      omdirigering, och nekar allt annat.
+   - *Läsande `grep`* (T222, ägarens beslut 2026-12-13). Provet i T218 visade att en
+     subagent som har `Bash` inte får verktygen `Grep` och `Glob`, fast de står i `tools`.
+     Förgranskaren kunde alltså inte söka i filer, bara läsa dem hela. Hooken tillåter
+     därför också `grep`, ett kommando i taget, utan skaltecken och bara med sökvägar i
+     repot, som för `git`. Varje ord som inte är en flagga prövas som sökväg, så ett
+     sökmönster som ser ut som en sökväg utanför repot nekas. `rg` tillåts inte, eftersom
+     flaggan `--pre` kör ett kommando.
+     - *Bara flaggor på en tillåtlista* (förgranskningen av #90). `grep` i Claude Codes
+       `Bash` är en skalfunktion som kör ugrep, inte systemets `grep`. ugrep har
+       `--filter`, som kör ett kommando för varje fil, och `--save-config`, som skriver en
+       fil. Att neka enstaka flaggor räcker inte när programmet bakom namnet kan bytas, så
+       `grep` får bara ha de här flaggorna: korta flaggor med bokstäverna
+       `r R n c l L i w x v o h H s E F e A B C m` och siffror, en eller flera ihop
+       (`-rn`, `-A3`), och de långa `--include=`, `--exclude=` och `--exclude-dir=`. Alla
+       andra ord som börjar med `-` nekas, också `-f` och `--file=`, som läser mönster ur
+       en fil.
+     - *Klamrar är skaltecken* (förgranskningen av #90). Skalet gör `{/utanför,src}` till
+       två ord innan kommandot startar, och sökvägsregeln ser bara ett ord i repot. `{` och
+       `}` nekas därför i hela kommandot, också för `gh` och `git`.
+     - *Ett ord får inte börja med ett jokertecken* (agentgranskningen av #90). Skalet
+       byter ut `*` mot filnamnen efter att hooken har prövat kommandot. En PR kan lägga
+       till en fil i repots rot med ett namn som börjar med `--filter=`, och då blir
+       `grep -rn ord *` ett kommando med en förbjuden flagga. I `grep` och `git` nekas
+       därför ett ord som inte är en flagga och som börjar med `*`, `?` eller `[`, också
+       när det står inom citattecken. `src/*` tillåts, eftersom det expanderar till
+       sökvägar som börjar med `src/`. Samma regel gäller efterarbetaren (R36 punkt 6).
+       Följden är att ett sökmönster inte heller kan börja med de tecknen: `grep '[X]'`
+       nekas. Subagenten söker då på ett ord i mönstret i stället.
+     - *Känd rest* (implementeraren i T222): en flagga med jokertecken i `git`, till
+       exempel `git diff --out*`, kan expandera till en fil i repots rot som heter
+       `--output=…`, och `gh pr view *` kan på samma sätt få en flagga från ett filnamn.
+       Det kräver att en fil med ett sådant namn redan finns i arbetskopian. Det rättas
+       inte här: hooken är ett skyddsräcke mot misstag, inte en gräns (R36 punkt 3).
+     - *Känd rest* (testskrivaren i T222): skaltecken nekas också inom citattecken, så ett
+       mönster med `|`, `$`, `\` eller klamrar går inte. Förgranskaren söker då efter ett
+       ord i taget.
    - *Läsning bara i repot* (T206). Samma hook gäller `Read`, `Grep` och `Glob` för båda
      subagenterna och nekar sökvägar utanför `CLAUDE_PROJECT_DIR`, med `~`, `..` och
      symboliska länkar upplösta. Förgranskaren kan inte skicka ut något, men en text i en PR
@@ -1868,7 +1904,15 @@ använda dem mer:
      läsa, och hookkommandot slutar med `|| exit 2`.
    - *Inga skills.* `Skill` står inte bland verktygen. `granska-pr` har
      `disable-model-invocation: true` och kan inte heller förladdas med fältet `skills`, så
-     förgranskaren läser SKILL.md som fil.
+     förgranskaren läser SKILL.md som fil. Provet i T218 bekräftade det (R36 punkt 11).
+   - *Inte för PR:er som bara ändrar dokument* (ägarens beslut 2026-12-13, T218). En PR som
+     bara ändrar `specs/`, `docs/` och `CLAUDE.md` förgranskas inte. Den öppnas som utkast,
+     och när kontrollerna är klara markeras den som klar, så att CI granskar den.
+     Förgranskaren var den dyraste subagenten i provet i T217 (83 000–92 000 token per
+     körning), och granskningen i CI görs ändå. Ändrar PR:en något under `.claude/`
+     (agentdefinitioner, skills) eller en hook förgranskas den som förut, eftersom det
+     ändrar hur agenterna beter sig. Det som talar emot: förgranskningen av #88, som bara
+     ändrade dokument, gav rättelser. De fynden kommer nu först i CI-granskningen.
 3. **CI-granskningen är kvar och är den som gäller.** Förgranskaren är inte oberoende på samma
    sätt: den startas av sessionen som skrev koden, läser `.claude/` från grenen i stället för
    från `main` (R32 punkt 4) och har sessionens behörigheter. Den minskar antalet rundor men
@@ -2078,7 +2122,19 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
    som stänger issuen, och sökvägar i kommandona prövas inte, så `git diff` med två filer
    utanför repot går igenom. `git fetch` kan också mer än läsa: `git fetch origin main:main`
    flyttar en lokal gren och `--upload-pack` kör ett kommando (förgranskningen av #81). Det
-   står kvar som känd rest. Skriptet är bland de skyddade filerna i `scripts/agentskydd.py`
+   står kvar som känd rest.
+   *Läsande `grep`* (T222, ägarens beslut 2026-12-13): provet i T218 visade att
+   efterarbetaren bara får `Read` och `Bash`, inte `Grep` och `Glob`. Tillåtlistan har därför
+   också `grep`, med samma regler för skaltecken och citattecken som de andra kommandona.
+   Sökvägarna prövas inte, som för `git`. `rg` står inte på listan, eftersom `--pre` kör ett
+   kommando. `grep` får bara ha flaggorna på tillåtlistan i R35 punkt 2, samma lista för
+   båda rollerna, eftersom `grep` i `Bash` är ugrep och `--filter` kör ett kommando
+   (förgranskningen av #90). Utan den regeln hade efterarbetaren kunnat köra `gh pr merge`
+   genom `grep`. Två regler till håller tillåtlistan (agentgranskningen av #90): `{` och `}`
+   nekas utanför citattecken, eftersom skalet annars gör `{'--filter=…',specs}` till en
+   flagga och en sökväg efter att hooken har prövat ordet, och i `grep` och `git` nekas
+   ett ord som inte är en flagga och som börjar med `*`, `?` eller `[` (R35 punkt 2).
+   Inom enkla citattecken tillåts klamrar som förut, till exempel i `--jq`. Skriptet är bland de skyddade filerna i `scripts/agentskydd.py`
    och sandlådans profil (R34 punkt 3), som T216 kräver.
 7. **Stegen följer Spec Kit och boardens Status.**
 
@@ -2116,6 +2172,48 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
     form. Konstitutionen blir ingen skill, eftersom en kopia ger två källor. Skills pekar på
     principerna. `speckit-implement` används inte i det här arbetssättet, eftersom den
     implementerar i sessionen och bockar av i `tasks.md`.
+    *Resultat* (T218, 2026-12-13). Tre prov gjordes med en provagent och två provskills med
+    var sitt kodord, som togs bort efteråt:
+    - *En skill utan `disable-model-invocation` går att förladda.* En agent med bara `Glob`
+      återgav kodordet ur den skillen. Kodordet i skillen med `disable-model-invocation: true`
+      såg den inte.
+    - *Subagenterna får `CLAUDE.md`.* Utforskaren citerade regel 9 och raden om AWS-profilen
+      ordagrant, och loggen visade inga verktygsanrop före svaret.
+    - *En subagent med `Bash` får inte `Grep` och `Glob`*, fast de står i `tools`.
+      Efterarbetaren hade bara `Read` och `Bash`. Utforskaren, som inte har `Bash`, hade
+      `Read`, `Grep` och `Glob`. Hookarna nekade `grep` i `Bash` för efterarbetaren och
+      förgranskaren, så de kunde inte söka i filer. Det rättas i T222.
+    - *En förladdningsbar skill syns för alla sessioner i repot.* Provskillen stod i
+      huvudsessionens lista över skills, också med `user-invocable: false`.
+    - *Nya och ändrade agentdefinitioner lästes inte in i den pågående sessionen.* En ny
+      agenttyp hittades inte, och en ändring av utforskarens `tools` och `skills` gällde inte
+      för en utforskare som startades efteråt. Förladdningen prövades därför i en fristående
+      session (`claude -p` från arbetskatalogen). Det säger emot iakttagelsen i T217 att
+      hooken gällde subagenter som startades i samma session. Skillnaden är inte utredd.
+      Räkna med att en ändring i `.claude/agents/` gäller från nästa session.
+    - *Kodhälsogrinden gäller testfiler, och testskrivaren har inget verktyg för den*
+      (PR #90). CodeScene i CI fällde testet för T223 för Bumpy Road Ahead i en
+      hjälpfunktion. Implementeraren granskar bara kodfilerna den själv har ändrat, och
+      hooken i punkt 3 ger bara den `code_health_review`. Huvudagenten kör därför
+      granskningen på nya och ändrade testfiler före commiten med de röda testerna, och
+      skillen `acceptanstester` säger hur hjälpfunktioner hålls små.
+    - *Varje start kostar.* De två provkörningarna, som inte gjorde något arbete, använde
+      16 000 och 20 000 token. Med fjorton körningar är det ungefär en tredjedel till
+      hälften av de 640 000 i T217. Antalet körningar styr alltså kostnaden mer än
+      agentdefinitionernas längd (omkring 1 500 token per definition).
+
+    *Beslut efter provet* (ägaren 2026-12-13). Tre skills: `kodhalsa` (förladdas hos
+    implementeraren, och läses av huvudagenten när den skriver i `infra/`),
+    `acceptanstester` (testskrivaren) och `lager-och-kontexter` (implementeraren och
+    utforskaren). De säger hur reglerna uppfylls i det här repot och pekar på
+    konstitutionen, `CLAUDE.md`, kontextkartan och ordlistan för reglerna själva. Mallar och
+    texter och PR:ens och boardens form blev inga skills: `CLAUDE.md` säger det redan och når
+    subagenterna, så en skill hade blivit en andra källa. En förladdad skill läggs hel i
+    subagentens kontext och sparar därför inga token. Vinsten är en källa i stället för
+    flera. Agentdefinitionerna är kortade där de upprepade `CLAUDE.md` eller en skill.
+    `.claude/skills/` och `.claude/agents/` var redan skyddade: hela `.claude/` står i
+    `SKYDDADE_KATALOGER` i `scripts/agentprofil.py` och `scripts/agentskydd.py`, i
+    `STYRANDE_DOKUMENT` i `scripts/omradesskydd.py` och i `docs/autonomt.md`.
 12. **Lärdomar som gäller Zappiamo utöver det här repot** sparas i företagets gemensamma
     kunskapsbank på Google Drive med skillen `zappiamo-bibliotekarie`. Bara huvudagenten
     använder den, och den frågar ägaren först. Skillen finns i ägarens Claude-konto, inte i
@@ -2161,7 +2259,8 @@ dialogen till uppföljningen efter merge. Det tog 37 minuter från den nya grene
   listan och `$( )` nekas. Id:t står nu i agentdefinitionen i stället.
 - *Inte visat: att subagenterna får `CLAUDE.md`.* Subagenterna hänvisade till regler i
   `CLAUDE.md`, men de har `Read` och kan ha läst filen själva. Provet skiljer inte de två
-  fallen åt. Det prövas i T218, tillsammans med förladdningen av skills.
+  fallen åt. Det prövas i T218, tillsammans med förladdningen av skills. *Visat i T218*: de
+  får den, se punkt 11.
 - *Inte prövat: specens belopp och texter ordagrant.* T216 har inga acceptansscenarier, så
   provet säger inget om ett uppdrag som bara pekar räcker för det. Det prövas på nästa
   uppgift i US2 (T221, ägarens beslut 2026-12-13).

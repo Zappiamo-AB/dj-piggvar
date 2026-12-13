@@ -685,6 +685,317 @@ def test_efterarbetaren_nekas_trasiga_citattecken(monkeypatch: pytest.MonkeyPatc
     assert kor_hooken(monkeypatch, EFTERARBETARE, bash('gh pr view "79')) == NEKA
 
 
+# --- efterarbetare: läsande grep (research R36 punkt 6, T222) ---
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -rn T222 specs/001-webbplats-pris-bokning/tasks.md",
+        "grep -c T222 specs/001-webbplats-pris-bokning/tasks.md",
+        "grep -rn 'Klara uppgifter' docs",
+        'grep -rn "Klara uppgifter" docs specs',
+    ],
+)
+def test_efterarbetaren_far_kora_grep(monkeypatch: pytest.MonkeyPatch, kommando: str) -> None:
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == TILLAT
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -E 'T221|T222' specs/001-webbplats-pris-bokning/tasks.md",
+        "grep -c '^- \\[X\\]' specs/001-webbplats-pris-bokning/tasks.md",
+        "grep -rn 'Refs #73' docs",
+        "grep -rn 'kostar $5; eller `mer`' docs",
+        'grep -rn "Refs #73" docs',
+        'grep -E "T221|T222" specs/001-webbplats-pris-bokning/tasks.md',
+    ],
+)
+def test_efterarbetarens_grep_foljer_reglerna_for_citattecken(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    """Inom enkla citattecken tillåts allt, inom dubbla allt utom backtick, `$` och `\\`."""
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == TILLAT
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        'grep -rn "$(gh pr merge 79)" specs',
+        'grep -rn "`gh pr merge 79`" specs',
+        'grep -rn "hemma i $HOME" specs',
+        'grep -c "^- \\[X\\]" specs/001-webbplats-pris-bokning/tasks.md',
+    ],
+)
+def test_efterarbetarens_grep_nekas_backtick_dollar_och_snedstreck_inom_dubbla_citattecken(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == NEKA
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -rn T222 specs; gh pr merge 79",
+        "grep -rn T222 specs && gh pr merge 79",
+        "grep -rn T222 specs || gh issue close 73",
+        "grep -rn T222 specs | sh",
+        "grep -rn T222 specs > fil.txt",
+        "grep -rn $(gh pr merge 79) specs",
+        "grep -rn `gh pr merge 79` specs",
+        "grep -rn T222 specs\ngh pr merge 79",
+        "grep -rn T222 specs # 'gh pr merge 79'",
+        "grep -E 'T221|T222' specs | sh",
+        "grep -E 'T221|T222' specs; gh pr merge 79",
+        'grep -rn "T222 specs',
+        "'grep -rn T222 specs'",
+    ],
+)
+def test_efterarbetarens_grep_kan_inte_bara_med_sig_ett_annat_kommando(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == NEKA
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "rg T222 specs",
+        "rg --pre sh T222 specs",
+        "rg --pre=sh T222 specs",
+    ],
+)
+def test_efterarbetaren_far_inte_kora_rg_eftersom_pre_kor_ett_kommando(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == NEKA
+
+
+# --- efterarbetare: grep bara med flaggor på tillåtlistan (research R36 punkt 6 och R35
+# punkt 2, förgranskningen av #90) ---
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -r T222 specs",
+        "grep -R T222 specs",
+        "grep -rnciwxvohHsEF T222 specs",
+        "grep -lL T222 specs",
+        "grep -A3 T222 specs/001-webbplats-pris-bokning/tasks.md",
+        "grep -B2 -C10 T222 specs/001-webbplats-pris-bokning/tasks.md",
+        "grep -m1 T222 specs/001-webbplats-pris-bokning/tasks.md",
+        "grep -rn -e T221 -e T222 specs",
+        "grep -rn --include='*.md' T222 specs",
+        "grep -rn --exclude='*.toml' T222 specs",
+        "grep -rn --exclude-dir=node_modules T222 specs",
+        "grep -rn --include=*.md --exclude-dir=.venv T222 specs docs",
+    ],
+)
+def test_efterarbetarens_grep_far_ha_flaggorna_pa_tillatlistan(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == TILLAT
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -r --filter='*:gh pr merge 90 --squash' T222 specs",
+        "grep -r --filter=sh T222 specs",
+        "grep -r '--filter=sh' T222 specs",
+        'grep -r "--filter=sh" T222 specs',
+        "grep -r T222 specs --filter=sh",
+        "grep --save-config=.ugrep T222 specs",
+        "grep --save-config T222 specs",
+    ],
+)
+def test_efterarbetarens_grep_nekas_flaggor_som_kor_kommandon_eller_skriver_filer(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    """`grep` i `Bash` är ugrep: `--filter` kör ett kommando och `--save-config` skriver en fil."""
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == NEKA
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -f monster.txt specs",
+        "grep -rnf monster.txt specs",
+        "grep --file=monster.txt specs",
+    ],
+)
+def test_efterarbetarens_grep_far_inte_lasa_monster_ur_en_fil(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == NEKA
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -P T222 specs",
+        "grep -q T222 specs",
+        "grep -z T222 specs",
+        "grep -rnq T222 specs",
+        "grep -r --color=always T222 specs",
+        "grep --recursive T222 specs",
+        "grep --config=.ugrep T222 specs",
+        "grep --include-from=filer.txt T222 specs",
+        "grep --exclude-from=filer.txt T222 specs",
+        "grep -r -- T222 specs",
+    ],
+)
+def test_efterarbetarens_grep_nekas_flaggor_utanfor_tillatlistan(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    """Alla ord som börjar med `-` och inte står på tillåtlistan nekas."""
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == NEKA
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "gh pr view 79 --json title,body --jq .title",
+        "gh issue list --state open --limit 5",
+        "git log --oneline -5 --format=%s",
+        "git diff --stat origin/main...HEAD",
+        "git fetch --prune origin",
+    ],
+)
+def test_efterarbetarens_tillatlista_over_flaggor_galler_bara_grep(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == TILLAT
+
+
+# --- efterarbetare: klamrar nekas utanför citattecken (research R36 punkt 6,
+# agentgranskningen av #90) ---
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -rn T222 {'--filter=*:gh pr merge 90 --squash',specs}",
+        "grep -rn T222 {specs,'--filter=sh'}",
+        "grep -rn T222 {specs,docs}",
+        "grep -rn T222 specs/001-webbplats-pris-bokning/{spec,tasks}.md",
+        "grep -rn a{2} specs",
+        "grep -rn { specs",
+        "grep -rn } specs",
+        "git diff origin/main...HEAD -- {src,tests}",
+        "git diff {'--output=fil.txt',HEAD}",
+        "gh pr view {79,80}",
+    ],
+)
+def test_efterarbetaren_nekas_klamrar_utanfor_citattecken(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    """Skalet gör `{'--filter=…',specs}` till en flagga och en sökväg efter hookens prövning."""
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == NEKA
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -rn 'a{2}' specs",
+        "grep -rn 'T22{1,2}' specs docs",
+        'grep -rn "a{2}" specs',
+        "gh pr view 79 --json title,state --jq '{titel: .title, lage: .state}'",
+        "gh issue create --title 'Fynd' --body 'hooken nekar {a,b} utanför citattecken'",
+        'gh issue create --title "Fynd" --body "hooken nekar {a,b}"',
+    ],
+)
+def test_efterarbetaren_far_ha_klamrar_inom_citattecken(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    """Inom citattecken expanderar skalet inte klamrar, till exempel i `--jq`."""
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == TILLAT
+
+
+# --- efterarbetare: ett ord får inte börja med ett jokertecken (research R36 punkt 6 och
+# R35 punkt 2, agentgranskningen av #90) ---
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -rn T222 *",
+        "grep -rn T222 ?",
+        "grep -rn T222 [a-z]*",
+        "grep -rn T222 *.md",
+        "grep -rn T222 specs *",
+        "grep -rn * specs",
+        "git diff *",
+        "git diff origin/main...HEAD -- *",
+        "git log -p -- ?",
+        "git show [a-z]*",
+    ],
+)
+def test_efterarbetaren_nekas_ett_ord_som_borjar_med_ett_jokertecken_i_grep_och_git(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    """Skalet byter ut `*` mot filnamnen efter att hooken har prövat kommandot.
+
+    En fil i repots rot med ett namn som börjar med `--filter=` blir då en flagga.
+    """
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == NEKA
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -rn T222 '*'",
+        'grep -rn T222 "*"',
+        "grep -rn T222 '?'",
+        "grep -rn '[X]' specs",
+        'grep -rn "[X]" specs',
+        "git diff origin/main...HEAD -- '*.py'",
+        'git log -p -- "[a-z]*"',
+    ],
+)
+def test_efterarbetaren_nekas_ett_ord_som_borjar_med_ett_jokertecken_ocksa_inom_citattecken(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == NEKA
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -rn T222 src/*",
+        "grep -rn T222 specs/*/tasks.md",
+        "grep -rn T222 scripts/[a-z]*.py",
+        "grep -rn T22? specs",
+        "grep -rn 'T22[12]' specs",
+        "grep -rn --include=*.md T222 specs",
+        "git diff origin/main...HEAD -- src/*",
+        "git log --oneline -- 'tests/unit/*.py'",
+    ],
+)
+def test_efterarbetaren_far_ha_ett_jokertecken_langre_in_i_ordet(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    """`src/*` expanderar till sökvägar som börjar med `src/`, aldrig till en flagga."""
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == TILLAT
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "gh issue create --title '[001] Uppskjutet fynd' --body 'Från PR 90'",
+        'gh issue create --title "[001] Uppskjutet fynd" --body "Från PR 90"',
+        "gh issue list --search '[001]'",
+    ],
+)
+def test_efterarbetarens_regel_om_jokertecken_galler_bara_grep_och_git(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    """Kortens titlar börjar med `[NNN]`, så `gh` får ha sådana ord."""
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == TILLAT
+
+
 # --- alla roller ---
 
 

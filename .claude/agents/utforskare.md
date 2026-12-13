@@ -5,6 +5,8 @@ tools: Read, Grep, Glob
 model: sonnet
 maxTurns: 30
 color: cyan
+skills:
+  - lager-och-kontexter
 hooks:
   PreToolUse:
     - matcher: "*"
@@ -23,13 +25,9 @@ Uppdraget är ett eller flera task-id (`T132`), ibland med en mening om vad sess
 
 ## Repot i korthet
 
-- Kod per avgränsad kontext i `src/djpiggvar/<kontext>/` med lagren `doman` (ren Python),
-  `tillampning` (användningsfall och portar) och `adaptrar`. `ingangar/` är kompositionsroten.
-  Kontexter talar bara via `<kontext>/__init__.py`. Kontexterna står i
-  `docs/doman/kontextkarta.md`.
-- Domänbegreppen står i `docs/doman/ordlista.md`. Kodnamn är utan å, ä och ö.
-- Systemtexter i `content/sv/ui.toml`, priser i `config/prisregler.toml`, skript i `scripts/`,
-  tester i `tests/` (`unit`, `integration`, `arkitektur`, `infra`, `innehall`, `sajt`, `e2e`).
+Skillen `lager-och-kontexter` och `CLAUDE.md`, som du har i kontexten, säger hur repot är
+ordnat. Testerna ligger i `tests/` (`unit`, `integration`, `arkitektur`, `infra`, `innehall`,
+`sajt`, `e2e`, `smoke`).
 
 ## Vad du gör och inte gör
 
