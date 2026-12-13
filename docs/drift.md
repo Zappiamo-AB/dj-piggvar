@@ -114,7 +114,8 @@ Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7
              {"context": "Lint, typkontroll, arkitektur och tester", "integration_id": 15368},
              {"context": "Bygge, sajttester och end-to-end", "integration_id": 15368},
              {"context": "Syntes av infrastrukturen", "integration_id": 15368},
-             {"context": "CodeScene Code Health Review (main)", "integration_id": 3755875}]}}]}
+             {"context": "CodeScene Code Health Review (main)", "integration_id": 3755875},
+             {"context": "Ägarens godkännande", "integration_id": 15368}]}}]}
       EOF
       # 3. När rulesetet visar samma krav (gh api $R/rules/branches/main): ta bort det klassiska
       #    skyddet. Gjort 2026-12-12; PR #30 var blockerad av rulesetet medan kontrollerna körde.
@@ -184,16 +185,24 @@ Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7
            "require_last_push_approval": true, "required_review_thread_resolution": false}}]}
       EOF
       ```
-- [ ] Kontrollera appen med dess egen token (T195). Görs när `scripts/agenttoken.py` finns
-      (T196), och **innan någon autonom session körs**.
-      - Statusen *Ägarens godkännande* blir röd på en av ägarens PR:er när appen ändrar
-        grenen, både med `git push` och med contents-API:t (`PUT /contents/<fil>`). Skyddet
-        bygger på att grenens aktivitet visar appen som aktör. Med ägarens inloggning syns
-        båda sätten (prövat 2026-12-13), men det är inte prövat med appens token.
-      - Appen kan pusha en gren och öppna en PR, men inte merga den: `gh pr merge` med appens
-        token ska nekas. Det är skyddet mot produktionen i R34 punkt 1.
-      - En PR som appen öppnar startar arbetsflödena i CI och får en agentgranskning. Lägg
-        appen i `allowed_bots` i `.github/workflows/agentgranskning.yml` om granskningen uteblir.
+- [x] Kontrollera appen med dess egen token (T195, 2026-12-13). Prövat med
+      `scripts/agenttoken.py` på två prov-PR:er, #58 (appens) och #59 (ägarens), som är stängda:
+      - Appen kan pusha en gren med `git push`, göra en commit med contents-API:t och öppna en
+        PR. PR:en skapas av `dj-piggvar-agent[bot]`, och arbetsflödena i CI startar.
+      - Statusen *Ägarens godkännande* är röd på appens PR. Den blir grön när ägaren godkänner
+        och röd igen när appen pushar efter godkännandet.
+      - Statusen blir röd på en av ägarens PR:er när appen ändrar grenen, både med `git push`
+        och med contents-API:t. Grenens aktivitet visar appen som aktör i båda fallen.
+      - GitHub nekar appen att merga (405, kontrollerna är inte gröna), att lägga till ett
+        arbetsflöde (403) och att godkänna sin egen PR (422).
+      - Token från skriptet når bara `dj-piggvar`.
+- [ ] Kontrollera att agentgranskningen körs på en PR som appen öppnar (T195). Vid provet
+      hoppades den över, eftersom statusen *Ägarens godkännande* räknades som en röd
+      obligatorisk kontroll. Det är rättat i `.github/workflows/agentgranskning.yml` (T196).
+      Det som återstår att se är om `anthropics/claude-code-action` nekar en körning som en app
+      har startat. Lägg i så fall appen i `allowed_bots`. Det går inte att pröva i en PR som
+      ändrar arbetsflödet, eftersom action:en då hoppar över körningen: arbetsflödet måste vara
+      detsamma som på `main`.
 
 ## 4. Larm
 
@@ -285,3 +294,4 @@ kan gå till alla adresser när identiteten är verifierad.
 | 2026-12-13 | GitHub-appen `dj-piggvar-agent` | Jonas | T195. Installerad bara på `dj-piggvar`, utan rätt till arbetsflöden. Nyckeln och Claude-token i 1Password |
 | 2026-12-13 | Rulesetet *main-godkannande* | Claude | T195. Ett godkännande krävs, administratören får gå förbi vid merge av en PR |
 | 2026-12-13 | Statusen *Ägarens godkännande* som krav | Claude | T200. Krav i rulesetet *main*, första körningen grön på #55. Rulesetet *main-godkannande* borttaget |
+| 2026-12-13 | Appen prövad med egen token | Claude | T195. #58 och #59: push, PR och CI fungerar, merge, arbetsflöde och eget godkännande nekas, statusen följer appens ändringar. Agentgranskningen på appens PR återstår |

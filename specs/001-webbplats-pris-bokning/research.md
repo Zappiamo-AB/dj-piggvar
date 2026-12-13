@@ -1098,7 +1098,12 @@ En worktree har sina git-data i huvudrepots `.git`, som delas med alla andra ses
      GitHub, trots undantaget för administratören.
    - *Bara det här arbetsflödet kan sätta statusen*: inget annat arbetsflöde har
      `statuses: write`, appen har inte den rätten, och rulesetet kräver att statusen kommer
-     från GitHub Actions (när stegen för T200 i `docs/drift.md` §3 är gjorda). Appen kan inte ändra arbetsflödet, och skriptet tas från `main`.
+     från GitHub Actions. Appen kan inte ändra arbetsflödet, och skriptet tas från `main`.
+   - *Agentgranskningen räknar inte statusen* (T196): granskningen hoppar över en PR med en
+     röd obligatorisk kontroll. Statusen är röd på agentens PR:er tills ägaren har godkänt,
+     och ägaren vill läsa granskningen före godkännandet. Väntesteget i
+     `agentgranskning.yml` bortser därför från *Ägarens godkännande*. Felet hittades vid
+     provet med appens token.
    - *Känd rest*: appen har skrivrätt och kan därför merga en PR vars kontroller är gröna.
      Dit hör en PR som ägaren har skapat och som agenten inte har rört. Det som då når `main`
      är ägarens egen kod med grön CI, men tidigare än ägaren valde. Hos GitHub går det inte
@@ -1251,9 +1256,12 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
 
 **Att verifiera i uppgifterna**:
 
-- T195: att PR:er som appen öppnar startar arbetsflödena i CI, och att agentgranskningen (R32)
-  granskar dem. `anthropics/claude-code-action` kan neka PR:er från bottar om appen inte står
-  i `allowed_bots`. Det är inte kontrollerat, och lager 4 bygger på den granskningen.
+- T195: att agentgranskningen (R32) granskar PR:er som appen öppnar.
+  `anthropics/claude-code-action` kan neka en körning som en app har startat om appen inte
+  står i `allowed_bots`. Det är inte kontrollerat, och lager 4 bygger på den granskningen.
+  *Prövat 2026-12-13 med appens token* (`docs/drift.md` §3): appen kan pusha och öppna en PR,
+  CI startar, GitHub nekar merge, nya arbetsflöden och eget godkännande, och statusen
+  *Ägarens godkännande* följer appens ändringar, också på ägarens grenar.
 - T196: att git och `gh` fungerar genom nonos proxy med token från `scripts/agenttoken.py`,
   att Claude Code fungerar med inloggningen genom proxyn och en egen konfigurationskatalog,
   var CodeScene-MCP:n sparar inloggningen från `cs-mcp auth` och om den går att nå utan
