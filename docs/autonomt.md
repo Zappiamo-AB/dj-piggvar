@@ -8,8 +8,10 @@ står i research R34, reglerna i konstitutionen (Arbetsflöde och kvalitetsgrind
 kommandon och skyddade filer (T197) och Stop-hooken, revisionsspåret och kommandot `fraga`
 (T198), och agentgranskningen i CI är härdad mot text från agentens gren (T205). Skydden som
 konstitutionen kräver före en autonom session finns alltså. Starten läser 1Password med ett
-tjänstekonto som bara når agentens valv (T211). Nästa steg är provkörningen (T199). Kända
-hål och rester i skydden står i issue #85.
+tjänstekonto som bara når agentens valv (T211). En första provkörning är gjord (T199, research R34,
+*Provkörningen*): en session tog T220 från start till utkast till PR på under fyra minuter,
+och hooken nekade inget av 16 anrop. Den slutade med en fråga och inte med en grön
+`make check`, så T199 är öppen och en ny provkörning görs. Kända hål och rester i skydden står i issue #85.
 
 ## Vad en session kan och inte kan
 
@@ -175,6 +177,11 @@ av tre sätt (research R34, *Så slutar en session*):
 Är `make check` röd får sessionen beskedet "Stoppat av agentskyddet: make check är röd" med
 slutet av utskriften, och fortsätter.
 
+**För agenten**: kör `uv sync` och `npm ci` innan du kör `make check` första gången. En ny
+worktree har ingen `node_modules`, och då blir `make check` röd av en orsak som inte har med
+din ändring att göra (research R34, *Provkörningen*, fynd 1). Kör inte `make install`: det
+hämtar webbläsare, som sandlådan nekar.
+
 **För agenten**: när du inte kommer vidare utan ägaren (en skyddad fil, en otydlig spec, ett
 nytt beroende, något som kostar pengar eller rör AWS, eller ett acceptanstest som måste
 ändras), ställ frågan så här:
@@ -235,6 +242,12 @@ Utgå från aktuell `main`. Om `.github/workflows/agentgranskning.yml` har ändr
 sedan grenen skapades måste grenen uppdateras, annars blir PR:en inte granskad
 (`docs/drift.md` §3).
 
+Ombasera inte själv (`git rebase`, `git merge origin/main`, `git pull`). Har `main` ändrat
+en fil som är skrivskyddad i sandlådan stannar git halvvägs med `could not detach HEAD` och
+lämnar worktreen med ändringar som inte är dina (research R34, *Provkörningen*, fynd 2).
+Behöver grenen uppdateras: pusha det som är gjort och fråga ägaren, som ombaserar utanför
+sandlådan.
+
 ## Felsökning
 
 - **Loggen** för en session ligger i `~/.local/state/dj-piggvar-agent/sessioner/<session>/nono.log`,
@@ -270,6 +283,13 @@ sedan grenen skapades måste grenen uppdateras, annars blir PR:en inte granskad
 - **CodeScene-MCP:n går inte i sandlådan.** Dess verktyg kontrollerar licensen utan att
   använda proxyn (T208). En session kan inte köra `code_health_review` före commit och
   rättar kodhälsan efter kontrollen i CI.
+- **Inga subagenter med roller.** Sandlådan och sessionens hook gäller subagenternas anrop,
+  men subagentens egen hook körde inte i sandlådan: `testskrivare` fick skriva i `src/`
+  (T203, research R35, *Prov av subagenter i sandlådan*). En session startar därför inte
+  `testskrivare`, `implementerare` eller `efterarbetare` förrän T229 är löst.
+- **Auto-lägets nekningar syns inte i revisionsspåret.** Klassificeraren i Claude Code
+  bedömer anropet efter hooken. Det den nekar står bara i sessionens transkript, under
+  `claude/projects/` i sessionens katalog.
 - **Hooken ser bara anropet.** Ett skript som sessionen skriver och kör prövas inte, och
   inte heller en patch till `git apply`. Specen, prisreglerna, ordlistan, `infra/` och
   verktygens konfiguration är inte skrivskyddade i sandlådan, så en ändring den vägen
