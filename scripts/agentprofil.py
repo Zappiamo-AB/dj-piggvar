@@ -48,6 +48,8 @@ SKYDDADE_FILER = (
     "scripts/agenttoken.py",
     "scripts/agentprofil.py",
     "scripts/agentskydd.py",
+    "scripts/agentsession.py",
+    "scripts/agentstopp.py",
     "scripts/subagentskydd.py",
 )
 VARDAR = (

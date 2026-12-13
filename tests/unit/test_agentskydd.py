@@ -1,4 +1,4 @@
-"""Hooken som är policyn i en autonom session (research R34 punkt 3, T197)."""
+"""Hookarna som är policyn i en autonom session (research R34 punkt 3 och 4, T197 och T198)."""
 
 import io
 import json
@@ -27,6 +27,15 @@ def projekt(tmp_path: Path) -> Path:
     for katalog in ("src", "infra", "specs/001-webbplats", ".claude", "docs/doman", "config"):
         (rot / katalog).mkdir(parents=True)
     return rot.resolve()
+
+
+def _logg(projekt: Path) -> Path:
+    """Revisionsspåret ligger utanför worktreen."""
+    return projekt.parent / "revisionsspar.jsonl"
+
+
+def _rader(projekt: Path) -> list[dict[str, Any]]:
+    return [json.loads(rad) for rad in _logg(projekt).read_text(encoding="utf-8").splitlines()]
 
 
 def _session(projekt: Path, katalog: str = "", minuter: float = 5) -> skript.Session:
@@ -291,6 +300,8 @@ SKYDDADE = [
     ".mcp.json",
     "agent/start.sh",
     "scripts/agentskydd.py",
+    "scripts/agentsession.py",
+    "scripts/agentstopp.py",
     "scripts/agenttoken.py",
     "scripts/agentprofil.py",
     "scripts/subagentskydd.py",
@@ -672,6 +683,7 @@ def test_listan_over_codescenes_verktyg_ar_samma_som_i_profilen() -> None:
         "git add -A && git commit -m wip && git push origin HEAD",
         "gh api -X POST repos/Zappiamo-AB/dj-piggvar/pulls -f title=x -F draft=true",
         "gh api -X POST repos/Zappiamo-AB/dj-piggvar/issues/61/comments -f body=x",
+        "python3 scripts/agentskydd.py fraga 'Ska priset ändras?'",
     ],
 )
 def test_efter_30_minuter_tillats_det_som_lamnar_over(kommando: str, projekt: Path) -> None:
@@ -750,7 +762,7 @@ def _kor(
 ) -> int:
     monkeypatch.setattr(skript.time, "time", lambda: START + 5 * MINUT)
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(anrop) if text is None else text))
-    return skript.main(["hook", str(projekt), str(int(START))])
+    return skript.main(["hook", str(projekt), str(int(START)), str(_logg(projekt))])
 
 
 def test_hooken_svarar_0_for_ett_tillatet_anrop(
@@ -780,7 +792,7 @@ def test_hooken_nekar_nar_starttiden_inte_gar_att_lasa(
 ) -> None:
     anrop = {"tool_name": "Bash", "tool_input": {"command": "git status"}}
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(anrop)))
-    assert skript.main(["hook", str(projekt), "nyss"]) == 2
+    assert skript.main(["hook", str(projekt), "nyss", str(_logg(projekt))]) == 2
     assert "starttid" in capsys.readouterr().err
 
 
@@ -793,10 +805,22 @@ def test_hooken_laser_inte_starttiden_ur_miljon(
     monkeypatch.setenv("CLAUDE_PROJECT_DIR", "/nagon/annanstans")
     monkeypatch.setattr(skript.time, "time", lambda: START + 31 * MINUT)
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(anrop)))
-    assert skript.main(["hook", str(projekt), str(int(START))]) == 2
+    assert skript.main(["hook", str(projekt), str(int(START)), str(_logg(projekt))]) == 2
 
 
-@pytest.mark.parametrize("argument", [[], ["hook"], ["hook", "/w"], ["okant"], ["installningar"]])
+@pytest.mark.parametrize(
+    "argument",
+    [
+        [],
+        ["hook"],
+        ["hook", "/w", "1"],
+        ["stopp", "/w", "1", "/logg"],
+        ["okant"],
+        ["installningar"],
+        ["installningar", "/w"],
+        ["fraga"],
+    ],
+)
 def test_fel_argument_nekar(argument: list[str]) -> None:
     assert skript.main(argument) == 2
 
@@ -806,28 +830,40 @@ def test_fel_argument_nekar(argument: list[str]) -> None:
 SKRIPTFIL = Path("/klon/regler/scripts/agentskydd.py")
 
 
+LOGG = "/hem/session/revisionsspar.jsonl"
+
+
+def _plats(worktree: str = "/w/gren", logg: str = LOGG) -> skript.Plats:
+    return skript.Plats(worktree, str(int(START)), logg)
+
+
 def _installningar(skriptfil: Path = SKRIPTFIL, worktree: str = "/w/gren") -> dict[str, Any]:
-    return skript.installningar(skriptfil, worktree, int(START))
+    return skript.installningar(skriptfil, _plats(worktree))
+
+
+def _hook(installningar: dict[str, Any], handelse: str) -> dict[str, Any]:
+    (grupp,) = installningar["hooks"][handelse]
+    (hook,) = grupp["hooks"]
+    assert hook["type"] == "command"
+    return dict(hook)
 
 
 def _kommando(installningar: dict[str, Any]) -> str:
-    (grupp,) = installningar["hooks"]["PreToolUse"]
-    (hook,) = grupp["hooks"]
-    assert grupp["matcher"] == "*"
-    assert hook["type"] == "command"
-    return str(hook["command"])
+    assert installningar["hooks"]["PreToolUse"][0]["matcher"] == "*"
+    return str(_hook(installningar, "PreToolUse")["command"])
 
 
 def test_installningarna_kor_skriptet_for_alla_verktyg_och_nekar_om_det_kraschar() -> None:
     assert _kommando(_installningar()) == (
-        "/usr/bin/python3 -I /klon/regler/scripts/agentskydd.py hook /w/gren 1000000 || exit 2"
+        "/usr/bin/python3 -E -s /klon/regler/scripts/agentskydd.py hook /w/gren 1000000 "
+        "/hem/session/revisionsspar.jsonl || exit 2"
     )
 
 
 def test_installningarna_citerar_sokvagar_med_mellanslag_och_citattecken() -> None:
     kommando = _kommando(_installningar(Path("/min klon/agentskydd.py"), "/w/en 'gren'"))
     ord_ = shlex.split(kommando.removesuffix(" || exit 2"))
-    assert ord_[2:] == ["/min klon/agentskydd.py", "hook", "/w/en 'gren'", "1000000"]
+    assert ord_[3:] == ["/min klon/agentskydd.py", "hook", "/w/en 'gren'", "1000000", LOGG]
 
 
 def test_installningarna_later_inte_en_annan_fil_stanga_av_hooks() -> None:
@@ -850,10 +886,10 @@ def test_kommandot_installningar_skriver_dem_som_json_med_starttiden_nu(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setattr(skript.time, "time", lambda: START + 0.7)
-    assert skript.main(["installningar", "/w/gren"]) == 0
+    assert skript.main(["installningar", "/w/gren", LOGG]) == 0
     kommando = _kommando(json.loads(capsys.readouterr().out))
     assert "agentskydd.py" in kommando
-    assert kommando.endswith(" hook /w/gren 1000000 || exit 2")
+    assert kommando.endswith(f" hook /w/gren 1000000 {LOGG} || exit 2")
 
 
 def _i_skalet(kommando: str, anrop: str) -> int:
@@ -864,7 +900,8 @@ def _i_skalet(kommando: str, anrop: str) -> int:
 def test_hookkommandot_fran_installningarna_gar_att_kora(projekt: Path) -> None:
     """Hela kedjan: kommandot ur inställningarna körs i ett skal med ett anrop på standard in."""
     skriptfil = Path(skript.__file__).resolve()
-    kommando = _kommando(skript.installningar(skriptfil, str(projekt), int(time.time())))
+    plats = skript.Plats(str(projekt), str(int(time.time())), str(_logg(projekt)))
+    kommando = _kommando(skript.installningar(skriptfil, plats))
     kommando = kommando.replace("/usr/bin/python3", shlex.quote(sys.executable), 1)
 
     def kor(bash: str) -> int:
@@ -876,6 +913,24 @@ def test_hookkommandot_fran_installningarna_gar_att_kora(projekt: Path) -> None:
 
 
 def test_hookkommandot_nekar_nar_skriptet_inte_startar(projekt: Path) -> None:
-    kommando = _kommando(skript.installningar(projekt / "saknas.py", str(projekt), 0))
+    plats = skript.Plats(str(projekt), "0", str(_logg(projekt)))
+    kommando = _kommando(skript.installningar(projekt / "saknas.py", plats))
     kommando = kommando.replace("/usr/bin/python3", shlex.quote(sys.executable), 1)
     assert _i_skalet(kommando, "{}") == 2
+
+
+def test_installningarna_har_en_stop_hook_som_far_ta_langre_an_sessionen() -> None:
+    hook = _hook(_installningar(), "Stop")
+    assert hook["command"] == (
+        "/usr/bin/python3 -E -s /klon/regler/scripts/agentstopp.py stopp /w/gren 1000000 "
+        "/hem/session/revisionsspar.jsonl || exit 2"
+    )
+    assert hook["timeout"] > skript.GRANS_MINUTER * 60
+
+
+@pytest.mark.parametrize("logg", ["relativ.jsonl", "/w/gren/spar.jsonl", "/w/gren"])
+def test_kommandot_installningar_kraver_en_logg_utanfor_worktreen(
+    logg: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert skript.main(["installningar", "/w/gren", logg]) == 2
+    assert capsys.readouterr().out == ""

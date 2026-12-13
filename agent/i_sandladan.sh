@@ -9,8 +9,12 @@
 #   3. Frågan om projektets MCP-servrar. CodeScene-MCP:n fungerar inte i sandlådan (T208),
 #      så sessionen körs utan MCP-servrar.
 #
-# Hooken som är sessionens policy (scripts/agentskydd.py, T197) kopplas in här, från klonen av
-# main som det här skriptet körs från, inte från worktreen. Inställningarna ges med --settings,
+# Hookarna som är sessionens policy kopplas in här, från klonen av main som det här skriptet
+# körs från, inte från worktreen. PreToolUse-hooken (scripts/agentskydd.py, T197) prövar varje
+# verktygsanrop, och Stop-hooken (scripts/agentstopp.py, T198) kör make check när sessionen
+# vill sluta. Besluten skrivs
+# i revisionsspåret, en fil i sessionens egen katalog, bredvid CLAUDE_CONFIG_DIR och utanför
+# worktreen. Sökvägen står i hookkommandona, inte i miljön. Inställningarna ges med --settings,
 # som går före alla inställningsfiler. --setting-sources project gör att sessionens egna
 # användarinställningar (settings.json i CLAUDE_CONFIG_DIR, som sessionen kan skriva) inte
 # läses alls. CLAUDE.md och subagenterna i .claude/ läses fortfarande. Går inställningarna
@@ -21,7 +25,8 @@
 set -eu
 
 REGLER="$(cd "$(dirname "$0")/.." && pwd -P)"
-INSTALLNINGAR="$(/usr/bin/python3 -I "${REGLER}/scripts/agentskydd.py" installningar "${PWD}")"
+REVISIONSSPAR="$(dirname "${CLAUDE_CONFIG_DIR}")/revisionsspar.jsonl"
+INSTALLNINGAR="$(/usr/bin/python3 -E -s "${REGLER}/scripts/agentskydd.py" installningar "${PWD}" "${REVISIONSSPAR}")"
 [ -n "${INSTALLNINGAR}" ] || exit 1
 
 mkdir -p "${CLAUDE_CONFIG_DIR}"
