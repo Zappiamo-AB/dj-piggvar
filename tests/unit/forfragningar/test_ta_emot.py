@@ -604,22 +604,18 @@ def test_passerat_datum_ger_ogiltigt_event_och_inget_sparas(
 # --- Priset och dubblettnyckeln räknas en gång (T220, T226) ---
 
 
-@pytest.mark.parametrize(
-    ("andring", "utfallstyp"),
-    [(0, Mottagen), (-500, PrisAndrat)],
-    ids=["mottagen", "pris_andrat"],
-)
-def test_priset_raknas_ut_en_gang_per_inskick(
-    miljo: Miljo,
-    privat: dict[str, Any],
-    prisforslag: Prisforslag,
-    andring: int,
-    utfallstyp: type,
+def test_priset_raknas_ut_en_gang_nar_forfragan_tas_emot(miljo: Miljo, inskick: Inskick) -> None:
+    assert isinstance(miljo.ta_emot(inskick), Mottagen)
+    assert miljo.prisberakning.antal_utrakningar == 1
+
+
+def test_priset_raknas_ut_en_gang_nar_priset_har_andrats(
+    miljo: Miljo, privat: dict[str, Any], prisforslag: Prisforslag
 ) -> None:
-    visad = prisforslag.summa_inkl_moms + andring
+    visad = prisforslag.summa_inkl_moms - 500
     utfall = miljo.ta_emot(_inskick(privat, prisforslag, visad_summa_inkl_moms=visad))
 
-    assert isinstance(utfall, utfallstyp)
+    assert isinstance(utfall, PrisAndrat)
     assert miljo.prisberakning.antal_utrakningar == 1
 
 
