@@ -1920,7 +1920,8 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
      argument. Ägaren valde ett eget skript framför att bygga ut `scripts/subagentskydd.py`.
      - `testskrivare`: `Edit` och `Write` bara under `tests/` i repot.
      - `implementerare`: `Edit` och `Write` nekas under `tests/`, `specs/`, `.specify/` och
-       `.claude/`, för `CLAUDE.md` och utanför repot. `docs/` tillåts (punkt 1). `infra/`
+       `.claude/`, för `CLAUDE.md` och utanför repot, oavsett stora och små bokstäver
+       (`Tests/` är samma katalog som `tests/` på macOS). `docs/` tillåts (punkt 1). `infra/`
        nekas inte av hooken och är fortsatt en skriven regel, eftersom T216 inte nämner den.
      - Båda: `Bash` nekar `git commit`, `git push` och `gh`, också som led i en kedja
        (`;`, `&&`, `||`, `|`), och ett kommando som inte går att tolka.
@@ -1965,10 +1966,11 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
    utan skaltecken: `gh project field-list`, `item-list` och `item-edit`, `gh pr view`,
    `diff` och `checks`, `gh run list` och `view`, `gh issue view`, `list` och `create`, och
    `git log`, `diff`, `show` och `fetch`. Allt annat nekas, också `gh pr merge`,
-   `gh pr close` och `gh issue close`, och `Edit` och `Write`. Listan är en början (ägaren
-   2026-12-13) och rättas efter provet i T217. Två saker nekar hooken inte: `gh project
-   item-edit` kan sätta Status Done, som stänger issuen, och sökvägar i kommandona prövas
-   inte.
+   `gh pr close` och `gh issue close`, `Edit` och `Write`, och git-flaggor som börjar med
+   `--output` eller `--no-index`. Listan är en början (ägaren 2026-12-13) och rättas efter
+   provet i T217. Två saker nekar hooken inte: `gh project item-edit` kan sätta Status Done,
+   som stänger issuen, och sökvägar i kommandona prövas inte, så `git diff` med två filer
+   utanför repot går igenom.
 7. **Stegen följer Spec Kit och boardens Status.**
 
    | Status | Vem | Vad |
