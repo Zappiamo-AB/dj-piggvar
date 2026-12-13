@@ -1295,7 +1295,11 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
   skrivit, och den kan köra ett kommando nästa gång ägaren eller Orca kör git utanför
   sandlådan. Den första rättelsen räknade upp farliga filer och missade två vägar. Skyddet är
   därför vänt: allt i huvudrepots `.git` nekas, och bara `objects/`, `refs/`, `logs/`, några
-  filer i roten (`packed-refs` med flera) och worktreens egen gitdata släpps igenom.
+  filer i roten (`packed-refs` med flera) och sessionens egen gitdata släpps igenom. Andra
+  worktrees gitdata är skrivskyddad, så en session kan inte köa filer eller flytta `HEAD` i
+  en annan worktree (tredje granskningen). Objekt och referenser delas av alla worktrees och
+  är skrivbara. En session kan alltså flytta en gren som en annan worktree står på. Det kör
+  ingen kod, det syns i `git status` och `git log`, och det som är pushat finns kvar på GitHub.
   Katalogerna själva går inte att ta bort, byta namn på eller ersätta med en länk. Prövat:
   15 försök nekades, bland annat granskarens två vägar, och `git status`, `add`, `commit`,
   grenbyte, taggar och `gc` fungerar. Följder: git kan inte spara en uppströmsgren i
@@ -1310,8 +1314,8 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
 - *Kvar att göra på ägarens dator*: ett repo utan `.git` (bara `HEAD`, `objects/` och
   `refs/` i en katalog) går inte att förbjuda med sökvägar. Git läser ett sådant bara om git
   körs med just den katalogen som arbetskatalog. Inställningen
-  `git config --global safe.bareRepository explicit` stänger det, och den står som ett steg
-  i `docs/autonomt.md`.
+  `git config --global safe.bareRepository explicit` stänger det. Den är satt på ägarens
+  dator 2026-12-13, och starten vägrar när den saknas.
 - *Git*: ägarens `~/.gitconfig` läser in fler filer som sandlådan nekar, och då nekas varje
   git-kommando. Sessionen får därför en egen global git-konfiguration (`GIT_CONFIG_GLOBAL`)
   med appens namn och e-post, och `GIT_CONFIG_NOSYSTEM=1`.

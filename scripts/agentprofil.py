@@ -4,12 +4,15 @@ Profilen säger vad sandlådan får göra. Den skapas per session, eftersom skri
 hela sökvägar till sessionens worktree. Körs av `agent/start.sh` **utanför sandlådan**, från
 klonen av `main`, och skriver profilen som JSON på stdout:
 
-    python3 scripts/agentprofil.py --worktree <sökväg> --gitdir <sökväg> --klon <sökväg> \\
-        --hem <sökväg> --claude-token op://... [--codescene-token op://...]
+    python3 scripts/agentprofil.py --worktree <sökväg> --gitdir <sökväg> \\
+        --egen-gitdata <sökväg> --klon <sökväg> --hem <sökväg> \\
+        --claude-token op://... [--codescene-token op://...]
 
-- Skrivrätt: sessionens worktree, huvudrepots `.git` och agentens egen katalog.
-- Skrivskyddat inne i det skrivbara: `.claude/`, `.github/`, `agent/`, skripten som skyddar
-  sessionen samt `hooks` och `config` i `.git`.
+- Skrivrätt: sessionens worktree och agentens egen katalog. I huvudrepots `.git` bara det git
+  behöver skriva: objekt, referenser, loggar och sessionens egen gitdata.
+- Skrivskyddat: `.claude/`, `.github/`, `agent/`, skripten som skyddar sessionen och allt
+  annat i `.git`, till exempel `config`, `hooks` och pekarfilerna. Inget eget repo kan
+  skapas under worktreen.
 - Nätverk: bara värdarna i `VARDAR`. GitHub och Anthropic nås genom nonos proxy, som lägger på
   inloggningen. Sessionen ser bara en skenbar token.
 - GitHub: bara anropen i `github_anrop`. Merge, rulesets och GraphQL är inte med.
@@ -22,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import posixpath
 import sys
 from dataclasses import dataclass
 
@@ -80,6 +84,7 @@ class Profilfel(Exception):
 class Session:
     worktree: str
     gitdir: str  # huvudrepots .git, som alla worktrees delar
+    egen_gitdata: str  # sessionens worktree i gits data: <gitdir>/worktrees/<namn>
     klon: str  # klonen av main med reglerna, som sandlådan bara får läsa
     hem: str  # agentens egen katalog för konfiguration och cachar
     claude_token: str  # plats i 1Password för token från `claude setup-token`
@@ -116,6 +121,15 @@ def bokstavligt(sokvag: str) -> str:
     return "".join(f"\\{tecken}" if tecken in MONSTERTECKEN else tecken for tecken in sokvag)
 
 
+def kontrollera_egen_gitdata(session: Session) -> str:
+    """Sessionens gitdata ska vara en katalog direkt under `<gitdir>/worktrees`."""
+    worktrees = f"{session.gitdir}/worktrees"
+    egen = session.egen_gitdata.rstrip("/")
+    if posixpath.dirname(egen) != worktrees:
+        raise Profilfel(f"Worktreens gitdata ska ligga direkt under {worktrees}: {egen}")
+    return kontrollera_sokvag(egen)
+
+
 def skydda_git(session: Session) -> list[str]:
     """Regler för huvudrepots `.git`: allt är skrivskyddat utom det git behöver skriva.
 
@@ -123,21 +137,23 @@ def skydda_git(session: Session) -> list[str]:
     `commondir`, `worktrees/<namn>/gitdir` med flera), också när ägaren eller Orca kör git
     utanför sandlådan. En ändrad pekare kan leda git till en konfiguration som sessionen har
     skrivit, och den kan köra kommandon. Därför nekas allt först, och bara data släpps igenom.
+    Av worktreernas gitdata är bara sessionens egen skrivbar, så att en session inte kan köa
+    filer eller flytta HEAD i en annan worktree.
 
     I Seatbelt gäller den sista regeln som matchar, så ordningen här betyder något. Mönstren
     kräver något efter katalogens namn. Katalogerna själva går därför inte att ta bort, byta
     namn på eller ersätta med en länk.
     """
     git = bokstavligt(kontrollera_sokvag(session.gitdir))
-    worktrees = f"{git}/worktrees/[^/]+"
+    egen = bokstavligt(kontrollera_egen_gitdata(session))
     rotfiler = "(packed-refs|shallow|gc\\.pid|gc\\.log)(\\.lock|\\.new)?"
     pekare = "(commondir|gitdir|config|config\\.worktree)"
     return [
         _skrivskydda_katalog(session.gitdir),
         f'(allow file-write* (regex #"^{git}/(objects|refs|logs)/.+$"))',
         f'(allow file-write* (regex #"^{git}/{rotfiler}$"))',
-        f'(allow file-write* (regex #"^{worktrees}/.+$"))',
-        f'(deny file-write* (regex #"^{worktrees}/{pekare}$"))',
+        f'(allow file-write* (regex #"^{egen}/.+$"))',
+        f'(deny file-write* (regex #"^{git}/worktrees/[^/]+/{pekare}$"))',
     ]
 
 
@@ -283,13 +299,14 @@ def profil(session: Session) -> dict[str, object]:
 
 def las_argument(argument: list[str]) -> Session:
     tolk = argparse.ArgumentParser(description="Skapar nono-profilen för en autonom session.")
-    for namn in ("worktree", "gitdir", "klon", "hem", "claude-token"):
+    for namn in ("worktree", "gitdir", "egen-gitdata", "klon", "hem", "claude-token"):
         tolk.add_argument(f"--{namn}", required=True)
     tolk.add_argument("--codescene-token", default="")
     val = tolk.parse_args(argument)
     return Session(
         worktree=val.worktree,
         gitdir=val.gitdir,
+        egen_gitdata=val.egen_gitdata,
         klon=val.klon,
         hem=val.hem,
         claude_token=val.claude_token,

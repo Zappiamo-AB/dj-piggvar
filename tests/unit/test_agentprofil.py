@@ -1,5 +1,6 @@
 """Skriptet som skapar nono-profilen för en autonom session (research R34 punkt 2, T196)."""
 
+import dataclasses
 import json
 import shutil
 import subprocess
@@ -14,6 +15,7 @@ import agentprofil as skript
 
 WORKTREE = "/Users/agare/orca/dj-piggvar/Övergripande-frågor"
 GITDIR = "/Users/agare/repon/dj-piggvar/.git"
+EGEN_GITDATA = f"{GITDIR}/worktrees/overgripande"  # sessionens worktree i gits data
 KLON = "/Users/agare/.local/share/dj-piggvar-agent/regler"
 HEM = "/Users/agare/.local/share/dj-piggvar-agent/hem"
 CLAUDE_TOKEN = "op://valv/claude/credential"
@@ -24,6 +26,7 @@ def _session(codescene_token: str = "") -> skript.Session:
     return skript.Session(
         worktree=WORKTREE,
         gitdir=GITDIR,
+        egen_gitdata=EGEN_GITDATA,
         klon=KLON,
         hem=HEM,
         claude_token=CLAUDE_TOKEN,
@@ -82,14 +85,30 @@ def test_katalogerna_for_objekt_och_referenser_gar_inte_att_byta_ut() -> None:
             assert "/worktrees$" not in regel
 
 
+EGEN = f"{GIT}/worktrees/overgripande"  # sessionens egen gitdata som mönster
+
+
 def test_sessionens_worktree_far_skriva_sin_egen_gitdata() -> None:
-    assert f'(allow file-write* (regex #"^{GIT}/worktrees/[^/]+/.+$"))' in _git_regler()
+    assert f'(allow file-write* (regex #"^{EGEN}/.+$"))' in _git_regler()
+
+
+def test_andra_worktrees_gitdata_ar_skrivskyddad() -> None:
+    """En session ska inte kunna köa filer eller flytta HEAD i en annan sessions worktree."""
+    for regel in _git_regler():
+        if regel.startswith("(allow"):
+            assert "worktrees/[^/]+" not in regel
+
+
+def test_egen_gitdata_maste_ligga_direkt_under_worktrees() -> None:
+    for fel_plats in (GITDIR, f"{GITDIR}/worktrees", f"{GITDIR}/worktrees/a/b", HEM):
+        with pytest.raises(skript.Profilfel):
+            skript.skydda_git(dataclasses.replace(_session(), egen_gitdata=fel_plats))
 
 
 def test_pekarfilerna_i_alla_worktrees_ar_skrivskyddade() -> None:
     """Förbudet står efter tillåtelsen ovan. I Seatbelt gäller den sista regeln som matchar."""
     regler = _git_regler()
-    tillatelse = f'(allow file-write* (regex #"^{GIT}/worktrees/[^/]+/.+$"))'
+    tillatelse = f'(allow file-write* (regex #"^{EGEN}/.+$"))'
     filer = "(commondir|gitdir|config|config\\.worktree)"
     forbud = f'(deny file-write* (regex #"^{GIT}/worktrees/[^/]+/{filer}$"))'
     assert regler.index(forbud) > regler.index(tillatelse)
@@ -128,20 +147,15 @@ def test_tecken_med_betydelse_i_ett_monster_tas_bokstavligt() -> None:
 
 
 def test_en_sokvag_som_kan_bryta_en_regel_avvisas() -> None:
-    session = skript.Session(
-        worktree='/Users/agare/prov")) (allow file-write* (subpath "/',
-        gitdir=GITDIR,
-        klon=KLON,
-        hem=HEM,
-        claude_token=CLAUDE_TOKEN,
-        codescene_token="",
+    session = dataclasses.replace(
+        _session(), worktree='/Users/agare/prov")) (allow file-write* (subpath "/'
     )
     with pytest.raises(skript.Profilfel):
         skript.skrivskydd(session)
 
 
 def test_en_relativ_sokvag_avvisas() -> None:
-    session = skript.Session("worktree", GITDIR, KLON, HEM, CLAUDE_TOKEN, "")
+    session = dataclasses.replace(_session(), worktree="worktree")
     with pytest.raises(skript.Profilfel):
         skript.profil(session)
 
@@ -211,7 +225,7 @@ def test_claude_loggar_in_genom_proxyn_med_token_fran_1password() -> None:
 
 
 def test_platsen_for_claude_token_maste_vara_i_1password() -> None:
-    session = skript.Session(WORKTREE, GITDIR, KLON, HEM, "sk-ant-inte-en-plats", "")
+    session = dataclasses.replace(_session(), claude_token="sk-ant-inte-en-plats")
     with pytest.raises(skript.Profilfel):
         skript.profil(session)
 

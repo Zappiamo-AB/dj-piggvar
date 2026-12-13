@@ -60,7 +60,8 @@ skapa_profil() {
   codescene_token="$(las_installning DJPIGGVAR_CODESCENE_TOKEN)"
   mkdir -p "${SESSION}"
   /usr/bin/python3 "${KLON}/scripts/agentprofil.py" \
-    --worktree "${WORKTREE}" --gitdir "${GITDIR}" --klon "${KLON}" --hem "${HEM}" \
+    --worktree "${WORKTREE}" --gitdir "${GITDIR}" --egen-gitdata "${EGEN_GITDATA}" \
+    --klon "${KLON}" --hem "${HEM}" \
     --claude-token "${claude_token}" --codescene-token "${codescene_token}" \
     >"${SESSION}/profil.json" || avbryt "Profilen kunde inte skapas."
 }
@@ -90,6 +91,7 @@ WORKTREE="$(cd "$1" && pwd -P)" || avbryt "Worktreen finns inte: $1"
 shift
 GITDIR="$(cd "${WORKTREE}" && cd "$(git rev-parse --git-common-dir)" && pwd -P)" ||
   avbryt "Inte en git-worktree: ${WORKTREE}"
+EGEN_GITDATA="$(cd "${WORKTREE}" && cd "$(git rev-parse --git-dir)" && pwd -P)"
 # Gits data ska ligga utanför det som en session får skriva fritt i. Pekarfilerna är
 # skrivskyddade i sandlådan, och det här är en andra kontroll före start.
 case "${GITDIR}/" in
@@ -98,6 +100,10 @@ esac
 # I huvudutcheckningen ligger index och HEAD i roten av .git, som är skrivskyddad i sandlådan.
 [ "${GITDIR}" != "${WORKTREE}/.git" ] ||
   avbryt "En autonom session körs i en egen worktree, inte i huvudutcheckningen."
+# Ett repo utan .git (bara HEAD, objects och refs i en katalog) går inte att förbjuda i
+# sandlådan. Den här inställningen gör att git inte läser ett sådant.
+[ "$(git config --global --get safe.bareRepository)" = "explicit" ] ||
+  avbryt "Kör först: git config --global safe.bareRepository explicit (docs/autonomt.md)"
 # En tidigare session ska inte ha lämnat ett eget repo eller en undermodul i worktreen.
 # git status läser en sådan konfiguration, också utanför sandlådan.
 if [ -n "$(find "${WORKTREE}" -mindepth 2 -name .git -not -path "${WORKTREE}/.git/*" -print -quit)" ] ||

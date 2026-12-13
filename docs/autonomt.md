@@ -12,7 +12,7 @@ användas för riktigt arbete förrän de är klara.
 
 | | |
 |---|---|
-| Skriva | sin worktree, agentens egen katalog och gits data: `objects/`, `refs/`, `logs/` och worktreens egen gitdata |
+| Skriva | sin worktree, agentens egen katalog och gits data: `objects/`, `refs/`, `logs/` och den egna worktreens gitdata (inte andra worktrees) |
 | Läsa men inte skriva | `.claude/`, `.github/`, `agent/`, `.mcp.json`, `scripts/agenttoken.py`, `scripts/agentprofil.py`, `scripts/agentskydd.py` och allt annat i huvudrepots `.git`: `config`, `hooks`, `commondir`, worktreens `.git` och pekarfilerna för alla worktrees |
 | Inte skapa | ett eget repo (`.git`) någonstans under worktreen |
 | Inte nå | `~/.aws`, `~/.ssh`, ägarens `~/.claude`, nyckelringen, 1Password, Orca, inställningsfilen och sessionens profil |
@@ -36,7 +36,7 @@ lägger på dem utanför sandlådan.
 3. Stäng av repon utan `.git` i gits egna inställningar. En session kan inte skapa ett eget
    repo med `.git` i worktreen, men en katalog med bara `HEAD`, `objects/` och `refs/` går
    inte att förbjuda. Git läser en sådan bara om det körs i just den katalogen, och den här
-   inställningen stänger även det:
+   inställningen stänger även det. Starten vägrar när den saknas:
 
    ```sh
    git config --global safe.bareRepository explicit
