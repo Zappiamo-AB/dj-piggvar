@@ -167,17 +167,28 @@ def _foljer_schemat(varde: dict[str, Any], schema_namn: str) -> None:
     schema = SCHEMAN[schema_namn]
     assert set(schema["required"]) <= set(varde), f"{schema_namn} saknar fält"
     for namn, egenskap in schema["properties"].items():
-        if namn not in varde:
-            continue
-        if "const" in egenskap:
-            assert varde[namn] == egenskap["const"], namn
-        if "type" not in egenskap:
-            continue
-        typer = egenskap["type"] if isinstance(egenskap["type"], list) else [egenskap["type"]]
-        tillatna = tuple(JSON_TYPER[t] for t in typer if t != "null")
-        assert (varde[namn] is None and "null" in typer) or isinstance(varde[namn], tillatna), namn
-        if "enum" in egenskap:
-            assert varde[namn] in egenskap["enum"], namn
+        if namn in varde:
+            _foljer_egenskapen(varde[namn], egenskap, namn)
+
+
+def _foljer_egenskapen(varde: object, egenskap: dict[str, Any], namn: str) -> None:
+    """Ett fälts värde mot dess egenskap i schemat: const, typ och enum."""
+    if "const" in egenskap:
+        assert varde == egenskap["const"], namn
+    if "type" in egenskap:
+        _har_typen(varde, egenskap["type"], namn)
+    if "enum" in egenskap:
+        assert varde in egenskap["enum"], namn
+
+
+def _har_typen(varde: object, typ: str | list[str], namn: str) -> None:
+    """Typen eller en av typerna. `null` tillåter None."""
+    typer = typ if isinstance(typ, list) else [typ]
+    if varde is None:
+        assert "null" in typer, namn
+        return
+    tillatna = tuple(JSON_TYPER[t] for t in typer if t != "null")
+    assert isinstance(varde, tillatna), namn
 
 
 def _ar_kvitto(kropp: dict[str, Any]) -> None:
@@ -276,17 +287,29 @@ class _Sidan(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attribut = {namn: varde or "" for namn, varde in attrs}
-        if tag == "form" and attribut.get("action") == SOKVAG:
+        if tag == "a":
+            self._oppna_lank(attribut)
+        elif tag == "form":
+            self._oppna_formular(attribut)
+        elif self._i_formularet:
+            self._falt_i_formularet(tag, attribut)
+
+    def _oppna_lank(self, attribut: dict[str, str]) -> None:
+        self._lank = attribut.get("href", "")
+        self.lankar.append((self._lank, ""))
+
+    def _oppna_formular(self, attribut: dict[str, str]) -> None:
+        """Bara formuläret mot /api/forfragan räknas."""
+        if attribut.get("action") == SOKVAG:
             self._i_formularet = True
             self.metod = attribut.get("method", "").lower()
-        elif tag == "input" and self._i_formularet:
+
+    def _falt_i_formularet(self, tag: str, attribut: dict[str, str]) -> None:
+        if tag == "input":
             self._input(attribut)
-        elif tag == "button" and self._i_formularet:
+        elif tag == "button":
             self._i_knapp = True
             self.knappar.append("")
-        elif tag == "a":
-            self._lank = attribut.get("href", "")
-            self.lankar.append((self._lank, ""))
 
     def _input(self, attribut: dict[str, str]) -> None:
         if attribut.get("type") == "hidden":
