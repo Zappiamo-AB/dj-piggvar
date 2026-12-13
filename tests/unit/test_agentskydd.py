@@ -683,7 +683,7 @@ def test_listan_over_codescenes_verktyg_ar_samma_som_i_profilen() -> None:
         "git add -A && git commit -m wip && git push origin HEAD",
         "gh api -X POST repos/Zappiamo-AB/dj-piggvar/pulls -f title=x -F draft=true",
         "gh api -X POST repos/Zappiamo-AB/dj-piggvar/issues/61/comments -f body=x",
-        'python3 scripts/agentskydd.py fraga "Ska priset ändras?"',
+        "python3 scripts/agentskydd.py fraga 'Ska priset ändras?'",
     ],
 )
 def test_efter_30_minuter_tillats_det_som_lamnar_over(kommando: str, projekt: Path) -> None:

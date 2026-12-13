@@ -5,7 +5,7 @@ när den ska fortsätta, med skälet på standard fel. Sessionen får sluta på 
 
 1. **Grön**: `make check` i worktreen går igenom.
 2. **Fråga till ägaren**: revisionsspåret har en fråga, ställd med
-   `python3 scripts/agentskydd.py fraga "<frågan>"`. Då körs inte `make check`.
+   `python3 scripts/agentskydd.py fraga '<frågan>'`. Då körs inte `make check`.
 3. **Tiden är slut**: 30 minuter har gått. En `make check` som pågår då avbryts.
 
 Starten kopplar in skriptet från klonen av `main` med inställningarna från
@@ -44,8 +44,12 @@ GRON = "make check är grön"
 ROD = "make check är röd"
 EFTER_ROD = (
     "Rätta felen och kör make check igen. Går det inte utan ägaren (docs/autonomt.md): kör "
-    'python3 scripts/agentskydd.py fraga "<frågan>", pusha det som är gjort och öppna ett '
-    "utkast till PR med frågan överst"
+    "python3 scripts/agentskydd.py fraga '<frågan>' (enkla citattecken, ingen backtick), "
+    "pusha det som är gjort och öppna ett utkast till PR med frågan överst"
+)
+EFTER_ANNAT = (
+    "Hookkommandot från starten är trasigt, och det går inte att rätta i sessionen. Pusha "
+    "det som är gjort och gör inget mer. Sessionen stoppas när tiden är slut"
 )
 
 
@@ -113,7 +117,8 @@ def provar_slutet(plats: Plats) -> int:
     skriv_rad(plats.logg, rad(anrop, "Stop", slut.far_sluta, slut.regel))
     if slut.far_sluta:
         return 0
-    besked = f"Stoppat av agentskyddet: {slut.regel}. {EFTER_ROD}."
+    efter = EFTER_ROD if slut.regel == ROD else EFTER_ANNAT
+    besked = f"Stoppat av agentskyddet: {slut.regel}. {efter}."
     print(f"{besked}\n{slut.utskrift}", file=sys.stderr)
     return NEKA
 

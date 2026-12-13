@@ -90,7 +90,7 @@ def test_sessionen_far_inte_sluta_nar_make_check_ar_rod(
     assert "make check är röd" in besked
     assert "FAILED test_pris" in besked
     assert "rad 1\n" not in besked, "bara slutet av utskriften visas"
-    assert 'python3 scripts/agentskydd.py fraga "<frågan>"' in besked
+    assert "python3 scripts/agentskydd.py fraga '<frågan>'" in besked
     (rad,) = _rader(projekt)
     assert rad["beslut"] == "nekat"
     assert rad["regel"] == "make check är röd"
@@ -126,13 +126,12 @@ def test_make_check_avbryts_nar_tiden_tar_slut(
 ) -> None:
     """Kontrollen och det den har startat stoppas, och sessionen får lämna över."""
     efterat = projekt.parent / "levde-vidare"
-    langsam = ("sh", "-c", f"(sleep 3; touch {shlex.quote(str(efterat))}) & wait")
-    borjan = time.monotonic()
-    assert _stopp(projekt, monkeypatch, langsam, minuter=30 - 1 / 60) == 0
-    assert time.monotonic() - borjan < 2.5
+    langsam = ("sh", "-c", f"(sleep 1; touch {shlex.quote(str(efterat))}) & wait")
+    assert _stopp(projekt, monkeypatch, langsam, minuter=30 - 0.2 / 60) == 0
     assert _rader(projekt)[-1]["regel"] == "tiden är slut"
-    time.sleep(3)
-    assert not efterat.exists()
+    assert not efterat.exists(), "hooken väntade inte på kontrollen"
+    time.sleep(1.2)
+    assert not efterat.exists(), "det kontrollen startade stoppades också"
 
 
 @pytest.mark.parametrize("start", ["", "nyss"])
@@ -143,7 +142,9 @@ def test_stop_hooken_slapper_inte_igenom_nar_starttiden_inte_gar_att_lasa(
     monkeypatch.setattr(sys, "stdin", io.StringIO("{}"))
     assert skript.main(["stopp", str(projekt), start, str(_logg(projekt))]) == 2
     assert not _kontrollen_kordes(projekt)
-    assert "starttid" in capsys.readouterr().err
+    besked = capsys.readouterr().err
+    assert "starttid" in besked
+    assert "make check" not in besked, "kontrollen kördes aldrig, så beskedet nämner den inte"
 
 
 @pytest.mark.parametrize(

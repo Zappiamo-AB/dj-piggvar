@@ -46,6 +46,18 @@ def _kor(anrop: object, projekt: Path, monkeypatch: pytest.MonkeyPatch) -> int:
     return skript.main(["hook", str(projekt), str(int(START)), str(_logg(projekt))])
 
 
+# Former som kör något annat än worktreens skript (förgranskningen av #82).
+INTE_KOMMANDOT_FRAGA = (
+    "python3 src/agentskydd.py fraga x",
+    "PYTHONPATH=tmp python3 scripts/agentskydd.py fraga x",
+    "python3 \"-cimport os; os.system('make dev')\" scripts/agentskydd.py fraga x",
+    "python3 -I scripts/agentskydd.py fraga x",
+    "uv run python scripts/agentskydd.py fraga x",
+    "cd src && python3 scripts/agentskydd.py fraga x",
+    "/tmp/python3 scripts/agentskydd.py fraga x",
+)
+
+
 def _bash(kommando: str) -> dict[str, Any]:
     return {"tool_name": "Bash", "tool_input": {"command": kommando}}
 
@@ -139,8 +151,10 @@ def test_hooken_nekar_nar_revisionssparet_inte_gar_att_skriva(
 @pytest.mark.parametrize(
     "kommando",
     [
+        "python3 scripts/agentskydd.py fraga 'Ska priset ändras?'",
         'python3 scripts/agentskydd.py fraga "Ska priset ändras?"',
-        "/usr/bin/python3 -I scripts/agentskydd.py fraga Ska priset ändras?",
+        "/usr/bin/python3 scripts/agentskydd.py fraga Ska priset ändras?",
+        "python3 ./scripts/agentskydd.py fraga 'Ska priset ändras?'",
         "scripts/agentskydd.py fraga 'Ska priset ändras?'",
         'git add -A && python3 scripts/agentskydd.py fraga "Ska priset ändras?"',
     ],
@@ -162,6 +176,7 @@ def test_fragan_skrivs_i_revisionssparet(
         "python3 scripts/annat.py fraga x",
         "python3 scripts/agentskydd.py fraga",
         "ls scripts/agentskydd.py fraga",
+        *INTE_KOMMANDOT_FRAGA,
     ],
 )
 def test_annat_an_kommandot_fraga_ar_ingen_fraga(
@@ -196,6 +211,22 @@ def test_kommandot_fraga_visar_fragan_och_vad_agenten_gor_sedan(
     utdata = capsys.readouterr().out
     assert "Fråga till ägaren: Ska priset ändras?" in utdata
     assert "utkast" in utdata
+
+
+@pytest.mark.parametrize("kommando", INTE_KOMMANDOT_FRAGA)
+def test_efter_30_minuter_nekas_det_som_bara_liknar_kommandot_fraga(
+    kommando: str, projekt: Path
+) -> None:
+    session = skript.Session(projekt=projekt, katalog=projekt, tiden_ar_slut=True)
+    skal = skript.skal_att_neka_anrop(_bash(kommando), session)
+    assert skal is not None
+    assert "Tiden är slut" in skal
+
+
+def test_efter_30_minuter_tillats_kommandot_fraga(projekt: Path) -> None:
+    session = skript.Session(projekt=projekt, katalog=projekt, tiden_ar_slut=True)
+    kommando = "python3 scripts/agentskydd.py fraga 'Ska priset ändras?'"
+    assert skript.skal_att_neka_anrop(_bash(kommando), session) is None
 
 
 # --- Platsen och tiden ----------------------------------------------------------------------

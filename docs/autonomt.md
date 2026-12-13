@@ -144,10 +144,12 @@ nytt beroende, något som kostar pengar eller rör AWS, eller ett acceptanstest 
 ändras), ställ frågan så här:
 
 ```sh
-python3 scripts/agentskydd.py fraga "<frågan>"
+python3 scripts/agentskydd.py fraga '<frågan>'
 ```
 
-Skriv kommandot så, utan `uv run` framför, annars känner hooken inte igen det. Pusha sedan det
+Skriv kommandot precis så, från worktreens rot: utan `uv run`, variabler eller flaggor till
+`python3`, annars känner hooken inte igen det. Frågan står i enkla citattecken och utan
+backtick, eftersom skalet annars kör det som står mellan dem. Pusha sedan det
 som är gjort, öppna ett utkast till PR med frågan överst i beskrivningen och avsluta med frågan
 som ditt sista svar. Kommandot fungerar också efter 30 minuter.
 

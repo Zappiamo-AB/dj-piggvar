@@ -1211,7 +1211,7 @@ prövas i T196. Sessioner med godkännanden startas som i dag.
 **Så slutar en session**: på ett av tre sätt, och Stop-hooken släpper bara igenom dem.
 
 1. **Grön**: `make check` går igenom. Sessionen har öppnat en PR.
-2. **Fråga till ägaren**: agenten kör `python3 scripts/agentskydd.py fraga "<frågan>"`. Frågan
+2. **Fråga till ägaren**: agenten kör `python3 scripts/agentskydd.py fraga '<frågan>'`. Frågan
    skrivs i revisionsspåret av hooken, som ser anropet, och agenten avslutar med frågan som sitt
    sista svar, så att den syns i terminalen. Stop-hooken släpper igenom även på rött. Det som
    är gjort pushas till grenen, och en PR öppnas i så fall som utkast med frågan överst.
@@ -1601,11 +1601,15 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
   inte att läsa svarar hooken 2.
 - *Kommandot `fraga` skriver inte själv i loggen.* Agenten kör kopian i sin worktree, som
   inte vet var loggen ligger och inte ska lita på miljön för det. `PreToolUse`-hooken från
-  klonen känner igen anropet (`python3 scripts/agentskydd.py fraga …`, också med hel sökväg
-  eller utan `python3`) och skriver frågan i samma rad som beslutet, om anropet tilläts.
+  klonen känner igen anropet och skriver frågan i samma rad som beslutet, om anropet
+  tilläts. Bara formen `python3 scripts/agentskydd.py fraga …` känns igen: utan variabler
+  framför, utan flaggor till `python3`, och med en sökväg som är worktreens egen kopia av
+  skriptet, som är skrivskyddad i sandlådan. Den första versionen kände igen filnamnet, och
+  förgranskningen av #82 visade att ett eget skript med samma namn, `PYTHONPATH=…` framför
+  eller `python3 "-c…"` då gick att köra efter 30 minuter.
   Kommandot skriver ut frågan och vad agenten gör sedan: pushar, öppnar ett utkast till PR
-  med frågan överst och avslutar med frågan. `uv run python scripts/agentskydd.py fraga`
-  känns inte igen, och det står i `docs/autonomt.md`.
+  med frågan överst och avslutar med frågan. Frågan skrivs i enkla citattecken och utan
+  backtick, eftersom skalet annars kör det som står mellan dem.
 - *Revisionsspåret*: en rad JSON per beslut med `tid` (UTC), `session` (Claude Codes
   `session_id`), `verktyg`, `beslut`, `regel` (skälet när anropet nekades), `anrop`
   (kommandot eller filen, högst 500 tecken) och `fraga`. Stop-hooken skriver rader med

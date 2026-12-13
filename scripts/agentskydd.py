@@ -18,7 +18,7 @@ Reglerna:
 - **Efter 30 minuter** tillåts bara det som lämnar över: `git add`, `git commit`, `git push`,
   `git status`, `gh api` och kommandot `fraga`.
 
-**Frågan till ägaren**: agenten kör `python3 scripts/agentskydd.py fraga "<frågan>"`.
+**Frågan till ägaren**: agenten kör `python3 scripts/agentskydd.py fraga '<frågan>'`.
 Kommandot visar bara frågan. Det är hooken, som ser anropet, som skriver frågan i
 revisionsspåret. Kopian av skriptet i worktreen behöver alltså inte veta var loggen ligger.
 
@@ -70,8 +70,11 @@ STOPPSKRIPT = "agentstopp.py"
 # Stop-hooken avbryter själv `make check` när tiden är slut. Claude Codes egen gräns för
 # hooken ligger en minut efter, så att det är skriptet som svarar.
 STOPP_TIDSGRANS = GRANS_MINUTER * 60 + 60
-SKRIPTNAMN = "agentskydd.py"
-PYTHON = re.compile(r"python[\d.]*")
+# Kommandot `fraga` känns bara igen i den form som dokumentationen anger: `python3` utan
+# flaggor och utan variabler framför, och worktreens egen kopia av skriptet, som är
+# skrivskyddad i sandlådan. Annars kunde ett eget skript med samma namn köras efter 30 minuter.
+SKRIPT_I_WORKTREEN = "scripts/agentskydd.py"
+PYTHON = frozenset({"python3", SYSTEMETS_PYTHON})
 # Samma lista som `CS_ENABLED_TOOLS` i `scripts/agentprofil.py`. Ett test håller dem lika.
 CODESCENE_VERKTYG = (
     "code_health_review",
@@ -174,8 +177,9 @@ DELAT_FIND = (
 RECEPTEN = "bara gh api fungerar i en autonom session, se recepten i docs/autonomt.md"
 OSKRIVBAR_LOGG = "revisionsspåret går inte att skriva"
 EFTER_FRAGAN = (
-    "Frågan står i revisionsspåret. Pusha det som är gjort, öppna ett utkast till PR med "
-    "frågan överst och avsluta med frågan som ditt sista svar, så att ägaren ser den."
+    "Frågan står i revisionsspåret när sessionen är autonom. Pusha det som är gjort, öppna "
+    "ett utkast till PR med frågan överst och avsluta med frågan som ditt sista svar, så att "
+    "ägaren ser den."
 )
 
 
@@ -673,31 +677,31 @@ def skal_for_delat_find(enkelt: list[str]) -> str | None:
 # --- Frågan till ägaren ---------------------------------------------------------------------
 
 
-def utan_python(enkelt: list[str]) -> list[str]:
-    """Kommandot utan `python3` och dess flaggor framför skriptet."""
-    if not PYTHON.fullmatch(program(enkelt)):
-        return enkelt
-    rest = enkelt[1:]
-    while rest and rest[0].startswith("-"):
-        rest = rest[1:]
-    return rest
+def ar_worktreens_skript(sokvag: str, session: Session) -> bool:
+    """Sant om sökvägen är `scripts/agentskydd.py` i worktreen, från varje katalog som
+    kommandot kan stå i."""
+    return set(i_projektet(sokvag, session)) == {SKRIPT_I_WORKTREEN}
 
 
-def fragan_i(enkelt: list[str]) -> str:
-    """Frågan i `python3 scripts/agentskydd.py fraga "<frågan>"`. Tom text för allt annat."""
-    rest = utan_python(utan_variabler(enkelt))
-    if program(rest) != SKRIPTNAMN or rest[1:2] != ["fraga"]:
+def fragan_i(enkelt: list[str], session: Session) -> str:
+    """Frågan i `python3 scripts/agentskydd.py fraga '<frågan>'`. Tom text för allt annat,
+    också när kommandot har variabler framför eller flaggor till python."""
+    rest = enkelt[1:] if enkelt[:1] and enkelt[0] in PYTHON else enkelt
+    if rest[1:2] != ["fraga"] or not ar_worktreens_skript(rest[0], session):
         return ""
     return " ".join(rest[2:])
 
 
-def fragan_i_anropet(anrop: Mapping[str, Any]) -> str:
+def fragan_i_anropet(anrop: Mapping[str, Any], session: Session) -> str:
     """Frågan till ägaren i ett Bash-anrop, eller tom text."""
     indata = anrop.get("tool_input")
     if anrop.get("tool_name") != "Bash" or not isinstance(indata, dict):
         return ""
-    kommandon = enkla_kommandon(str(indata.get("command", ""))) or []
-    return next((fraga for fraga in map(fragan_i, kommandon) if fraga), "")
+    fragor = []
+    for enkelt in enkla_kommandon(str(indata.get("command", ""))) or []:
+        fragor.append(fragan_i(enkelt, session))
+        session = efter_cd(enkelt, session)
+    return next((fraga for fraga in fragor if fraga), "")
 
 
 # --- Tidsgränsen ----------------------------------------------------------------------------
@@ -709,11 +713,14 @@ def lamnar_over(karna: list[str]) -> bool:
     namn = program(karna)
     if namn == "git":
         return git_argument(karna)[:1] in [[ett] for ett in sorted(GIT_LAMNAR_OVER)]
-    return namn == "cat" or karna[:2] == ["gh", "api"] or bool(fragan_i(karna))
+    return namn == "cat" or karna[:2] == ["gh", "api"]
 
 
-def skal_for_tiden(karna: list[str], session: Session) -> str | None:
-    if session.tiden_ar_slut and not lamnar_over(karna):
+def skal_for_tiden(enkelt: list[str], session: Session) -> str | None:
+    """Efter 30 minuter tillåts bara det som lämnar över och kommandot `fraga`. Frågan
+    prövas på hela kommandot, så att variabler framför den inte godtas."""
+    far_koras = lamnar_over(karnan(enkelt)) or bool(fragan_i(enkelt, session))
+    if session.tiden_ar_slut and not far_koras:
         return TIDEN_AR_SLUT
     return None
 
@@ -727,7 +734,7 @@ def skal_att_neka_kommando(enkelt: list[str], session: Session) -> str | None:
     regel = REGLER.get(program(karna), ingen_regel)
     return forsta_skalet(
         [
-            skal_for_tiden(karna, session),
+            skal_for_tiden(enkelt, session),
             skal_for_skyddade(omdirigeringar(enkelt), session),
             skal_for_beroenden(enkelt),
             skal_for_delat_find(enkelt),
@@ -834,8 +841,8 @@ def provar_anropet(plats: Plats) -> int:
     session = las_session(anrop, plats.worktree, plats.start, time.time())
     skal = OLASLIG_SESSION if session is None else skal_att_neka_anrop(anrop, session)
     raden = rad(anrop, str(anrop.get("tool_name", "")), skal is None, skal or "")
-    if skal is None:
-        raden["fraga"] = fragan_i_anropet(anrop)
+    if session is not None and skal is None:
+        raden["fraga"] = fragan_i_anropet(anrop, session)
     if not skriv_rad(plats.logg, raden):
         skal = skal or OSKRIVBAR_LOGG
     if skal is None:
