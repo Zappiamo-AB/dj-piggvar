@@ -112,8 +112,8 @@ Hooken är ett skyddsräcke som ger ett tydligt besked. Gränserna är sandlåda
 | Efter 30 minuter | allt utom `git add`, `git commit`, `git push`, `git status` och `gh api` | lämna över: pusha och öppna ett utkast till PR som säger vad som återstår |
 
 Hooken nekar också ett kommando som den inte kan tolka, till exempel med ett oavslutat
-citattecken eller en del som börjar med en flagga (`find … -exec x \; -print`: skriv `-exec`
-sist och avsluta med `+`). Skriv då kommandot enklare. Den prövar varje del av ett sammansatt kommando,
+citattecken. Skriv då kommandot enklare. Ett `find` med `\;` följt av fler uttryck som
+skriver (`find … -exec x \; -delete`) nekas också: skriv ett enda `-exec`, sist i kommandot. Den prövar varje del av ett sammansatt kommando,
 också det som står i `bash -c "..."`, `$(...)` och efter `env`, `sudo` eller `xargs`. En
 relativ sökväg prövas från anropets katalog och från varje katalog som ett `cd` tidigare i
 samma kommando kan ha lett till, och efter `git -C`. Därför kan `cd src && echo x >

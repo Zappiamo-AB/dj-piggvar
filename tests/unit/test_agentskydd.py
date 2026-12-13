@@ -514,6 +514,11 @@ def test_vanligt_arbete_efter_byte_av_katalog_tillats(kommando: str, projekt: Pa
         "find src -maxdepth 0 -exec git status {} + -exec rm config/prisregler.toml {} +",
         "find src -maxdepth 0 -execdir true \\; -execdir rm config/prisregler.toml \\;",
         "find src -maxdepth 0 -exec true \\; -delete",
+        "find src -maxdepth 0 -exec true \\; , -exec rm config/prisregler.toml \\;",
+        "find src -maxdepth 0 -exec true \\; ! -fprint config/prisregler.toml",
+        "find src -maxdepth 0 -exec true \\; -o -fls config/prisregler.toml",
+        "find src -maxdepth 0 -exec sh -c 'rm config/prisregler.toml' \\;",
+        "find src -maxdepth 0 -exec bash -lc 'git clean -fd' +",
     ],
 )
 def test_find_som_skriver_dar_skyddade_filer_finns_nekas(kommando: str, projekt: Path) -> None:
@@ -530,6 +535,8 @@ def test_find_som_skriver_dar_skyddade_filer_finns_nekas(kommando: str, projekt:
         "find src -name '*.py' -exec grep -l agentskydd {} +",
         "find src -name '*.py' -fprint dist/filer.txt",
         "find src -name '*.py' -exec grep -l agentskydd {} \\;",
+        "find src -name '*.py' -exec grep -l agentskydd {} \\; -print",
+        "find src -name '*.py' -exec sh -c 'wc -l \"$1\"' _ {} \\;",
     ],
 )
 def test_find_som_laser_eller_stadar_utan_skyddade_filer_tillats(
@@ -554,9 +561,24 @@ def test_stora_bokstaver_hjalper_inte(projekt: Path) -> None:
     assert _skriv("specs/001-webbplats/SPEC.md", projekt) is not None
 
 
-def test_ett_kommando_som_borjar_med_en_flagga_nekas(projekt: Path) -> None:
-    """Det uppstår bara när `;` har delat ett kommando, som `find … -exec x \\; -delete`."""
-    assert _bash("true; -exec rm config/prisregler.toml", projekt) is not None
+@pytest.mark.parametrize(
+    "kommando",
+    ["true; -exec rm config/prisregler.toml", "true; , -delete", "true; ! -fprint x"],
+)
+def test_en_del_med_ett_ord_fran_find_utan_find_nekas(kommando: str, projekt: Path) -> None:
+    """Den uppstår när `\\;` har delat ett `find`, och går då inte att pröva."""
+    assert _bash(kommando, projekt) is not None
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "xargs sh -c 'git reset --hard'",
+        "git status | xargs -I{} bash -c 'rm -rf /tmp/annat'",
+    ],
+)
+def test_ett_skal_bakom_ett_annat_program_provas(kommando: str, projekt: Path) -> None:
+    assert _bash(kommando, projekt) is not None
 
 
 @pytest.mark.parametrize("kommando", ['git commit -m "oavslutat', "echo 'oavslutat"])

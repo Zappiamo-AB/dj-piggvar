@@ -138,9 +138,9 @@ TIDEN_AR_SLUT = (
 )
 NYTT_BEROENDE = "ett ändrat beroende är ägarens beslut. Stanna och fråga ägaren"
 OTOLKBART = "kommandot går inte att tolka. Skriv det enklare, ett kommando i taget"
-BORJAR_MED_FLAGGA = (
-    "ett kommando börjar med en flagga och går inte att tolka. Skriv find med ett enda "
-    "-exec som slutar med +"
+DELAT_FIND = (
+    "ett find-uttryck står utan find och går inte att pröva. Skriv find med ett enda -exec, "
+    "sist i kommandot"
 )
 RECEPTEN = "bara gh api fungerar i en autonom session, se recepten i docs/autonomt.md"
 
@@ -339,6 +339,12 @@ def efter_c_flaggan(enkelt: list[str]) -> list[str]:
     return enkelt[platser[0] + 1 : platser[0] + 2] if platser else []
 
 
+def texter_till_skal(enkelt: list[str]) -> list[str]:
+    """Texten efter `-c` för varje skal i kommandot, också bakom `find -exec` och `xargs`."""
+    platser = [plats for plats, ett in enumerate(enkelt) if os.path.basename(ett) in SKAL]
+    return [text for plats in platser for text in efter_c_flaggan(enkelt[plats:])]
+
+
 def texter_i_andra_skal(enkelt: list[str]) -> list[str]:
     """Text som körs som egna kommandon: `$(...)` och backtick, `bash -c` och `eval`.
 
@@ -347,9 +353,8 @@ def texter_i_andra_skal(enkelt: list[str]) -> list[str]:
     """
     hela = " ".join(enkelt)
     texter = [hela.replace("$(", " ; ").replace("`", " ; ")] if "$(" in hela or "`" in hela else []
+    texter.extend(texter_till_skal(enkelt))
     karna = karnan(enkelt)
-    if program(karna) in SKAL:
-        texter.extend(efter_c_flaggan(karna))
     if program(karna) == "eval":
         texter.append(" ".join(karna[1:]))
     return texter
@@ -598,10 +603,14 @@ def efter_cd(enkelt: list[str], session: Session) -> Session:
     return i_katalogen(mal[0] if mal else "~", session)
 
 
-def skal_for_flagga_forst(enkelt: list[str]) -> str | None:
-    """Ett kommando som börjar med en flagga uppstår bara när `;` har delat ett kommando,
-    till exempel `find … -exec x \\; -exec y \\;`. Resten av det går då inte att pröva."""
-    return BORJAR_MED_FLAGGA if program(utan_variabler(enkelt)).startswith("-") else None
+def skal_for_delat_find(enkelt: list[str]) -> str | None:
+    """Ord som `-exec`, `-delete` och `-fprint` i ett kommando som inte är `find`.
+
+    Tolken kan inte skilja `\\;` från ett riktigt `;`. `find … -exec x \\; -exec y \\;` delas
+    därför i två, och den andra delen börjar med `-exec`, `!` eller `,` och har ingen regel.
+    """
+    ord_fran_find = (FIND_SKRIVER | FIND_SKRIVER_FIL) & set(enkelt)
+    return DELAT_FIND if ord_fran_find and program(karnan(enkelt)) != "find" else None
 
 
 # --- Tidsgränsen ----------------------------------------------------------------------------
@@ -634,7 +643,7 @@ def skal_att_neka_kommando(enkelt: list[str], session: Session) -> str | None:
             skal_for_tiden(karna, session),
             skal_for_skyddade(omdirigeringar(enkelt), session),
             skal_for_beroenden(enkelt),
-            skal_for_flagga_forst(enkelt),
+            skal_for_delat_find(enkelt),
             regel(karna, session),
         ]
     )
