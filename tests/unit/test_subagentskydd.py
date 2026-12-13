@@ -306,6 +306,78 @@ def test_hooken_svarar_2_for_grep_med_klamrar(monkeypatch: pytest.MonkeyPatch) -
     assert skript.main() == 2
 
 
+# --- ett ord får inte börja med ett jokertecken (research R35 punkt 2, agentgranskningen
+# av #90) ---
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -rn T222 *",
+        "grep -rn T222 ?",
+        "grep -rn T222 [a-z]*",
+        "grep -rn T222 *.md",
+        "grep -rn T222 specs *",
+        "grep -rn * specs",
+        "git diff *",
+        "git diff origin/main...HEAD -- *",
+        "git log -p -- ?",
+        "git show [a-z]*",
+    ],
+)
+def test_ett_ord_som_borjar_med_ett_jokertecken_nekas_i_grep_och_git(kommando: str) -> None:
+    """Skalet byter ut `*` mot filnamnen efter att hooken har prövat kommandot.
+
+    En fil i repots rot med ett namn som börjar med `--filter=` blir då en flagga.
+    """
+    assert skript.skal_att_neka_bash(kommando, PROJEKT) is not None
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -rn T222 '*'",
+        'grep -rn T222 "*"',
+        "grep -rn T222 '?'",
+        "grep -rn '[X]' specs",
+        'grep -rn "[X]" specs',
+        "git diff origin/main...HEAD -- '*.py'",
+        'git log -p -- "[a-z]*"',
+    ],
+)
+def test_ett_ord_som_borjar_med_ett_jokertecken_nekas_ocksa_inom_citattecken(
+    kommando: str,
+) -> None:
+    assert skript.skal_att_neka_bash(kommando, PROJEKT) is not None
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -rn T222 src/*",
+        "grep -rn T222 specs/*/tasks.md",
+        "grep -rn T222 scripts/[a-z]*.py",
+        "grep -rn T22? specs",
+        "grep -rn 'T22[12]' specs",
+        "grep -rn --include=*.py T222 scripts",
+        "git diff origin/main...HEAD -- src/*",
+        "git log --oneline -- 'tests/unit/*.py'",
+    ],
+)
+def test_ett_jokertecken_langre_in_i_ordet_tillats(kommando: str) -> None:
+    """`src/*` expanderar till sökvägar som börjar med `src/`, aldrig till en flagga."""
+    assert skript.skal_att_neka_bash(kommando, PROJEKT) is None
+
+
+def test_hooken_svarar_2_for_grep_med_ett_ord_som_borjar_med_ett_jokertecken(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    anrop = {"tool_name": "Bash", "tool_input": {"command": "grep -rn T222 *"}}
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(PROJEKT))
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(anrop)))
+    assert skript.main() == 2
+
+
 def test_hooken_svarar_0_for_grep_i_repot(monkeypatch: pytest.MonkeyPatch) -> None:
     anrop = {"tool_name": "Bash", "tool_input": {"command": "grep -rn TILLATNA scripts"}}
     monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(PROJEKT))

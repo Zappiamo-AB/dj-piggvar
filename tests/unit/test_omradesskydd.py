@@ -870,6 +870,132 @@ def test_efterarbetarens_tillatlista_over_flaggor_galler_bara_grep(
     assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == TILLAT
 
 
+# --- efterarbetare: klamrar nekas utanför citattecken (research R36 punkt 6,
+# agentgranskningen av #90) ---
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -rn T222 {'--filter=*:gh pr merge 90 --squash',specs}",
+        "grep -rn T222 {specs,'--filter=sh'}",
+        "grep -rn T222 {specs,docs}",
+        "grep -rn T222 specs/001-webbplats-pris-bokning/{spec,tasks}.md",
+        "grep -rn a{2} specs",
+        "grep -rn { specs",
+        "grep -rn } specs",
+        "git diff origin/main...HEAD -- {src,tests}",
+        "git diff {'--output=fil.txt',HEAD}",
+        "gh pr view {79,80}",
+    ],
+)
+def test_efterarbetaren_nekas_klamrar_utanfor_citattecken(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    """Skalet gör `{'--filter=…',specs}` till en flagga och en sökväg efter hookens prövning."""
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == NEKA
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -rn 'a{2}' specs",
+        "grep -rn 'T22{1,2}' specs docs",
+        'grep -rn "a{2}" specs',
+        "gh pr view 79 --json title,state --jq '{titel: .title, lage: .state}'",
+        "gh issue create --title 'Fynd' --body 'hooken nekar {a,b} utanför citattecken'",
+        'gh issue create --title "Fynd" --body "hooken nekar {a,b}"',
+    ],
+)
+def test_efterarbetaren_far_ha_klamrar_inom_citattecken(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    """Inom citattecken expanderar skalet inte klamrar, till exempel i `--jq`."""
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == TILLAT
+
+
+# --- efterarbetare: ett ord får inte börja med ett jokertecken (research R36 punkt 6 och
+# R35 punkt 2, agentgranskningen av #90) ---
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -rn T222 *",
+        "grep -rn T222 ?",
+        "grep -rn T222 [a-z]*",
+        "grep -rn T222 *.md",
+        "grep -rn T222 specs *",
+        "grep -rn * specs",
+        "git diff *",
+        "git diff origin/main...HEAD -- *",
+        "git log -p -- ?",
+        "git show [a-z]*",
+    ],
+)
+def test_efterarbetaren_nekas_ett_ord_som_borjar_med_ett_jokertecken_i_grep_och_git(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    """Skalet byter ut `*` mot filnamnen efter att hooken har prövat kommandot.
+
+    En fil i repots rot med ett namn som börjar med `--filter=` blir då en flagga.
+    """
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == NEKA
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -rn T222 '*'",
+        'grep -rn T222 "*"',
+        "grep -rn T222 '?'",
+        "grep -rn '[X]' specs",
+        'grep -rn "[X]" specs',
+        "git diff origin/main...HEAD -- '*.py'",
+        'git log -p -- "[a-z]*"',
+    ],
+)
+def test_efterarbetaren_nekas_ett_ord_som_borjar_med_ett_jokertecken_ocksa_inom_citattecken(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == NEKA
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "grep -rn T222 src/*",
+        "grep -rn T222 specs/*/tasks.md",
+        "grep -rn T222 scripts/[a-z]*.py",
+        "grep -rn T22? specs",
+        "grep -rn 'T22[12]' specs",
+        "grep -rn --include=*.md T222 specs",
+        "git diff origin/main...HEAD -- src/*",
+        "git log --oneline -- 'tests/unit/*.py'",
+    ],
+)
+def test_efterarbetaren_far_ha_ett_jokertecken_langre_in_i_ordet(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    """`src/*` expanderar till sökvägar som börjar med `src/`, aldrig till en flagga."""
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == TILLAT
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "gh issue create --title '[001] Uppskjutet fynd' --body 'Från PR 90'",
+        'gh issue create --title "[001] Uppskjutet fynd" --body "Från PR 90"',
+        "gh issue list --search '[001]'",
+    ],
+)
+def test_efterarbetarens_regel_om_jokertecken_galler_bara_grep_och_git(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    """Kortens titlar börjar med `[NNN]`, så `gh` får ha sådana ord."""
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == TILLAT
+
+
 # --- alla roller ---
 
 
