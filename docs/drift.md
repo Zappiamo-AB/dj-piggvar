@@ -191,7 +191,8 @@ kan gå till alla adresser när identiteten är verifierad.
 
   ```sh
   aws sesv2 get-email-identity --email-identity zappiamo.se --profile zappiamo \
-    --region eu-north-1 --query "{dkim: DkimAttributes.Status, mailFrom: MailFromAttributes.MailFromDomainStatus}"
+    --region eu-north-1 \
+    --query "{sending: VerifiedForSendingStatus, dkim: DkimAttributes.Status, mailFrom: MailFromAttributes.MailFromDomainStatus}"
   ```
 
 ## Logg
