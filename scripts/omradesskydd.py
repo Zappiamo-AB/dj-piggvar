@@ -7,14 +7,22 @@ tillåta och 2 för att neka, med skälet på standard fel.
 
 - `testskrivare` får bara skriva (`Edit`, `Write`) under `tests/`.
 - `implementerare` får skriva i repot, men inte under `tests/` och inte i de styrande
-  dokumenten (`specs/`, `.specify/`, `.claude/` och `CLAUDE.md`), hur namnen än skrivs med
-  stora och små bokstäver. Bara den får köra CodeScenes `code_health_review`.
+  dokumenten (`specs/`, `.specify/`, `.claude/` och `CLAUDE.md`). Bara den får köra
+  CodeScenes `code_health_review`.
+- Första ledet i sökvägen jämförs utan hänsyn till stora och små bokstäver för båda, så
+  `Tests/` är testskrivarens område och stängt för implementeraren.
 - Ingen av dem får köra `git commit`, `git push` eller `gh` i `Bash`, inte heller som en del
-  av en kedja med `;`, `&&`, `||` eller `|`.
+  av en kedja med `;`, `&&`, `||` eller `|`, eller på en egen rad. En radbrytning utanför
+  citattecken skiljer kommandon. En radbrytning inom citattecken gör det inte.
 - `efterarbetare` ändrar inga filer. Dess `Bash` får bara köra kommandona i
   `EFTERARBETARENS_KOMMANDON`, ett kommando i taget. Där finns inte `gh pr merge`,
   `gh pr close` eller `gh issue close`. Dess git-kommandon får inte ha flaggorna i
   `FORBJUDNA_FLAGGOR`, som skriver till en fil eller läser filer utanför repot.
+- Efterarbetarens kommando prövas tecken för tecken (`FORBJUDNA_TECKEN`). Utanför
+  citattecken nekas skaltecknen, alltså `;`, `&`, `|`, `<`, `>`, backtick, `$`, `#`,
+  radbrytning och omvänt snedstreck. Inom enkla citattecken tillåts alla tecken, eftersom
+  skalet inte kör något där. Inom dubbla citattecken nekas backtick och `$`, som kör
+  kommandon, och omvänt snedstreck, som annars kunde dölja var citatet slutar.
 - `Read`, `Grep`, `Glob` och `SubagentHandback` (svaret till sessionen som startade
   subagenten) släpps igenom för alla tre.
 
@@ -49,17 +57,19 @@ FRIA_VERKTYG = frozenset({"Read", "Grep", "Glob", "SubagentHandback"})
 SKRIVVERKTYG = frozenset({"Edit", "Write"})
 KODHALSOGRANSKNING = "mcp__codescene__code_health_review"
 
-# Första ledet i sökvägen, räknat från repots rot. Det som är stängt för implementeraren
-# jämförs med små bokstäver, eftersom `claude.md` och `CLAUDE.md` är samma fil på ett
-# filsystem som inte skiljer på stora och små bokstäver, till exempel macOS.
+# Första ledet i sökvägen, räknat från repots rot. Det jämförs med små bokstäver, eftersom
+# `Tests` och `tests` är samma katalog på ett filsystem som inte skiljer på stora och små
+# bokstäver, till exempel macOS.
 TESTKATALOG = "tests"
 STYRANDE_DOKUMENT = frozenset({"specs", ".specify", ".claude", "claude.md"})
 STANGT_FOR_IMPLEMENTERAREN = STYRANDE_DOKUMENT | {TESTKATALOG}
 
 # Det testskrivaren och implementeraren inte får börja ett kommando med.
 FORBJUDNA_KOMMANDON = (("git", "commit"), ("git", "push"), ("gh",))
-# Tecknen som skiljer kommandona i en kedja, till exempel `;`, `&&`, `||` och `|`.
-KEDJETECKEN = frozenset(";&|")
+# Tecknen som skiljer kommandona i en kedja, till exempel `;`, `&&`, `||`, `|` och radbrytning.
+KEDJETECKEN = ";&|\n"
+# Det som skiljer orden i ett kommando. Radbrytningen är inte med, den är ett kedjetecken.
+MELLANRUM = " \t\r"
 
 EFTERARBETARENS_KOMMANDON = frozenset(
     {
@@ -81,7 +91,20 @@ EFTERARBETARENS_KOMMANDON = frozenset(
     }
 )
 # Tecken som kopplar ihop kommandon, styr om utdata eller kör ett kommando inne i ett annat.
-SKALTECKEN = frozenset(";&|<>`$\n\\")
+# `#` är med eftersom skalet slutar läsa raden där, så att ett citattecken efter det inte gäller.
+SKALTECKEN = frozenset(";&|<>`$\n\\#")
+# Lägena när efterarbetarens kommando läses tecken för tecken: utanför citattecken, eller
+# citattecknet som är öppet.
+UTANFOR_CITAT = ""
+ENKELT_CITAT = "'"
+DUBBELT_CITAT = '"'
+# Tecknen som nekas i varje läge. Inom enkla citattecken kör skalet ingenting. Inom dubbla
+# kör det det som står efter backtick och `$`, och `\\"` avslutar inte citatet.
+FORBJUDNA_TECKEN = {
+    UTANFOR_CITAT: SKALTECKEN,
+    ENKELT_CITAT: frozenset(),
+    DUBBELT_CITAT: frozenset("`$\\"),
+}
 # Flaggor som skriver till en fil, eller som låter `git diff` läsa filer utanför repot.
 FORBJUDNA_FLAGGOR = ("--output", "--no-index")
 NEKA = 2
@@ -105,9 +128,10 @@ def led_i_projektet(sokvag: str, projekt: Path) -> tuple[str, ...] | None:
 
 def skal_att_neka_omradet(roll: str, forsta_ledet: str) -> str | None:
     """Skälet att neka rollen att skriva under första ledet, eller None om det är dess område."""
-    if roll == TESTSKRIVARE and forsta_ledet != TESTKATALOG:
+    ledet = forsta_ledet.lower()
+    if roll == TESTSKRIVARE and ledet != TESTKATALOG:
         return "testskrivaren skriver bara under tests/"
-    if roll == IMPLEMENTERARE and forsta_ledet.lower() in STANGT_FOR_IMPLEMENTERAREN:
+    if roll == IMPLEMENTERARE and ledet in STANGT_FOR_IMPLEMENTERAREN:
         return "implementeraren skriver inte under tests/ eller i de styrande dokumenten"
     return None
 
@@ -123,8 +147,12 @@ def skal_att_neka_skrivning(roll: str, sokvag: str, projekt: Path) -> str | None
 
 
 def ord_i_kedjan(kommando: str) -> list[str]:
-    """Orden i kommandot med kedjetecknen som egna ord, eller en tom lista om det inte går."""
-    tolk = shlex.shlex(kommando, posix=True, punctuation_chars=True)
+    """Orden i kommandot med kedjetecknen som egna ord, eller en tom lista om det inte går.
+
+    Ett kedjetecken inom citattecken hör till ordet och blir inget eget ord.
+    """
+    tolk = shlex.shlex(kommando, posix=True, punctuation_chars=KEDJETECKEN)
+    tolk.whitespace = MELLANRUM
     tolk.whitespace_split = True
     try:
         return list(tolk)
@@ -134,7 +162,7 @@ def ord_i_kedjan(kommando: str) -> list[str]:
 
 def ar_kedjetecken(ordet: str) -> bool:
     """Sant om ordet bara består av kedjetecken, till exempel `&&`."""
-    return KEDJETECKEN.issuperset(ordet)
+    return all(tecken in KEDJETECKEN for tecken in ordet)
 
 
 def delkommandon(kommando: str) -> list[list[str]]:
@@ -163,9 +191,26 @@ def skal_att_neka_skrivande_roll(kommando: str) -> str | None:
     return None
 
 
+def lage_efter_tecknet(lage: str, tecken: str) -> str:
+    """Läget efter tecknet: ett citattecken öppnar ett citat, och samma tecken stänger det."""
+    if lage == UTANFOR_CITAT:
+        return tecken if tecken in (ENKELT_CITAT, DUBBELT_CITAT) else UTANFOR_CITAT
+    return UTANFOR_CITAT if tecken == lage else lage
+
+
+def har_forbjudet_tecken(kommando: str) -> bool:
+    """Sant om kommandot har ett tecken som är förbjudet där det står (`FORBJUDNA_TECKEN`)."""
+    lage = UTANFOR_CITAT
+    for tecken in kommando:
+        if tecken in FORBJUDNA_TECKEN[lage]:
+            return True
+        lage = lage_efter_tecknet(lage, tecken)
+    return False
+
+
 def tolka_ett_kommando(kommando: str) -> list[str]:
-    """Orden i kommandot, eller en tom lista om det har skaltecken eller inte går att tolka."""
-    if SKALTECKEN.intersection(kommando):
+    """Orden i kommandot, eller en tom lista om det har ett förbjudet tecken eller är otolkbart."""
+    if har_forbjudet_tecken(kommando):
         return []
     try:
         return shlex.split(kommando)
