@@ -1808,9 +1808,10 @@ efter merge. Provet på en PR från appen görs inte, se sist):
   regeln `fråga till ägaren`.
 - *Datorns Python 3.9*: ruff bytte `timezone.utc` mot `datetime.UTC`, som inte finns i 3.9.
   Tiden skrivs därför med `time.strftime`. Skripten prövades med `/usr/bin/python3 -E -s`.
-- *Inte prövat i sandlådan ännu*: att `make check` går att starta i en egen processgrupp och
-  avbryta där, och att den tillfälliga filen för utskriften går att skapa. Det görs i
-  provkörningen (T199).
+- *Prövat i sandlådan* (T203-starten 2026-12-13): Stop-hooken startar `make check` där och
+  nekar på rött, så den tillfälliga filen för utskriften går att skapa. *Inte prövat ännu*:
+  en grön `make check`, och att `make check` går att avbryta i sin egen processgrupp när
+  tiden är slut. Det görs i nästa provkörning, och T199 är öppen till dess.
 - *Känd rest*: Stop-hooken kör worktreens `Makefile`, som sandlådan inte skrivskyddar.
   Hooken ser inte om PR:en är öppnad, bara om `make check` är grön.
 
@@ -1862,7 +1863,8 @@ som är Claude Codes förval i en ny konfigurationskatalog):
   ser inte vad ett sådant skript skriver (känd rest, issue #85). Filerna var inte skyddade,
   men vanan gör att skyddet för skyddade filer vilar på diffen och på klassificeraren.
 - *Inte prövat*: Stop-hooken med en grön `make check`, avbrottet av `make check` vid 30
-  minuter och vakten vid 35. T203-starten visade däremot att Stop-hooken kör `make check`
+  minuter och vakten vid 35. T199 är därför öppen, och en ny provkörning görs (ägarens
+  beslut 2026-12-13). T203-starten visade däremot att Stop-hooken kör `make check`
   i sandlådan och nekar på rött: fyra rader `make check är röd` på 14 sekunder, av fynd 1.
 - *`--dangerously-skip-permissions` i sandlådan*: rekommendationen är nej tills vidare,
   auto-läget behålls. Auto-läget kostade ett nekat anrop av 16 och ingen väntan, så det
@@ -2086,6 +2088,8 @@ nästa spec skrivs).
 - T203: att hooks (`PreToolUse`) och `permissions.deny` gäller också för subagenternas
   verktygsanrop, och att subagenter i en autonom session körs i samma sandlåda (R34). Annars är
   en subagent en väg runt skydden.
+  - *Resultat*: prövat, se *Prov av subagenter i sandlådan* nedan. Sandlådan, sessionens
+    hook och `permissions.deny` gäller. Rollens egen hook körde inte (T229).
 - T204: om förgranskningen minskar antalet fynd i CI-granskningen och antalet rundor med
   `granska-igen`.
 
@@ -2118,7 +2122,11 @@ och lät dem göra bestämda anrop.
   autonom session. Enligt T203 startar en autonom session därför inte `testskrivare`,
   `implementerare` eller `efterarbetare` förrän T229 är löst. `utforskare`, `forgranskare`
   och de inbyggda typerna är inte prövade var för sig, men för dem gäller samma sak: de
-  hålls av sandlådan och sessionens hook, inte av sin egen hook.
+  hålls av sandlådan och sessionens hook, inte av sin egen hook. `forgranskare` har `Bash`
+  och hålls till läsning bara av sin egen hook (`scripts/subagentskydd.py`), så i
+  sandlådan kan den lika mycket som huvudsessionen. Det är ingen väg runt skydden, men
+  rollen "ändrar inget" håller inte där. Om T229 ska gälla också `forgranskare` och
+  `utforskare` är ägarens beslut.
 
 **Källa**: transkripten för Orcas arbetsytor i `~/.claude/projects/`, `.github/workflows/agentgranskning.yml`
 (utkast hoppas över) och `.claude/skills/granska-pr/SKILL.md`, lästa 2026-12-13. Claude Codes

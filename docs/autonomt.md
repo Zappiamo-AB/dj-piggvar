@@ -8,9 +8,10 @@ står i research R34, reglerna i konstitutionen (Arbetsflöde och kvalitetsgrind
 kommandon och skyddade filer (T197) och Stop-hooken, revisionsspåret och kommandot `fraga`
 (T198), och agentgranskningen i CI är härdad mot text från agentens gren (T205). Skydden som
 konstitutionen kräver före en autonom session finns alltså. Starten läser 1Password med ett
-tjänstekonto som bara når agentens valv (T211). Provkörningen är gjord (T199, research R34,
+tjänstekonto som bara når agentens valv (T211). En första provkörning är gjord (T199, research R34,
 *Provkörningen*): en session tog T220 från start till utkast till PR på under fyra minuter,
-och hooken nekade inget av 16 anrop. Kända hål och rester i skydden står i issue #85.
+och hooken nekade inget av 16 anrop. Den slutade med en fråga och inte med en grön
+`make check`, så T199 är öppen och en ny provkörning görs. Kända hål och rester i skydden står i issue #85.
 
 ## Vad en session kan och inte kan
 
