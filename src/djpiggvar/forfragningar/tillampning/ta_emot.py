@@ -90,7 +90,7 @@ def ta_emot_forfragan(inskick: Inskick, ip: str, beroenden: Beroenden) -> Utfall
     pris = _omraknat_pris(inskick, beroenden.prisberakning)
     if _priset_har_andrats(inskick, pris.prisforslag):
         return PrisAndrat(prisforslag=pris.prisforslag)
-    return _spara(inskick, pris, nu, beroenden)
+    return _spara(inskick, pris, nu, nyckel, beroenden)
 
 
 def _omraknat_pris(inskick: Inskick, prisberakning: Prisberakning) -> OmraknatPris:
@@ -109,14 +109,13 @@ def _priset_har_andrats(inskick: Inskick, prisforslag: Prisforslag) -> bool:
 
 
 def _spara(
-    inskick: Inskick, pris: OmraknatPris, nu: datetime, beroenden: Beroenden
+    inskick: Inskick, pris: OmraknatPris, nu: datetime, nyckel: str, beroenden: Beroenden
 ) -> Mottagen | MojligDubblett:
     """Sparar med en ny referens per försök. Krockar referensen provas en ny.
 
     Pekar dubblettnyckeln på en annan förfrågan sparas inget. Efter fem krockar ges
     `ReferensKrock`.
     """
-    nyckel = dubblettnyckel(inskick.uppgifter)
     for _ in range(ANTAL_FORSOK):
         referens = Referens.ny(beroenden.slump)
         forfragan, _ = Bokningsforfragan.ta_emot(

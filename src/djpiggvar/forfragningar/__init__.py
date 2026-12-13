@@ -23,7 +23,7 @@ from djpiggvar.forfragningar.doman.dubblett import (
     dubblettnyckel,
 )
 from djpiggvar.forfragningar.doman.handelser import ForfraganMottagen
-from djpiggvar.forfragningar.doman.referens import Referens, ReferensKrock, spara_med_ny_referens
+from djpiggvar.forfragningar.doman.referens import Referens, ReferensKrock
 from djpiggvar.forfragningar.doman.varden import (
     Eventuppgifter,
     Faktureringsuppgifter,
@@ -87,6 +87,5 @@ __all__ = [
     "dubblettnyckel",
     "las_bokningsforfragan",
     "overskriden_regel",
-    "spara_med_ny_referens",
     "ta_emot_forfragan",
 ]

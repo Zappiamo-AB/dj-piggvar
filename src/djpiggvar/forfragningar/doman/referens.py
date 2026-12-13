@@ -2,7 +2,8 @@
 
 Numret är `DP-` och sex slumpade tecken i Crockford Base32, till exempel `DP-7K3M9Q`.
 Alfabetet saknar I, L, O och U, så att numret går att läsa upp utan förväxlingar.
-Att numret är unikt säkras av en villkorad skrivning: krockar det provas ett nytt.
+Att numret är unikt säkras av en villkorad skrivning: krockar det provas ett nytt, och
+försöken görs i `ta_emot.py`.
 """
 
 import re
@@ -44,18 +45,3 @@ class Referens:
 
     def __str__(self) -> str:
         return self.varde
-
-
-def spara_med_ny_referens(
-    spara: Callable[[Referens], bool], slump: Slump = secrets.randbelow
-) -> Referens:
-    """Provar nya referenser tills `spara` lyckas och returnerar den som sparades.
-
-    `spara` svarar `False` om referensen redan finns. Efter fem krockar ges `ReferensKrock`.
-    Med drygt en miljard möjliga nummer händer det i praktiken aldrig.
-    """
-    for _ in range(ANTAL_FORSOK):
-        referens = Referens.ny(slump)
-        if spara(referens):
-            return referens
-    raise ReferensKrock(f"Ingen ledig referens efter {ANTAL_FORSOK} försök.")
