@@ -1288,6 +1288,14 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
   `(deny file-write* (subpath "<worktree>/.claude"))`. Prövat för `.claude/`, `.mcp.json`,
   `.github/` samt `hooks` och `config` i huvudrepots `.git`: läsning går, skrivning och
   namnbyte nekas. Reglerna kräver hela sökvägar, så starten skapar dem per worktree.
+- *Gits pekarfiler* (agentgranskningen av #69): det räcker inte att skydda `hooks` och
+  `config`. Filen `.git` i en worktree och filerna `commondir`, `gitdir`, `config` och
+  `config.worktree` i `.git/worktrees/<namn>/` säger var git ska läsa sin data och
+  konfiguration. Med en ändrad pekare läser git en konfiguration som sessionen har skrivit,
+  och den kan köra ett kommando nästa gång ägaren eller Orca kör git utanför sandlådan. De
+  filerna är skrivskyddade för alla worktrees, och katalogerna under `.git/worktrees/` går
+  inte att ta bort, byta namn på eller flytta in. Prövat: elva försök att skriva, byta ut
+  eller flytta in nekades, och `git status`, `git commit` och grenbyte fungerar.
 - *Git*: ägarens `~/.gitconfig` läser in fler filer som sandlådan nekar, och då nekas varje
   git-kommando. Sessionen får därför en egen global git-konfiguration (`GIT_CONFIG_GLOBAL`)
   med appens namn och e-post, och `GIT_CONFIG_NOSYSTEM=1`.
@@ -1320,7 +1328,8 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
   sandlådan med profilen från `scripts/agentprofil.py`. Sessionen körde ett git-kommando och
   svarade. Med gränsen satt till tio sekunder stoppades en session efter tolv, och inget blev
   kvar. Att döda nono räcker inte: det som körs i sandlådan lever då vidare. `nono stop`
-  avslutar båda.
+  avslutar båda. Claude Codes minne från förra sessionen tas bort vid start, eftersom nästa
+  session annars läser in det som sammanhang.
 - *Den riktiga profilen*: skrivning nekas i `.claude/`, `agent/`, skyddsskripten och klonen.
   Inställningsfilen, sessionens profil, `op` och `orca` går inte att nå. Bara CodeScene-MCP:n
   finns i sessionen, inga anslutningar från claude.ai.
@@ -1342,8 +1351,8 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
   kontroll (`cs conn-check`) säger att servern inte går att nå, och proxyn såg inget anrop.
   Att öppna för direkta anslutningar vore att släppa nätverkslistan, eftersom Seatbelt inte
   kan välja värd. Raden för CodeScene i inställningsfilen lämnas därför tom, och bara
-  kontrollen i CI fångar kodhälsan i en autonom session. T208 utreder om `cs` kan använda en
-  licens som hämtas utanför sandlådan före start.
+  kontrollen i CI fångar kodhälsan i en autonom session. T208 utreder om just `cs` kan få en
+  egen sandlåda med eget nätverk (nonos `command_policies`), medan sessionen behåller listan.
 - *Worktreen är inte en gräns mot ägaren*: allt i worktreen kan en session ha skrivit,
   också `Makefile`, tester och `.venv`. Kör inte kod från en autonom sessions worktree
   utanför sandlådan förrän PR:en är granskad.

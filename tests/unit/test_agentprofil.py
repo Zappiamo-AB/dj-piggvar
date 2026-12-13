@@ -64,6 +64,33 @@ def test_gits_krokar_och_konfiguration_ar_skrivskyddade() -> None:
     assert f'(deny file-write* (literal "{GITDIR}/config"))' in regler
 
 
+def test_worktreens_pekare_till_gits_data_ar_skrivskyddad() -> None:
+    """Filen `.git` i en worktree säger var gits data ligger. En ändrad pekare kan få git att
+    läsa en konfiguration som sessionen har skrivit, också utanför sandlådan."""
+    assert f'(deny file-write* (literal "{WORKTREE}/.git"))' in _regler()
+
+
+def test_pekarfilerna_i_alla_worktrees_ar_skrivskyddade() -> None:
+    """Gäller alla worktrees, så att en session inte kan peka om en annan sessions git."""
+    monster = "/Users/agare/repon/dj-piggvar/\\.git/worktrees/[^/]+"
+    filer = "(commondir|gitdir|config|config\\.worktree)"
+    assert f'(deny file-write* (regex #"^{monster}/{filer}$"))' in _regler()
+
+
+def test_en_worktrees_katalog_i_gits_data_gar_inte_att_byta_ut() -> None:
+    """Annars kan en förberedd katalog med egen konfiguration flyttas in på dess plats."""
+    monster = "/Users/agare/repon/dj-piggvar/\\.git/worktrees/[^/]+"
+    assert f'(deny file-write-create file-write-unlink (regex #"^{monster}$"))' in _regler()
+
+
+def test_huvudutcheckningens_worktree_konfiguration_ar_skrivskyddad() -> None:
+    assert f'(deny file-write* (literal "{GITDIR}/config.worktree"))' in _regler()
+
+
+def test_tecken_med_betydelse_i_ett_monster_tas_bokstavligt() -> None:
+    assert skript.bokstavligt("/a.b/c+d") == "/a\\.b/c\\+d"
+
+
 def test_en_sokvag_som_kan_bryta_en_regel_avvisas() -> None:
     session = skript.Session(
         worktree='/Users/agare/prov")) (allow file-write* (subpath "/',

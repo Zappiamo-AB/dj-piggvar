@@ -38,10 +38,12 @@ las_installning() {
 }
 
 # Claude Codes konfiguration börjar om för varje session, så att en session inte kan lämna
-# inställningar, hooks eller skills efter sig till nästa. Sessionernas historik sparas.
+# inställningar, hooks, skills eller minne efter sig till nästa. Bara sessionernas historik
+# sparas. Minnet ligger i projects/<projekt>/memory och läses in av nästa session, så det tas bort.
 forbered_hem() {
   mkdir -p "${HEM}/claude/projects" "${HEM}/gh" "${HEM}/uv-cache" "${HEM}/npm-cache" "${HEM}/jsii-cache"
   find "${HEM}/claude" -mindepth 1 -maxdepth 1 ! -name projects -exec rm -rf {} +
+  find "${HEM}/claude/projects" -type d -name memory -prune -exec rm -rf {} +
   cp "${KLON}/agent/gitconfig" "${HEM}/gitconfig"
   # Om adressen till origin har ett användarnamn tas det bort, så att proxyn loggar in som appen.
   local origin anvandare
@@ -88,6 +90,11 @@ WORKTREE="$(cd "$1" && pwd -P)" || avbryt "Worktreen finns inte: $1"
 shift
 GITDIR="$(cd "${WORKTREE}" && cd "$(git rev-parse --git-common-dir)" && pwd -P)" ||
   avbryt "Inte en git-worktree: ${WORKTREE}"
+# Gits data ska ligga utanför det som en session får skriva fritt i. Pekarfilerna är
+# skrivskyddade i sandlådan, och det här är en andra kontroll före start.
+case "${GITDIR}/" in
+"${HEM}/"*) avbryt "Worktreen pekar på gits data i agentens katalog: ${GITDIR}" ;;
+esac
 NAMN="djp-$(date +%H%M%S)-$$"
 SESSION="${SESSIONER}/$(date +%Y%m%d)-${NAMN}"
 

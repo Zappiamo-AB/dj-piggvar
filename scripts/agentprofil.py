@@ -27,6 +27,7 @@ from dataclasses import dataclass
 
 REPO = "/repos/Zappiamo-AB/dj-piggvar"
 SYSTEMETS_PYTHON = "/usr/bin/python3"
+MONSTERTECKEN = frozenset(".^$*+?()[]{}|")
 SKYDDADE_KATALOGER = (".claude", ".github", "agent")
 SKYDDADE_FILER = (
     ".mcp.json",
@@ -110,6 +111,30 @@ def _skrivskydda_fil(sokvag: str) -> str:
     return f'(deny file-write* (literal "{kontrollera_sokvag(sokvag)}"))'
 
 
+def bokstavligt(sokvag: str) -> str:
+    """Sökvägen som mönster, där tecken som betyder något i ett mönster tas bokstavligt."""
+    return "".join(f"\\{tecken}" if tecken in MONSTERTECKEN else tecken for tecken in sokvag)
+
+
+def _skydda_gits_pekare(session: Session) -> list[str]:
+    """Filerna som säger var gits data och konfiguration ligger.
+
+    Git läser dem också när ägaren eller Orca kör git utanför sandlådan. En ändrad pekare kan
+    leda git till en konfiguration som sessionen har skrivit, och den kan köra kommandon.
+    Reglerna gäller alla worktrees, inte bara sessionens egen.
+    """
+    worktrees = f"{bokstavligt(kontrollera_sokvag(session.gitdir))}/worktrees/[^/]+"
+    pekare = "(commondir|gitdir|config|config\\.worktree)"
+    return [
+        _skrivskydda_fil(f"{session.worktree}/.git"),
+        _skrivskydda_fil(f"{session.gitdir}/config.worktree"),
+        f'(deny file-write* (regex #"^{worktrees}/{pekare}$"))',
+        # En katalog får inte tas bort eller flyttas in, annars kan en förberedd katalog med
+        # egna pekare ta dess plats.
+        f'(deny file-write-create file-write-unlink (regex #"^{worktrees}$"))',
+    ]
+
+
 def skrivskydd(session: Session) -> list[str]:
     """Seatbelt-regler som gör skydden läsbara men inte skrivbara."""
     kataloger = [f"{session.worktree}/{namn}" for namn in SKYDDADE_KATALOGER]
@@ -117,7 +142,8 @@ def skrivskydd(session: Session) -> list[str]:
     # Git kör krokar och inställningar härifrån även utanför sandlådan.
     kataloger.append(f"{session.gitdir}/hooks")
     filer.append(f"{session.gitdir}/config")
-    return [_skrivskydda_katalog(k) for k in kataloger] + [_skrivskydda_fil(f) for f in filer]
+    regler = [_skrivskydda_katalog(k) for k in kataloger] + [_skrivskydda_fil(f) for f in filer]
+    return regler + _skydda_gits_pekare(session)
 
 
 def github_anrop() -> list[dict[str, str]]:

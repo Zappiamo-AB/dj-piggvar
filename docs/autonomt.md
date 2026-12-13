@@ -13,7 +13,7 @@ användas för riktigt arbete förrän de är klara.
 | | |
 |---|---|
 | Skriva | sin worktree, huvudrepots `.git` och agentens egen katalog |
-| Läsa men inte skriva | `.claude/`, `.github/`, `agent/`, `.mcp.json`, `scripts/agenttoken.py`, `scripts/agentprofil.py`, `scripts/agentskydd.py` samt `hooks` och `config` i `.git` |
+| Läsa men inte skriva | `.claude/`, `.github/`, `agent/`, `.mcp.json`, `scripts/agenttoken.py`, `scripts/agentprofil.py`, `scripts/agentskydd.py`, `hooks` och `config` i `.git` samt gits pekarfiler (worktreens `.git` och `commondir`, `gitdir`, `config` och `config.worktree` för alla worktrees) |
 | Inte nå | `~/.aws`, `~/.ssh`, ägarens `~/.claude`, nyckelringen, 1Password, Orca, inställningsfilen och sessionens profil |
 | Nätverk | Anthropic, GitHub, PyPI och npm. Allt annat nekas |
 | GitHub | läsa allt publikt, pusha grenar, skapa och ändra PR:er och issues i det här repot, kommentera och sätta etiketter. Inte merga, inte ändra arbetsflöden eller rulesets |
@@ -65,7 +65,7 @@ Starten gör det här, i ordning:
 
 1. Hämtar `main` från GitHub till klonen och startar om sig själv därifrån. Går hämtningen
    inte, startas ingen session.
-2. Tömmer Claude Codes konfiguration från förra sessionen, utom historiken.
+2. Tömmer Claude Codes konfiguration och minne från förra sessionen. Historiken sparas.
 3. Skapar sessionens nono-profil med `scripts/agentprofil.py`.
 4. Startar en vakt som stoppar sessionen efter 35 minuter.
 5. Kör Claude Code i sandlådan. 1Password frågar efter godkännande första gången sessionen
