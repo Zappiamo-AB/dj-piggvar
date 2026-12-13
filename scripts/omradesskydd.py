@@ -7,19 +7,22 @@ tillåta och 2 för att neka, med skälet på standard fel.
 
 - `testskrivare` får bara skriva (`Edit`, `Write`) under `tests/`.
 - `implementerare` får skriva i repot, men inte under `tests/` och inte i de styrande
-  dokumenten (`specs/`, `.specify/`, `.claude/` och `CLAUDE.md`). Bara den får köra
-  CodeScenes `code_health_review`.
+  dokumenten (`specs/`, `.specify/`, `.claude/` och `CLAUDE.md`), hur namnen än skrivs med
+  stora och små bokstäver. Bara den får köra CodeScenes `code_health_review`.
 - Ingen av dem får köra `git commit`, `git push` eller `gh` i `Bash`, inte heller som en del
   av en kedja med `;`, `&&`, `||` eller `|`.
 - `efterarbetare` ändrar inga filer. Dess `Bash` får bara köra kommandona i
   `EFTERARBETARENS_KOMMANDON`, ett kommando i taget. Där finns inte `gh pr merge`,
-  `gh pr close` eller `gh issue close`.
+  `gh pr close` eller `gh issue close`. Dess git-kommandon får inte ha flaggorna i
+  `FORBJUDNA_FLAGGOR`, som skriver till en fil eller läser filer utanför repot.
 - `Read`, `Grep`, `Glob` och `SubagentHandback` (svaret till sessionen som startade
   subagenten) släpps igenom för alla tre.
 
 Känd begränsning: för `testskrivare` och `implementerare` nekas bara de namngivna kommandona.
 `Bash` kan skriva filer på andra sätt, till exempel med omdirigering eller ett eget skript, och
 det stoppar inte hooken. Sökvägsreglerna gäller alltså `Edit` och `Write`, inte `Bash`.
+Efterarbetarens git-kommandon prövas inte heller mot sökvägar utanför repot. Bara flaggan
+`--no-index` nekas.
 
 Claude Code nekar bara när hooken svarar 2, så skyddet nekar när det inte kan avgöra: en okänd
 roll, ett anrop som inte går att läsa, ett okänt verktyg eller en saknad projektkatalog.
@@ -46,9 +49,11 @@ FRIA_VERKTYG = frozenset({"Read", "Grep", "Glob", "SubagentHandback"})
 SKRIVVERKTYG = frozenset({"Edit", "Write"})
 KODHALSOGRANSKNING = "mcp__codescene__code_health_review"
 
-# Första ledet i sökvägen, räknat från repots rot.
+# Första ledet i sökvägen, räknat från repots rot. Det som är stängt för implementeraren
+# jämförs med små bokstäver, eftersom `claude.md` och `CLAUDE.md` är samma fil på ett
+# filsystem som inte skiljer på stora och små bokstäver, till exempel macOS.
 TESTKATALOG = "tests"
-STYRANDE_DOKUMENT = frozenset({"specs", ".specify", ".claude", "CLAUDE.md"})
+STYRANDE_DOKUMENT = frozenset({"specs", ".specify", ".claude", "claude.md"})
 STANGT_FOR_IMPLEMENTERAREN = STYRANDE_DOKUMENT | {TESTKATALOG}
 
 # Det testskrivaren och implementeraren inte får börja ett kommando med.
@@ -77,6 +82,8 @@ EFTERARBETARENS_KOMMANDON = frozenset(
 )
 # Tecken som kopplar ihop kommandon, styr om utdata eller kör ett kommando inne i ett annat.
 SKALTECKEN = frozenset(";&|<>`$\n\\")
+# Flaggor som skriver till en fil, eller som låter `git diff` läsa filer utanför repot.
+FORBJUDNA_FLAGGOR = ("--output", "--no-index")
 NEKA = 2
 
 
@@ -100,7 +107,7 @@ def skal_att_neka_omradet(roll: str, forsta_ledet: str) -> str | None:
     """Skälet att neka rollen att skriva under första ledet, eller None om det är dess område."""
     if roll == TESTSKRIVARE and forsta_ledet != TESTKATALOG:
         return "testskrivaren skriver bara under tests/"
-    if roll == IMPLEMENTERARE and forsta_ledet in STANGT_FOR_IMPLEMENTERAREN:
+    if roll == IMPLEMENTERARE and forsta_ledet.lower() in STANGT_FOR_IMPLEMENTERAREN:
         return "implementeraren skriver inte under tests/ eller i de styrande dokumenten"
     return None
 
@@ -166,12 +173,29 @@ def tolka_ett_kommando(kommando: str) -> list[str]:
         return []
 
 
+def star_pa_efterarbetarens_lista(ord_: list[str]) -> bool:
+    """Sant om kommandot börjar med något av efterarbetarens, till exempel `gh pr view`."""
+    borjan_med_tva_ord = tuple(ord_[:2])
+    borjan_med_tre_ord = tuple(ord_[:3])
+    return (
+        borjan_med_tva_ord in EFTERARBETARENS_KOMMANDON
+        or borjan_med_tre_ord in EFTERARBETARENS_KOMMANDON
+    )
+
+
+def har_forbjuden_flagga(ord_: list[str]) -> bool:
+    """Sant om ett git-kommando har en flagga som börjar med någon av de förbjudna."""
+    return ord_[:1] == ["git"] and any(ordet.startswith(FORBJUDNA_FLAGGOR) for ordet in ord_)
+
+
 def skal_att_neka_efterarbetaren(kommando: str) -> str | None:
-    """Skälet att neka efterarbetarens Bash-kommando, eller None om det står på listan."""
+    """Skälet att neka efterarbetarens Bash-kommando, eller None om det får köras."""
     ord_ = tolka_ett_kommando(kommando)
-    if tuple(ord_[:2]) in EFTERARBETARENS_KOMMANDON or tuple(ord_[:3]) in EFTERARBETARENS_KOMMANDON:
-        return None
-    return "efterarbetaren kör bara sina gh- och läsande git-kommandon, ett kommando i taget"
+    if not star_pa_efterarbetarens_lista(ord_):
+        return "efterarbetaren kör bara sina gh- och läsande git-kommandon, ett kommando i taget"
+    if har_forbjuden_flagga(ord_):
+        return "efterarbetarens git-kommandon skriver inte till en fil och har inte --no-index"
+    return None
 
 
 def skal_att_neka_bash(roll: str, kommando: str) -> str | None:
