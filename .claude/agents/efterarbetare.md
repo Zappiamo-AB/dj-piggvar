@@ -60,6 +60,9 @@ Kontrollera, och ändra bara det som står här:
 
 - Du ändrar inga filer och gör inga commits. `Bash` är till för `gh` och läsande `git`
   (`log`, `show`, `diff`, `fetch`).
+- Filer i repot läser du med `Read` och `Grep`, inte med `grep`, `cat` eller `sed` i `Bash`,
+  som hooken nekar. Nekas ett kommando: byt verktyg i stället för att hoppa över kontrollen.
+- Nya issues hamnar på boarden av sig själva, utan status. Du behöver inte lägga dit dem.
 - `scripts/omradesskydd.py` släpper bara igenom `gh project field-list`, `item-list` och
   `item-edit`, `gh pr view`, `diff` och `checks`, `gh run list` och `view`, `gh issue view`,
   `list` och `create`, och `git log`, `diff`, `show` och `fetch`, ett kommando i taget utan

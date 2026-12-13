@@ -1899,6 +1899,9 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
    - *Designsystemet.* Ändringar i `design-system/` skrivs av implementeraren. Huvudagenten
      publicerar dem till artefakten i Claude efter commiten, eftersom subagenterna inte har
      Artifact-verktyget.
+   - *Konflikter vid ombasering* (ägarens beslut 2026-12-13, efter provet i T217).
+     Huvudagenten löser dem själv, också i kod och tester, och kör `make check` innan den
+     pushar. Att slå ihop två sidors rader är `git`-arbete, inte nytt innehåll.
 2. **Regeln står i `CLAUDE.md`, utan hook.** Ägaren valde en skriven regel framför en
    `PreToolUse`-hook som nekar huvudsessionens `Edit` och `Write`. En hook kräver
    `.claude/settings.json`, som då gäller alla sessioner i repot, också de som rättar ett
@@ -2017,6 +2020,52 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
     använder den, och den frågar ägaren först. Skillen finns i ägarens Claude-konto, inte i
     repot, så sessioner i CI och autonoma sessioner har den inte.
 
+**Prov av arbetssättet** (T217, PR #81, 2026-12-13). T216 byggdes med arbetssättet, från
+dialogen till uppföljningen efter merge. Det tog 37 minuter från den nya grenen till merge,
+ägarens svarstid inräknad.
+
+| Subagent | Körningar | Tid per körning |
+|----------|-----------|-----------------|
+| `utforskare` | 1 | 49 s |
+| `testskrivare` | 5 | 26–173 s |
+| `implementerare` | 4 | 35–126 s |
+| `forgranskare` | 1 | 129 s |
+| `efterarbetare` | 3 | 15–35 s |
+
+- *Formen höll.* Alla fjorton svar började med `Status:`, och inget var `kunde inte`.
+- *Områdena höll.* Efter varje körning visade `git status` bara filer i subagentens eget
+  område. Subagenterna sade själva till när arbetskopian hade ändringar som inte var deras.
+- *`code_health_review` nådde implementeraren* i alla fyra körningarna, med 10,0 på de
+  ändrade filerna. Huvudagenten behövde inte köra granskningen.
+- *Hooken gäller subagenter som startas i samma session.* `scripts/omradesskydd.py`
+  kopplades in mitt i sessionen och nekade sedan efterarbetarens `grep` i `tasks.md`.
+  `gh issue create` med kod och flera rader i texten gick igenom i uppföljningen efter merge.
+- *Två läsningar gav utslag.* Testskrivaren och implementeraren pekade var för sig ut luckor
+  som den andra inte hade sett (skiftläget på macOS, `#` som gömmer ett kommando), och
+  förgranskaren fann att hooken hade hindrat efterarbetaren från att lägga issues.
+- *Överlämningarna.* Fjorton körningar, omkring 640 000 token hos subagenterna, och tre varv
+  genom testskrivaren och implementeraren efter det första (rester, förgranskningen,
+  agentgranskningen). Det finns inga mätta tider för tidigare PR:er att jämföra med. En
+  förgranskning och en agentgranskning räckte, och agentgranskningen hade ett fynd.
+- *Ett tillägg till ett pågående uppdrag fungerade.* Implementeraren fick två röda tester
+  till som meddelande medan den arbetade och tog med dem i samma svar.
+- *Regeln för huvudagenten höll utan hook*, med ett gränsfall: huvudagenten löste en
+  konflikt i en testfil vid ombaseringen på `main`. Ägaren beslutade 2026-12-13 att
+  huvudagenten löser konflikter vid ombasering, också i kod och tester. Ingen hook behövs.
+- *Inte prövat: specens belopp och texter ordagrant.* T216 har inga acceptansscenarier, så
+  provet säger inget om ett uppdrag som bara pekar räcker för det. Det prövas på nästa
+  uppgift i US2 (T221, ägarens beslut 2026-12-13).
+
+Rättat i agentdefinitionerna efter provet:
+
+- `efterarbetare` läser filer med `Read` och `Grep`. När hooken nekade `grep` i `Bash` bytte
+  den inte verktyg, utan skrev av uppdraget i stället. Den vet nu också att nya issues
+  hamnar på boarden av sig själva.
+- `implementerare` skriver filer med `Edit` och `Write`. Den skrev två gånger en fil med ett
+  Python-skript i `Bash`, som går förbi hookens sökvägsregler.
+- `testskrivare` och `implementerare` vet att huvudagenten kan skicka ett tillägg medan de
+  arbetar.
+
 **Motivering**: Huvudagentens kontext hålls till issuen, specen och ägarens beslut. Testerna
 skrivs och uppfylls av olika agenter, och ordningen syns i PR:ens commits. Kostnaden är
 abonnemangstid för överlämningarna och att varje subagent läser in sig från början.
@@ -2037,7 +2086,8 @@ själv gör efterarbetet på boarden som i dag.
   `tools` (`mcp__codescene__code_health_review`) når implementeraren, hur många överlämningar och
   hur lång tid en PR tar jämfört med förut, och om uppdrag som bara pekar räcker för att
   testerna ska få specens belopp och texter ordagrant. Agentdefinitionerna är inte provkörda
-  när beslutet skrivs.
+  när beslutet skrivs. Resultatet står under *Prov av arbetssättet* ovan. Frågan om specens
+  belopp och texter är flyttad till T221.
 
 **Källa**: issue #73 och ägarens svar på fyra frågor i sessionen 2026-12-13 (vad huvudagenten
 får skriva, hur regeln hålls, hur tester och implementation delas och vad efterarbetet

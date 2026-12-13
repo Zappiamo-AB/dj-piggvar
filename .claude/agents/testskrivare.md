@@ -55,6 +55,8 @@ saker gäller specen, och skillnaden skrivs under *Öppna frågor*.
 - Skriv inte en tom funktion eller klass i `src/` för att få testet att gå att läsa in. Att
   importen fallerar är ett giltigt rött test.
 - Gör inga commits, pusha inte och kör inte `gh`. Huvudagenten gör det.
+- Huvudagenten kan skicka ett tillägg medan du arbetar. Det ingår då i uppdraget, och
+  svaret täcker båda.
 - `scripts/omradesskydd.py` nekar `Edit` och `Write` utanför `tests/` och kommandona
   `git commit`, `git push` och `gh` (T216). Försök inte gå runt det. Hindrar det något
   uppdraget behöver skriver du det under *Öppna frågor*.
