@@ -979,6 +979,11 @@ på ett sätt som verktygen inte ser, eller om ett kantfall saknas.
    Granskaren ser alltså färdiga testresultat. Det kostar några minuter väntetid på en runner.
    *Ändrat 2026-12-13 (T190):* jobbet väntar tills alla kontroller som rulesetet kräver har
    registrerats, i stället för en fast paus, och följer dem var 10:e sekund.
+   *Ändrat 2026-12-13 (T209):* granskningen startar direkt och körs parallellt med CI. Efter
+   T190 var väntan på CI fortfarande hälften av tiden (median 45 s av 108 s, för PR:er med kod
+   omkring 90 s), medan granskaren bara behöver diffen. Granskaren läser `gh pr checks` sist och
+   skriver läget i kommentaren. En PR med röd CI granskas alltså också, vilket kostar mer av
+   abonnemangets gränser. Grenskyddet stoppar ändå mergen tills CI är grön.
 7. **Manuellt**: i en ny lokal session körs `/granska-pr <nummer>` med samma instruktion, till
    exempel för att ställa följdfrågor eller när CI-granskningen inte kördes.
 

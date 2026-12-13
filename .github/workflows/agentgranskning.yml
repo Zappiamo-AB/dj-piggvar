@@ -1,10 +1,11 @@
 # Agentgranskning med frisk kontext (constitution 2.4.0: Arbetsflöde, research R32).
 # En ny Claude Code-session granskar PR:en enligt .claude/skills/granska-pr/SKILL.md och skriver
-# fynden som kommentarer. Granskningen startar först när de obligatoriska kontrollerna är
-# gröna (T168), så att granskaren ser färdiga resultat. Granskningen körs när PR:en öppnas eller
-# blir klar för granskning, inte vid varje push (T176). Ny granskning begärs med etiketten
-# `granska-igen`, som tas bort när granskningen har körts. Rådgivande: inget krav i grenskyddet. Ägarens Claude-abonnemang via
-# hemligheten CLAUDE_CODE_OAUTH_TOKEN (`claude setup-token`) och Claude GitHub App på repot.
+# fynden som kommentarer. Granskningen startar direkt och körs parallellt med CI (T209).
+# Granskaren läser kontrollernas läge sist och skriver det i kommentaren. Granskningen körs när
+# PR:en öppnas eller blir klar för granskning, inte vid varje push (T176). Ny granskning begärs
+# med etiketten `granska-igen`, som tas bort när granskningen har körts. Rådgivande: inget krav i
+# grenskyddet. Ägarens Claude-abonnemang via hemligheten CLAUDE_CODE_OAUTH_TOKEN
+# (`claude setup-token`) och Claude GitHub App på repot.
 name: Agentgranskning
 
 on:
@@ -38,55 +39,13 @@ jobs:
         if: env.HAR_TOKEN != 'true'
         run: echo "::notice::CLAUDE_CODE_OAUTH_TOKEN saknas, ingen agentgranskning (docs/drift.md §3)."
 
-      # Vänta på grenskyddets obligatoriska kontroller (CI-jobben och CodeScene). Kontrollerna
-      # registreras när deras körningar startar, så jobbet väntar först tills alla som rulesetet
-      # kräver finns på PR:en, i högst två minuter (T190). Röd CI ger ingen granskning: rätta
-      # först, nästa push granskas. Statusen Ägarens godkännande räknas inte: den är röd på
-      # agentens PR:er tills ägaren har godkänt, och ägaren vill läsa granskningen först (R34).
-      - name: Vänta på de obligatoriska kontrollerna
-        id: ci
-        if: env.HAR_TOKEN == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-        run: |
-          KRAV=$(gh api "repos/$GITHUB_REPOSITORY/rules/branches/main" \
-            -q '[.[] | select(.type == "required_status_checks")
-                 | .parameters.required_status_checks[].context] | length') || KRAV=""
-          if [ -z "$KRAV" ]; then
-            sleep 30  # rulesetet gick inte att läsa: vänta som förut
-          else
-            for forsok in $(seq 24); do
-              ANTAL=$(gh pr checks "$PR" --repo "$GITHUB_REPOSITORY" --required --json name -q length) || true
-              [ "${ANTAL:-0}" -ge "$KRAV" ] && break
-              sleep 5
-            done
-          fi
-          # Följ kontrollerna var 10:e sekund i högst 30 minuter. Lägena är pass, fail,
-          # pending, skipping och cancel. En tom lista betyder att CI inte har startat än,
-          # och då väntar steget.
-          OVRIGA='[.[] | select(.name != "Ägarens godkännande") | .bucket]'
-          GRON=false
-          for forsok in $(seq 180); do
-            LAGEN=$(gh pr checks "$PR" --repo "$GITHUB_REPOSITORY" --required --json name,bucket -q "$OVRIGA") || true
-            case "$LAGEN" in
-              *fail*|*cancel*) break ;;
-              *pending*|""|"[]") sleep 10 ;;
-              *) GRON=true; break ;;
-            esac
-          done
-          if [ "$GRON" != "true" ]; then
-            echo "::notice::En obligatorisk kontroll är röd eller blev inte klar. Ingen agentgranskning förrän CI är grön."
-          fi
-          echo "gron=$GRON" >> "$GITHUB_OUTPUT"
-
       - uses: actions/checkout@v4
-        if: env.HAR_TOKEN == 'true' && steps.ci.outputs.gron == 'true'
+        if: env.HAR_TOKEN == 'true'
         with:
           fetch-depth: 0
 
       - uses: anthropics/claude-code-action@v1
-        if: env.HAR_TOKEN == 'true' && steps.ci.outputs.gron == 'true'
+        if: env.HAR_TOKEN == 'true'
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # Autonoma sessioner öppnar sina PR:er som GitHub-appen dj-piggvar-agent (R34).
@@ -100,7 +59,8 @@ jobs:
           prompt: |
             Du granskar PR #${{ github.event.pull_request.number }} i ${{ github.repository }},
             commit ${{ github.event.pull_request.head.sha }}. PR:en är utcheckad i arbetskatalogen.
-            De obligatoriska kontrollerna (CI och CodeScene) är redan gröna.
+            CI och CodeScene körs samtidigt som du granskar. Läs deras läge med
+            `gh pr checks` sist, precis innan du postar, och skriv det i sammanfattningen.
             Läs .claude/skills/granska-pr/SKILL.md och följ den exakt. Du kör i CI: posta
             sammanfattningen med `gh pr comment` och svara inte med granskningen som meddelande.
           # Bara läsning och kommentarer. --permission-mode default gör listan strikt.
