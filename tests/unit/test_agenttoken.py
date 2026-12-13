@@ -165,6 +165,56 @@ def test_utan_op_ger_lasningen_fel_utan_platsen_i_texten() -> None:
     assert "op://" not in str(fel.value)
 
 
+TJANSTEKONTO_VARIABEL = "OP_SERVICE_ACCOUNT_TOKEN"
+PLATS = "op://agentvalv/app-nyckel/private-key"
+
+
+@pytest.fixture
+def op_som_nekar(tmp_path: Path) -> str:
+    """En katalog för PATH med ett `op` som alltid misslyckas, som när inloggningen nekas."""
+    op = tmp_path / "op"
+    op.write_text("#!/bin/sh\nexit 1\n")
+    op.chmod(0o755)
+    return str(tmp_path)
+
+
+def _felet_nar_lasningen_misslyckas(miljo: dict[str, str]) -> str:
+    with pytest.raises(skript.Tokenfel) as fel:
+        skript.las_nyckel(PLATS, miljo)
+    return str(fel.value)
+
+
+def test_felet_namner_tjanstekontots_variabel_nar_den_finns_i_miljon(op_som_nekar: str) -> None:
+    """Körs skriptet för hand i en terminal med en gammal token i miljön försöker `op` logga in
+    med den (research R34, T211). Felet ska då peka på variabeln, inte bara på 1Password-appen."""
+    text = _felet_nar_lasningen_misslyckas(
+        {"PATH": op_som_nekar, TJANSTEKONTO_VARIABEL: "ops_gammal_token"}
+    )
+    assert TJANSTEKONTO_VARIABEL in text
+
+
+def test_felet_med_tjanstekontots_variabel_har_varken_vardet_eller_platsen(
+    op_som_nekar: str,
+) -> None:
+    text = _felet_nar_lasningen_misslyckas(
+        {"PATH": op_som_nekar, TJANSTEKONTO_VARIABEL: "ops_gammal_token"}
+    )
+    assert TJANSTEKONTO_VARIABEL in text
+    assert "ops_gammal_token" not in text
+    assert "op://" not in text
+    assert "agentvalv" not in text
+
+
+def test_felet_namner_inte_tjanstekontots_variabel_nar_den_saknas_i_miljon(
+    op_som_nekar: str,
+) -> None:
+    """Utan variabeln läser `op` genom 1Password-appen, och då hör variabeln inte till felet."""
+    text = _felet_nar_lasningen_misslyckas({"PATH": op_som_nekar})
+    assert text != ""
+    assert TJANSTEKONTO_VARIABEL not in text
+    assert "op://" not in text
+
+
 def test_main_utan_nyckelns_plats_ger_slutkod_1_och_ett_meddelande(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
