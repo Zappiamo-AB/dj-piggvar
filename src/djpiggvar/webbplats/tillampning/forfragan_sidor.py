@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from jinja2 import Environment
 
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
+from djpiggvar.webbplats.tillampning import pris_och_boka
 from djpiggvar.webbplats.tillampning.meta import Meta
 
 TACK_MALL = "sidor/tack.html.j2"
@@ -38,7 +39,10 @@ def rendera_tack(miljo: Environment, sprak: Sprakfil, referens: str) -> str:
 
 def rendera_mojlig_dubblett(miljo: Environment, sprak: Sprakfil, fraga: Dubblettfraga) -> str:
     return miljo.get_template(MOJLIG_DUBBLETT_MALL).render(
-        meta=_meta(sprak, "mojlig_dubblett"), fraga=fraga, senast_uppdaterad=None
+        meta=_meta(sprak, "mojlig_dubblett"),
+        fraga=fraga,
+        pris_och_boka=pris_och_boka.SOKVAG,
+        senast_uppdaterad=None,
     )
 
 

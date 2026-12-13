@@ -32,6 +32,7 @@ from djpiggvar.forfragningar import (
     OgiltigForfragan,
     PrisAndrat,
     Referens,
+    ReferensKrock,
     Utfall,
     las_bokningsforfragan,
     ta_emot_forfragan,
@@ -167,7 +168,8 @@ def _prisforslag(forfragan: HttpForfragan) -> dict[str, Any]:
 
 
 def _forfragan(forfragan: HttpForfragan) -> dict[str, Any]:
-    """POST /api/forfragan (T070). DynamoDB som inte svarar ger 503 (research R7).
+    """POST /api/forfragan (T070). DynamoDB som inte svarar ger 503 (research R7), och så gör
+    också fem referenskrockar i rad (förgranskningen av #92).
 
     Priset räknas ut redan före användningsfallet, så att ett fel i eventet, som ett postnummer
     som inte finns, ger 422 innan något räknas mot begränsningarna. Användningsfallet räknar
@@ -184,7 +186,7 @@ def _forfragan(forfragan: HttpForfragan) -> dict[str, Any]:
         return _valideringsfel(forfragan, data, ogiltig.fel)
     try:
         utfall = ta_emot_forfragan(inskick, forfragan.avsandare, _beroenden())
-    except (RaknarenSvararInte, BotoCoreError, ClientError) as fel:
+    except (RaknarenSvararInte, BotoCoreError, ClientError, ReferensKrock) as fel:
         logga("forfragningar_svarar_inte", fel=str(fel))
         return _allmant_fel(forfragan, 503, "fel.allmant")
     return _svar_pa_utfall(forfragan, data, forslag, utfall)
@@ -259,7 +261,9 @@ def _pris_andrat(
 def _allmant_fel(forfragan: HttpForfragan, status: int, text_id: str) -> dict[str, Any]:
     meddelande = _sprak().text(text_id)
     if forfragan.vill_ha_html:
-        return html_svar(status, _sida(pris_och_boka.Kalkylatorlage(fel={"_": meddelande})))
+        return html_svar(
+            status, _sida(pris_och_boka.Kalkylatorlage(fel={pris_och_boka.ALLMANT: meddelande}))
+        )
     return json_svar(status, {"meddelande": meddelande})
 
 
