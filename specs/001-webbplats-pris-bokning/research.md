@@ -1283,3 +1283,90 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
 `orca skills get orca-per-workspace-env` (1.4.308) samt rulesetet `main` via `gh api`, lästa
 2026-12-13. Dokumentationen för Claude Codes hooks, sandlåda och behörighetslägen läses i T196
 och T197 och läggs till här.
+
+## R35. Subagenter i arbetet med en PR (beslut 2026-12-13)
+
+**Bakgrund**: Claude Code kan lämna delar av arbetet till subagenter, som startar med tom
+kontext och lämnar tillbaka ett svar till sessionen som startade dem. Sessionerna i Orca har
+hittills inte använt dem: transkripten för de sex arbetsytorna (22 sessioner, lästa 2026-12-13)
+har bara två anrop, båda till `web-fetch` för att läsa en webbsida. Två problem talar för att
+använda dem mer:
+
+- **Kontexten tar slut.** `research.md` är över 1 200 rader och koden är fördelad på flera
+  kontexter. En session som själv letar igenom repot fyller sin kontext med filer den bara
+  behövde för att hitta rätt, och långa sessioner sammanfattas, så att detaljer försvinner.
+- **Granskningen kommer sent.** Agentgranskningen i CI (R32) hittar fynd först när PR:en är
+  öppen. Varje rättelse av ett *Blockerande* eller *Bör åtgärdas* kostar en ny push, en ny
+  CI-körning och ofta en ny granskning med etiketten `granska-igen` (T176).
+
+**Beslut**:
+
+1. **Utforskaren när en PR påbörjas.** Efter att ha läst sina uppgifter i `tasks.md` startar
+   sessionen den inbyggda agenttypen `Explore` för att svepa igenom koden: vilka filer, portar
+   och adaptrar uppgiften berör, vilka mönster som redan finns i andra kontexter, vilka anropare
+   och tester som påverkas och var ordlistans begrepp redan används. Utforskaren väljer själv
+   modell, ofta en mindre och snabbare, eftersom den bara söker.
+   - *Det styrande läser sessionen själv*: uppgifterna i `tasks.md`, acceptansscenarierna i
+     `spec.md` och de delar av `contracts/`, `data-model.md` och `research.md` som uppgifterna
+     pekar på. Testerna ska ha specens belopp och texter ordagrant (princip II), och en
+     återberättelse från en annan agent kan tappa just de detaljerna. Utforskaren svarar på
+     *var* något finns, sessionen läser själv *vad* som ska byggas.
+   - Utforskaren behövs inte när uppgiften bara rör en eller två kända filer.
+2. **Förgranskning innan PR:en blir klar för granskning.** Sessionen öppnar PR:en som utkast,
+   så att CI kör kontrollerna men inte agentgranskningen (`agentgranskning.yml` hoppar över
+   utkast). När kontrollerna är gröna startar sessionen subagenten `forgranskare`
+   (`.claude/agents/forgranskare.md`, T201), som granskar utkastet enligt
+   `.claude/skills/granska-pr/SKILL.md` i lokalt läge. Sessionen rättar *Blockerande* och
+   *Bör åtgärdas* och markerar sedan PR:en som klar, och då granskar CI som förut.
+   - *Samma modell som sessionen* (`model: inherit`). Ägaren bedömer att det räcker att
+     granskaren har frisk kontext, även om modellen är densamma som skrev koden.
+   - *Uppdraget är fast.* Sessionen skickar bara PR-numret. Agentdefinitionen säger att allt
+     annat i uppdraget ska ignoreras, så att sessionen inte kan rama in granskningen ("jag har
+     rättat X, titta på Y").
+   - *Fynden redovisas oförändrade.* Sessionen visar förgranskarens svar för ägaren som det är,
+     och PR-beskrivningen får ett avsnitt *Förgranskning* med fynden och vad som rättades eller
+     avböjdes. Fynden postas inte som PR-kommentar, eftersom CI-granskaren då tror att PR:en
+     redan är granskad och bara granskar ändringarna sedan dess (T176).
+   - *Bara läsning.* Förgranskaren får verktyg för att läsa filer och `Bash` för `gh`, inga
+     verktyg för att skriva filer. Gränserna i SKILL.md gäller: inga ändringar, inga skript
+     eller tester, inga kommentarer.
+3. **CI-granskningen är kvar och är den som gäller.** Förgranskaren är inte oberoende på samma
+   sätt: den startas av sessionen som skrev koden, läser `.claude/` från grenen i stället för
+   från `main` (R32 punkt 4) och har sessionens behörigheter. Den minskar antalet rundor men
+   ersätter inte granskningen med frisk kontext i konstitutionen (Arbetsflöde och
+   kvalitetsgrindar), som därför inte ändras. Regeln i `CLAUDE.md` om att aldrig granska i
+   samma session gäller den granskningen, och formuleras om så att det syns (T202).
+4. **Inga subagenter för att implementera eller planera.** Parallellt arbete görs i egna
+   Orca-sessioner med egna PR:er (R33), så att ägaren ser varje del. En subagent som
+   implementerar gömmer arbetet inne i en annan session. Planering görs i Spec Kit (`plan.md`),
+   så den inbyggda typen `Plan` dubblerar steget.
+
+**Motivering**: Utforskaren håller sessionens kontext till det som styr ändringen, och
+förgranskningen flyttar fynden till innan PR:en öppnas för granskning, utan att ta bort
+granskningen med frisk kontext som konstitutionen kräver. Båda kostar abonnemangstid, men
+mindre än en extra granskningsrunda i CI.
+
+**Alternativ som övervägdes**: förgranskaren som ersättning för CI-granskningen (billigare, men
+inte oberoende av sessionen som skrev koden), förgranskning av den lokala diffen innan PR:en
+öppnas (granskaren ser då inte CI:s resultat, och SKILL.md är skriven för ett PR-nummer), en
+fork av sessionen som granskare (ärver hela kontexten och är alltså ingen frisk granskning),
+en annan modell för förgranskaren (andra blinda fläckar än den som skrev koden, men ägaren valde
+samma modell; kan prövas senare), samma modell även för utforskaren (dyrare utan tydlig vinst
+för en sökning) och `/speckit-analyze` som subagent efter `tasks` (rimligt, men tas upp när
+nästa spec skrivs).
+
+**Att verifiera i uppgifterna**:
+
+- T201: vilka fält en agentdefinition i `.claude/agents/` har (verktyg, modell, behörigheter),
+  om förgranskarens `Bash` kan begränsas till `gh` i definitionen eller bara i
+  `.claude/settings.json`, och att `granska-pr` inte går att anropa som skill av agenten
+  (`disable-model-invocation: true`), så att förgranskaren läser SKILL.md som fil.
+- T203: att hooks (`PreToolUse`) och `permissions.deny` gäller också för subagenternas
+  verktygsanrop, och att subagenter i en autonom session körs i samma sandlåda (R34). Annars är
+  en subagent en väg runt skydden.
+- T204: om förgranskningen minskar antalet fynd i CI-granskningen och antalet rundor med
+  `granska-igen`.
+
+**Källa**: transkripten för Orcas arbetsytor i `~/.claude/projects/`, `.github/workflows/agentgranskning.yml`
+(utkast hoppas över) och `.claude/skills/granska-pr/SKILL.md`, lästa 2026-12-13. Claude Codes
+dokumentation om subagenter läses i T201 och läggs till här.
