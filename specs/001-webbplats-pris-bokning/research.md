@@ -1279,8 +1279,9 @@ tjänstekonto som når mindre:
   (`CS_ACCESS_TOKEN`), som då också måste ligga i agentens valv.
 - *Ingen krock med en gammal token*: ägarens terminal har redan en gammal, ogiltig
   `OP_SERVICE_ACCOUNT_TOKEN` från en annan uppsättning. Startskriptet läser därför aldrig
-  `OP_SERVICE_ACCOUNT_TOKEN` ur ägarens miljö. Det tar bort variabeln som i dag och sätter
-  den själv, med token som det har läst ur 1Password eller, med flaggan nedan, från en
+  `OP_SERVICE_ACCOUNT_TOKEN` ur ägarens miljö. Det tar bort variabeln, `OP_CONNECT_*` och
+  `OP_SESSION_*` redan innan det läser med `op read` genom appen, annars försöker `op` logga in
+  med den gamla token och läsningen misslyckas. Sedan sätter det variabeln själv, med token som det har läst ur 1Password eller, med flaggan nedan, från en
   variabel med ett eget namn för projektet.
 - *Vinsten*: proxyn kan bara läsa agentens valv, och bara läsa. Appens inloggning, som når
   hela ägarens 1Password, avslutas direkt efter starten i stället för att gälla tills
@@ -1304,7 +1305,11 @@ tjänstekonto som når mindre:
   per start, och sandlådan, hooks och spärrarna hos GitHub gäller oförändrat. Det ägaren ger
   upp är frågan vid varje start och att varje start syns i 1Passwords logg som ägarens
   godkännande. Var ägaren förvarar token för det här läget avgör ägaren. Den ska inte ligga i
-  repot eller i en fil som sandlådan når.
+  repot eller i en fil som sandlådan når, och den exporteras aldrig i skalprofilen. En
+  variabel där ärvs av allt som ägaren startar från terminalen, också av vanliga Claude
+  Code-sessioner utanför sandlådan, och token gäller till sitt slutdatum. Token sätts i stället
+  bara för loopens eget kommando, till exempel läst ur 1Password eller nyckelringen när loopen
+  startar. Att den ändå finns i loopens miljö under körningen ingår i det som ägaren ger upp.
 - *Före beslutet kontrolleras*: att ägarens plan i 1Password har tjänstekonton, vilka gränser
   för antal anrop de har, om läsningarna syns i 1Passwords logg, att sandlådan inte kan läsa
   proxyns miljö (till exempel med `ps`), och om appens inloggning går att avsluta med
