@@ -1245,6 +1245,76 @@ steget. Nyckeln signeras med `openssl`, som redan finns, så inget nytt Python-b
 (constitution III). `nono` och `op` är däremot nya verktyg på ägarens dator, som `make install`
 inte installerar. De behövs bara för autonoma sessioner och beskrivs i `docs/autonomt.md`.
 
+**Tjänstekonto med läsrätt till ett valv** (förslag 2026-12-13, beslutas i T211): när
+`op` loggar in genom 1Password-appen gäller ägarens godkännande hela kontot, alla valv som
+ägaren når och inte bara agentens valv. Godkännandet gäller för terminalen tills den har varit
+oanvänd i tio minuter, och högst i tolv timmar. Den inloggningen går inte att begränsa till ett
+valv. Nono, som läser inloggningen till Anthropic, och `scripts/agenttoken.py`, som nonos
+proxy kör, körs utanför sandlådan. Under den tiden kan de, och allt som startas från samma
+terminal, läsa allt i ägarens 1Password. Förslaget är att
+godkännandet bara används en gång per start, och att proxyn därefter läser med ett
+tjänstekonto som når mindre:
+
+- *Tjänstekontot* får bara läsrätt, och bara till agentens valv (appens nyckel och token från
+  `claude setup-token`). Ett tjänstekonto når aldrig ägarens personliga valv, och valven går
+  inte att ändra i efterhand. Ett nytt valv kräver alltså ett nytt tjänstekonto. Kontots
+  token får ett slutdatum när kontot skapas.
+- *Kontots token* ligger i ett annat valv än agentens, så att tjänstekontot inte kan läsa sin
+  egen token. Startskriptet läser den med `op read` genom 1Password-appen. Ägaren godkänner
+  alltså fortfarande varje start med Touch ID, och en session kan inte startas obevakat.
+  Startskriptet ger token bara till proxyns miljö, aldrig till sandlådan, och avslutar sedan
+  appens inloggning i terminalen.
+- *Det som ändras i T196:s kod*: i dag tar `op_miljo` i `scripts/agenttoken.py` bort
+  `OP_SERVICE_ACCOUNT_TOKEN`, `OP_CONNECT_HOST`, `OP_CONNECT_TOKEN` och `OP_SESSION_*` innan
+  `op` anropas, och `agent/start.sh` tar bort de tre första före `nono run`. Testerna i
+  `tests/unit/test_agenttoken.py` kräver det. Med förslaget släpper båda igenom
+  `OP_SERVICE_ACCOUNT_TOKEN`, men bara när startskriptet själv har satt den. Connect och
+  sparade sessioner används fortfarande inte.
+- *Inloggningen till Anthropic*: den läses inte av `scripts/agenttoken.py` utan av nono
+  självt, från en `op://`-plats i profilen som `scripts/agentprofil.py` skriver. Nono läser
+  med `op`, som ärver nonos miljö. När startskriptet ger nono `OP_SERVICE_ACCOUNT_TOKEN` läser
+  nono alltså också den med tjänstekontot, utan Touch ID och utan gränsen på 30 sekunder.
+  Variabeln får inte stå i `environment.allow_vars`, så att sandlådan inte ärver den. Att nono
+  verkligen läser med `op` och ärver miljön prövas i T211. Samma sak gäller CodeScenes token
+  (`CS_ACCESS_TOKEN`), som då också måste ligga i agentens valv.
+- *Ingen krock med en gammal token*: ägarens terminal har redan en gammal, ogiltig
+  `OP_SERVICE_ACCOUNT_TOKEN` från en annan uppsättning. Startskriptet läser därför aldrig
+  `OP_SERVICE_ACCOUNT_TOKEN` ur ägarens miljö. Det tar bort variabeln, `OP_CONNECT_*` och
+  `OP_SESSION_*` redan innan det läser med `op read` genom appen, annars försöker `op` logga in
+  med den gamla token och läsningen misslyckas. Sedan sätter det variabeln själv, med token som det har läst ur 1Password eller, med flaggan nedan, från en
+  variabel med ett eget namn för projektet.
+- *Vinsten*: proxyn kan bara läsa agentens valv, och bara läsa. Appens inloggning, som når
+  hela ägarens 1Password, avslutas direkt efter starten i stället för att gälla tills
+  terminalen har varit oanvänd i tio minuter. En session tar högst 35 minuter och GitHub-token
+  gäller en timme, så under en session behövs normalt ingen ny token.
+- *Det som tillkommer*: tjänstekontots token är en ny hemlighet. Den ligger i proxyns minne
+  och miljö under sessionen. Agentens valv innehåller appens privata nyckel och token från
+  `claude setup-token`, inte bara den kortlivade token som proxyn lägger på anropen. Med
+  nyckeln går det att skapa GitHub-token med alla rättigheter som appen har, också
+  organisationens projekt, som `scripts/agenttoken.py` medvetet utelämnar. Den som får tag i
+  tjänstekontots token får alltså appens alla rättigheter och ägarens Claude-abonnemang, utan
+  Touch ID, tills token når sitt slutdatum eller nyckeln byts. Det är mindre än hela ägarens
+  1Password, som proxyn kan läsa i dag medan appens inloggning gäller.
+- *Start utan Touch ID* (ägarens önskemål 2026-12-13): när ägaren startar en agentloop som
+  ägaren litar på, till exempel en loop som ägaren själv sätter upp och övervakar, ska
+  startskriptet kunna hoppa över läsningen genom appen och ta tjänstekontots token direkt från
+  ägarens miljö, i variabeln med projektets eget namn. Det kräver en uttrycklig flagga till
+  startskriptet, så att en token som råkar ligga i miljön inte används av misstag. Utan
+  flaggan används variabeln inte. Med flaggan går en session att starta obevakat, vilket stycket
+  *Nyckeln i 1Password* ovan säger att den inte ska kunna i det här steget. Det är ägarens val
+  per start, och sandlådan, hooks och spärrarna hos GitHub gäller oförändrat. Det ägaren ger
+  upp är frågan vid varje start och att varje start syns i 1Passwords logg som ägarens
+  godkännande. Var ägaren förvarar token för det här läget avgör ägaren. Den ska inte ligga i
+  repot eller i en fil som sandlådan når, och den exporteras aldrig i skalprofilen. En
+  variabel där ärvs av allt som ägaren startar från terminalen, också av vanliga Claude
+  Code-sessioner utanför sandlådan, och token gäller till sitt slutdatum. Token sätts i stället
+  bara för loopens eget kommando, till exempel läst ur 1Password eller nyckelringen när loopen
+  startar. Att den ändå finns i loopens miljö under körningen ingår i det som ägaren ger upp.
+- *Före beslutet kontrolleras*: att ägarens plan i 1Password har tjänstekonton, vilka gränser
+  för antal anrop de har, om läsningarna syns i 1Passwords logg, att sandlådan inte kan läsa
+  proxyns miljö (till exempel med `ps`), och om appens inloggning går att avsluta med
+  `op signout` direkt efter läsningen.
+
 **Alternativ som övervägdes**: ett maskinkonto i stället för en GitHub App (enklare, med en fast
 token, men ett konto till att sköta, en token som gäller tills den dras in, och kontot
 `hangvar-zab` har redan flaggats av GitHub), betald plan för organisationen (GitHub Team ger
@@ -1281,6 +1351,8 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
   vilka värdar en hel session behöver (inte bara `make check`), hur en sökväg görs läsbar men
   inte skrivbar, och att Orcas statusvisning fungerar för en session i sandlådan.
 - T197: att hooks och `permissions.deny` gäller i alla behörighetslägen.
+- T211: att 1Password-planen har tjänstekonton med läsrätt till ett valv, att proxyn klarar sig
+  med tjänstekontot och att varken sandlådan eller sessionen kan läsa dess token.
 
 **Prov i sandlådan 2026-12-13** (T196, nono 0.83.0, Claude Code 2.1.332, macOS):
 
