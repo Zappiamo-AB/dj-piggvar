@@ -34,6 +34,10 @@ jobs:
     timeout-minutes: 20  # bara granskningen, ingen väntan på CI (T209)
     env:
       HAR_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+      # Granskarens underprocesser (gh och git) får en miljö utan inloggningen till Claude.
+      # GitHubs token är kvar, så att gh pr comment fungerar. Action:en sätter bara variabeln
+      # själv för allowed_non_write_users, inte för allowed_bots (research R34, T205).
+      CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: 1
     steps:
       - name: Hoppa över om inloggningen saknas
         if: env.HAR_TOKEN != 'true'
@@ -44,15 +48,24 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Med bubblewrap kör Claude Code underprocesserna i ett eget PID-namnrum, så att de inte
+      # kan läsa granskarens miljö genom /proc. Action:en installerar samma paket själv när
+      # allowed_non_write_users används. Går installationen inte körs granskningen ändå.
+      - name: Installera bubblewrap för underprocessernas isolering
+        if: env.HAR_TOKEN == 'true'
+        continue-on-error: true
+        run: sudo apt-get install -y --no-install-recommends bubblewrap socat
+
       - uses: anthropics/claude-code-action@v1
         if: env.HAR_TOKEN == 'true'
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # Autonoma sessioner öppnar sina PR:er som GitHub-appen dj-piggvar-agent (R34).
           # Utan den här raden nekar action:en körningar som en app har startat. Bara den
-          # appen släpps in, inte alla. Skyddet mot text från appens gren är listan i
-          # --allowedTools nedan och att .claude/ läses från main. Action:ens spärrlista
-          # (restrict_untrusted_prs) gäller kommandon som ändå inte är tillåtna här.
+          # appen släpps in, inte alla. Skyddet mot text från appens gren är listorna i
+          # --allowedTools och --disallowedTools nedan, den rensade miljön ovan och att
+          # .claude/ läses från main. Action:ens spärrlista (restrict_untrusted_prs) gäller
+          # kommandon som ändå inte är tillåtna här.
           allowed_bots: dj-piggvar-agent
           # Klassningen av radkommentarer kräver en API-nyckel. Granskaren bekräftar sina egna.
           classify_inline_comments: false
@@ -66,11 +79,19 @@ jobs:
             Läs .claude/skills/granska-pr/SKILL.md och följ den exakt. Du kör i CI: posta
             sammanfattningen med `gh pr comment` och svara inte med granskningen som meddelande.
           # Bara läsning och kommentarer. --permission-mode default gör listan strikt.
+          # Read gäller bara utcheckningen. Utan det läser filverktyget /proc/self/environ,
+          # där inloggningen står. Grep och Glob följer neka-reglerna för Read men inte
+          # tillåt-regeln, så /proc, runnerns tillfälliga katalog och filerna med
+          # inloggningar i hemkatalogen nekas var för sig. Hela hemkatalogen går inte att
+          # neka: utcheckningen ligger i den, och Claude Code sparar långa verktygssvar i
+          # ~/.claude och läser dem därifrån. git --output skriver en fil var som helst, och
+          # git diff --no-index läser två filer var som helst (R34, T205).
           claude_args: |
             --model claude-opus-5-5
             --max-turns 80
             --permission-mode default
-            --allowedTools "Read,Glob,Grep,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checks:*),Bash(gh pr comment:*),Bash(gh issue view:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),mcp__github_inline_comment__create_inline_comment"
+            --disallowedTools "Read(//proc/**),Read(//sys/**),Read(//home/runner/work/_temp/**),Read(//home/runner/.gitconfig),Read(//home/runner/.git-credentials),Read(//home/runner/.netrc),Read(//home/runner/.config/**),Read(//home/runner/.ssh/**),Bash(git * --output*),Bash(git * --no-index*)"
+            --allowedTools "Read(./**),Glob,Grep,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checks:*),Bash(gh pr comment:*),Bash(gh issue view:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),mcp__github_inline_comment__create_inline_comment"
 
       - name: Ta bort etiketten granska-igen
         if: always() && github.event.action == 'labeled'
