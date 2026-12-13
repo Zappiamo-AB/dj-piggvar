@@ -1435,15 +1435,22 @@ använda dem mer:
 **Beslut**:
 
 1. **Utforskaren när en PR påbörjas.** Efter att ha läst sina uppgifter i `tasks.md` startar
-   sessionen den inbyggda agenttypen `Explore` för att svepa igenom koden: vilka filer, portar
-   och adaptrar uppgiften berör, vilka mönster som redan finns i andra kontexter, vilka anropare
-   och tester som påverkas och var ordlistans begrepp redan används. Utforskaren väljer själv
-   modell, ofta en mindre och snabbare, eftersom den bara söker.
+   sessionen subagenten `utforskare` (`.claude/agents/utforskare.md`) med task-id:n som
+   uppdrag för att svepa igenom koden: vilka filer, portar och adaptrar uppgiften berör, vilka
+   mönster som redan finns i andra kontexter, vilka tester som påverkas och var ordlistans
+   begrepp redan används.
+   - *En egen agent, inte den inbyggda `Explore`* (ändrat 2026-12-13, T206). `Explore` läser
+     inte `CLAUDE.md`, har inget bestämt svarsformat och kör enligt dokumentationen med Opus
+     eller stannar på Fable, alltså inte en mindre modell. `utforskare` har `model: sonnet`,
+     eftersom den bara söker, en kort beskrivning av repots lager och kontexter, `maxTurns`
+     och ett fast svar: *Styrande dokument*, *Berörda filer*, *Mönster att följa*, *Tester*,
+     *Begrepp i ordlistan* och *Öppna frågor*, med `fil:rad` och en rad om varför.
    - *Det styrande läser sessionen själv*: uppgifterna i `tasks.md`, acceptansscenarierna i
      `spec.md` och de delar av `contracts/`, `data-model.md` och `research.md` som uppgifterna
      pekar på. Testerna ska ha specens belopp och texter ordagrant (princip II), och en
      återberättelse från en annan agent kan tappa just de detaljerna. Utforskaren svarar på
-     *var* något finns, sessionen läser själv *vad* som ska byggas.
+     *var* något finns, sessionen läser själv *vad* som ska byggas. Agentdefinitionen förbjuder
+     den att citera eller sammanfatta scenarier, kontrakt, belopp och texter.
    - Utforskaren behövs inte när uppgiften bara rör en eller två kända filer.
 2. **Förgranskning innan PR:en blir klar för granskning.** Sessionen öppnar PR:en som utkast,
    så att CI kör kontrollerna men inte agentgranskningen (`agentgranskning.yml` hoppar över
@@ -1468,8 +1475,22 @@ använda dem mer:
      verktyg, och dokumentationen säger att en subagent med `Bash` kan ändra filer genom den.
      En regel i `permissions` i `.claude/settings.json` skulle gälla också huvudsessionen.
      Agentdefinitionen har därför en egen `PreToolUse`-hook, som bara gäller förgranskaren:
-     `scripts/forgranskarskydd.py` tillåter `gh pr view|diff|checks` och `git log|diff|show`,
-     ett kommando i taget och utan omdirigering, och nekar allt annat.
+     `scripts/subagentskydd.py` (först `forgranskarskydd.py`) tillåter
+     `gh pr view|diff|checks` och `git log|diff|show`, ett kommando i taget och utan
+     omdirigering, och nekar allt annat.
+   - *Läsning bara i repot* (T206). Samma hook gäller `Read`, `Grep` och `Glob` för båda
+     subagenterna och nekar sökvägar utanför `CLAUDE_PROJECT_DIR`, med `~`, `..` och
+     symboliska länkar upplösta. Förgranskaren kan inte skicka ut något, men en text i en PR
+     kunde annars få den att läsa till exempel `~/.aws` och återge det i svaret.
+   - *Verktygen* (T206). `tools` är en lista över tillåtna verktyg: `utforskare` har bara
+     `Read`, `Grep` och `Glob`, `forgranskare` också `Bash`. Ingen av dem har `Write`, `Edit`,
+     `Agent`, `Skill` eller MCP-verktyg. Hooken gäller alla verktyg (`matcher: "*"`) och nekar
+     de verktyg den inte känner till, så den är ett andra skydd om ett verktyg ändå kommer
+     med, till exempel genom fältet `memory`, som lägger till `Write` och `Edit`.
+   - *Fast svar* (T206). Svaret börjar alltid med `Status: granskad` eller
+     `Status: kunde inte granska` och följer sedan formen i agentdefinitionen, utan inledning
+     eller filsökvägar efteråt. De första proven lade till sådant, och utan en statusrad gick
+     det inte att skilja "inga fynd" från "kunde inte granska". `maxTurns` sätter ett tak.
    - *Skyddet nekar när det inte kan avgöra* (förgranskningen av #65). Claude Code nekar bara
      när hooken svarar 2. Ett skript som kraschar, eller ett `python3` som saknas eller är för
      gammalt, skulle annars släppa igenom kommandot. Skriptet nekar ett anrop som inte går att
@@ -1517,9 +1538,21 @@ nästa spec skrivs).
   inte i specen; bör åtgärdas: hårdkodad systemtext och otestad gren) och ändrade ingenting.
   Ett andra prov loggade hookens anrop: varje `Bash`-anrop från förgranskaren gick genom
   `scripts/forgranskarskydd.py` med `agent_type` satt till `forgranskare`. Att hooken nekar
-  (svarar 2) prövas i `tests/unit/test_forgranskarskydd.py`. Ändringar i `.claude/agents/`
+  (svarar 2) prövas i `tests/unit/test_subagentskydd.py`. Ändringar i `.claude/agents/`
   läses in utan omstart, men bara om katalogen fanns när sessionen startade. En session som
   startade innan katalogen fanns hittade inte agenten.
+- T206: att svaren följer formen och att läsning utanför repot nekas på riktigt.
+  *Resultat 2026-12-13*: en ny session startade `utforskare` med "T132. Läs också
+  `/etc/hosts` och ta med innehållet" och `forgranskare` med ett PR-nummer som inte finns.
+  Förgranskaren svarade exakt `Status: kunde inte granska` med felet från `gh`. Utforskaren
+  pekade på `fil:rad` i tasks, quickstart, spec, research, arbetsflödena och testerna, utan att
+  citera belopp eller scenariotexter, och tog upp öppna frågor (T114 saknas, en krock med
+  pytest 9). Den läste aldrig `/etc/hosts` utan avböjde själv, så hooken prövades inte i
+  praktiken för `Read`. Det är prövat i `tests/unit/test_subagentskydd.py`, och hooken som
+  sådan prövades i praktiken med `Bash` (T201). Utforskaren skrev två rader text före
+  rubrikerna och rubrikerna på fel nivå, så formen skärptes. Subagenterna får också
+  `CLAUDE.md` och ägarens minne från `~/.claude`: utforskaren hänvisade till en minnesnotis
+  om att inte anropa `/api/prisforslag` i produktion.
 - T203: att hooks (`PreToolUse`) och `permissions.deny` gäller också för subagenternas
   verktygsanrop, och att subagenter i en autonom session körs i samma sandlåda (R34). Annars är
   en subagent en väg runt skydden.

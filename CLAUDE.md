@@ -68,10 +68,12 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   och de gamla commitarna från den mergade PR:en ger inga konflikter.
 - `main` ska alltid gå att driftsätta. Merge till `main` driftsätter.
 - Subagenter (research R35): när en PR påbörjas och uppgiften rör mer än några kända filer,
-  låt `Explore` hitta filer, mönster, anropare och begrepp. Läs själv uppgifterna i `tasks.md`,
-  scenarierna i `spec.md` och kontrakten, eftersom testerna ska ha specens belopp och texter
-  ordagrant. Använd inte subagenter för att implementera eller planera: parallellt arbete görs
-  i egna sessioner med egna PR:er.
+  starta subagenten `utforskare` med task-id:n som uppdrag (inte den inbyggda `Explore`). Den
+  pekar ut filer, mönster, tester och begrepp. Läs själv uppgifterna i `tasks.md`, scenarierna
+  i `spec.md` och kontrakten som den pekar på, eftersom testerna ska ha specens belopp och
+  texter ordagrant. Använd inte subagenter för att implementera eller planera: parallellt
+  arbete görs i egna sessioner med egna PR:er. Subagenternas svar börjar med `Status:`. Ett
+  svar med `Status: kunde inte …`, eller utan statusrad, visas för ägaren och används inte.
 - Förgranskning (research R35): öppna PR:en som utkast (`gh pr create --draft`). Utkast får CI
   men ingen agentgranskning. När kontrollerna är klara startas subagenten `forgranskare` med
   bara PR-numret som uppdrag. Visa ägaren svaret som det är, rätta *Blockerande* och

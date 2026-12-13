@@ -1,0 +1,166 @@
+"""Hooken som håller subagenterna till att läsa repot och PR:en (research R35, T201, T206)."""
+
+import io
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+
+import subagentskydd as skript
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "gh pr view 61 --json title,body,files",
+        "gh pr diff 61",
+        "gh pr checks 61",
+        "git log --oneline origin/main..HEAD",
+        "git diff origin/main...HEAD -- src/",
+        "git show HEAD:specs/001-webbplats-pris-bokning/tasks.md",
+        'gh pr view 61 --json "title,body"',
+    ],
+)
+def test_kommandon_som_bara_laser_pr_en_tillats(kommando: str) -> None:
+    assert skript.skal_att_neka(kommando) is None
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "gh pr comment 61 --body hej",
+        "gh pr merge 61",
+        "gh pr review 61 --approve",
+        "gh api repos/Zappiamo-AB/dj-piggvar/pulls/61",
+        "git push origin HEAD",
+        "git commit -m fel",
+        "rm -rf src",
+        "uv run pytest",
+        "python3 scripts/uppgifter.py nasta",
+    ],
+)
+def test_kommandon_som_andrar_eller_kor_kod_nekas(kommando: str) -> None:
+    assert skript.skal_att_neka(kommando) is not None
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "gh pr view 61; rm -rf src",
+        "gh pr view 61 && git push",
+        "gh pr diff 61 | sh",
+        "gh pr diff 61 > fil.txt",
+        "gh pr view $(git push)",
+        "gh pr view `git push`",
+        "gh pr view 61\ngit push",
+    ],
+)
+def test_ett_tillatet_kommando_kan_inte_bara_med_sig_ett_annat(kommando: str) -> None:
+    assert skript.skal_att_neka(kommando) is not None
+
+
+def test_git_diff_far_inte_skriva_till_en_fil() -> None:
+    assert skript.skal_att_neka("git diff --output=fil.txt") is not None
+
+
+def test_flaggor_fore_underkommandot_nekas() -> None:
+    assert skript.skal_att_neka("git -c core.pager=sh log") is not None
+
+
+def test_trasiga_citattecken_nekas() -> None:
+    assert skript.skal_att_neka('gh pr view "61') is not None
+
+
+def test_tomt_kommando_nekas() -> None:
+    assert skript.skal_att_neka("   ") is not None
+
+
+PROJEKT = Path("/repo/dj-piggvar")
+
+
+@pytest.mark.parametrize(
+    ("verktyg", "indata"),
+    [
+        ("Read", {"file_path": "/repo/dj-piggvar/CLAUDE.md"}),
+        ("Read", {"file_path": "specs/001-webbplats-pris-bokning/spec.md"}),
+        ("Grep", {"pattern": "/etc/passwd", "path": "src"}),
+        ("Grep", {"pattern": "radtext"}),
+        ("Glob", {"pattern": "src/**/*.py"}),
+        ("Glob", {"pattern": "**/*.md", "path": "/repo/dj-piggvar/docs"}),
+    ],
+)
+def test_lasning_inne_i_repot_tillats(verktyg: str, indata: dict[str, str]) -> None:
+    assert skript.skal_att_neka_lasning(verktyg, indata, PROJEKT) is None
+
+
+@pytest.mark.parametrize(
+    ("verktyg", "indata"),
+    [
+        ("Read", {"file_path": "/Users/agaren/.aws/credentials"}),
+        ("Read", {"file_path": "~/.ssh/id_ed25519"}),
+        ("Read", {"file_path": "../annat-repo/.env"}),
+        ("Read", {"file_path": "/repo/dj-piggvar-kopia/hemligt.txt"}),
+        ("Grep", {"pattern": "token", "path": "/Users/agaren/.claude"}),
+        ("Glob", {"pattern": "/Users/agaren/**/*.pem"}),
+        ("Glob", {"pattern": "../../**/*", "path": "src"}),
+        ("Read", {}),
+    ],
+)
+def test_lasning_utanfor_repot_nekas(verktyg: str, indata: dict[str, str]) -> None:
+    assert skript.skal_att_neka_lasning(verktyg, indata, PROJEKT) is not None
+
+
+def kor_hooken(monkeypatch: pytest.MonkeyPatch, anrop: object) -> int:
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(PROJEKT))
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(anrop)))
+    return skript.main()
+
+
+def bash(kommando: str) -> dict[str, object]:
+    return {"tool_name": "Bash", "tool_input": {"command": kommando}}
+
+
+def test_hooken_svarar_0_for_ett_tillatet_kommando(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert kor_hooken(monkeypatch, bash("gh pr diff 61")) == 0
+
+
+def test_hooken_svarar_0_for_lasning_i_repot(monkeypatch: pytest.MonkeyPatch) -> None:
+    anrop = {"tool_name": "Read", "tool_input": {"file_path": "CLAUDE.md"}}
+    assert kor_hooken(monkeypatch, anrop) == 0
+
+
+def test_hooken_svarar_2_och_forklarar_nar_den_nekar(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert kor_hooken(monkeypatch, bash("git push")) == 2
+    assert "Subagenten" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "anrop",
+    [
+        {"tool_name": "Bash", "tool_input": {}},
+        {"tool_name": "Bash", "tool_input": "gh pr diff 61"},
+        {"tool_name": "Write", "tool_input": {"file_path": "CLAUDE.md"}},
+        {"tool_input": {"command": "gh pr diff 61"}},
+        "inte ett anrop",
+    ],
+)
+def test_hooken_nekar_nar_den_inte_kan_avgora(
+    monkeypatch: pytest.MonkeyPatch, anrop: object
+) -> None:
+    assert kor_hooken(monkeypatch, anrop) == 2
+
+
+def test_hooken_nekar_trasig_json(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "stdin", io.StringIO("inte json"))
+    assert skript.main() == 2
+
+
+def test_hooken_nekar_utan_projektkatalog(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("CLAUDE_PROJECT_DIR", raising=False)
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(bash("gh pr diff 61"))))
+    assert skript.main() == 2
