@@ -1386,6 +1386,10 @@ tjänstekonto som når mindre:
   skrevs i sessionens egen katalog (fyra anrop och en rad för `Stop`), och Stop-hooken lät
   sessionen sluta med regeln `fråga till ägaren`. Avbrottet av `make check` är fortfarande
   inte prövat där.
+- *Ägarens avläsning efter provet*: en fråga om Touch ID vid den riktiga starten, så vitt
+  ägaren minns, och kontots sida i 1Password visade *Last used: today*. Läsningarna syns
+  alltså på kontot. Gränserna för antal anrop och aktivitetsloggen är inte lästa. Det står
+  i issue #85 och tas om en start börjar svara 429 från 1Password.
 - *Inte flyttat*: CodeScenes token. Raden `DJPIGGVAR_CODESCENE_TOKEN` är tom tills T208.
 - *Inte prövat*: flaggan `--tjanstekonto-ur-miljon` i en riktig start. Felvägen (flaggan
   utan variabel) är prövad.
