@@ -1057,7 +1057,12 @@ rader och nya uppgifter som läggs sist i samma fas.
    kvar i PR-texten och i commitmeddelandet.
 2. **Nya id från ett skript** (T169): `scripts/uppgifter.py nasta` räknar med `main`,
    arbetskopian och de uppgifter som öppna PR:er lägger till. Ett test på merge-resultatet fångar
-   dubbla id, som annars kan uppstå utan textkonflikt.
+   dubbla id, som annars kan uppstå utan textkonflikt. *Ändrat 2026-12-13 (T230, issue #94):*
+   `nasta` räknar också med `tasks.md` i alla lokala worktrees, också det som inte är
+   committat. #90 och #92 tog båda T223 med två minuters mellanrum, innan någon av dem hade
+   pushat, och öppna PR:er visar bara det som är pushat. Alla sessioner körs i worktrees på
+   samma maskin, så de ser varandras filer. En worktree som inte går att läsa, till exempel
+   från sandlådan (R34), hoppas över med en varning, och då är det punkt 6 som fångar krocken.
 3. **Konflikter märks** (T171): `.github/workflows/konflikter.yml` körs när `main` ändras och när
    en PR uppdateras, och kör bara skriptet från `main`. En PR med konflikt kör inga
    `pull_request`-arbetsflöden, men den märks vid nästa push till `main`. När konflikten är löst
@@ -1075,6 +1080,14 @@ rader och nya uppgifter som läggs sist i samma fas.
    boarden (T173). `GITHUB_TOKEN` når inte organisationens projekt, så det görs med en
    fine-grained token som bara får läsa och skriva i organisationens projekt, i miljön
    `bocka-av`. Utan token hoppas boarden över med en varning.
+6. **Id-krockar märks efter merge** (T231, issue #94, beslut 2026-12-13): testet för unika id
+   körs på merge-resultatet när PR:en pushas, inte när den mergas. Rulesetet kräver inte att
+   grenen är ombaserad, så två PR:er som var för sig är gröna kan ge en röd `main`.
+   `scripts/konflikter.py` jämför därför de uppgifts-id som varje öppen PR lägger till med
+   id:na på `main`, vid push till `main` och när PR:en uppdateras. En krock ger etiketten
+   `konflikt` och en kommentar som namnger id:na. Etiketten tas bort först när PR:en varken
+   har textkonflikt eller id-krock. Etiketten varnar men spärrar inte merge. Ägaren valde att
+   pröva med det.
 
 Squash är standard vid merge. Det minskar inte antalet konflikter, men en konflikt löses med en
 ombasning utan att historiken på `main` skrivs om.
@@ -1084,7 +1097,11 @@ konfliktkontroll använder den, och den kan tyst ge dubbletter), en PR för varj
 (PR:er som skapas med `GITHUB_TOKEN` startar inga arbetsflöden, så de nödvändiga kontrollerna
 kommer aldrig), ett fast id-intervall per session (kräver samordning som skriptet gör onödig)
 och GitHub merge queue (löser semantiska konflikter men inte textkonflikter, kan läggas till
-senare).
+senare). För id-krockarna (issue #94) övervägdes också krav på ombaserad gren i rulesetet
+(*Bocka av* pushar till `main` efter varje merge, så varje öppen PR skulle bli inaktuell två
+gånger per merge och köra CI igen) och en nödvändig kontroll som sätts på varje öppen PR:s
+senaste commit (spärrar på riktigt, men kräver `statuses: write`, en ändring i rulesetet och
+mer kod, för ett fel som rättas med en PR som byter id).
 
 ## R34. Autonoma agentsessioner med skyddsräcken (beslut 2026-12-13)
 
