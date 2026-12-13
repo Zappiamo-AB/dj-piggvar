@@ -1,0 +1,124 @@
+"""Skriptet som hämtar en kortlivad token för GitHub-appen (research R34 punkt 2, T196)."""
+
+import base64
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+
+import agenttoken as skript
+
+NU = 1_800_000_000
+GILTIG_HOGST = 600  # GitHubs gräns från iat till exp
+
+
+def _avkoda(del_av_jwt: str) -> dict[str, int | str]:
+    utfyllnad = "=" * (-len(del_av_jwt) % 4)
+    avkodad: dict[str, int | str] = json.loads(base64.urlsafe_b64decode(del_av_jwt + utfyllnad))
+    return avkodad
+
+
+@pytest.fixture(scope="module")
+def nyckel(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """En provnyckel som bara finns under testet."""
+    sokvag = tmp_path_factory.mktemp("nyckel") / "prov.pem"
+    subprocess.run(
+        ("openssl", "genrsa", "-out", str(sokvag), "2048"), check=True, capture_output=True
+    )
+    return sokvag
+
+
+def test_base64url_saknar_utfyllnad_och_tecken_som_inte_far_sta_i_en_url() -> None:
+    assert skript.base64url(b"\xfb\xff\xfe") == "-__-"
+    assert skript.base64url(b"a") == "YQ"
+
+
+def test_det_som_signeras_ar_huvud_och_innehall() -> None:
+    huvud, innehall = skript.osignerad_jwt(NU).split(".")
+    assert _avkoda(huvud) == {"alg": "RS256", "typ": "JWT"}
+    assert _avkoda(innehall)["iss"] == skript.APP_ID
+
+
+def test_jwt_galler_fran_en_minut_bakat_och_hogst_tio_minuter() -> None:
+    innehall = _avkoda(skript.osignerad_jwt(NU).split(".")[1])
+    assert innehall["iat"] == NU - 60
+    assert innehall["exp"] == NU + 540
+    assert GILTIG_HOGST >= skript.GILTIG_SEKUNDER + skript.BAKAT_SEKUNDER
+
+
+def test_signaturen_gar_att_kontrollera_med_den_publika_nyckeln(
+    nyckel: Path, tmp_path: Path
+) -> None:
+    jwt = skript.signera(skript.osignerad_jwt(NU), nyckel.read_text())
+    osignerad, _, signatur = jwt.rpartition(".")
+    signatur_fil = tmp_path / "signatur"
+    signatur_fil.write_bytes(base64.urlsafe_b64decode(signatur + "=="))
+    publik = tmp_path / "publik.pem"
+    subprocess.run(
+        ("openssl", "rsa", "-in", str(nyckel), "-pubout", "-out", str(publik)),
+        check=True,
+        capture_output=True,
+    )
+    kontroll = subprocess.run(
+        ("openssl", "dgst", "-sha256", "-verify", str(publik), "-signature", str(signatur_fil)),
+        input=osignerad.encode(),
+        capture_output=True,
+        check=False,
+    )
+    assert kontroll.returncode == 0, kontroll.stderr
+
+
+def test_en_trasig_nyckel_ger_ett_fel_utan_nyckeln_i_texten() -> None:
+    with pytest.raises(skript.Tokenfel) as fel:
+        skript.signera(skript.osignerad_jwt(NU), "inte en nyckel")
+    assert "inte en nyckel" not in str(fel.value)
+
+
+def test_forfragan_galler_installationen_och_bara_det_har_repot() -> None:
+    forfragan = skript.tokenforfragan("jwt-text")
+    assert forfragan.full_url == (
+        f"https://api.github.com/app/installations/{skript.INSTALLATION_ID}/access_tokens"
+    )
+    assert forfragan.get_method() == "POST"
+    assert forfragan.get_header("Authorization") == "Bearer jwt-text"
+    assert isinstance(forfragan.data, bytes)
+    assert json.loads(forfragan.data)["repositories"] == ["dj-piggvar"]
+
+
+def test_forfragan_ber_inte_om_ratt_till_arbetsfloden() -> None:
+    forfragan = skript.tokenforfragan("jwt-text")
+    assert isinstance(forfragan.data, bytes)
+    rattigheter = json.loads(forfragan.data)["permissions"]
+    assert rattigheter == {"contents": "write", "pull_requests": "write", "issues": "write"}
+    assert "workflows" not in rattigheter
+
+
+def test_token_lases_ur_svaret() -> None:
+    assert skript.las_token('{"token": "ghs_prov", "expires_at": "2026-12-13T10:00:00Z"}') == (
+        "ghs_prov"
+    )
+
+
+def test_svar_utan_token_ger_fel() -> None:
+    with pytest.raises(skript.Tokenfel):
+        skript.las_token('{"message": "Bad credentials"}')
+
+
+def test_nyckelns_plats_lases_fran_miljon() -> None:
+    miljo = {skript.NYCKEL_VARIABEL: "op://valv/objekt/falt"}
+    assert skript.nyckelns_plats(miljo) == "op://valv/objekt/falt"
+
+
+def test_utan_nyckelns_plats_sager_felet_vad_som_saknas() -> None:
+    with pytest.raises(skript.Tokenfel) as fel:
+        skript.nyckelns_plats({})
+    assert skript.NYCKEL_VARIABEL in str(fel.value)
+
+
+def test_nyckelns_plats_maste_vara_i_1password() -> None:
+    with pytest.raises(skript.Tokenfel):
+        skript.nyckelns_plats({skript.NYCKEL_VARIABEL: "/Users/nagon/nyckel.pem"})

@@ -32,6 +32,7 @@ on:
       - "scripts/uppgifter.py"
       - "scripts/konflikter.py"
       - "scripts/agarens_godkannande.py"
+      - "scripts/agenttoken.py"
       - "scripts/sajtandring.py"
 
 permissions:

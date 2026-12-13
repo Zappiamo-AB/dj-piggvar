@@ -1098,7 +1098,7 @@ En worktree har sina git-data i huvudrepots `.git`, som delas med alla andra ses
      GitHub, trots undantaget för administratören.
    - *Bara det här arbetsflödet kan sätta statusen*: inget annat arbetsflöde har
      `statuses: write`, appen har inte den rätten, och rulesetet kräver att statusen kommer
-     från GitHub Actions (när stegen för T200 i `docs/drift.md` §3 är gjorda). Appen kan inte ändra arbetsflödet, och skriptet tas från `main`.
+     från GitHub Actions. Appen kan inte ändra arbetsflödet, och skriptet tas från `main`.
    - *Känd rest*: appen har skrivrätt och kan därför merga en PR vars kontroller är gröna.
      Dit hör en PR som ägaren har skapat och som agenten inte har rört. Det som då når `main`
      är ägarens egen kod med grön CI, men tidigare än ägaren valde. Hos GitHub går det inte
