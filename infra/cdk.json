@@ -8,6 +8,8 @@
     "ses_doman": "zappiamo.se",
     "budget_usd": 5,
     "certifikat_arn": "arn:aws:acm:us-east-1:830393773877:certificate/01ccb8c3-807b-4204-b36f-21a329137d51",
+    "test_doman": "test.djpiggvar.zappiamo.se",
+    "test_certifikat_arn": "arn:aws:acm:us-east-1:830393773877:certificate/9abda8bd-58b0-4b7e-8a62-4a6ef80325ab",
     "lambda_paket": "../build/lambda.zip",
     "@aws-cdk/core:checkSecretUsage": true,
     "@aws-cdk/core:defaultCrossStackReferences": "strong",
