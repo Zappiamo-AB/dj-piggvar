@@ -152,7 +152,7 @@ snabbare när domänen är verifierad, och AWS kan fråga efter mer underlag. D�
 uppgifterna först i US2, före testmiljön.
 
 - [X] T188 [US2] Skapa SES-identiteten `zappiamo.se` med Easy DKIM och MAIL FROM `bounce.zappiamo.se` (research R6) i `infra/stackar/drift_stack.py`. Identiteten gäller hela kontot i regionen, så den skapas en gång och inte i teststeget från T148. CDK assertions i `tests/infra/test_grundstackar.py`. Driftsätt, så att DNS-posterna i T080 kan läggas in
-- [ ] T080 [US2] Skriv engångsstegen för SES i `docs/drift.md` §6 (DKIM-CNAME, MX och SPF för `bounce.zappiamo.se`, kontroll av DMARC, ansökan om att lämna SES-sandlådan, svar på AWS frågor i ärendet) enligt quickstart.md §8 steg 3–5, och utför dem. Ansökan och kontrollen av DMARC är gjorda 2026-12-13. DNS-posterna läggs in hos GoDaddy när T188 är driftsatt
+- [X] T080 [US2] Skriv engångsstegen för SES i `docs/drift.md` §6 (DKIM-CNAME, MX och SPF för `bounce.zappiamo.se`, kontroll av DMARC, ansökan om att lämna SES-sandlådan, svar på AWS frågor i ärendet) enligt quickstart.md §8 steg 3–5, och utför dem. Ansökan och kontrollen av DMARC är gjorda 2026-12-13. DNS-posterna läggs in hos GoDaddy när T188 är driftsatt
 
 ### Testmiljö (research R29, andra delen av US2)
 
