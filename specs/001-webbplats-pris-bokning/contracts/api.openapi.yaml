@@ -96,23 +96,32 @@ paths:
               schema: { $ref: '#/components/schemas/Kvitto' }
             text/html:
               schema: { type: string, description: Bekräftelsesida med referensnummer }
-        '200':
-          description: |
-            Dubblett. Samma innehåll skickades inom 10 minuter. Det tidigare
-            referensnumret returneras och inget nytt sparas eller skickas.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Kvitto' }
         '409':
           description: |
-            Priset har ändrats sedan besökaren såg det (prisreglerna har uppdaterats).
-            Inget sparas. Svaret innehåller det nya prisförslaget, som visas innan
-            besökaren skickar igen.
+            Inget sparas, och besökaren måste ta ställning innan förfrågan skickas igen.
+            Orsaken anges i fältet `orsak`:
+            - `pris_andrat`: priset har ändrats sedan besökaren såg det (prisreglerna har
+              uppdaterats). Svaret innehåller det nya prisförslaget, som visas innan besökaren
+              skickar igen.
+            - `mojlig_dubblett` (revision 4, FR-056, US2-9): en förfrågan med samma e-post och
+              samma event skickades inom 10 minuter. Svaret innehåller dess referens och tid.
+              Besökaren får frågan om hen vill skicka den här också. Ja skickar igen med
+              `skicka_igen`. En möjlig dubblett räknas inte mot begränsningarna (FR-018).
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/PrisAndrat' }
+              schema:
+                oneOf:
+                  - { $ref: '#/components/schemas/PrisAndrat' }
+                  - { $ref: '#/components/schemas/MojligDubblett' }
+                discriminator: { propertyName: orsak }
             text/html:
-              schema: { type: string }
+              schema:
+                type: string
+                description: |
+                  pris_andrat: sidan Pris och boka med det nya priset. mojlig_dubblett: en sida
+                  (`noindex`) med frågan och beskedet att den första förfrågan, med referens och
+                  tid, gäller om besökaren inte svarar ja. Knappen "Ja" skickar formuläret igen
+                  med alla fält dolda och `skicka_igen`. "Nej" leder tillbaka till Pris och boka.
         '422':
           description: Ogiltig indata. Felen anges per fält och inget sparas (US2-5)
           content:
@@ -206,6 +215,7 @@ components:
             visad_summa_inkl_moms: { type: integer, description: Jämförs med omräknat pris, används aldrig som pris (R10) }
             prisversion: { type: string }
             webbplats: { type: string, maxLength: 0, description: Honeypot. Ska vara tomt }
+            skicka_igen: { type: string, pattern: '^DP-[0-9A-HJKMNP-TV-Z]{6}$', description: 'Revision 4, FR-056. Referensen i frågan om möjlig dubblett som besökaren har svarat ja på. Förfrågan sparas bara om dubblettnyckeln fortfarande pekar på den referensen, annars blir svaret en ny fråga (research R5)' }
     Kvitto:
       type: object
       required: [referens, prisforslag]
@@ -214,10 +224,19 @@ components:
         prisforslag: { $ref: '#/components/schemas/Prisforslag' }
     PrisAndrat:
       type: object
-      required: [meddelande, prisforslag]
+      required: [orsak, meddelande, prisforslag]
       properties:
+        orsak: { type: string, const: pris_andrat }
         meddelande: { type: string, example: Priset har ändrats. Kontrollera det nya priset och skicka igen. }
         prisforslag: { $ref: '#/components/schemas/Prisforslag' }
+    MojligDubblett:
+      type: object
+      required: [orsak, meddelande, referens, skapad]
+      properties:
+        orsak: { type: string, const: mojlig_dubblett }
+        meddelande: { type: string, example: 'Du skickade en förfrågan för samma event kl. 14.03 (DP-7K3M9Q). Vill du skicka den här också?' }
+        referens: { type: string, pattern: '^DP-[0-9A-HJKMNP-TV-Z]{6}$', example: DP-7K3M9Q }
+        skapad: { type: string, format: date-time, description: När den första förfrågan sparades }
     Valideringsfel:
       type: object
       required: [fel]

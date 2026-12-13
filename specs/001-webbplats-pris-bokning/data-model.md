@@ -278,7 +278,7 @@ DynamoDB Streams med `NEW_IMAGE` och ett filter för `INSERT` där `pk` börjar 
 | Post | `pk` | Övriga attribut | TTL |
 |------|------|-----------------|-----|
 | Förfrågan | `FORFRAGAN#DP-7K3M9Q` | Se 5 | Eventdatum + 12 månader |
-| Dubblettnyckel | `DUBBLETT#<sha256>` | `referens` | 10 minuter |
+| Dubblettnyckel | `DUBBLETT#<sha256>` | `referens`, `skapad` (revision 4, FR-056). Gäller bara om `skapad` är högst 10 minuter gammal, oavsett TTL. Skrivs i samma transaktion som förfrågan (research R5) | 10 minuter |
 | Begränsning | `GRANS#<regel>#<sha256 av ip eller e-post>#<fönster>` | `antal` (atomisk ökning) | Fönstrets slut |
 
 `<regel>` är till exempel `ip_timme`, `ip_dygn`, `epost_dygn` eller `pris_ip_timme`.
