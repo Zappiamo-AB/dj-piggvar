@@ -1087,9 +1087,14 @@ En worktree har sina git-data i huvudrepots `.git`, som delas med alla andra ses
      som aldrig har ägarens inloggning.
    - *Vad en gren från agenten kan göra i CI*: arbetsflödena kör grenens kod innan ägaren har
      godkänt, och `granskning.yml` har `contents: write`. Produktionen är ändå skyddad:
-     AWS-rollen litar bara på `refs/heads/main`, de flödena använder inga hemligheter, och
-     appen kan inte ändra arbetsflödena. En gren kan alltså som mest skriva till andra grenar
-     än `main` i repot.
+     AWS-rollen litar bara på `refs/heads/main`, och appen kan inte ändra arbetsflödena. En
+     gren kan alltså som mest skriva till andra grenar än `main` i repot.
+   - *En hemlighet nås av text från grenen*: flödena använder inga hemligheter utom
+     `CLAUDE_CODE_OAUTH_TOKEN` i agentgranskningen (R32), som är inloggningen till ägarens
+     Claude-abonnemang. Granskaren läser grenens diff, så text därifrån kan försöka lura den.
+     Skyddet är att appen inte kan ändra arbetsflödet, att granskaren läser `.claude/` från
+     `main` (R32 punkt 4) och att den bara har verktyg för att läsa och för att kommentera
+     PR:en. Provkörningen (T199) prövar att en gren inte kan få granskaren att visa token.
 2. **Sandlådan är gränsen på datorn.** Varje autonom session startas med `nono` och en profil
    som versioneras i repot. Sandlådan gäller allt som sessionen startar: Bash, skript som agenten
    själv skriver och lokala MCP-servrar.
@@ -1144,6 +1149,8 @@ En worktree har sina git-data i huvudrepots `.git`, som delas med alla andra ses
      `gh api` mot rulesets och hemligheter, `orca`, `op` samt `aws` och `cdk deploy`.
    - **Gör kravgränsen mekanisk**: skrivning till `spec.md`, `constitution.md`,
      `config/prisregler.toml`, `docs/doman/ordlista.md`, `infra/`, `.github/workflows/`,
+     `.github/actions/` (appens spärr hos GitHub gäller bara arbetsflödena, men CI kör också
+     de sammansatta åtgärderna),
      granskningsinstruktionen, skydden själva (`scripts/agentskydd.py`, `scripts/agenttoken.py`,
      startskriptet och nono-profilen) och verktygens konfiguration (ruff, mypy, import-linter,
      CodeScene, täckningsgränsen) nekas med beskedet att fråga ägaren. Agenten kan alltså inte ändra ett
