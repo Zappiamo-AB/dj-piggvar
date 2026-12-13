@@ -77,8 +77,9 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   skript eller konfiguration. Det gör subagenterna, i den här ordningen:
   1. `utforskare` (research R35) med task-id:n som uppdrag, när uppgiften rör mer än några
      kända filer (inte den inbyggda `Explore`). Den pekar ut filer, mönster, tester och begrepp.
-  2. `testskrivare` skriver testerna ur specen och visar att de fallerar. Huvudagenten gör en
-     commit med de röda testerna.
+  2. `testskrivare` skriver testerna ur specen och visar att de fallerar. Huvudagenten kör
+     `code_health_review` på nya och ändrade testfiler, eftersom testskrivaren saknar
+     verktyget och grinden gäller testfiler också, och gör en commit med de röda testerna.
   3. `implementerare` skriver koden tills `make check` är grön och kör `code_health_review`
      på filerna den har ändrat. Den ändrar inte testerna. Huvudagenten gör en commit när det
      är grönt. Säger den att en gren saknar test går grenarna till `testskrivare` i ett nytt

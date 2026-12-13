@@ -2180,6 +2180,12 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
       session (`claude -p` från arbetskatalogen). Det säger emot iakttagelsen i T217 att
       hooken gällde subagenter som startades i samma session. Skillnaden är inte utredd.
       Räkna med att en ändring i `.claude/agents/` gäller från nästa session.
+    - *Kodhälsogrinden gäller testfiler, och testskrivaren har inget verktyg för den*
+      (PR #90). CodeScene i CI fällde testet för T223 för Bumpy Road Ahead i en
+      hjälpfunktion. Implementeraren granskar bara kodfilerna den själv har ändrat, och
+      hooken i punkt 3 ger bara den `code_health_review`. Huvudagenten kör därför
+      granskningen på nya och ändrade testfiler före commiten med de röda testerna, och
+      skillen `acceptanstester` säger hur hjälpfunktioner hålls små.
     - *Varje start kostar.* De två provkörningarna, som inte gjorde något arbete, använde
       16 000 och 20 000 token. Med fjorton körningar är det ungefär en tredjedel till
       hälften av de 640 000 i T217. Antalet körningar styr alltså kostnaden mer än

@@ -13,7 +13,8 @@ Kraven står i konstitutionen, princip III (`.specify/memory/constitution.md`), 
 
 1. Kör `make check` först. Granska inte en fil som ruff eller mypy ännu klagar på.
 2. Kör `mcp__codescene__code_health_review` på varje kodfil du har skapat eller ändrat, en fil
-   i taget, med filens absoluta sökväg. Testfiler, mallar, TOML och Markdown granskas inte.
+   i taget, med filens absoluta sökväg. Testfiler räknas också: grinden i CI fällde en ny testfil
+   med Bumpy Road Ahead (PR #90). Mallar, TOML och Markdown granskas inte.
 3. Läs hela svaret, inte bara betyget. En kritisk regel fäller grinden även när betyget är
    högt, och det är därför `code_health_score` inte räcker.
 4. Ska du ändra en fil som redan finns: granska den en gång innan du ändrar den, så att du

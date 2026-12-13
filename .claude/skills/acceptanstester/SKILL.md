@@ -43,6 +43,14 @@ Ett acceptanstest i `tests/e2e/` tar fixturen `bevis` (`tests/e2e/conftest.py`) 
 `bevis(page, "us1_s3")` som sista rad, efter den sista kontrollen. Id:t är scenariots, med
 små bokstäver och understreck. Skärmbilden hamnar i PR:ens granskningsunderlag (research R30).
 
+## Kodhälsa i testfiler
+
+Kodhälsogrinden i CI gäller också testfiler: en ny testfil ska ha 10,0 och ingen funktion
+med flera villkor eller loopar efter varandra (Bumpy Road Ahead). Håll hjälpfunktionerna
+små, med ett block var, och ge varje steg en egen funktion med ett namn som säger vad den
+avgör. Du har inte verktyget för granskningen. Huvudagenten kör den på dina filer före
+commit och skickar fynden till dig.
+
 ## Värden
 
 Belopp, texter och gränsvärden tas ordagrant ur `spec.md`, `config/prisregler.toml` och
