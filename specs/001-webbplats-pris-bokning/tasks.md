@@ -314,7 +314,7 @@ andra värdar förrän besökaren klickar på Spela, och omdömen visas (quickst
 - [ ] T137 Kör Googles Rich Results Test och validator.schema.org manuellt på en sida per sidtyp och anteckna resultatet i `docs/drift.md` (SC-006)
 - [ ] T138 Kör hela quickstart.md mot produktion, gör den första mätningen av SC-008 och SC-011 och anteckna resultatet i `docs/ai-matning.md`
 - [ ] T139 [P] Gå igenom `docs/doman/ordlista.md` och `docs/doman/kontextkarta.md` mot koden och uppdatera dem där begrepp eller relationer har ändrats (constitution VIII)
-- [ ] T140 [P] Om implementationen har krävt ändringar i komponenterna: uppdatera `design-system/` och publicera samma filer till designsystemets källa på claude.ai
+- [ ] T140 [P] Om implementationen har krävt ändringar i komponenterna: uppdatera `design-system/` och publicera samma filer till designsystemet i Claude (artefakten DJ Piggvar, se `CLAUDE.md`)
 - [ ] T161 En månad efter lansering: jämför den faktiska kostnaden i AWS Cost Explorer och Sanitys användning med SC-007 (under 50 kr i månaden) och anteckna resultatet i `docs/drift.md`
 - [ ] T162 Kontrollera SC-009 manuellt: en DJ utan teknisk bakgrund följer `docs/redigerare.md`, ändrar sin DJ-sida (text, foto och en mix) och publicerar. Mät tiden mot 10 minuter och anteckna resultatet och DJ:ns synpunkter i `docs/drift.md`
 - [X] T167 Korta byggtiderna i CI: cachea `.mypy_cache` i `.github/workflows/ci.yml` (sparas från `main`, återställs på PR:er) och Chromium för Playwright per version i `.github/actions/chromium/` (sedan T166 `.github/actions/playwright/`, med WebKit), som `ci.yml` och `granskning.yml` använder. *(Tillagd 2026-12-12. Före: mypy 54 s, Playwright 19–27 s.)*
@@ -342,6 +342,7 @@ andra värdar förrän besökaren klickar på Spela, och omdömen visas (quickst
 - [X] T181 Research R33 punkt 5 (`research.md`) nämner att framdriften också står sist i fas-issuens titel (T180), eftersom Orca-korten bara visar titeln, så att beslutet går att spåra från research (förslag i granskningen av #36) *(Tillagd 2026-12-12.)*
 - [X] T182 Felmeddelandets punkt står i höjd med första raden när meddelandet bryts på flera rader (issue #42): `.dp-error` i `design-system/components/bundle.css` justerar mot överkanten och punkten centreras i första radens höjd. `tests/e2e/test_felmeddelande.py` mäter punkten i en skärmbild *(Tillagd 2026-12-13.)*
 - [X] T183 Publicera ändringarna i `design-system/` till designsystemets källa på claude.ai, i samma PR som nästa designändring. Väntar på publicering: punkten i `.dp-error` (T182) och de nya priserna och områdena i förhandsvisningarna för Calculator, Equipment, FAQ och Footer (T184) *(Tillagd 2026-12-13.)*
+- [ ] T187 Designsystemet publiceras till artefakten DJ Piggvar i Claude med Artifact-verktyget, inte med `/design-sync`: `CLAUDE.md` och T140 länkar till artefakten och beskriver hur, eftersom fristående Claude Design (claude.ai/design) stänger 2026-12-14 *(Tillagd 2026-12-13.)*
 
 ---
 
