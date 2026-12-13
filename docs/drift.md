@@ -160,22 +160,33 @@ Kall start bör mätas igen efter T186 och efter US2, när mejl-Lambdan och fler
 
 ## 6. Mejl via SES (T080, T188)
 
-Stegen följer quickstart.md §8 steg 3–5 och research R6. SES-kontot i eu-north-1 är i
-sandlådan: mejl går bara till verifierade adresser, högst 200 per dygn och 1 per sekund.
+Stegen följer quickstart.md §8 steg 3–5 och research R6. SES-kontot i eu-north-1 har
+produktionsåtkomst (ärende 179712109400620, status GRANTED, kontrollerat 2026-12-13), så mejl
+kan gå till alla adresser när identiteten är verifierad.
 
 - [x] Ansökan om att lämna sandlådan skickad 2026-12-13 med
       `sesv2 put-account-details` (typ TRANSACTIONAL, webbplats https://djpiggvar.zappiamo.se/,
-      språk engelska). Status PENDING. AWS svarar i ett supportärende till projektets
-      kontaktadress, och läget syns i SES-konsolen under *Account dashboard*.
+      språk engelska). Beviljad samma dag (`ProductionAccessEnabled: true`).
 - [x] DMARC finns för zappiamo.se (2026-12-13): `v=DMARC1; p=none; rua=mailto:dmarc@zappiamo.com`.
       SPF för zappiamo.se pekar på Google Workspace och ändras inte.
 - [ ] Skapa SES-identiteten `zappiamo.se` med Easy DKIM och MAIL FROM `bounce.zappiamo.se` (T188).
-- [ ] Lägg in de tre DKIM-CNAME för `zappiamo.se` och MX och SPF (TXT) för `bounce.zappiamo.se`
-      hos GoDaddy, med värdena som SES visar för identiteten. Kontrollera att identiteten blir
-      verifierad.
-- [ ] Svara i supportärendet om AWS frågar efter mer underlag. Ansökan beskriver planerat läge:
-      DKIM, MAIL FROM och larmet vid misslyckade utskick finns först när T188 och T077 är klara.
-      Avslår AWS ansökan, gör om den när identiteten är verifierad.
+      Den skapas av `DjPiggvarDrift` vid driftsättningen efter merge.
+- [ ] Lägg in posterna hos GoDaddy (T080). De tre DKIM-CNAME finns som utdata från stacken:
+
+  ```sh
+  aws cloudformation describe-stacks --stack-name DjPiggvarDrift --profile zappiamo \
+    --region eu-north-1 --query "Stacks[0].Outputs[?starts_with(OutputKey, 'SesDkim')]"
+  ```
+
+  Namnet är `<token>._domainkey.zappiamo.se` och värdet `<token>.dkim.amazonses.com`.
+  GoDaddy lägger själv till domänen, så ange bara `<token>._domainkey` som namn.
+  För `bounce.zappiamo.se` (namnet `bounce` hos GoDaddy):
+
+  - MX med prioritet 10: `feedback-smtp.eu-north-1.amazonses.com`
+  - TXT: `v=spf1 include:amazonses.com ~all`
+
+  Jämför med värdena som SES-konsolen visar under identiteten innan de läggs in.
+- [ ] Kontrollera att identiteten blir verifierad (DKIM `SUCCESS`, MAIL FROM `SUCCESS`).
 
 ## Logg
 

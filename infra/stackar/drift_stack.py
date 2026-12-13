@@ -1,15 +1,22 @@
-"""Drift: GitHub OIDC-roll och larmämne (constitution VII). Budgeten: scripts/skapa_budget.sh.
+"""Drift: GitHub OIDC-roll, larmämne och SES-identitet (constitution VII).
+
+Budgeten skapas med scripts/skapa_budget.sh.
 
 OIDC-rollen får bara driftsätta via CDK:s bootstrap-roller, synka sajtens bucket och
 invalidera distributionen, och bara från main i repot. GitHub anger repot med organisationens
 och repots id-nummer (`Organisation@id/repo@id`), som inte går att återanvända om repot döps
 om eller tas bort. `github_oidc_repo` i cdk.json har det formatet.
+
+SES-identiteten gäller hela kontot i regionen och skapas därför här, en gång, och inte i
+ApiStack, som finns i både test och produktion (research R4, R6, T188). Easy DKIM signerar för
+domänen, och den egna MAIL FROM-domänen gör att domänens SPF-post inte behöver ändras.
 """
 
-from aws_cdk import Stack
+from aws_cdk import CfnOutput, Stack
 from aws_cdk import aws_cloudfront as cloudfront
 from aws_cdk import aws_iam as iam
 from aws_cdk import aws_s3 as s3
+from aws_cdk import aws_ses as ses
 from aws_cdk import aws_sns as sns
 from aws_cdk import aws_sns_subscriptions as prenumerationer
 from constructs import Construct
@@ -70,3 +77,35 @@ class DriftStack(Stack):
                 ],
             )
         )
+
+
+class SesIdentitet(Construct):
+    """Domänidentiteten i SES, med DKIM-posterna som utdata för GoDaddy (docs/drift.md §6).
+
+    Läggs i DriftStack av app.py, så att stacken inte behöver ännu ett argument.
+    """
+
+    def __init__(self, scope: Construct, construct_id: str, *, doman: str) -> None:
+        super().__init__(scope, construct_id)
+        self.identitet = ses.EmailIdentity(
+            self,
+            "Identitet",
+            identity=ses.Identity.domain(doman),
+            dkim_signing=True,
+            dkim_identity=ses.DkimIdentity.easy_dkim(ses.EasyDkimSigningKeyLength.RSA_2048_BIT),
+            mail_from_domain=f"bounce.{doman}",
+            mail_from_behavior_on_mx_failure=ses.MailFromBehaviorOnMxFailure.USE_DEFAULT_VALUE,
+        )
+        self._visa_dkim_poster()
+
+    def _visa_dkim_poster(self) -> None:
+        """Utdata direkt i stacken, så att namnen blir SesDkim1Namn och inte får ett suffix."""
+        stack = Stack.of(self)
+        dkim_poster = (
+            (self.identitet.dkim_dns_token_name1, self.identitet.dkim_dns_token_value1),
+            (self.identitet.dkim_dns_token_name2, self.identitet.dkim_dns_token_value2),
+            (self.identitet.dkim_dns_token_name3, self.identitet.dkim_dns_token_value3),
+        )
+        for nummer, (namn, varde) in enumerate(dkim_poster, start=1):
+            CfnOutput(stack, f"SesDkim{nummer}Namn", value=namn)
+            CfnOutput(stack, f"SesDkim{nummer}Varde", value=varde)
