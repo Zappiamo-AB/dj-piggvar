@@ -49,6 +49,11 @@ def ar_giltig_epost(text: str) -> bool:
     return len(text) <= EPOST_MAX and _EPOST.fullmatch(text) is not None
 
 
+def normalisera_epost(epost: str) -> str:
+    """E-postadressen utan blanksteg runt om och med gemener, så att samma adress räknas lika."""
+    return epost.strip().lower()
+
+
 def _kontrollera_text(falt: str, varde: str, max_langd: int) -> None:
     """Obligatorisk text: inte tom och inte längre än gränsen."""
     if not varde.strip() or len(varde) > max_langd:

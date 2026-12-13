@@ -40,6 +40,9 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | Inskick | `Inskick` | Förfrågningar | Värdeobjekt (tillämpning) | Formulärets innehåll, kontrollerat till formen men ännu inte mottaget. Har även den visade summan, prisversionen och honeypot-fältet |
 | Raderingsdatum | `radera_efter` | Förfrågningar | Värde | Eventdatum plus 12 månader. Då raderas förfrågan |
 | Dubblett | `dubblett` | Förfrågningar | Regel | Samma innehåll skickat igen inom 10 minuter. Ger samma referens |
+| Dubblettnyckel | `dubblettnyckel` | Förfrågningar | Värde | `DUBBLETT#` och SHA-256 av e-post, datum, starttid, timmar, postnummer och tillval, normaliserade. Raderas efter 10 minuter |
+| Honeypot | `ar_honeypot_ifylld` | Förfrågningar | Regel | Det dolda fältet `webbplats`. Är det ifyllt är inskicket spam: svaret ser lyckat ut, men inget sparas eller skickas |
+| Avsändare | `Avsandare` | Förfrågningar | Värdeobjekt (tillämpning) | IP-adressen och e-postadressen som begränsningarna för förfrågningar räknar på |
 | Förfrågan mottagen | `ForfraganMottagen` | Förfrågningar | Domänhändelse | En förfrågan har sparats. Startar utskicken |
 | Mejlutskick | `Mejlutskick` | Utskick | Entitet | Ett mejl till DJ Piggvar eller besökaren, med status `vantar`, `skickat` eller `misslyckat` |
 | Bekräftelse | `bekraftelse` | Utskick | Begrepp | Mejlet till besökaren om att förfrågan har tagits emot |
