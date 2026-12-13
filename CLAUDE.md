@@ -91,7 +91,8 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
 
   Undantag: kod i `infra/` och annat som rör AWS skriver huvudagenten själv, efter ägarens ja
   till ändringen, eftersom subagenterna saknar AWS-verktygen. Testerna i `tests/infra/`
-  skrivs av `testskrivare` först, som annars.
+  skrivs av `testskrivare` först, som annars. Konflikter vid en ombasering löser
+  huvudagenten också själv, även i kod och tester, och kör `make check` innan den pushar.
 
   Uppdragen pekar, de återberättar inte: task-id, `fil:rad` till scenarier, kontrakt och
   mönster (gärna utforskarens svar som det är) och ägarens beslut ordagrant. Skriv inte av

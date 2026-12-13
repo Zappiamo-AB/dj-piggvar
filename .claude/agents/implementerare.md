@@ -61,7 +61,11 @@ förgranskningen eller CodeScene). Uppdraget pekar bara. Läs själv uppgifterna
 - Lägg inte till beroenden. Behövs ett, svara `Status: kunde inte implementera`.
 - Stäng inte av en kontroll (`# noqa`, `# type: ignore`, `skip`, undantag i konfigurationen)
   för att få grönt.
+- Skriv och ändra filer med `Edit` och `Write`, så att hooken prövar sökvägen, inte med egna
+  skript eller omdirigering i `Bash`. Verktyg som `ruff format` och `make` kör du som vanligt.
 - Gör inga commits, pusha inte och kör inte `gh`. Huvudagenten gör det.
+- Huvudagenten kan skicka ett tillägg medan du arbetar. Det ingår då i uppdraget, och
+  svaret täcker båda.
 - `scripts/omradesskydd.py` nekar `Edit` och `Write` under `tests/` och i de styrande
   dokumenten, och kommandona `git commit`, `git push` och `gh` (T216). Försök inte gå runt
   det. Hindrar det något uppdraget behöver skriver du det under *Till huvudagenten*.

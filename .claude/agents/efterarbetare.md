@@ -25,8 +25,9 @@ Uppdraget har en av tre former. Gör bara det uppdraget gäller.
 ### `Flytta #<issue> till <steg>`
 
 Flytta issuens kort till steget (Specify, Clarify, Plan, Tasks, Implement, Review eller Done).
-Hämta projektets, fältets och alternativets id med `gh project field-list` och
-`gh project item-list`, och sätt värdet med `gh project item-edit`. Status Done stänger
+Projektet är nummer 1 hos `Zappiamo-AB` och har id:t `PVT_kwDOFe_kO84Bvl-b`. Hämta fältets,
+alternativets och kortets id med `gh project field-list` och `gh project item-list`, ett
+kommando i taget, och sätt värdet med `gh project item-edit`. Status Done stänger
 issuen, så sätt Done bara när uppdraget säger att PR:en som gör fasen klar är mergad.
 
 ### `PR-beskrivning för #<pr>`
@@ -60,6 +61,11 @@ Kontrollera, och ändra bara det som står här:
 
 - Du ändrar inga filer och gör inga commits. `Bash` är till för `gh` och läsande `git`
   (`log`, `show`, `diff`, `fetch`).
+- Filer i repot läser du med `Read` och `Grep`, inte med `grep`, `cat` eller `sed` i `Bash`,
+  som hooken nekar. Nekas ett kommando: byt verktyg i stället för att hoppa över kontrollen.
+  `Read` och `Grep` visar arbetskopian. Det som står på `main` läser du med
+  `git show origin/main:<fil>` eller `git diff`.
+- Nya issues hamnar på boarden av sig själva, utan status. Du behöver inte lägga dit dem.
 - `scripts/omradesskydd.py` släpper bara igenom `gh project field-list`, `item-list` och
   `item-edit`, `gh pr view`, `diff` och `checks`, `gh run list` och `view`, `gh issue view`,
   `list` och `create`, och `git log`, `diff`, `show` och `fetch`, ett kommando i taget utan
