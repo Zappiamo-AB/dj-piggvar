@@ -173,16 +173,19 @@ kan gå till alla adresser när identiteten är verifierad.
       Den skapas av `DjPiggvarDrift` vid driftsättningen efter merge.
 - [ ] Lägg in posterna hos GoDaddy (T080). De tre DKIM-CNAME finns som utdata från stacken:
 
-      aws cloudformation describe-stacks --stack-name DjPiggvarDrift --profile zappiamo \
-        --region eu-north-1 --query "Stacks[0].Outputs[?starts_with(OutputKey, 'SesDkim')]"
+  ```sh
+  aws cloudformation describe-stacks --stack-name DjPiggvarDrift --profile zappiamo \
+    --region eu-north-1 --query "Stacks[0].Outputs[?starts_with(OutputKey, 'SesDkim')]"
+  ```
 
-      Namnet är `<token>._domainkey.zappiamo.se` och värdet `<token>.dkim.amazonses.com`.
-      GoDaddy lägger själv till domänen, så ange bara `<token>._domainkey` som namn.
-      För `bounce.zappiamo.se` (namnet `bounce` hos GoDaddy):
-      - MX med prioritet 10: `feedback-smtp.eu-north-1.amazonses.com`
-      - TXT: `v=spf1 include:amazonses.com ~all`
+  Namnet är `<token>._domainkey.zappiamo.se` och värdet `<token>.dkim.amazonses.com`.
+  GoDaddy lägger själv till domänen, så ange bara `<token>._domainkey` som namn.
+  För `bounce.zappiamo.se` (namnet `bounce` hos GoDaddy):
 
-      Jämför med värdena som SES-konsolen visar under identiteten innan de läggs in.
+  - MX med prioritet 10: `feedback-smtp.eu-north-1.amazonses.com`
+  - TXT: `v=spf1 include:amazonses.com ~all`
+
+  Jämför med värdena som SES-konsolen visar under identiteten innan de läggs in.
 - [ ] Kontrollera att identiteten blir verifierad (DKIM `SUCCESS`, MAIL FROM `SUCCESS`).
 
 ## Logg

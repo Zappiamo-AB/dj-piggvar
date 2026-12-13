@@ -1,5 +1,6 @@
 """CDK assertions för certifikat, sajt, API och drift (T013)."""
 
+import pytest
 from aws_cdk.assertions import Match, Template
 
 
@@ -154,14 +155,17 @@ def test_ses_identiteten_skapas_bara_i_driftstacken(mallar: dict[str, Template])
     mallar["site"].resource_count_is("AWS::SES::EmailIdentity", 0)
 
 
-def test_dkim_posterna_visas_efter_driftsattningen(mallar: dict[str, Template]) -> None:
-    """De tre CNAME som ska läggas in hos GoDaddy (docs/drift.md §6)."""
-    utdata = [namn for namn in mallar["drift"].find_outputs("*") if namn.startswith("SesDkim")]
-    assert sorted(utdata) == [
-        "SesDkim1Namn",
-        "SesDkim1Varde",
-        "SesDkim2Namn",
-        "SesDkim2Varde",
-        "SesDkim3Namn",
-        "SesDkim3Varde",
-    ]
+@pytest.mark.parametrize("nummer", [1, 2, 3])
+@pytest.mark.parametrize(("del_", "attribut"), [("Namn", "Name"), ("Varde", "Value")])
+def test_dkim_posterna_visas_efter_driftsattningen(
+    mallar: dict[str, Template], nummer: int, del_: str, attribut: str
+) -> None:
+    """De tre CNAME som ska läggas in hos GoDaddy (docs/drift.md §6).
+
+    Varje utdata pekar på rätt attribut, så att namn och värde inte byter plats.
+    """
+    (identitet,) = mallar["drift"].find_resources("AWS::SES::EmailIdentity")
+    mallar["drift"].has_output(
+        f"SesDkim{nummer}{del_}",
+        {"Value": {"Fn::GetAtt": [identitet, f"DkimDNSToken{attribut}{nummer}"]}},
+    )
