@@ -72,7 +72,8 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   Den börjar med en dialog med ägaren om vad som ska byggas, vilka uppgifter som ingår i PR:en
   och vad som är oklart, och startar inget delmoment förrän ägaren har sagt ja. Huvudagenten
   skriver själv de styrande dokumenten (`specs/`, konstitutionen, `CLAUDE.md`, `.claude/`) och
-  all dokumentation i `docs/`, och kör `git` och `gh pr`. Den skriver inte kod, tester, mallar, innehåll,
+  all dokumentation i `docs/`, och kör `git` och `gh pr`. Implementeraren får uppdatera `docs/`
+  när koden den skriver kräver det. Huvudagenten skriver inte kod, tester, mallar, innehåll,
   skript eller konfiguration. Det gör subagenterna, i den här ordningen:
   1. `utforskare` (research R35) med task-id:n som uppdrag, när uppgiften rör mer än några
      kända filer (inte den inbyggda `Explore`). Den pekar ut filer, mönster, tester och begrepp.

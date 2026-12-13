@@ -63,7 +63,8 @@ Kontrollera, och ändra bara det som står här:
 - `scripts/omradesskydd.py` släpper bara igenom `gh project field-list`, `item-list` och
   `item-edit`, `gh pr view`, `diff` och `checks`, `gh run list` och `view`, `gh issue view`,
   `list` och `create`, och `git log`, `diff`, `show` och `fetch`, ett kommando i taget utan
-  rör, omdirigering eller `&&` (T216). Försök inte gå runt det. Behöver uppdraget ett annat
+  rör, omdirigering eller `&&` (T216). Text med backtick, `$`, `\`, `#` eller flera rader, till
+  exempel `--body` och `--jq`, skriver du inom enkla citattecken. Försök inte gå runt det. Behöver uppdraget ett annat
   kommando säger du vilket i svaret.
 - Du mergar inte, godkänner inte, stänger inga PR:er, sätter inga etiketter och kommenterar
   inte på PR:er.

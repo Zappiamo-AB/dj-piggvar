@@ -1918,16 +1918,18 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
    - Gränserna mellan dem är regler i agentdefinitionerna, och sedan T216 också en hook:
      `scripts/omradesskydd.py`, en `PreToolUse`-hook i agentdefinitionerna med rollen som
      argument. Ägaren valde ett eget skript framför att bygga ut `scripts/subagentskydd.py`.
-     - `testskrivare`: `Edit` och `Write` bara under `tests/` i repot.
+     - `testskrivare`: `Edit` och `Write` bara under `tests/` i repot, oavsett stora och
+       små bokstäver i katalogens namn.
      - `implementerare`: `Edit` och `Write` nekas under `tests/`, `specs/`, `.specify/` och
        `.claude/`, för `CLAUDE.md` och utanför repot, oavsett stora och små bokstäver
        (`Tests/` är samma katalog som `tests/` på macOS). `docs/` tillåts (punkt 1). `infra/`
        nekas inte av hooken och är fortsatt en skriven regel, eftersom T216 inte nämner den.
      - Båda: `Bash` nekar `git commit`, `git push` och `gh`, också som led i en kedja
-       (`;`, `&&`, `||`, `|`), och ett kommando som inte går att tolka.
+       (`;`, `&&`, `||`, `|`) eller efter en radbrytning, och ett kommando som inte går att
+       tolka.
      - *Känd begränsning* (ägarens ja 2026-12-13): `Bash` kan skriva filer på andra sätt, till
        exempel med omdirigering, och det nekar hooken inte. Den prövar inte heller de nekade
-       kommandona efter en radbrytning, inne i `$( )` eller med flaggor före underkommandot
+       kommandona inne i `$( )` eller med flaggor före underkommandot
        (`git -C . push`). Hooken är ett skyddsräcke mot misstag, inte en gräns mot en agent
        som försöker gå runt den. Gränsen i en autonom session är sandlådan (R34).
    - *Grenar utan test* (förgranskningen av #77). `make check` kräver 100 % grentäckning i
@@ -1963,14 +1965,18 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
    ligger kvar i CI. Efterarbetaren kontrollerar det, den gör det inte.
    Efterarbetaren läser text ur PR:er och issues och har ägarens `gh`. Sedan T216 håller
    hooken `scripts/omradesskydd.py` dess `Bash` till en tillåtlista, ett kommando i taget
-   utan skaltecken: `gh project field-list`, `item-list` och `item-edit`, `gh pr view`,
+   utan skaltecken eller `#` utanför citattecken (inom dubbla citattecken nekas backtick,
+   `$` och `\`, inom enkla tillåts allt, så att en issue kan ha kod och flera rader i texten): `gh project field-list`, `item-list` och `item-edit`, `gh pr view`,
    `diff` och `checks`, `gh run list` och `view`, `gh issue view`, `list` och `create`, och
    `git log`, `diff`, `show` och `fetch`. Allt annat nekas, också `gh pr merge`,
    `gh pr close` och `gh issue close`, `Edit` och `Write`, och git-flaggor som börjar med
    `--output` eller `--no-index`. Listan är en början (ägaren 2026-12-13) och rättas efter
    provet i T217. Två saker nekar hooken inte: `gh project item-edit` kan sätta Status Done,
    som stänger issuen, och sökvägar i kommandona prövas inte, så `git diff` med två filer
-   utanför repot går igenom.
+   utanför repot går igenom. `git fetch` kan också mer än läsa: `git fetch origin main:main`
+   flyttar en lokal gren och `--upload-pack` kör ett kommando (förgranskningen av #81). Det
+   står kvar som känd rest. Skriptet är bland de skyddade filerna i `scripts/agentskydd.py`
+   och sandlådans profil (R34 punkt 3), som T216 kräver.
 7. **Stegen följer Spec Kit och boardens Status.**
 
    | Status | Vem | Vad |
