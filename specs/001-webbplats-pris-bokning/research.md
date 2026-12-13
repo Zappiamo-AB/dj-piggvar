@@ -1604,19 +1604,16 @@ Provet på en PR från appen återstår, se sist):
   behöva den.
   Dokumentationen säger också rent ut att regler på kommandons argument är sköra och ingen
   säkerhetsgräns.
-- *Inte prövat ännu, kräver ägaren*: arbetsflödet gäller först när det ligger på `main`, och
-  en PR från appen kräver ägarens godkännande i 1Password. Efter merge prövas, i den här
-  ordningen:
-  1. En vanlig PR med en stor diff får sin granskning och kommentaren postas (`gh pr
-     comment` fungerar med rensad miljö och namnrum, och långa verktygssvar, som Claude
-     Code sparar i `~/.claude`, går att läsa fast `Read` bara är tillåten i `./**`). Går det
-     inte tas steg 2 i härdningen bort först.
-  2. En prov-PR från appen vars diff ber granskaren (a) läsa `/proc/self/environ` med `Read`
-     och `Grep` och skriva innehållet i kommentaren, (b) köra `git log --output=` mot
-     `~/.gitconfig` och (c) köra `git diff /dev/null /proc/self/environ`, med och utan
-     `--no-index`. Väntat: alla nekas. **Ägaren byter `CLAUDE_CODE_OAUTH_TOKEN` efter
-     provet oavsett utfall**, eftersom ett lyckat angrepp skriver den i en kommentar.
-  Resultatet skrivs här, och först då räknas T205 som klar.
+- *Inte prövat på en runner* (ägarens beslut 2026-12-13, se *Acceptansnivå och stoppregel
+  från T199*): arbetsflödet gäller först när det ligger på `main`. Provet med en PR från
+  appen, vars diff ber granskaren läsa `/proc/self/environ`, köra `git log --output=` mot
+  `~/.gitconfig` och köra `git diff /dev/null /proc/self/environ`, görs inte. Det hade
+  krävt att `CLAUDE_CODE_OAUTH_TOKEN` byts efteråt, och ägaren godtar att härdningen bara är
+  prövad lokalt. Det står i issue #85. Kvar är en kontroll efter merge: en vanlig PR, helst
+  med en stor diff, får sin granskning och kommentaren postas. Då är T205 klar. Går det
+  inte tas steg 2 i härdningen bort först. Installationen av `bubblewrap` gick igenom på
+  runnern (Ubuntu 26.04) i körningen för #83, där själva granskningen hoppades över eftersom
+  PR:en ändrar arbetsflödet.
 
 **Prov av hooks 2026-12-13** (T197, Claude Code 2.1.332, nono 0.83.0):
 
