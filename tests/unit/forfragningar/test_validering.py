@@ -15,6 +15,7 @@ from djpiggvar.forfragningar import (
     Faktureringsuppgifter,
     Kontaktuppgifter,
     OgiltigForfragan,
+    Referens,
     las_bokningsforfragan,
 )
 from djpiggvar.gemensamt.doman.organisationsnummer import Organisationsnummer
@@ -156,6 +157,26 @@ def test_honeypot_med_annat_an_text_raknas_som_ifylld(
 def test_honeypot_som_saknas_eller_ar_null_ar_tom(privat: dict[str, Any]) -> None:
     assert las_bokningsforfragan(privat).webbplats == ""
     assert las_bokningsforfragan({**privat, "webbplats": None}).webbplats == ""
+
+
+def test_skicka_igen_lases_som_referens(privat: dict[str, Any]) -> None:
+    """FR-056: referensen i frågan som besökaren har svarat ja på, från JSON och formulär."""
+    inskick = las_bokningsforfragan({**privat, "skicka_igen": "DP-7K3M9Q"})
+    assert inskick.skicka_igen == Referens("DP-7K3M9Q")
+
+
+def test_skicka_igen_som_saknas_ar_none(privat: dict[str, Any]) -> None:
+    assert las_bokningsforfragan(privat).skicka_igen is None
+
+
+@pytest.mark.parametrize(
+    "varde", ["", "inte-en-referens", "dp-7k3m9q", "DP-7K3M9", "DP-7K3M9QX", "DP-ILOU00", 42, None]
+)
+def test_skicka_igen_utanfor_monstret_raknas_som_att_det_saknas(
+    privat: dict[str, Any], varde: object
+) -> None:
+    """Ägarens beslut 2026-12-13 (T070): inget valideringsfel, fältet behandlas som saknat."""
+    assert las_bokningsforfragan({**privat, "skicka_igen": varde}).skicka_igen is None
 
 
 def test_us2_s5_obligatoriska_falt_som_saknas_markeras_vart_och_ett() -> None:
