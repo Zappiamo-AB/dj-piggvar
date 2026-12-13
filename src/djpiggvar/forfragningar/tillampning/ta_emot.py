@@ -7,17 +7,21 @@ som att räknarna inte svarar, är undantag.
 """
 
 import secrets
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime
 
 from djpiggvar.forfragningar.doman.bokningsforfragan import Bokningsforfragan, OmraknatPris
 from djpiggvar.forfragningar.doman.dubblett import MojligDubblett, dubblettnyckel
-from djpiggvar.forfragningar.doman.referens import Referens, Slump, spara_med_ny_referens
+from djpiggvar.forfragningar.doman.referens import (
+    ANTAL_FORSOK,
+    Referens,
+    ReferensKrock,
+    Slump,
+)
 from djpiggvar.forfragningar.tillampning.inskick import Inskick
 from djpiggvar.forfragningar.tillampning.portar import (
     ForfraganRepository,
-    ReferensenFinns,
-    Sparresultat,
+    Sparad,
 )
 from djpiggvar.forfragningar.tillampning.spamskydd import (
     Avsandare,
@@ -86,8 +90,7 @@ def ta_emot_forfragan(inskick: Inskick, ip: str, beroenden: Beroenden) -> Utfall
     pris = _omraknat_pris(inskick, beroenden.prisberakning)
     if _priset_har_andrats(inskick, pris.prisforslag):
         return PrisAndrat(prisforslag=pris.prisforslag)
-    sparning = _Sparning(inskick, pris, nyckel, nu, beroenden.repository)
-    return sparning.spara_med_ny_referens(beroenden.slump)
+    return _spara(inskick, pris, nu, beroenden)
 
 
 def _omraknat_pris(inskick: Inskick, prisberakning: Prisberakning) -> OmraknatPris:
@@ -105,30 +108,25 @@ def _priset_har_andrats(inskick: Inskick, prisforslag: Prisforslag) -> bool:
     return visad is not None and visad != prisforslag.summa_inkl_moms
 
 
-@dataclass
-class _Sparning:
-    """Sparar förfrågan med en ny referens per försök och kommer ihåg det senaste utfallet."""
+def _spara(
+    inskick: Inskick, pris: OmraknatPris, nu: datetime, beroenden: Beroenden
+) -> Mottagen | MojligDubblett:
+    """Sparar med en ny referens per försök. Krockar referensen provas en ny.
 
-    inskick: Inskick
-    pris: OmraknatPris
-    nyckel: str
-    nu: datetime
-    repository: ForfraganRepository
-    resultat: Sparresultat = field(default_factory=ReferensenFinns)
-
-    def spara_med_ny_referens(self, slump: Slump) -> Mottagen | MojligDubblett:
-        """Krockar referensen provas en ny. Pekar nyckeln på en annan förfrågan sparas inget."""
-        referens = spara_med_ny_referens(self.forsok, slump)
-        if isinstance(self.resultat, MojligDubblett):
-            return self.resultat
-        return Mottagen(referens=referens, prisforslag=self.pris.prisforslag)
-
-    def forsok(self, referens: Referens) -> bool:
-        """Sparar med referensen. Falskt bara om referensen redan fanns."""
+    Pekar dubblettnyckeln på en annan förfrågan sparas inget. Efter fem krockar ges
+    `ReferensKrock`.
+    """
+    nyckel = dubblettnyckel(inskick.uppgifter)
+    for _ in range(ANTAL_FORSOK):
+        referens = Referens.ny(beroenden.slump)
         forfragan, _ = Bokningsforfragan.ta_emot(
-            referens=referens, skapad=self.nu, uppgifter=self.inskick.uppgifter, pris=self.pris
+            referens=referens, skapad=nu, uppgifter=inskick.uppgifter, pris=pris
         )
-        self.resultat = self.repository.spara(
-            forfragan, dubblettnyckel=self.nyckel, skicka_igen=self.inskick.skicka_igen
+        resultat = beroenden.repository.spara(
+            forfragan, dubblettnyckel=nyckel, skicka_igen=inskick.skicka_igen
         )
-        return self.resultat != ReferensenFinns()
+        if isinstance(resultat, MojligDubblett):
+            return resultat
+        if isinstance(resultat, Sparad):
+            return Mottagen(referens=referens, prisforslag=pris.prisforslag)
+    raise ReferensKrock(f"Ingen ledig referens efter {ANTAL_FORSOK} försök.")
