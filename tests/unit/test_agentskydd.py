@@ -305,6 +305,7 @@ SKYDDADE = [
     "scripts/agenttoken.py",
     "scripts/agentprofil.py",
     "scripts/subagentskydd.py",
+    "scripts/omradesskydd.py",
     "pyproject.toml",
     "biome.json",
     "frontend/tsconfig.json",
