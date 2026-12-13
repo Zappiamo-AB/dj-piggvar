@@ -128,6 +128,52 @@ Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7
         till publika repon och bara *Projects: Read and write* för organisationen. Den går ut
         efter ett år. Skapa en ny i god tid (github.com/settings/personal-access-tokens/new, samma
         inställningar) och byt värdet med `gh secret set PROJEKT_TOKEN --env bocka-av`.
+- [x] GitHub-app för autonoma agentsessioner (research R34 punkt 1, T195, 2026-12-13): appen
+      `dj-piggvar-agent` ägs av organisationen och är installerad bara på `dj-piggvar`. Alla
+      autonoma sessioner delar den, och deras PR:er kommer från `dj-piggvar-agent[bot]`.
+      - Skapad under Zappiamo-AB → Settings → Developer settings → GitHub Apps. Webhooken är
+        avstängd, inga händelser, och appen kan bara installeras på det egna kontot.
+      - Rättigheter: *Contents*, *Pull requests* och *Issues* med skrivrätt, organisationens
+        *Projects* med skrivrätt (Status på boarden) och *Metadata* med läsrätt. **Inte
+        *Workflows***, så GitHub nekar en push från appen som ändrar `.github/workflows/`.
+      - App ID 6193059, Client ID `Iv23liIGKcbdWjErZjLo`, Installation ID 192315065. De är inte
+        hemliga. Installationen ses och ändras på
+        github.com/organizations/Zappiamo-AB/settings/installations/192315065.
+      - Den privata nyckeln ligger i ett eget valv i 1Password och finns inte på disken. Med nyckeln går det att skriva
+        till repot som appen. Byt den en gång om året och direkt om den kan ha läckt: skapa en
+        ny under appens *Private keys*, lägg den i valvet och ta bort den gamla hos GitHub.
+      - I samma valv ligger en token från `claude setup-token` för sessionernas inloggning i
+        Claude Code. Den är långlivad: byt den om den kan ha läckt, och när den går ut.
+      - Kontrollera rättigheterna:
+        `gh api orgs/Zappiamo-AB/installations --jq '.installations[] | select(.app_id==6193059) | .permissions'`
+- [x] Krav på ett godkännande (research R34 punkt 1, T195, 2026-12-13): rulesetet
+      *main-godkannande* kräver ett godkännande på PR:er mot `main`. Godkännandet faller när
+      något nytt pushas, och den som pushade sist kan inte godkänna. En PR från appen kan
+      alltså inte mergas utan ägaren.
+      - Organisationens administratör får gå förbi kravet vid merge av en PR, eftersom
+        organisationen har en medlem och ingen kan godkänna sin egen PR. Ägaren mergar sina
+        egna PR:er med *Merge without waiting for requirements to be met* eller
+        `gh pr merge --admin`. Skyddet gäller alltså de autonoma sessionerna, inte en session
+        med ägarens inloggning. Se över undantaget när någon mer blir administratör.
+      - Deploy-nycklar får gå förbi, så att *Bocka av* kan pusha till `main` (R33).
+      - Kontrollerna i CI ligger kvar i rulesetet *main*, som ingen administratör får gå förbi.
+
+      ```sh
+      gh api -X POST repos/Zappiamo-AB/dj-piggvar/rulesets --input - <<'EOF'
+      {"name": "main-godkannande", "target": "branch", "enforcement": "active",
+       "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
+       "bypass_actors": [
+         {"actor_type": "DeployKey", "bypass_mode": "always"},
+         {"actor_id": 1, "actor_type": "OrganizationAdmin", "bypass_mode": "pull_request"}],
+       "rules": [
+         {"type": "pull_request", "parameters": {"required_approving_review_count": 1,
+           "dismiss_stale_reviews_on_push": true, "require_code_owner_review": false,
+           "require_last_push_approval": true, "required_review_thread_resolution": false}}]}
+      EOF
+      ```
+- [ ] Kontrollera att en PR som appen öppnar startar arbetsflödena i CI och får en
+      agentgranskning (T195). Görs när `scripts/agenttoken.py` finns (T196). Lägg appen i
+      `allowed_bots` i `.github/workflows/agentgranskning.yml` om granskningen uteblir.
 
 ## 4. Larm
 
@@ -216,3 +262,5 @@ kan gå till alla adresser när identiteten är verifierad.
 | 2026-12-13 | SES-produktionsåtkomst beviljad | AWS | Ärende 179712109400620 GRANTED, 50 000 mejl per dygn. Spärrlistan för BOUNCE och COMPLAINT är på |
 | 2026-12-13 | SES-identiteten `zappiamo.se` | Claude | Skapad av `DjPiggvarDrift` vid driftsättningen av #50 (T188) |
 | 2026-12-13 | DKIM-CNAME, MX och SPF för `bounce` hos GoDaddy | Jonas | T080. Kontrollerade mot ns71.domaincontrol.com. DKIM och MAIL FROM `SUCCESS` efter några minuter |
+| 2026-12-13 | GitHub-appen `dj-piggvar-agent` | Jonas | T195. Installerad bara på `dj-piggvar`, utan rätt till arbetsflöden. Nyckeln och Claude-token i 1Password |
+| 2026-12-13 | Rulesetet *main-godkannande* | Claude | T195. Ett godkännande krävs, administratören får gå förbi vid merge av en PR |
