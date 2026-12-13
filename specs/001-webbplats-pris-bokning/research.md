@@ -1640,6 +1640,13 @@ nästa spec skrivs).
   utanför repot (`--no-index`, eller en sökväg utanför repot, som får git att växla till det
   läget). Nu nekas `--no-index` och varje ord i ett `Bash`-kommando som inte är en flagga
   prövas som sökväg. Skriptet går också att läsa in med Python 3.9.
+- T212: att båda subagenterna lämnar sitt svar efter rättelsen (issue #74).
+  *Resultat 2026-12-13*: `utforskare` startades med "T212" och svarade `Status: klar` med
+  rubrikerna i rätt form, efter 5 verktygsanrop. `forgranskare` startades med "76", numret på
+  utkastet med rättelsen, när CI var grön. Den svarade `Status: granskad` med två
+  *Bör åtgärdas* och ett *Förslag*, efter 11 verktygsanrop. Proven gjordes i sessionen som
+  skrev rättelsen, inte i en ny. Det räcker här, eftersom hooken kör skriptet från
+  arbetskopian vid varje anrop, och agentdefinitionerna ändrades inte.
 - T203: att hooks (`PreToolUse`) och `permissions.deny` gäller också för subagenternas
   verktygsanrop, och att subagenter i en autonom session körs i samma sandlåda (R34). Annars är
   en subagent en väg runt skydden.

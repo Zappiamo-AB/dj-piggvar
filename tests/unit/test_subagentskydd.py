@@ -1,4 +1,4 @@
-"""Hooken som håller subagenterna till att läsa repot och PR:en (research R35, T201, T206)."""
+"""Hooken som håller subagenterna till att läsa repot och PR:en (research R35, T201, T206, T212)."""
 
 import io
 import json

@@ -1,4 +1,4 @@
-"""Håller subagenterna till att läsa repot och PR:en (research R35, T201, T206).
+"""Håller subagenterna till att läsa repot och PR:en (research R35, T201, T206, T212).
 
 Subagenterna `forgranskare` och `utforskare` (`.claude/agents/`) ska bara läsa. Fältet `tools`
 kan bara ge eller ta bort hela verktyg, så det här skriptet är en `PreToolUse`-hook i
@@ -41,10 +41,10 @@ TILLATNA = frozenset(
 SKALTECKEN = frozenset(";&|<>`$\n\\")
 # Fälten som är sökvägar. Grep har också `pattern`, men det är ett reguljärt uttryck.
 SOKVAGSFALT = {"Read": ("file_path",), "Grep": ("path",), "Glob": ("path", "pattern")}
-# Flaggor som skriver till en fil, eller som låter `git diff` läsa filer utanför repot.
 # Verktyget som subagenten lämnar sitt svar med. Claude Code lägger till det själv, så det står
 # inte i `tools` i agentdefinitionerna, men det går genom hooken som alla andra verktyg.
 SVARSVERKTYG = "SubagentHandback"
+# Flaggor som skriver till en fil, eller som låter `git diff` läsa filer utanför repot.
 FORBJUDNA_FLAGGOR = ("--output", "--no-index")
 NEKA = 2
 
