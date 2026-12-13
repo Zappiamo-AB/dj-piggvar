@@ -354,6 +354,7 @@ andra värdar förrän besökaren klickar på Spela, och omdömen visas (quickst
 - [X] T187 Designsystemet publiceras till artefakten DJ Piggvar i Claude med Artifact-verktyget, inte med `/design-sync`: `CLAUDE.md` och T140 länkar till artefakten och beskriver hur, eftersom fristående Claude Design (claude.ai/design) stänger 2026-12-14 *(Tillagd 2026-12-13.)*
 - [ ] T190 Kortare väntan före agentgranskningen: `.github/workflows/agentgranskning.yml` väntar tills alla kontroller som rulesetet kräver finns på PR:en i stället för en fast paus på 30 s, och följer dem var 10:e sekund i stället för var 20:e (research R32 punkt 6) *(Tillagd 2026-12-13. Väntan var 70–115 s, granskningen 45–120 s.)*
 - [ ] T191 CI hoppar över bygge, sajttester och end-to-end när PR:en bara ändrar sådant som inte påverkar sajten: `scripts/sajtandring.py` läser `paths-ignore` i `.github/workflows/granskning.yml`, så att listan står på ett ställe, och jobbet i `.github/workflows/ci.yml` blir grönt utan att köra stegen. Ändringar i `ci.yml` kör alltid jobbet. `tests/unit/test_sajtandring.py` (research R30) *(Tillagd 2026-12-13. Jobbet tog 80–100 s även för PR:er med bara dokument.)*
+- [ ] T192 `.github/workflows/konflikter.yml` har en concurrency-grupp per gren (`konflikter-${{ github.ref }}`), så att en push till `main` inte avbryter en PR:s körning och lämnar kontrollen `markera` röd på PR:en (research R33) *(Tillagd 2026-12-13. Hände på #51 när en annan PR mergades 12 s efter push.)*
 
 ---
 

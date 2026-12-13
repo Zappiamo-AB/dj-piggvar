@@ -19,8 +19,10 @@ permissions:
   issues: write
   pull-requests: write
 
+# En grupp per gren: en push till main avbryter inte en PR:s körning, vilket gav ett rött kryss
+# på PR:en (T192). En ny push till samma PR avbryter fortfarande den gamla körningen.
 concurrency:
-  group: konflikter
+  group: konflikter-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
