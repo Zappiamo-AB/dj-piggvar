@@ -323,6 +323,8 @@ alltid om. Om den omräknade totalsumman skiljer sig från den visade svarar ser
 `409 Conflict` med det nya prisförslaget och sparar inget. Sidan visar det nya priset med texten
 "Priset har ändrats" och besökaren skickar igen. Den visade summan används bara för att jämföra,
 aldrig som pris.
+*Förtydligat 2026-12-13 (ägarens beslut, T069)*: bara totalsumman jämförs, inte `prisversion`.
+Saknas den visade summan görs ingen jämförelse, och förfrågan tas emot med det omräknade priset.
 
 **Motivering**: Uppfyller kantfallet i specen utan att lita på webbläsarens pris
 (constitution II).

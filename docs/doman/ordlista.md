@@ -27,6 +27,7 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | Prisvisning | `Prisvisning` | Webbplats | Värdeobjekt | Prisförslaget med färdiga texter från språkfilen, som sidan och API:ts HTML-svar visar |
 | Kalkylatorläge | `Kalkylatorlage` | Webbplats | Värdeobjekt | Besökarens val, prisvisningen och felen, när kalkylatorn renderas på servern |
 | Begränsning | `Begransning` | Delad kärna | Port | Räknar anrop per avsändare och tidsfönster (FR-018). En regel, till exempel `pris_ip_timme`, anger högsta antal |
+| Klocka | `Klocka` | Delad kärna | Port | Ger aktuell tidpunkt i UTC. Användningsfallen frågar den i stället för att läsa systemklockan, så att tester kan styra tiden |
 | Belopp | `Belopp` | Delad kärna | Värdeobjekt | Ett heltal i kronor, exklusive eller inklusive moms |
 | Bokningsförfrågan | `Bokningsforfragan` | Förfrågningar | Aggregat | En förfrågan med kontakt, event, eventuell fakturering och ett omräknat prisförslag. Inte en bokning |
 | Referens | `Referens` | Förfrågningar | Värdeobjekt | `DP-` och sex tecken, till exempel `DP-7K3M9Q` |
@@ -39,11 +40,15 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | Omräknat pris | `OmraknatPris` | Förfrågningar | Värdeobjekt | Prisförfrågan, prisförslaget som servern räknade om vid inskicket och den gällande prisversionen |
 | Inskick | `Inskick` | Förfrågningar | Värdeobjekt (tillämpning) | Formulärets innehåll, kontrollerat till formen men ännu inte mottaget. Har även den visade summan, prisversionen och honeypot-fältet |
 | Raderingsdatum | `radera_efter` | Förfrågningar | Värde | Eventdatum plus 12 månader. Då raderas förfrågan |
-| Möjlig dubblett | `mojlig_dubblett` | Förfrågningar | Regel | En förfrågan med samma e-post och samma event inom 10 minuter. Inget sparas förrän besökaren har svarat ja på frågan om att skicka den också (FR-056) |
+| Möjlig dubblett | `mojlig_dubblett`, `MojligDubblett` | Förfrågningar | Regel | En förfrågan med samma e-post och samma event inom 10 minuter. Inget sparas förrän besökaren har svarat ja på frågan om att skicka den också (FR-056) |
 | Skicka igen | `skicka_igen` | Förfrågningar | Värde | Referensen i frågan om möjlig dubblett som besökaren har svarat ja på. Förfrågan sparas bara om dubblettnyckeln fortfarande pekar på den |
 | Dubblettnyckel | `dubblettnyckel` | Förfrågningar | Värde | `DUBBLETT#` och SHA-256 av e-post, datum, starttid, timmar, postnummer och tillval, normaliserade. Raderas efter 10 minuter |
-| Honeypot | `ar_honeypot_ifylld` | Förfrågningar | Regel | Det dolda fältet `webbplats`. Är det ifyllt är inskicket spam: svaret ser lyckat ut, men inget sparas eller skickas |
+| Honeypot | `ar_honeypot_ifylld`, `HoneypotIfylld` | Förfrågningar | Regel | Det dolda fältet `webbplats`. Är det ifyllt är inskicket spam: svaret ser lyckat ut, men inget sparas eller skickas |
 | Avsändare | `Avsandare` | Förfrågningar | Värdeobjekt (tillämpning) | IP-adressen och e-postadressen som begränsningarna för förfrågningar räknar på |
+| Förfrågningsarkiv | `ForfraganRepository` | Förfrågningar | Port | Sparar en bokningsförfrågan villkorat tillsammans med dubblettnyckeln, och läser en gällande dubblettnyckel (research R5). Sparandet ger `Sparad`, `ReferensenFinns` (nytt försök med ny referens) eller `MojligDubblett` |
+| Mottagen | `Mottagen` | Förfrågningar | Utfall | Förfrågan är sparad. Har referensen och det omräknade prisförslaget. Andra utfall av `ta_emot_forfragan` är `HoneypotIfylld`, `MojligDubblett`, `Begransad` och `PrisAndrat` |
+| Begränsad | `Begransad` | Förfrågningar | Utfall | En begränsning stoppade inskicket (`overskriden_regel`). Inget sparas (FR-018) |
+| Pris ändrat | `PrisAndrat`, `pris_andrat` | Förfrågningar | Utfall | Det omräknade priset skiljer sig från det visade. Har det nya prisförslaget. Inget sparas (research R10) |
 | Förfrågan mottagen | `ForfraganMottagen` | Förfrågningar | Domänhändelse | En förfrågan har sparats. Startar utskicken |
 | Mejlutskick | `Mejlutskick` | Utskick | Entitet | Ett mejl till DJ Piggvar eller besökaren, med status `vantar`, `skickat` eller `misslyckat` |
 | Bekräftelse | `bekraftelse` | Utskick | Begrepp | Mejlet till besökaren om att förfrågan har tagits emot |
