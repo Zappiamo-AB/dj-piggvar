@@ -40,7 +40,7 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | Inskick | `Inskick` | Förfrågningar | Värdeobjekt (tillämpning) | Formulärets innehåll, kontrollerat till formen men ännu inte mottaget. Har även den visade summan, prisversionen och honeypot-fältet |
 | Raderingsdatum | `radera_efter` | Förfrågningar | Värde | Eventdatum plus 12 månader. Då raderas förfrågan |
 | Möjlig dubblett | `mojlig_dubblett` | Förfrågningar | Regel | En förfrågan med samma e-post och samma event inom 10 minuter. Inget sparas förrän besökaren har svarat ja på frågan om att skicka den också (FR-056) |
-| Skicka igen | `skicka_igen` | Förfrågningar | Värde | Besökaren har svarat ja på frågan om en möjlig dubblett. Då kontrolleras inte dubblettnyckeln |
+| Skicka igen | `skicka_igen` | Förfrågningar | Värde | Referensen i frågan om möjlig dubblett som besökaren har svarat ja på. Förfrågan sparas bara om dubblettnyckeln fortfarande pekar på den |
 | Dubblettnyckel | `dubblettnyckel` | Förfrågningar | Värde | `DUBBLETT#` och SHA-256 av e-post, datum, starttid, timmar, postnummer och tillval, normaliserade. Raderas efter 10 minuter |
 | Honeypot | `ar_honeypot_ifylld` | Förfrågningar | Regel | Det dolda fältet `webbplats`. Är det ifyllt är inskicket spam: svaret ser lyckat ut, men inget sparas eller skickas |
 | Avsändare | `Avsandare` | Förfrågningar | Värdeobjekt (tillämpning) | IP-adressen och e-postadressen som begränsningarna för förfrågningar räknar på |

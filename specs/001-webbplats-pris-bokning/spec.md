@@ -4,8 +4,8 @@
 
 **Created**: 2026-12-11
 
-**Status**: Approved, revision 3 (2026-12-13). Revision 2 godkändes 2026-12-12 och revision 1
-2026-12-11.
+**Status**: Approved, revision 4 (2026-12-13, godkänns med merge av PR #80). Revision 3
+godkändes 2026-12-13, revision 2 2026-12-12 och revision 1 2026-12-11.
 
 **Input**: User description: "Webbplats för DJ Piggvar på djpiggvar.zappiamo.se där besökaren får ett
 prisförslag direkt utifrån eventtyp, datum, längd, plats och tillval, kan skicka en
@@ -111,7 +111,9 @@ fram med korrekt innehåll och att förfrågan finns sparad.
    besökaren får frågan om hen vill skicka den här förfrågan också, med referensnumret och tiden
    för den första. **When** besökaren svarar ja, **Then** sparas en ny förfrågan med ett nytt
    referensnummer och båda mejlen skickas. **When** besökaren svarar nej, **Then** sparas inget,
-   inga mejl skickas och besökaren ser att den första förfrågan gäller.
+   inga mejl skickas och besökaren ser att den första förfrågan gäller. Utan JavaScript är
+   sidan med frågan själv beskedet: den säger att den första förfrågan, med referensnummer och
+   tid, gäller om besökaren inte svarar ja.
 
 ---
 
@@ -230,6 +232,8 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   minuter, till exempel efter att besökaren har backat och rättat något, ger frågan i FR-056.
   *(Ändrat i revision 4: tidigare registrerades bara en förfrågan, utan att besökaren
   tillfrågades, och en rättelse kunde försvinna.)*
+- Besökaren dubbelklickar på "Ja, skicka den här också" utan JavaScript: bara en ny förfrågan
+  sparas. Det andra klicket får frågan igen, nu om den nyss sparade förfrågan (research R5).
 - Två redigerare ändrar samma innehåll samtidigt: ingen ändring får försvinna utan att
   redigeraren märker det.
 - En redigerare skriver ett pris i en fri text som inte stämmer med prisreglerna: sajten kan

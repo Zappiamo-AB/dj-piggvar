@@ -116,16 +116,29 @@ anropsräknare för begränsning och dubblettnycklar. Allt rensas med DynamoDB T
 - Förfrågan: TTL = eventdatum + 12 månader (FR-019).
 - Anropsräknare: TTL = slutet av tidsfönstret.
 - Dubblettnyckel: SHA-256 av normaliserat innehåll (e-post, datum, starttid, timmar,
-  postnummer, tillval), TTL 10 minuter, med referensen och tiden för förfrågan. Skrivs med
-  villkor `attribute_not_exists`.
-- **Möjlig dubblett** *(ändrat 2026-12-13, revision 4, ägarens beslut)*: om nyckeln redan
-  finns sparas inget. API:t svarar 409 med orsaken `mojlig_dubblett`, den första förfrågans
+  postnummer, tillval), med referensen och tiden (`skapad`) för förfrågan och TTL 10 minuter.
+  **En nyckel gäller bara om `skapad` är högst 10 minuter gammal.** TTL raderar oftast först
+  inom ett par dygn, och `GetItem` och villkor ser en utgången post som om den fanns, så koden
+  jämför själv med klockan (förgranskningen av #80).
+- **Möjlig dubblett** *(ändrat 2026-12-13, revision 4, ägarens beslut)*: finns en gällande
+  nyckel sparas inget. API:t svarar 409 med orsaken `mojlig_dubblett`, den första förfrågans
   referens och tid, och besökaren får frågan om hen vill skicka den här också (FR-056, US2-9).
   Frågan ställs även när innehållet är exakt detsamma. Svarar besökaren ja skickas formuläret
-  igen med `skicka_igen`. Då kontrolleras inte nyckeln, förfrågan sparas med en ny referens och
-  nyckeln skrivs över med den nya referensen och tiden, så att nästa fråga gäller den senaste.
-  Svarar besökaren nej skickas inget mer.
-- Ordningen i `ta_emot`: honeypot, sedan dubblettnyckeln och sist begränsningarna (R7). En
+  igen med `skicka_igen` = referensen i frågan. Svarar besökaren nej skickas inget mer.
+- **När nyckeln läses och skrivs**: `ta_emot` läser nyckeln tidigt (steg 2 nedan) för att kunna
+  svara med frågan. Nyckeln skrivs först när förfrågan sparas, i samma transaktion
+  (`TransactWriteItems`) som posten `FORFRAGAN#`. Ett 429 eller 409 `pris_andrat` lämnar alltså
+  ingen nyckel efter sig. Villkoret för nyckeln är:
+  - utan `skicka_igen`: `attribute_not_exists(pk) OR skapad < :nu_minus_10_minuter`
+  - med `skicka_igen`: samma, `OR referens = :skicka_igen`, alltså bara om nyckeln fortfarande
+    pekar på den förfrågan som besökaren svarade ja om.
+
+  Slår villkoret fel sparas inget, och svaret blir 409 `mojlig_dubblett` med den förfrågan som
+  nyckeln nu pekar på. Två samtidiga inskick, till exempel ett dubbelklick utan JavaScript,
+  ger därför bara en förfrågan. Samma sak gäller ett dubbelklick på "Ja": det andra klicket
+  får en ny fråga om den nyss sparade förfrågan.
+- Ordningen i `ta_emot`: (1) honeypot, (2) läsning av dubblettnyckeln, (3) begränsningarna
+  (R7), (4) omräkning och jämförelse med visad summa (R10) och (5) sparande med nyckeln. En
   möjlig dubblett räknas alltså inte mot gränserna, så att några omladdningar utan JavaScript
   inte förbrukar gränsen på 3 per e-postadress och dygn. Ett ja med `skicka_igen` räknas.
   Begränsningarna prövas i ordningen `ip_timme`, `ip_dygn`, `epost_dygn`, och räkningen slutar
@@ -230,6 +243,10 @@ EventBridge Pipes (fungerar men kostar och tillför en tjänst till).
     och den går lika gärna att anropa direkt.
   - *Lambda Function URL med OAC* (signerade anrop): se R3, formulär utan JavaScript kan
     inte skicka `x-amz-content-sha256`.
+- **Svaret om en möjlig dubblett** (revision 4) visar referens och tid för en tidigare förfrågan
+  för den som känner till e-postadressen och eventets uppgifter, och det räknas inte mot
+  begränsningarna. Det är ett medvetet val: referensen ger inte åtkomst till något, och API
+  Gatewayns gräns för hela API:t gäller fortfarande (förgranskningen av #80).
 - **Om räknarna inte går att nå** (DynamoDB svarar inte eller stryper) stoppas anropet med
   HTTP 503 och ett allmänt fel. Det släpps inte igenom utan begränsning (ägarens beslut
   2026-12-12, granskningen av PR #31).

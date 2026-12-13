@@ -71,7 +71,9 @@ Testerna i `tests/sajt/` kontrollerar varje punkt mot den byggda katalogen `dist
   (`<dialog>` med `aria-labelledby` och fokus på första knappen) ovanpå formuläret, som behåller
   det besökaren har fyllt i. "Ja, skicka den här också" skickar igen med `skicka_igen`. "Nej,
   behåll den första" stänger dialogen och visar att den första förfrågan, med referensnumret,
-  gäller. Utan JavaScript svarar API:t med en egen sida med samma fråga och samma två val.
+  gäller. Utan JavaScript svarar API:t med en egen sida med samma fråga och samma två val, och
+  med beskedet att den första förfrågan gäller om besökaren inte svarar ja. Dialogens och sidans
+  texter finns i `content/sv/ui.toml`.
 
 ## Områdessidor (FR-046, research R26)
 
