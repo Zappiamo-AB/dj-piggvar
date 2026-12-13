@@ -726,16 +726,20 @@ def test_us2_s5_fel_i_eventet_sparar_och_raknar_inget(tabell: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "andring",
-    [{}, {"visad_summa_inkl_moms": 3500}, {"webbplats": "https://spam.example"}],
+    ("andring", "status"),
+    [
+        ({}, 201),
+        ({"visad_summa_inkl_moms": 3500}, 409),
+        ({"webbplats": "https://spam.example"}, 201),
+    ],
     ids=["mottagen", "pris_andrat", "honeypot"],
 )
 def test_priset_raknas_ut_en_gang_per_forfragan(
-    monkeypatch: pytest.MonkeyPatch, andring: dict[str, Any]
+    monkeypatch: pytest.MonkeyPatch, andring: dict[str, Any], status: int
 ) -> None:
     """T226: ingången räknar inte ut priset före användningsfallet."""
     utrakningar = _rakna_utrakningarna(monkeypatch)
-    _anropa_json({**GILTIG, **andring})
+    assert _anropa_json({**GILTIG, **andring})[0] == status
     assert len(utrakningar) == 1
 
 
