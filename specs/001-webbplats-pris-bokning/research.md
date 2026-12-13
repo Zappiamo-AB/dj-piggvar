@@ -1075,16 +1075,35 @@ En worktree har sina git-data i huvudrepots `.git`, som delas med alla andra ses
    ägs av organisationen** och är installerad bara på det här repot. Alla sessioner delar appen
    och skiljs åt med gren och PR. Appen får läsa och skriva innehåll, PR:er och issues samt
    organisationens projekt (Status på boarden), men inte arbetsflöden, så GitHub nekar en push
-   som ändrar `.github/workflows/`. PR:erna skapas av `<appens namn>[bot]`. Rulesetet på `main`
-   kräver ett godkännande, som faller när något nytt pushas. Agenten kan alltså pusha grenar och
-   öppna PR:er, men inte godkänna sin egen PR. Ägaren godkänner och mergar. Det här lagret
-   ligger utanför agentens dator och går inte att kringgå lokalt.
-   - *Ägarens egna PR:er*: organisationen har en medlem, och GitHub låter ingen godkänna sin
-     egen PR. Kravet på godkännande läggs därför i en egen ruleset, där organisationens
-     administratör får gå förbi vid merge av en PR. Kontrollerna i CI ligger kvar i den
-     nuvarande rulesetet och gäller alla. En session med ägarens inloggning kan alltså
-     fortfarande merga en grön PR, precis som i dag. **Skyddet gäller de autonoma sessionerna**,
-     som aldrig har ägarens inloggning.
+   som ändrar `.github/workflows/`. PR:erna skapas av `<appens namn>[bot]`. En PR som
+   agenten har skapat eller pushat till går inte att merga förrän ägaren har godkänt den
+   senaste commiten. Det här lagret ligger utanför agentens dator och går inte att kringgå
+   lokalt.
+   - *Statusen Ägarens godkännande* (ändrat 2026-12-13, T200): kravet är en status som
+     rulesetet `main` kräver, inte GitHubs egen regel om godkännande.
+     `.github/workflows/agarens-godkannande.yml` kör `scripts/agarens_godkannande.py` från
+     `main` när PR:en uppdateras och när en granskning lämnas. Statusen är grön direkt när en
+     ägare har skapat PR:en och bara ägare har pushat till grenen. Annars är den röd tills en
+     ägare har godkänt den senaste commiten, så en ny push kräver ett nytt godkännande. Ägare
+     är den som har rollen administratör i repot. Godkännanden från appar räknas inte.
+   - *Vem som har pushat* läses från grenens aktivitet hos GitHub
+     (`GET /repos/.../activity?ref=…`). Prövat 2026-12-13 med ägarens inloggning på en
+     tillfällig gren: en commit via contents-API:t och en flytt av grenen via git-data-API:t
+     syns båda som `push` med rätt aktör, precis som `git push`. Att samma sak gäller appens
+     token prövas i T195, innan någon autonom session körs.
+   - *Varför inte GitHubs regel om godkännande*: den prövades först (rulesetet
+     `main-godkannande`). Organisationen har en medlem, och ingen kan godkänna sin egen PR, så
+     ägarens egna PR:er gick bara att merga genom att gå förbi regeln, och det valet finns inte
+     i Orca. Regeln *Restrict updates* prövades också. Den låste knappen både i Orca och på
+     GitHub, trots undantaget för administratören.
+   - *Bara det här arbetsflödet kan sätta statusen*: inget annat arbetsflöde har
+     `statuses: write`, appen har inte den rätten, och rulesetet kräver att statusen kommer
+     från GitHub Actions (när stegen för T200 i `docs/drift.md` §3 är gjorda). Appen kan inte ändra arbetsflödet, och skriptet tas från `main`.
+   - *Känd rest*: appen har skrivrätt och kan därför merga en PR vars kontroller är gröna.
+     Dit hör en PR som ägaren har skapat och som agenten inte har rört. Det som då når `main`
+     är ägarens egen kod med grön CI, men tidigare än ägaren valde. Hos GitHub går det inte
+     att skilja på vem som mergar utan att låsa knappen för ägaren. Det stoppas i stället på
+     datorn: nonos proxy nekar anropet för merge, och agenten ser aldrig appens token.
    - *Vad en gren från agenten kan göra i CI*: arbetsflödena kör grenens kod innan ägaren har
      godkänt, och `granskning.yml` har `contents: write`. Produktionen är ändå skyddad:
      AWS-rollen litar bara på `refs/heads/main`, och appen kan inte ändra arbetsflödena. En

@@ -1,0 +1,43 @@
+# Kräver ägarens godkännande på PR:er som agenten har skapat eller pushat till (research R34
+# punkt 1). GitHub-appen dj-piggvar-agent har skrivrätt för att kunna pusha grenar, och med den
+# går det också att merga. Statusen "Ägarens godkännande" är därför ett krav i rulesetet main.
+#
+# Den är grön direkt för en PR som en ägare har skapat och som bara ägare har pushat till.
+# Annars är den röd tills en ägare har godkänt den senaste commiten. Körs när PR:en uppdateras
+# och när en granskning lämnas eller tas bort.
+#
+# Skriptet tas alltid från main, så att en PR inte kan ändra sin egen kontroll. Appen saknar
+# rätt till arbetsflöden och kan inte ändra den här filen. Inget annat arbetsflöde har
+# statuses: write, så bara det här kan sätta statusen.
+name: Ägarens godkännande
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [main]
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions:
+  contents: read
+  pull-requests: read
+  statuses: write
+
+# En körning i taget per PR. En ny händelse avbryter den gamla, så att den senaste vinner.
+concurrency:
+  group: agarens-godkannande-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  bedom:
+    if: github.event.pull_request.base.ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Sätt statusen Ägarens godkännande
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: python3 scripts/agarens_godkannande.py "$PR"

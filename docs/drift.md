@@ -147,7 +147,17 @@ Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7
         Claude Code. Den är långlivad: byt den om den kan ha läckt, och när den går ut.
       - Kontrollera rättigheterna:
         `gh api orgs/Zappiamo-AB/installations --jq '.installations[] | select(.app_id==6193059) | .permissions'`
-- [x] Krav på ett godkännande (research R34 punkt 1, T195, 2026-12-13): rulesetet
+- [ ] Statusen *Ägarens godkännande* (research R34 punkt 1, T200) ersätter rulesetet
+      *main-godkannande* nedan, som låser ägarens egna PR:er i Orca. Gör stegen i ordning efter
+      att arbetsflödet `agarens-godkannande.yml` finns på `main`:
+      1. Öppna en PR och kontrollera att statusen sätts och att den kommer från GitHub Actions
+         (`gh api repos/Zappiamo-AB/dj-piggvar/commits/<sha>/statuses --jq '.[] | {context, state, creator: .creator.login}'`).
+      2. Lägg till `{"context": "Ägarens godkännande", "integration_id": 15368}` bland
+         `required_status_checks` i rulesetet *main* (`gh api -X PUT .../rulesets/29375112`).
+         En PR som öppnades före arbetsflödet saknar statusen tills den får en ny push.
+      3. Ta bort rulesetet *main-godkannande* (`gh api -X DELETE .../rulesets/29404021`).
+- [x] Krav på ett godkännande (research R34 punkt 1, T195, 2026-12-13). **Ersätts av statusen
+      ovan (T200).** Rulesetet
       *main-godkannande* kräver ett godkännande på PR:er mot `main`. Godkännandet faller när
       något nytt pushas, och den som pushade sist kan inte godkänna. En PR från appen kan
       alltså inte mergas utan ägaren.
@@ -173,7 +183,11 @@ Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7
       EOF
       ```
 - [ ] Kontrollera appen med dess egen token (T195). Görs när `scripts/agenttoken.py` finns
-      (T196).
+      (T196), och **innan någon autonom session körs**.
+      - Statusen *Ägarens godkännande* blir röd på en av ägarens PR:er när appen ändrar
+        grenen, både med `git push` och med contents-API:t (`PUT /contents/<fil>`). Skyddet
+        bygger på att grenens aktivitet visar appen som aktör. Med ägarens inloggning syns
+        båda sätten (prövat 2026-12-13), men det är inte prövat med appens token.
       - Appen kan pusha en gren och öppna en PR, men inte merga den: `gh pr merge` med appens
         token ska nekas. Det är skyddet mot produktionen i R34 punkt 1.
       - En PR som appen öppnar startar arbetsflödena i CI och får en agentgranskning. Lägg

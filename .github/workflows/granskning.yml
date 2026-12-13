@@ -28,8 +28,10 @@ on:
       - ".github/workflows/agentgranskning.yml"
       - ".github/workflows/bocka-av.yml"
       - ".github/workflows/konflikter.yml"
+      - ".github/workflows/agarens-godkannande.yml"
       - "scripts/uppgifter.py"
       - "scripts/konflikter.py"
+      - "scripts/agarens_godkannande.py"
       - "scripts/sajtandring.py"
 
 permissions:
