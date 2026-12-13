@@ -49,6 +49,8 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | Mottagen | `Mottagen` | Förfrågningar | Utfall | Förfrågan är sparad. Har referensen och det omräknade prisförslaget. Andra utfall av `ta_emot_forfragan` är `HoneypotIfylld`, `MojligDubblett`, `Begransad` och `PrisAndrat` |
 | Begränsad | `Begransad` | Förfrågningar | Utfall | En begränsning stoppade inskicket (`overskriden_regel`). Inget sparas (FR-018) |
 | Pris ändrat | `PrisAndrat`, `pris_andrat` | Förfrågningar | Utfall | Det omräknade priset skiljer sig från det visade. Har det nya prisförslaget. Inget sparas (research R10) |
+| Tack-sidan | `tack` | Webbplats | Sida | Bekräftelsen med referensnumret som API:t visar efter en förfrågan utan JavaScript. `noindex`. Vid honeypot visas den med en nyskapad referens som inte sparas (US2-7) |
+| Sidan för möjlig dubblett | `mojlig_dubblett` | Webbplats | Sida | Frågan om möjlig dubblett utan JavaScript, med den första förfrågans referensnummer och tid. Knappen ja skickar formuläret igen med `skicka_igen`. `noindex` (FR-056, T219) |
 | Förfrågan mottagen | `ForfraganMottagen` | Förfrågningar | Domänhändelse | En förfrågan har sparats. Startar utskicken |
 | Mejlutskick | `Mejlutskick` | Utskick | Entitet | Ett mejl till DJ Piggvar eller besökaren, med status `vantar`, `skickat` eller `misslyckat` |
 | Bekräftelse | `bekraftelse` | Utskick | Begrepp | Mejlet till besökaren om att förfrågan har tagits emot |
