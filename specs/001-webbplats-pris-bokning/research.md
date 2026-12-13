@@ -973,17 +973,15 @@ på ett sätt som verktygen inte ser, eller om ett kantfall saknas.
 5. **Rådgivande**: granskningen är inget krav i grenskyddet, eftersom abonnemangets gränser kan
    göra att den uteblir. Ägaren fattar beslutet. Fynden markeras med allvarsgrad: *Blockerande*
    (fel beteende, säkerhet, bruten regel i konstitutionen), *Bör åtgärdas* och *Förslag*.
-6. **Efter CI** *(ändrat 2026-12-12, T168)*: jobbet väntar först på grenskyddets obligatoriska
-   kontroller (`gh pr checks --required --watch`). Är någon röd hoppas granskningen över med en
-   notis, eftersom det inte är värt abonnemangets gränser att granska en PR som ändå ska ändras.
-   Granskaren ser alltså färdiga testresultat. Det kostar några minuter väntetid på en runner.
-   *Ändrat 2026-12-13 (T190):* jobbet väntar tills alla kontroller som rulesetet kräver har
-   registrerats, i stället för en fast paus, och följer dem var 10:e sekund.
-   *Ändrat 2026-12-13 (T209):* granskningen startar direkt och körs parallellt med CI. Efter
-   T190 var väntan på CI fortfarande hälften av tiden (median 45 s av 108 s, för PR:er med kod
-   omkring 90 s), medan granskaren bara behöver diffen. Granskaren läser `gh pr checks` sist och
-   skriver läget i kommentaren. En PR med röd CI granskas alltså också, vilket kostar mer av
-   abonnemangets gränser. Grenskyddet stoppar ändå mergen tills CI är grön.
+6. **Parallellt med CI** *(ändrat 2026-12-13, T209)*: granskningen startar direkt när PR:en
+   öppnas och körs samtidigt som CI. Granskaren behöver bara diffen. Den läser `gh pr checks`
+   sist, precis innan den rapporterar, och skriver läget i kommentaren. Är en kontroll röd säger
+   den vilken och om felet hänger ihop med ett fynd. En PR med röd CI granskas alltså också,
+   vilket kostar mer av abonnemangets gränser. Grenskyddet stoppar ändå mergen tills CI är grön.
+   *Historik:* T168 (2026-12-12) lät granskningen vänta tills de obligatoriska kontrollerna var
+   gröna och hoppa över en PR med röd CI. T190 (2026-12-13) ersatte en fast paus på 30 s med
+   väntan på att kontrollerna registrerats. Väntan var ändå hälften av tiden (median 45 s av
+   108 s, för PR:er med kod omkring 90 s), och därför togs den bort i T209.
 7. **Manuellt**: i en ny lokal session körs `/granska-pr <nummer>` med samma instruktion, till
    exempel för att ställa följdfrågor eller när CI-granskningen inte kördes.
 

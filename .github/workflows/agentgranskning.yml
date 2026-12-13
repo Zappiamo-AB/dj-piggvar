@@ -31,7 +31,7 @@ jobs:
       github.event.pull_request.draft == false &&
       (github.event.action != 'labeled' || github.event.label.name == 'granska-igen')
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 20  # bara granskningen, ingen väntan på CI (T209)
     env:
       HAR_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
     steps:
