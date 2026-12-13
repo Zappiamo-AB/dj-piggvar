@@ -139,9 +139,10 @@ Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7
       - App ID 6193059, Client ID `Iv23liIGKcbdWjErZjLo`, Installation ID 192315065. De är inte
         hemliga. Installationen ses och ändras på
         github.com/organizations/Zappiamo-AB/settings/installations/192315065.
-      - Den privata nyckeln ligger i ett eget valv i 1Password och finns inte på disken. Med nyckeln går det att skriva
-        till repot som appen. Byt den en gång om året och direkt om den kan ha läckt: skapa en
-        ny under appens *Private keys*, lägg den i valvet och ta bort den gamla hos GitHub.
+      - Den privata nyckeln ligger i ett eget valv i 1Password och finns inte på disken. Med
+        nyckeln går det att skriva till repot som appen. Byt den en gång om året och direkt om
+        den kan ha läckt: skapa en ny under appens *Private keys*, lägg den i valvet och ta bort
+        den gamla hos GitHub.
       - I samma valv ligger en token från `claude setup-token` för sessionernas inloggning i
         Claude Code. Den är långlivad: byt den om den kan ha läckt, och när den går ut.
       - Kontrollera rättigheterna:
@@ -171,9 +172,12 @@ Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7
            "require_last_push_approval": true, "required_review_thread_resolution": false}}]}
       EOF
       ```
-- [ ] Kontrollera att en PR som appen öppnar startar arbetsflödena i CI och får en
-      agentgranskning (T195). Görs när `scripts/agenttoken.py` finns (T196). Lägg appen i
-      `allowed_bots` i `.github/workflows/agentgranskning.yml` om granskningen uteblir.
+- [ ] Kontrollera appen med dess egen token (T195). Görs när `scripts/agenttoken.py` finns
+      (T196).
+      - Appen kan pusha en gren och öppna en PR, men inte merga den: `gh pr merge` med appens
+        token ska nekas. Det är skyddet mot produktionen i R34 punkt 1.
+      - En PR som appen öppnar startar arbetsflödena i CI och får en agentgranskning. Lägg
+        appen i `allowed_bots` i `.github/workflows/agentgranskning.yml` om granskningen uteblir.
 
 ## 4. Larm
 
