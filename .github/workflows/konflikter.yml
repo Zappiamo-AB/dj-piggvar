@@ -19,8 +19,11 @@ permissions:
   issues: write
   pull-requests: write
 
+# En grupp per gren: en push till main avbryter inte en PR:s körning, vilket gav ett rött kryss
+# på PR:en (T192). En ny push till samma PR avbryter fortfarande den gamla körningen. En PR:s
+# körning rör bara sin egen PR, så att den och körningen för main inte märker samma PR två gånger.
 concurrency:
-  group: konflikter
+  group: konflikter-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -33,4 +36,5 @@ jobs:
       - name: Märk PR:er med konflikt
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/konflikter.py
+          PR: ${{ github.event.pull_request.number }}
+        run: python3 scripts/konflikter.py "$PR"

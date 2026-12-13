@@ -67,25 +67,49 @@ jobs:
     name: Bygge, sajttester och end-to-end
     runs-on: ubuntu-latest
     steps:
+      # En PR som bara ändrar sådant som inte påverkar sajten (listan i granskning.yml) hoppar över
+      # stegen. Jobbet blir ändå grönt, så att grenskyddet godtar PR:en (T191). Utcheckningen av en
+      # PR är merge-commiten, så HEAD^1 är main och diffen är PR:ens ändringar. --no-renames tar med
+      # både det gamla och det nya namnet på en flyttad fil.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Kan PR:en ändra sajten?
+        id: andring
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "sajt=true" >> "$GITHUB_OUTPUT"
+          else
+            git diff --name-only --no-renames HEAD^1 HEAD | python3 scripts/sajtandring.py >> "$GITHUB_OUTPUT"
+          fi
+          grep -q "sajt=true" "$GITHUB_OUTPUT" \
+            || echo "::notice::Bara filer som inte påverkar sajten. Bygge och end-to-end hoppas över."
       - uses: astral-sh/setup-uv@v5
+        if: steps.andring.outputs.sajt == 'true'
         with:
           enable-cache: true
       - uses: actions/setup-node@v4
+        if: steps.andring.outputs.sajt == 'true'
         with:
           node-version: 22
           cache: npm
       - run: uv sync --locked
+        if: steps.andring.outputs.sajt == 'true'
       - run: npm ci
+        if: steps.andring.outputs.sajt == 'true'
       - uses: ./.github/actions/playwright
+        if: steps.andring.outputs.sajt == 'true'
       - name: Bygg dist/ från ögonblicksbilden
+        if: steps.andring.outputs.sajt == 'true'
         # Fiktiva företagsuppgifter tills config/foretag.toml är ifylld (T098)
         env:
           DJPIGGVAR_FORETAG: tests/data/foretag.toml
         run: uv run python -m djpiggvar.ingangar.bygg --innehall ogonblicksbild
       - name: Sajttester
+        if: steps.andring.outputs.sajt == 'true'
         run: uv run pytest tests/sajt
       - name: End-to-end
+        if: steps.andring.outputs.sajt == 'true'
         run: uv run pytest tests/e2e
 
   infra:

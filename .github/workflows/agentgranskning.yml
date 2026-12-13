@@ -39,8 +39,9 @@ jobs:
         run: echo "::notice::CLAUDE_CODE_OAUTH_TOKEN saknas, ingen agentgranskning (docs/drift.md §3)."
 
       # Vänta på grenskyddets obligatoriska kontroller (CI-jobben och CodeScene). Kontrollerna
-      # registreras när deras körningar startar, därav pausen först. Röd CI ger ingen granskning:
-      # rätta först, nästa push granskas.
+      # registreras när deras körningar startar, så jobbet väntar först tills alla som rulesetet
+      # kräver finns på PR:en, i högst två minuter (T190). Röd CI ger ingen granskning: rätta
+      # först, nästa push granskas.
       - name: Vänta på de obligatoriska kontrollerna
         id: ci
         if: env.HAR_TOKEN == 'true'
@@ -48,8 +49,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
         run: |
-          sleep 30
-          if gh pr checks "$PR" --repo "$GITHUB_REPOSITORY" --required --watch --fail-fast --interval 20; then
+          KRAV=$(gh api "repos/$GITHUB_REPOSITORY/rules/branches/main" \
+            -q '[.[] | select(.type == "required_status_checks")
+                 | .parameters.required_status_checks[].context] | length') || KRAV=""
+          if [ -z "$KRAV" ]; then
+            sleep 30  # rulesetet gick inte att läsa: vänta som förut
+          else
+            for forsok in $(seq 24); do
+              ANTAL=$(gh pr checks "$PR" --repo "$GITHUB_REPOSITORY" --required --json name -q length) || true
+              [ "${ANTAL:-0}" -ge "$KRAV" ] && break
+              sleep 5
+            done
+          fi
+          if gh pr checks "$PR" --repo "$GITHUB_REPOSITORY" --required --watch --fail-fast --interval 10; then
             echo "gron=true" >> "$GITHUB_OUTPUT"
           else
             echo "::notice::En obligatorisk kontroll är röd. Ingen agentgranskning förrän CI är grön."
