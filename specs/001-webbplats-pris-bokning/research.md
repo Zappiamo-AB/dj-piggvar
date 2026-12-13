@@ -2101,7 +2101,11 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
      huvudagenten tar frågan till testskrivaren eller ägaren. Så kan ett test inte anpassas
      till koden utan att det syns.
    - Båda har `model: inherit` och verktygen `Read`, `Grep`, `Glob`, `Edit`, `Write` och
-     `Bash`. Implementeraren har också CodeScene-MCP:ns `code_health_review`. De gör inga
+     `Bash`. Båda har också CodeScene-MCP:ns `code_health_review`: implementeraren från
+     början, testskrivaren sedan T224 (ägarens beslut 2026-12-13: "Jag tycker både
+     testskrivaren och implementeraren borde ha tillgång till codescene och jag bedömer
+     riskerna med det jämfört med att huvudagenten har tillgång som försumbara").
+     Efterarbetaren har det inte, eftersom den inte skriver filer. De gör inga
      commits, pushar inte och rör inte PR:en eller boarden.
    - Gränserna mellan dem är regler i agentdefinitionerna, och sedan T216 också en hook:
      `scripts/omradesskydd.py`, en `PreToolUse`-hook i agentdefinitionerna med rollen som
@@ -2232,19 +2236,22 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
       session (`claude -p` från arbetskatalogen). Det säger emot iakttagelsen i T217 att
       hooken gällde subagenter som startades i samma session. Skillnaden är inte utredd.
       Räkna med att en ändring i `.claude/agents/` gäller från nästa session.
-    - *Kodhälsogrinden gäller testfiler, och testskrivaren har inget verktyg för den*
-      (PR #90). CodeScene i CI fällde testet för T223 för Bumpy Road Ahead i en
+    - *Kodhälsogrinden gäller testfiler, och testskrivaren hade inget verktyg för den*
+      (PR #90). CodeScene i CI fällde testet för T225 för Bumpy Road Ahead i en
       hjälpfunktion. Implementeraren granskar bara kodfilerna den själv har ändrat, och
-      hooken i punkt 3 ger bara den `code_health_review`. Huvudagenten kör därför
-      granskningen på nya och ändrade testfiler före commiten med de röda testerna, och
-      skillen `acceptanstester` säger hur hjälpfunktioner hålls små.
+      hooken i punkt 3 gav bara den `code_health_review`. Huvudagenten körde därför
+      granskningen på testfilerna i #90. Sedan T224 har testskrivaren verktyget och
+      skillen `kodhalsa`, och granskar själv testfilerna den har skapat eller ändrat innan
+      den svarar. Går verktyget inte att nå säger svaret det, och då kör huvudagenten
+      granskningen före commiten, som för implementeraren (punkt 5).
     - *Varje start kostar.* De två provkörningarna, som inte gjorde något arbete, använde
       16 000 och 20 000 token. Med fjorton körningar är det ungefär en tredjedel till
       hälften av de 640 000 i T217. Antalet körningar styr alltså kostnaden mer än
       agentdefinitionernas längd (omkring 1 500 token per definition).
 
     *Beslut efter provet* (ägaren 2026-12-13). Tre skills: `kodhalsa` (förladdas hos
-    implementeraren, och läses av huvudagenten när den skriver i `infra/`),
+    implementeraren och sedan T224 hos testskrivaren, och läses av huvudagenten när den
+    skriver i `infra/`),
     `acceptanstester` (testskrivaren) och `lager-och-kontexter` (implementeraren och
     utforskaren). De säger hur reglerna uppfylls i det här repot och pekar på
     konstitutionen, `CLAUDE.md`, kontextkartan och ordlistan för reglerna själva. Mallar och

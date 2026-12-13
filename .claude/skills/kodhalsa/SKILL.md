@@ -1,6 +1,6 @@
 ---
 name: "kodhalsa"
-description: "Så körs kodhälsogrinden (CodeScene) på ändrade filer före commit och hur fynden rättas. Förladdas hos implementeraren, och huvudagenten läser den när den själv skriver kod i infra/."
+description: "Så körs kodhälsogrinden (CodeScene) på ändrade filer före commit och hur fynden rättas. Förladdas hos implementeraren och testskrivaren, och huvudagenten läser den när den själv skriver kod i infra/."
 user-invocable: false
 ---
 
@@ -11,7 +11,8 @@ Kraven står i konstitutionen, princip III (`.specify/memory/constitution.md`), 
 
 ## Så kör du granskningen
 
-1. Kör `make check` först. Granska inte en fil som ruff eller mypy ännu klagar på.
+1. Kör `make check` först (testskrivaren: ruff på testfilerna). Granska inte en fil som
+   ruff eller mypy ännu klagar på.
 2. Kör `mcp__codescene__code_health_review` på varje kodfil du har skapat eller ändrat, en fil
    i taget, med filens absoluta sökväg. Testfiler räknas också: grinden i CI fällde en ny testfil
    med Bumpy Road Ahead (PR #90). Mallar, TOML och Markdown granskas inte.
@@ -35,7 +36,8 @@ Vanliga fynd, och det som brukar lösa dem:
 
 Rätta genom att göra koden enklare att läsa för en granskare som inte är Python-expert.
 Dela inte en funktion på ett sätt som bara flyttar fyndet, och stäng inte av en regel.
-Kör `make check` igen efter rättelserna, och granska filen en gång till.
+Kör `make check` igen efter rättelserna (testskrivaren: ruff och de egna testerna), och
+granska filen en gång till.
 
 ## Det du rapporterar
 

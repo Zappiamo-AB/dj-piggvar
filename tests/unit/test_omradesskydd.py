@@ -1023,17 +1023,27 @@ def test_alla_roller_far_lasa_och_lamna_sitt_svar(
     assert kor_hooken(monkeypatch, roll, anrop) == TILLAT
 
 
-def test_implementeraren_far_kora_kodhalsogranskningen(monkeypatch: pytest.MonkeyPatch) -> None:
-    anrop = {"tool_name": KODHALSA, "tool_input": {"file_path": "scripts/omradesskydd.py"}}
-    assert kor_hooken(monkeypatch, IMPLEMENTERARE, anrop) == TILLAT
-
-
-@pytest.mark.parametrize("roll", [TESTSKRIVARE, EFTERARBETARE])
-def test_bara_implementeraren_far_kora_kodhalsogranskningen(
-    monkeypatch: pytest.MonkeyPatch, roll: str
+@pytest.mark.parametrize(
+    ("roll", "fil"),
+    [
+        (TESTSKRIVARE, "tests/unit/test_omradesskydd.py"),
+        (IMPLEMENTERARE, "scripts/omradesskydd.py"),
+    ],
+)
+def test_testskrivaren_och_implementeraren_far_kora_kodhalsogranskningen(
+    monkeypatch: pytest.MonkeyPatch, roll: str, fil: str
 ) -> None:
+    """De två som skriver filer granskar dem själva (T224, research R36 punkt 3)."""
+    anrop = {"tool_name": KODHALSA, "tool_input": {"file_path": fil}}
+    assert kor_hooken(monkeypatch, roll, anrop) == TILLAT
+
+
+def test_efterarbetaren_far_inte_kora_kodhalsogranskningen(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Efterarbetaren skriver inga filer och har inget att granska."""
     anrop = {"tool_name": KODHALSA, "tool_input": {"file_path": "scripts/omradesskydd.py"}}
-    assert kor_hooken(monkeypatch, roll, anrop) == NEKA
+    assert kor_hooken(monkeypatch, EFTERARBETARE, anrop) == NEKA
 
 
 @pytest.mark.parametrize("roll", ALLA_ROLLER)

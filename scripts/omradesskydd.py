@@ -7,8 +7,9 @@ tillåta och 2 för att neka, med skälet på standard fel.
 
 - `testskrivare` får bara skriva (`Edit`, `Write`) under `tests/`.
 - `implementerare` får skriva i repot, men inte under `tests/` och inte i de styrande
-  dokumenten (`specs/`, `.specify/`, `.claude/` och `CLAUDE.md`). Bara den får köra
-  CodeScenes `code_health_review`.
+  dokumenten (`specs/`, `.specify/`, `.claude/` och `CLAUDE.md`).
+- De två får köra CodeScenes `code_health_review` (T224), eftersom de skriver filer.
+  `efterarbetare` får det inte.
 - Första ledet i sökvägen jämförs utan hänsyn till stora och små bokstäver för båda, så
   `Tests/` är testskrivarens område och stängt för implementeraren.
 - Ingen av dem får köra `git commit`, `git push` eller `gh` i `Bash`, inte heller som en del
@@ -75,6 +76,8 @@ ROLLER = frozenset({TESTSKRIVARE, IMPLEMENTERARE, EFTERARBETARE})
 FRIA_VERKTYG = frozenset({"Read", "Grep", "Glob", "SubagentHandback"})
 SKRIVVERKTYG = frozenset({"Edit", "Write"})
 KODHALSOGRANSKNING = "mcp__codescene__code_health_review"
+# De två som skriver filer granskar dem själva (T224). Efterarbetaren skriver inga filer.
+ROLLER_SOM_GRANSKAR_KODHALSA = frozenset({TESTSKRIVARE, IMPLEMENTERARE})
 
 # Första ledet i sökvägen, räknat från repots rot. Det jämförs med små bokstäver, eftersom
 # `Tests` och `tests` är samma katalog på ett filsystem som inte skiljer på stora och små
@@ -312,10 +315,10 @@ def skal_att_neka_bash(roll: str, kommando: str) -> str | None:
 
 
 def skal_att_neka_kodhalsa(roll: str) -> str | None:
-    """Bara implementeraren kör kodhälsogranskningen."""
-    if roll == IMPLEMENTERARE:
+    """Testskrivaren och implementeraren, som skriver filer, kör kodhälsogranskningen (T224)."""
+    if roll in ROLLER_SOM_GRANSKAR_KODHALSA:
         return None
-    return "bara implementeraren kör kodhälsogranskningen"
+    return "bara testskrivaren och implementeraren kör kodhälsogranskningen"
 
 
 def skal_att_neka_verktyg(
