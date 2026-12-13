@@ -342,7 +342,7 @@ andra värdar förrän besökaren klickar på Spela, och omdömen visas (quickst
 - [X] T181 Research R33 punkt 5 (`research.md`) nämner att framdriften också står sist i fas-issuens titel (T180), eftersom Orca-korten bara visar titeln, så att beslutet går att spåra från research (förslag i granskningen av #36) *(Tillagd 2026-12-12.)*
 - [X] T182 Felmeddelandets punkt står i höjd med första raden när meddelandet bryts på flera rader (issue #42): `.dp-error` i `design-system/components/bundle.css` justerar mot överkanten och punkten centreras i första radens höjd. `tests/e2e/test_felmeddelande.py` mäter punkten i en skärmbild *(Tillagd 2026-12-13.)*
 - [X] T183 Publicera ändringarna i `design-system/` till designsystemets källa på claude.ai, i samma PR som nästa designändring. Väntar på publicering: punkten i `.dp-error` (T182) och de nya priserna och områdena i förhandsvisningarna för Calculator, Equipment, FAQ och Footer (T184) *(Tillagd 2026-12-13.)*
-- [ ] T187 Designsystemet publiceras till artefakten DJ Piggvar i Claude med Artifact-verktyget, inte med `/design-sync`: `CLAUDE.md`, T140 och T183 länkar till artefakten och beskriver hur, eftersom fristående Claude Design (claude.ai/design) stänger 2026-12-14 *(Tillagd 2026-12-13.)*
+- [ ] T187 Designsystemet publiceras till artefakten DJ Piggvar i Claude med Artifact-verktyget, inte med `/design-sync`: `CLAUDE.md` och T140 länkar till artefakten och beskriver hur, eftersom fristående Claude Design (claude.ai/design) stänger 2026-12-14 *(Tillagd 2026-12-13.)*
 
 ---
 
