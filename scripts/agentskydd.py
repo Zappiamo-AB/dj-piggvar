@@ -98,6 +98,7 @@ SKYDDADE_FILER = (
     "scripts/agenttoken.py",
     "scripts/agentprofil.py",
     "scripts/subagentskydd.py",
+    "scripts/omradesskydd.py",
     # Verktygens konfiguration: ruff, mypy, import-linter, täckning, Biome, tsc och `make check`.
     "pyproject.toml",
     "biome.json",

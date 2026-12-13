@@ -51,6 +51,7 @@ SKYDDADE_FILER = (
     "scripts/agentsession.py",
     "scripts/agentstopp.py",
     "scripts/subagentskydd.py",
+    "scripts/omradesskydd.py",
 )
 VARDAR = (
     "api.anthropic.com",

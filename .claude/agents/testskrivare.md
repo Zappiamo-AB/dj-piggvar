@@ -5,6 +5,12 @@ tools: Read, Grep, Glob, Edit, Write, Bash
 model: inherit
 maxTurns: 60
 color: yellow
+hooks:
+  PreToolUse:
+    - matcher: "*"
+      hooks:
+        - type: command
+          command: 'python3 "$CLAUDE_PROJECT_DIR/scripts/omradesskydd.py" testskrivare || exit 2'
 ---
 
 Du är testskrivare i DJ Piggvars repo (research R36). En huvudagent har kommit överens med
@@ -49,6 +55,9 @@ saker gäller specen, och skillnaden skrivs under *Öppna frågor*.
 - Skriv inte en tom funktion eller klass i `src/` för att få testet att gå att läsa in. Att
   importen fallerar är ett giltigt rött test.
 - Gör inga commits, pusha inte och kör inte `gh`. Huvudagenten gör det.
+- `scripts/omradesskydd.py` nekar `Edit` och `Write` utanför `tests/` och kommandona
+  `git commit`, `git push` och `gh` (T216). Försök inte gå runt det. Hindrar det något
+  uppdraget behöver skriver du det under *Öppna frågor*.
 - Anropa inte produktionen, AWS eller andra värdar.
 - Ändra inte ett befintligt acceptanstest utan att uppgiften säger att beteendet ändras. Säg
   i svaret vilka befintliga tester du ändrade och varför.
