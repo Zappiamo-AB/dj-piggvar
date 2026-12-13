@@ -23,6 +23,8 @@ class Prisvisning:
 
 def radtext(rad: Prisrad, regler: Prisregler, sprak: Sprakfil) -> str:
     """Radens text från språkfilen, med antal och ingående timmar insatta."""
+    if rad.text_id.endswith("resa"):
+        return f"Resa, {rad.antal} mil"
     return sprak.text(rad.text_id, antal=rad.antal, timmar=regler.grundpaket.ingaende_timmar)
 
 
