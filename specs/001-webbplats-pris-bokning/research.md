@@ -1182,7 +1182,7 @@ En worktree har sina git-data i huvudrepots `.git`, som delas med alla andra ses
      `.github/actions/` (appens spärr hos GitHub gäller bara arbetsflödena, men CI kör också
      de sammansatta åtgärderna),
      granskningsinstruktionen, skydden själva (`scripts/agentskydd.py`, `scripts/agenttoken.py`,
-     startskriptet och nono-profilen) och verktygens konfiguration (ruff, mypy, import-linter,
+     subagenternas `scripts/subagentskydd.py` (R35), startskriptet och nono-profilen) och verktygens konfiguration (ruff, mypy, import-linter,
      CodeScene, täckningsgränsen) nekas med beskedet att fråga ägaren. Agenten kan alltså inte ändra ett
      krav eller sänka en grind för att bli klar.
    - **Begränsar MCP**: bara CodeScene-MCP:n är tillåten i en autonom session. Anslutningarna
