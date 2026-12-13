@@ -1,13 +1,14 @@
 <!--
 Sync Impact Report
-- Version change: 2.4.0 → 2.5.0 (MINOR: princip III skärps till det som CodeScene-grinden kräver)
-- Ändrad sektion: III. Hög kodhälsa (nya filer Code Health 10,0 och inga kritiska regler; ändrade
-  filer ≥ 9 och får inte sjunka; kontroll med fullständig granskning före commit)
+- Version change: 2.5.0 → 2.6.0 (MINOR: autonoma agentsessioner läggs till i arbetsflödet)
+- Ändrad sektion: Arbetsflöde och kvalitetsgrindar (fyra skydd som krävs för en autonom session,
+  när agenten stannar och frågar ägaren, att skydden gäller från `main`, tidsgräns)
 - Tillagda sektioner: inga. Borttagna sektioner: inga
 - Mallar som påverkas: plan-template.md, spec-template.md, tasks-template.md ✅ ingen ändring krävs
-- Påverkade artefakter: CLAUDE.md ⚠ (version och regel 9), plan.md ⚠ (version och princip III
-  i Constitution Check), docs/drift.md ⚠ (CodeScene-grinden i §3)
-- Tidigare: 2.3.1 → 2.4.0 (2026-12-12, PR #24) agentgranskning med frisk kontext;
+- Påverkade artefakter: CLAUDE.md ✅ (version och arbetsflöde), plan.md ✅ (version),
+  research.md R34 ✅ (beslutet som ändringen bygger på)
+- Tidigare: 2.4.0 → 2.5.0 (2026-12-12) princip III skärps till det som CodeScene-grinden kräver;
+  2.3.1 → 2.4.0 (2026-12-12, PR #24) agentgranskning med frisk kontext;
   2.3.0 → 2.3.1 (2026-12-12) när granskningsunderlaget behövs;
   2.2.0 → 2.3.0 (2026-12-12, PR #4) regler för AWS-regioner i princip VII;
   2.1.0 → 2.2.0 (2026-12-12, PR #7) visuellt granskningsunderlag och bevis per scenario;
@@ -188,6 +189,28 @@ Projektet visar också upp etablerade designprinciper.
   en ny lokal session. Den är rådgivande och inget krav i grenskyddet, eftersom den beror på
   abonnemangets gränser. Om den uteblir eller fallerar granskar ägaren utan den, eller kör den
   manuellt. Steget motsvarar Review på projektboarden.
+- En autonom agentsession arbetar från uppgift till öppen PR utan att ägaren godkänner varje
+  steg. Den får bara köras när alla fyra skydden gäller:
+  1. **Gräns mot produktionen.** Agenten har en egen identitet på GitHub. Den kan inte merga till
+     `main`, inte godkänna sin egen PR och inte ändra arbetsflödena i CI. Ägaren godkänner och
+     mergar varje PR.
+  2. **Sandlåda.** Sessionen har skrivrätt bara till sin arbetskopia, ingen åtkomst till
+     hemligheter och nätverk bara till en lista av värdar. Inloggningar läggs på utanför
+     sandlådan, så att agenten aldrig ser dem.
+  3. **Deterministiska kontroller.** Kontroller som inte beror på agentens omdöme nekar
+     förstörande kommandon och skrivning till skyddade filer: specar, denna constitution,
+     prisregler, ordlistan, infrastruktur, CI och konfigurationen av kvalitetsgrindarna.
+  4. **Samma kvalitetsgrindar.** Allt ovan gäller oförändrat. En session som slutar med röda
+     kontroller lämnar ett utkast till PR som säger varför.
+- En autonom session stannar och frågar ägaren när frågan gäller krav, priser eller principer,
+  när specen är otydlig eller säger emot sig själv, när ett nytt beroende behövs, när något
+  kostar pengar eller rör AWS, och när kontrollerna inte går att få gröna utan att ändra ett
+  test som hör till ett acceptansscenario. Allt annat avgör agenten och redovisar i PR:en.
+- En session kan inte ändra sina egna skydd. Skydden gäller så som de ser ut på `main`, och en
+  ändring av dem gäller först när ägaren har mergat den.
+- En autonom session får ta högst 30 minuter. Varje beslut som kontrollerna fattar loggas, så
+  att ägaren kan granska en session i efterhand.
+- Sessioner där ägaren godkänner stegen påverkas inte av reglerna för autonoma sessioner.
 - Commit-meddelanden följer Conventional Commits.
 - Merge till `main` driftsätter automatiskt.
 - Publicering i CMS:et driftsätter utan PR, men genom samma bygge och samma kontroller av
@@ -203,4 +226,4 @@ Projektet visar också upp etablerade designprinciper.
   väsentligt, PATCH om formuleringar förtydligas.
 - Löpande vägledning för agenten finns i `CLAUDE.md`.
 
-**Version**: 2.5.0 | **Ratified**: 2026-12-11 | **Last Amended**: 2026-12-12
+**Version**: 2.6.0 | **Ratified**: 2026-12-11 | **Last Amended**: 2026-12-13
