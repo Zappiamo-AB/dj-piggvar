@@ -1091,7 +1091,9 @@ rader och nya uppgifter som läggs sist i samma fas.
    bort och läggs till) är ingen krock, id jämförs per `tasks.md`, och en krock ger etiketten
    också när GitHub inte har räknat ut textkonflikten än. Känd rest: kommentaren skrivs bara
    när etiketten sätts, så en PR som redan har etiketten för en textkonflikt får inte veta om
-   id-krocken förrän etiketten har tagits bort och satts igen.
+   id-krocken förrän etiketten har tagits bort och satts igen. Går en PR:s diff inte att
+   hämta skrivs en varning i körningen, och PR:en räknas som utan id-krock, så att de andra
+   PR:erna ändå behandlas.
 
 Squash är standard vid merge. Det minskar inte antalet konflikter, men en konflikt löses med en
 ombasning utan att historiken på `main` skrivs om.
