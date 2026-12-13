@@ -1077,20 +1077,50 @@ En worktree har sina git-data i huvudrepots `.git`, som delas med alla andra ses
    organisationens projekt (Status på boarden), men inte arbetsflöden, så GitHub nekar en push
    som ändrar `.github/workflows/`. PR:erna skapas av `<appens namn>[bot]`. Rulesetet på `main`
    kräver ett godkännande, som faller när något nytt pushas. Agenten kan alltså pusha grenar och
-   öppna PR:er, men inte godkänna sin egen PR. Ägaren godkänner och mergar som i dag. Det här
-   lagret ligger utanför agentens dator och går inte att kringgå lokalt.
+   öppna PR:er, men inte godkänna sin egen PR. Ägaren godkänner och mergar. Det här lagret
+   ligger utanför agentens dator och går inte att kringgå lokalt.
+   - *Ägarens egna PR:er*: organisationen har en medlem, och GitHub låter ingen godkänna sin
+     egen PR. Kravet på godkännande läggs därför i en egen ruleset, där organisationens
+     administratör får gå förbi vid merge av en PR. Kontrollerna i CI ligger kvar i den
+     nuvarande rulesetet och gäller alla. En session med ägarens inloggning kan alltså
+     fortfarande merga en grön PR, precis som i dag. **Skyddet gäller de autonoma sessionerna**,
+     som aldrig har ägarens inloggning.
+   - *Vad en gren från agenten kan göra i CI*: arbetsflödena kör grenens kod innan ägaren har
+     godkänt, och `granskning.yml` har `contents: write`. Produktionen är ändå skyddad:
+     AWS-rollen litar bara på `refs/heads/main`, de flödena använder inga hemligheter, och
+     appen kan inte ändra arbetsflödena. En gren kan alltså som mest skriva till andra grenar
+     än `main` i repot.
 2. **Sandlådan är gränsen på datorn.** Varje autonom session startas med `nono` och en profil
    som versioneras i repot. Sandlådan gäller allt som sessionen startar: Bash, skript som agenten
    själv skriver och lokala MCP-servrar.
-   - *Skrivrätt*: sessionens worktree, huvudrepots `.git` och en temp-katalog.
+   - *Skrivrätt*: sessionens worktree, huvudrepots `.git`, en temp-katalog och en egen
+     konfigurationskatalog för Claude Code (`CLAUDE_CONFIG_DIR`), där sessionsdata hamnar.
    - *Bara läsning*: verktygskedjan (uv, npm, Playwrights webbläsare, Homebrew) och
      git-konfigurationen.
    - *Ingen åtkomst*: `~/.aws`, `~/.ssh`, nyckelringen, webbläsardata och skalets historik.
      Principen är att det inte ska finnas något värt att stjäla inne i sandlådan.
+   - *Ägarens `~/.claude`*: ingen åtkomst. Där finns inställningar, hooks, skills och minne som
+     gäller alla sessioner, också dem utanför sandlådan, så skrivrätt dit vore en väg ut. Där
+     finns också andra sessioners historik. Den egna konfigurationskatalogen ger dessutom en
+     session utan anslutningarna från claude.ai. Nonos färdiga grupp `claude_code_macos`
+     används inte, eftersom den ger skrivrätt till hela nyckelringen.
+   - *Claude Codes inloggning*: abonnemangets inloggning ligger i nyckelringen, som sandlådan
+     nekar. Förslaget är en token från `claude setup-token` i 1Password, som nonos proxy lägger
+     på anropen till Anthropic på samma sätt som för GitHub. Då finns inte heller inloggningen
+     i sandlådan. Om Claude Code inte fungerar så prövas i T196. Går det inte måste token in i
+     sandlådan, och det skrivs då in här som en känd risk: Anthropic står på nätverkslistan,
+     och token ger tillgång till abonnemanget.
    - *Skrivskyddat inne i det skrivbara*: `.claude/`, `.mcp.json`, hookskripten samt `hooks/`
      och `config` i `.git`. Git kör krokar och inställningar därifrån även när ägaren eller Orca
      kör git utanför sandlådan, så skrivrätt dit vore en väg ut. På macOS kan nono neka en
-     sökväg inne i en tillåten katalog (`filesystem.deny`), på Linux går det inte.
+     sökväg inne i en tillåten katalog (`filesystem.deny`), på Linux går det inte. Hur en
+     sökväg görs läsbar men inte skrivbar prövas i T196.
+   - *Det som körs utanför sandlådan*: startskriptet, nono-profilen och `scripts/agenttoken.py`
+     körs aldrig från worktreen, där sessionen har skrivrätt. Starten gör `git fetch` och
+     läser de tre filerna från `origin/main` till en katalog som sandlådan inte kan skriva i,
+     och kör dem därifrån. Det är samma princip som i R32 punkt 4: en session kan inte ändra
+     sina egna regler, och en ändring gäller först när ägaren har mergat den. Filerna står
+     också i hookens lista över skyddade filer.
    - *Nätverk*: bara värdar på en lista (Anthropic, GitHub, PyPI, npm och CodeScene) genom nonos
      proxy. Listan tas fram genom att köra `make check` i sandlådan och läsa nonos logg.
    - *GitHub genom proxyn*: appens privata nyckel ligger i 1Password, i ett eget valv. Nonos
@@ -1112,15 +1142,16 @@ En worktree har sina git-data i huvudrepots `.git`, som delas med alla andra ses
      `gh api` mot rulesets och hemligheter, `orca`, `op` samt `aws` och `cdk deploy`.
    - **Gör kravgränsen mekanisk**: skrivning till `spec.md`, `constitution.md`,
      `config/prisregler.toml`, `docs/doman/ordlista.md`, `infra/`, `.github/workflows/`,
-     granskningsinstruktionen och verktygens konfiguration (ruff, mypy, import-linter, CodeScene,
-     täckningsgränsen) nekas med beskedet att fråga ägaren. Agenten kan alltså inte ändra ett
+     granskningsinstruktionen, skydden själva (`scripts/agentskydd.py`, `scripts/agenttoken.py`,
+     startskriptet och nono-profilen) och verktygens konfiguration (ruff, mypy, import-linter,
+     CodeScene, täckningsgränsen) nekas med beskedet att fråga ägaren. Agenten kan alltså inte ändra ett
      krav eller sänka en grind för att bli klar.
    - **Begränsar MCP**: bara CodeScene-MCP:n är tillåten i en autonom session. Anslutningarna
      från claude.ai (Gmail, Drive, Calendar, Docs) körs i molnet och ser inte sandlådan, så de
      stängs av i profilen och nekas dessutom på verktygsnamn (`mcp__claude_ai_*`).
      `mcp__aws-mcp__*` nekas helt, eftersom ett skript där kan ändra resurser.
 4. **Kvalitetsgrindarna är desamma som i dag.** En Stop-hook kör `make check` och låter inte
-   sessionen avsluta på rött. CI, CodeScene och agentgranskningen med frisk kontext (R32) gäller
+   sessionen avsluta på rött, utom i de två fallen under *Så slutar en session*. CI, CodeScene och agentgranskningen med frisk kontext (R32) gäller
    oförändrat. Ägaren läser PR:en, granskningen och bevisen (R30) i stället för varje verktygsanrop.
 
 **Start från Orca**: Orca 1.4.308 har ingen inställning för att lägga ett kommando runt agenten
@@ -1130,9 +1161,19 @@ i sandlådan. Sessionen syns som en terminal i Orca, i worktreen som Orca redan 
 Orcas statusvisning ska fungera behöver sandlådan nå Orcas lokala port för agentstatus, och det
 prövas i T196. Sessioner med godkännanden startas som i dag.
 
-**Tidsgräns**: en autonom session får ta högst 30 minuter, eftersom PR:erna ska vara små. Efter
-30 minuter nekar hooken nya verktygsanrop med beskedet att sammanfatta läget i PR:en eller i
-terminalen. Startskriptet avslutar sessionen efter 35 minuter om den ändå fortsätter.
+**Så slutar en session**: på ett av tre sätt, och Stop-hooken släpper bara igenom dem.
+
+1. **Grön**: `make check` går igenom. Sessionen har öppnat en PR.
+2. **Fråga till ägaren**: agenten kör `scripts/agentskydd.py fraga "<frågan>"`. Frågan skrivs i
+   revisionsspåret och visas i terminalen, och Stop-hooken släpper igenom även på rött. Det som
+   är gjort pushas till grenen, och en PR öppnas i så fall som utkast med frågan överst.
+3. **Tiden är slut**: en autonom session får ta högst 30 minuter, eftersom PR:erna ska vara
+   små. Efter 30 minuter tillåter hooken bara det som behövs för att lämna över: `git add`,
+   `git commit` och `git push` på den egna grenen, `gh pr create --draft`, `gh pr comment` och
+   kommandot `fraga`. Stop-hooken släpper igenom utan `make check`. Startskriptet avslutar
+   sessionen efter 35 minuter om den ändå fortsätter.
+
+En PR från en session som slutade på rött är ett utkast och säger varför.
 
 **Revisionsspår**: hookskriptet skriver en rad per beslut (tid, session, verktyg, tillåtet eller
 nekat, regel) i en loggfil utanför worktreen. Nono loggar nekade fil- och nätverksanrop. Loggarna
@@ -1158,8 +1199,9 @@ läses, så en session kan bara starta när ägaren sitter vid datorn, och varje
 1Passwords logg. Nyckeln finns kvar om datorn byts och ligger skild från inloggningsnyckelringen,
 där ett godkännande med "Tillåt alltid" annars gäller alla som anropar `security`. Nackdelen är
 att en session inte kan startas obevakat, till exempel på schema. Det är avsiktligt i det här
-steget. Nyckeln signeras med `openssl`, som redan finns, så inget nytt beroende behövs
-(constitution III).
+steget. Nyckeln signeras med `openssl`, som redan finns, så inget nytt Python-beroende behövs
+(constitution III). `nono` och `op` är däremot nya verktyg på ägarens dator, som `make install`
+inte installerar. De behövs bara för autonoma sessioner och beskrivs i `docs/autonomt.md`.
 
 **Alternativ som övervägdes**: ett maskinkonto i stället för en GitHub App (enklare, med en fast
 token, men ett konto till att sköta, en token som gäller tills den dras in, och kontot
@@ -1179,11 +1221,16 @@ men mindre kontroll över verktygskedjan) och en egen klon per session i ställe
 proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller tills provkörningen visar annat, och högst
 30 minuter per session.
 
-**Att verifiera i uppgifterna**: att hooks och `permissions.deny` gäller i alla
-behörighetslägen, vilka värdar inloggningen med Claude-abonnemanget behöver, att git och `gh`
-fungerar genom nonos proxy med token från `scripts/agenttoken.py`, att PR:er som appen öppnar
-startar arbetsflödena i CI, och att Orcas statusvisning fungerar för
-en session i sandlådan.
+**Att verifiera i uppgifterna**:
+
+- T195: att PR:er som appen öppnar startar arbetsflödena i CI, och att agentgranskningen (R32)
+  granskar dem. `anthropics/claude-code-action` kan neka PR:er från bottar om appen inte står
+  i `allowed_bots`. Det är inte kontrollerat, och lager 4 bygger på den granskningen.
+- T196: att git och `gh` fungerar genom nonos proxy med token från `scripts/agenttoken.py`,
+  att Claude Code fungerar med inloggningen genom proxyn och en egen konfigurationskatalog,
+  vilka värdar en hel session behöver (inte bara `make check`), hur en sökväg görs läsbar men
+  inte skrivbar, och att Orcas statusvisning fungerar för en session i sandlådan.
+- T197: att hooks och `permissions.deny` gäller i alla behörighetslägen.
 
 **Källa**: `nono run --help`, `nono profile guide` och `nono profile groups` (0.83.0),
 `orca --help`, `orca agent launch --help`, `orca terminal create --help` och
