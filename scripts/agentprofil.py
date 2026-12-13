@@ -5,8 +5,8 @@ hela sökvägar till sessionens worktree. Körs av `agent/start.sh` **utanför s
 klonen av `main`, och skriver profilen som JSON på stdout:
 
     python3 scripts/agentprofil.py --worktree <sökväg> --gitdir <sökväg> \\
-        --egen-gitdata <sökväg> --klon <sökväg> --hem <sökväg> \\
-        --claude-token op://... [--codescene-token op://...]
+        --egen-gitdata <sökväg> --namn <sessionens namn> --gitconfig <sökväg> \\
+        --klon <sökväg> --hem <sökväg> --claude-token op://... [--codescene-token op://...]
 
 - Skrivrätt: sessionens worktree och agentens egen katalog. I huvudrepots `.git` bara det git
   behöver skriva: objekt, referenser, loggar och sessionens egen gitdata.
@@ -32,6 +32,17 @@ from dataclasses import dataclass
 REPO = "/repos/Zappiamo-AB/dj-piggvar"
 SYSTEMETS_PYTHON = "/usr/bin/python3"
 MONSTERTECKEN = frozenset(".^$*+?()[]{}|")
+ARGUMENT = (
+    "worktree",
+    "gitdir",
+    "egen-gitdata",
+    "namn",
+    "gitconfig",
+    "klon",
+    "hem",
+    "claude-token",
+)
+NAMNTECKEN = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-")
 SKYDDADE_KATALOGER = (".claude", ".github", "agent")
 SKYDDADE_FILER = (
     ".mcp.json",
@@ -85,6 +96,8 @@ class Session:
     worktree: str
     gitdir: str  # huvudrepots .git, som alla worktrees delar
     egen_gitdata: str  # sessionens worktree i gits data: <gitdir>/worktrees/<namn>
+    namn: str  # sessionens namn, som också blir namnet på dess katalog för Claude Code
+    gitconfig: str  # sessionens git-konfiguration, skriven av starten utanför agentens katalog
     klon: str  # klonen av main med reglerna, som sandlådan bara får läsa
     hem: str  # agentens egen katalog för konfiguration och cachar
     claude_token: str  # plats i 1Password för token från `claude setup-token`
@@ -98,6 +111,22 @@ def kontrollera_sokvag(sokvag: str) -> str:
     if '"' in sokvag or "\\" in sokvag:
         raise Profilfel(f"Sökvägen får inte innehålla citattecken eller bakstreck: {sokvag}")
     return sokvag
+
+
+def kontrollera_namn(namn: str) -> str:
+    """Namnet blir en katalog i agentens katalog och får inte leda någon annanstans."""
+    if not namn or not NAMNTECKEN.issuperset(namn):
+        raise Profilfel(f"Sessionens namn får bara ha bokstäver, siffror och bindestreck: {namn}")
+    return namn
+
+
+def kontrollera_gitconfig(session: Session) -> str:
+    """Starten skriver filen utanför sandlådan. Den får inte ligga där en session kan skriva,
+    för då kan en tidigare session ha bytt den mot en länk till en av ägarens filer."""
+    for skrivbart in (session.hem, session.worktree, session.gitdir):
+        if session.gitconfig.startswith(f"{skrivbart}/"):
+            raise Profilfel(f"Git-konfigurationen får inte ligga i {skrivbart}.")
+    return kontrollera_sokvag(session.gitconfig)
 
 
 def kontrollera_plats(plats: str) -> str:
@@ -174,6 +203,9 @@ def skrivskydd(session: Session) -> list[str]:
     """Seatbelt-regler som gör skydden läsbara men inte skrivbara."""
     kataloger = [f"{session.worktree}/{namn}" for namn in SKYDDADE_KATALOGER]
     filer = [f"{session.worktree}/{namn}" for namn in SKYDDADE_FILER]
+    # Agentens katalog är skrivbar, men katalogen själv får inte bytas mot en länk. Nästa
+    # session skulle då få skrivrätt till det länken pekar på.
+    filer.append(session.hem)
     regler = [_skrivskydda_katalog(k) for k in kataloger] + [_skrivskydda_fil(f) for f in filer]
     return regler + _skydda_worktreens_git(session) + skydda_git(session)
 
@@ -259,9 +291,10 @@ def _miljo(session: Session) -> dict[str, object]:
         "allow_vars": list(TILLATNA_VARIABLER),
         "set_vars": {
             **_codescene_miljo(session),
-            "CLAUDE_CONFIG_DIR": f"{hem}/claude",
+            # En ny katalog per session: inställningar, hooks och minne följer inte med.
+            "CLAUDE_CONFIG_DIR": f"{hem}/claude/{kontrollera_namn(session.namn)}",
             "GH_CONFIG_DIR": f"{hem}/gh",
-            "GIT_CONFIG_GLOBAL": f"{hem}/gitconfig",
+            "GIT_CONFIG_GLOBAL": kontrollera_gitconfig(session),
             "GIT_CONFIG_NOSYSTEM": "1",
             "UV_CACHE_DIR": f"{hem}/uv-cache",
             "npm_config_cache": f"{hem}/npm-cache",
@@ -283,7 +316,11 @@ def profil(session: Session) -> dict[str, object]:
         "extends": "python-dev",
         "groups": {"include": ["node_runtime"]},
         "workdir": {"access": "readwrite"},
-        "filesystem": {"allow": [session.gitdir, session.hem], "read": _lasbart(session)},
+        "filesystem": {
+            "allow": [session.gitdir, session.hem],
+            "read": _lasbart(session),
+            "read_file": [kontrollera_gitconfig(session)],
+        },
         "unsafe_macos_seatbelt_rules": skrivskydd(session),
         "network": _natverk(session),
         "credential_capture": _hamtning(session),
@@ -299,14 +336,16 @@ def profil(session: Session) -> dict[str, object]:
 
 def las_argument(argument: list[str]) -> Session:
     tolk = argparse.ArgumentParser(description="Skapar nono-profilen för en autonom session.")
-    for namn in ("worktree", "gitdir", "egen-gitdata", "klon", "hem", "claude-token"):
-        tolk.add_argument(f"--{namn}", required=True)
+    for flagga in ARGUMENT:
+        tolk.add_argument(f"--{flagga}", required=True)
     tolk.add_argument("--codescene-token", default="")
     val = tolk.parse_args(argument)
     return Session(
         worktree=val.worktree,
         gitdir=val.gitdir,
         egen_gitdata=val.egen_gitdata,
+        namn=val.namn,
+        gitconfig=val.gitconfig,
         klon=val.klon,
         hem=val.hem,
         claude_token=val.claude_token,

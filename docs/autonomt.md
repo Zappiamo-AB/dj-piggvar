@@ -75,10 +75,12 @@ Starten gör det här, i ordning:
 
 1. Hämtar `main` från GitHub till klonen och startar om sig själv därifrån. Går hämtningen
    inte, startas ingen session.
-2. Tömmer Claude Codes konfiguration och minne från förra sessionen. Historiken sparas.
+2. Kontrollerar att agentens katalog är en riktig katalog och skriver sessionens
+   git-konfiguration i sessionens egen katalog. Starten skriver aldrig i agentens katalog.
 3. Skapar sessionens nono-profil med `scripts/agentprofil.py`.
 4. Startar en vakt som stoppar sessionen efter 35 minuter.
-5. Kör Claude Code i sandlådan. 1Password frågar efter godkännande första gången sessionen
+5. Kör Claude Code i sandlådan, med en ny katalog för dess konfiguration. Inställningar,
+   hooks och minne följer alltså inte med från förra sessionen. 1Password frågar efter godkännande första gången sessionen
    når Anthropic och första gången den når GitHub.
 
 ## För agenten: GitHub i en autonom session
@@ -108,7 +110,9 @@ sedan grenen skapades måste grenen uppdateras, annars blir PR:en inte granskad
 ## Felsökning
 
 - **Loggen** för en session ligger i `~/.local/state/dj-piggvar-agent/sessioner/<session>/nono.log`,
-  tillsammans med profilen som användes. `nono ps` visar körande sessioner och
+  tillsammans med profilen som användes. Sessionens historik i Claude Code ligger i
+  `~/.local/share/dj-piggvar-agent/hem/claude/<session>/`. De katalogerna tas inte bort
+  automatiskt. Ta bort gamla för hand, och följ inga länkar där. `nono ps` visar körande sessioner och
   `nono stop <namn>` stoppar en.
 - **"Kunde inte hämta main"**: datorn når inte GitHub. Ingen session startas, med avsikt.
 - **503 från GitHub eller Anthropic i sandlådan**: proxyn fick ingen token. Är 1Password

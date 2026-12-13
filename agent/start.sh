@@ -37,20 +37,26 @@ las_installning() {
   sed -n "s/^$1=//p" "${INSTALLNINGAR}" | head -n 1
 }
 
-# Claude Codes konfiguration börjar om för varje session, så att en session inte kan lämna
-# inställningar, hooks, skills eller minne efter sig till nästa. Bara sessionernas historik
-# sparas. Minnet ligger i projects/<projekt>/memory och läses in av nästa session, så det tas bort.
-forbered_hem() {
-  mkdir -p "${HEM}/claude/projects" "${HEM}/gh" "${HEM}/uv-cache" "${HEM}/npm-cache" "${HEM}/jsii-cache"
-  find "${HEM}/claude" -mindepth 1 -maxdepth 1 ! -name projects -exec rm -rf {} +
-  find "${HEM}/claude/projects" -type d -name memory -prune -exec rm -rf {} +
-  cp "${KLON}/agent/gitconfig" "${HEM}/gitconfig"
+# Agentens katalog är skrivbar för sessionerna. Starten körs utanför sandlådan och får därför
+# aldrig skriva, kopiera eller radera där: en tidigare session kan ha lagt en länk som pekar på
+# en av ägarens filer. Starten kontrollerar bara att katalogen är en riktig katalog. Sessionen
+# skapar själv det den behöver, inne i sandlådan.
+kontrollera_hem() {
+  [ ! -L "${HEM}" ] || avbryt "Agentens katalog är en länk: ${HEM}. Ta bort den och starta igen."
+  [ -d "${HEM}" ] || mkdir -p "${HEM}" || avbryt "Kunde inte skapa ${HEM}"
+}
+
+# Sessionens git-konfiguration skrivs i sessionens egen katalog, som sandlådan bara får läsa
+# den här filen i. Ägarens ~/.gitconfig används inte.
+skriv_gitconfig() {
+  mkdir -p "${SESSION}/delat"
+  cp "${KLON}/agent/gitconfig" "${GITCONFIG}"
   # Om adressen till origin har ett användarnamn tas det bort, så att proxyn loggar in som appen.
   local origin anvandare
   origin="$(git -C "${WORKTREE}" remote get-url origin)"
   anvandare="$(printf '%s' "${origin}" | sed -n 's|^https://\([^@/]*\)@github.com/.*|\1|p')"
   if [ -n "${anvandare}" ]; then
-    printf '[url "https://github.com/"]\n\tinsteadOf = https://%s@github.com/\n' "${anvandare}" >>"${HEM}/gitconfig"
+    printf '[url "https://github.com/"]\n\tinsteadOf = https://%s@github.com/\n' "${anvandare}" >>"${GITCONFIG}"
   fi
 }
 
@@ -58,10 +64,9 @@ skapa_profil() {
   local claude_token codescene_token
   claude_token="$(las_installning DJPIGGVAR_CLAUDE_TOKEN)"
   codescene_token="$(las_installning DJPIGGVAR_CODESCENE_TOKEN)"
-  mkdir -p "${SESSION}"
   /usr/bin/python3 "${KLON}/scripts/agentprofil.py" \
     --worktree "${WORKTREE}" --gitdir "${GITDIR}" --egen-gitdata "${EGEN_GITDATA}" \
-    --klon "${KLON}" --hem "${HEM}" \
+    --namn "${NAMN}" --gitconfig "${GITCONFIG}" --klon "${KLON}" --hem "${HEM}" \
     --claude-token "${claude_token}" --codescene-token "${codescene_token}" \
     >"${SESSION}/profil.json" || avbryt "Profilen kunde inte skapas."
 }
@@ -112,10 +117,12 @@ if [ -n "$(find "${WORKTREE}" -mindepth 2 -name .git -not -path "${WORKTREE}/.gi
 fi
 NAMN="djp-$(date +%H%M%S)-$$"
 SESSION="${SESSIONER}/$(date +%Y%m%d)-${NAMN}"
+GITCONFIG="${SESSION}/delat/gitconfig"
 
 DJPIGGVAR_AGENT_NYCKEL="$(las_installning DJPIGGVAR_AGENT_NYCKEL)"
 export DJPIGGVAR_AGENT_NYCKEL
-forbered_hem
+kontrollera_hem
+skriv_gitconfig
 skapa_profil
 starta_vakten
 
@@ -124,4 +131,5 @@ echo "start: session ${NAMN}, högst $((TIDSGRANS_SEKUNDER / 60)) minuter. Logg:
 # Inloggningar till 1Password i miljön tas bort, så att ägaren godkänner i 1Password-appen.
 exec env -u OP_SERVICE_ACCOUNT_TOKEN -u OP_CONNECT_HOST -u OP_CONNECT_TOKEN \
   nono run -s -v --name "${NAMN}" --profile "${SESSION}/profil.json" --allow-cwd \
-  --log-file "${SESSION}/nono.log" -- claude --permission-mode auto "$@"
+  --log-file "${SESSION}/nono.log" -- \
+  /bin/sh -c 'mkdir -p "${CLAUDE_CONFIG_DIR}" && exec claude --permission-mode auto "$@"' claude "$@"

@@ -1348,8 +1348,19 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
   sandlådan med profilen från `scripts/agentprofil.py`. Sessionen körde ett git-kommando och
   svarade. Med gränsen satt till tio sekunder stoppades en session efter tolv, och inget blev
   kvar. Att döda nono räcker inte: det som körs i sandlådan lever då vidare. `nono stop`
-  avslutar båda. Claude Codes minne från förra sessionen tas bort vid start, eftersom nästa
-  session annars läser in det som sammanhang.
+  avslutar båda.
+- *Starten skriver aldrig i agentens katalog* (fjärde agentgranskningen av #69). Starten
+  körs utanför sandlådan, och sessionerna har full skrivrätt i agentens katalog. Den första
+  versionen kopierade git-konfigurationen dit och städade Claude Codes konfiguration där.
+  En session kunde då lägga en länk som nästa start skrev över eller raderade igenom, eller
+  byta hela katalogen mot en länk till ägarens hemkatalog, som nästa session hade fått
+  skrivrätt till. Nu gäller: starten kontrollerar bara att katalogen är en riktig katalog,
+  sandlådan nekar att katalogen själv byts ut, git-konfigurationen skrivs i sessionens egen
+  katalog där sandlådan bara får läsa just den filen, och varje session får en ny katalog
+  för Claude Codes konfiguration, som sessionen skapar själv inne i sandlådan. Inget följer
+  då med mellan sessioner, varken inställningar, hooks eller minne, och inget behöver
+  städas utifrån. Regeln för allt som körs utanför sandlådan: skriv, kopiera och radera
+  aldrig där en session kan skriva.
 - *Den riktiga profilen*: skrivning nekas i `.claude/`, `agent/`, skyddsskripten och klonen.
   Inställningsfilen, sessionens profil, `op` och `orca` går inte att nå. Bara CodeScene-MCP:n
   finns i sessionen, inga anslutningar från claude.ai.

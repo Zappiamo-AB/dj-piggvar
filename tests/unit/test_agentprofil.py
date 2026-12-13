@@ -19,6 +19,8 @@ EGEN_GITDATA = f"{GITDIR}/worktrees/overgripande"  # sessionens worktree i gits 
 KLON = "/Users/agare/.local/share/dj-piggvar-agent/regler"
 HEM = "/Users/agare/.local/share/dj-piggvar-agent/hem"
 CLAUDE_TOKEN = "op://valv/claude/credential"
+NAMN = "djp-101500-4711"
+GITCONFIG = "/Users/agare/.local/state/dj-piggvar-agent/sessioner/20261213-djp/delat/gitconfig"
 REPO = "/repos/Zappiamo-AB/dj-piggvar"
 
 
@@ -27,6 +29,8 @@ def _session(codescene_token: str = "") -> skript.Session:
         worktree=WORKTREE,
         gitdir=GITDIR,
         egen_gitdata=EGEN_GITDATA,
+        namn=NAMN,
+        gitconfig=GITCONFIG,
         klon=KLON,
         hem=HEM,
         claude_token=CLAUDE_TOKEN,
@@ -241,12 +245,48 @@ def test_bara_en_kort_lista_miljovariabler_slapps_in() -> None:
         assert not namn.startswith(("ORCA", "DJPIGGVAR", "OP_", "AWS"))
 
 
+def test_agentens_katalog_gar_inte_att_byta_ut_mot_en_lank() -> None:
+    """Sessionen skriver fritt i katalogen, men katalogen själv ska ligga kvar. Annars kan
+    en session byta den mot en länk till ägarens hemkatalog, som nästa session får skriva i."""
+    assert f'(deny file-write* (literal "{HEM}"))' in _regler()
+
+
+def test_varje_session_far_en_ny_katalog_for_claude_codes_konfiguration() -> None:
+    """En ny katalog per session, så att inställningar, hooks och minne inte följer med, och
+    så att starten aldrig behöver städa i en katalog som en session har kunnat skriva i."""
+    miljo = _profil()["environment"]
+    assert isinstance(miljo, dict)
+    assert miljo["set_vars"]["CLAUDE_CONFIG_DIR"] == f"{HEM}/claude/{NAMN}"
+
+
+def test_sessionens_namn_far_inte_leda_ut_ur_katalogen() -> None:
+    for fel_namn in ("", "../x", "a/b", "a b"):
+        with pytest.raises(skript.Profilfel):
+            skript.profil(dataclasses.replace(_session(), namn=fel_namn))
+
+
+def test_git_konfigurationen_ligger_dar_sessionen_bara_kan_lasa() -> None:
+    """Starten skriver filen utanför agentens katalog. En fil i katalogen kunde en tidigare
+    session ha bytt mot en länk, och då skriver starten över det länken pekar på."""
+    profil = _profil()
+    filsystem = profil["filesystem"]
+    miljo = profil["environment"]
+    assert isinstance(filsystem, dict)
+    assert isinstance(miljo, dict)
+    assert miljo["set_vars"]["GIT_CONFIG_GLOBAL"] == GITCONFIG
+    assert filsystem["read_file"] == [GITCONFIG]
+
+
+def test_git_konfigurationen_far_inte_ligga_dar_sessionen_kan_skriva() -> None:
+    for skrivbar_plats in (f"{HEM}/gitconfig", f"{WORKTREE}/gitconfig", f"{GITDIR}/gitconfig"):
+        with pytest.raises(skript.Profilfel):
+            skript.profil(dataclasses.replace(_session(), gitconfig=skrivbar_plats))
+
+
 def test_sessionen_far_egna_kataloger_for_konfiguration_och_cachar() -> None:
     miljo = _profil()["environment"]
     assert isinstance(miljo, dict)
     satta = miljo["set_vars"]
-    assert satta["CLAUDE_CONFIG_DIR"] == f"{HEM}/claude"
-    assert satta["GIT_CONFIG_GLOBAL"] == f"{HEM}/gitconfig"
     assert satta["GH_CONFIG_DIR"] == f"{HEM}/gh"
     assert satta["UV_CACHE_DIR"] == f"{HEM}/uv-cache"
     assert satta["JSII_RUNTIME_PACKAGE_CACHE_ROOT"] == f"{HEM}/jsii-cache"
