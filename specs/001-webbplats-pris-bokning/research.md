@@ -1922,8 +1922,10 @@ använda dem mer:
    så att CI kör kontrollerna men inte agentgranskningen (`agentgranskning.yml` hoppar över
    utkast). När kontrollerna är gröna startar sessionen subagenten `forgranskare`
    (`.claude/agents/forgranskare.md`, T201), som granskar utkastet enligt
-   `.claude/skills/granska-pr/SKILL.md` i lokalt läge. Sessionen rättar *Blockerande* och
-   *Bör åtgärdas* och markerar sedan PR:en som klar, och då granskar CI som förut.
+   `.claude/skills/granska-pr/SKILL.md` i lokalt läge. Subagenterna rättar *Blockerande*,
+   *Bör åtgärdas* och *Förslag* om dokumentation och formalia (R36), huvudagenten rättar
+   styrande dokument och PR-beskrivningen, och sedan markeras PR:en som klar, och då
+   granskar CI som förut.
    - *Samma modell som sessionen* (`model: inherit`). Ägaren bedömer att det räcker att
      granskaren har frisk kontext, även om modellen är densamma som skrev koden.
    - *Uppdraget är fast.* Sessionen skickar bara PR-numret. Agentdefinitionen säger att allt

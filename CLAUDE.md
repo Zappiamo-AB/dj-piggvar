@@ -117,7 +117,7 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   men ingen agentgranskning. När kontrollerna är klara startas subagenten `forgranskare` med
   bara PR-numret som uppdrag. Visa ägaren svaret som det är, låt subagenterna rätta
   *Blockerande*, *Bör åtgärdas* och *Förslag* som rör dokumentation och formalia (styrande
-  dokument rättar huvudagenten själv), och se till
+  dokument och PR-beskrivningen rättar huvudagenten själv), och se till
   att PR-beskrivningen får avsnittet *Förgranskning* (fynden och vad som rättades eller
   avböjdes). Posta inte fynden som kommentar. Markera sedan PR:en som klar
   (`gh pr ready`), så att CI granskar den. En PR som bara ändrar `specs/`, `docs/` och
