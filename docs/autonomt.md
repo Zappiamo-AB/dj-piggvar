@@ -283,8 +283,9 @@ sandlådan.
 - **CodeScene-MCP:n går inte i sandlådan.** Dess verktyg kontrollerar licensen utan att
   använda proxyn (T208). En session kan inte köra `code_health_review` före commit och
   rättar kodhälsan efter kontrollen i CI.
-- **Inga subagenter med roller.** Sandlådan och sessionens hook gäller subagenternas anrop,
-  men subagentens egen hook körde inte i sandlådan: `testskrivare` fick skriva i `src/`
+- **Bara utforskaren och förgranskaren.** `utforskare` och `forgranskare` får startas: de hålls av
+  sandlådan och sessionens hook, och det räcker (ägarens beslut 2026-12-14). Rollernas egna
+  hookar körde däremot inte i sandlådan: `testskrivare` fick skriva i `src/`
   (T203, research R35, *Prov av subagenter i sandlådan*). En session startar därför inte
   `testskrivare`, `implementerare` eller `efterarbetare` förrän T229 är löst.
 - **Auto-lägets nekningar syns inte i revisionsspåret.** Klassificeraren i Claude Code
