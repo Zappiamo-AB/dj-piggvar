@@ -2125,8 +2125,10 @@ och lät dem göra bestämda anrop.
   hålls av sandlådan och sessionens hook, inte av sin egen hook. `forgranskare` har `Bash`
   och hålls till läsning bara av sin egen hook (`scripts/subagentskydd.py`), så i
   sandlådan kan den lika mycket som huvudsessionen. Det är ingen väg runt skydden, men
-  rollen "ändrar inget" håller inte där. Om T229 ska gälla också `forgranskare` och
-  `utforskare` är ägarens beslut.
+  rollen "ändrar inget" håller inte där. *Ägarens beslut 2026-12-14*: det räcker att
+  huvudagentens skydd (sandlådan och sessionens hook) gäller `forgranskare` och
+  `utforskare`. T229 gäller alltså bara `testskrivare`, `implementerare` och
+  `efterarbetare`, och en autonom session får starta de två läsande rollerna.
 
 **Källa**: transkripten för Orcas arbetsytor i `~/.claude/projects/`, `.github/workflows/agentgranskning.yml`
 (utkast hoppas över) och `.claude/skills/granska-pr/SKILL.md`, lästa 2026-12-13. Claude Codes
