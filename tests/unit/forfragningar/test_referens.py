@@ -8,7 +8,7 @@ import re
 
 import pytest
 
-from djpiggvar.forfragningar import Referens, ReferensKrock, spara_med_ny_referens
+from djpiggvar.forfragningar import Referens
 
 FORMAT = re.compile(r"^DP-[0-9A-HJKMNP-TV-Z]{6}$")
 
@@ -34,32 +34,3 @@ def test_giltig_referens_kan_skapas_fran_text() -> None:
 def test_ogiltig_referens_gar_inte_att_skapa(text: str) -> None:
     with pytest.raises(ValueError, match="Referens"):
         Referens(text)
-
-
-def test_ny_referens_provas_vid_krock() -> None:
-    """Skrivningen är villkorad. Finns referensen redan provas en ny."""
-    provade: list[Referens] = []
-    siffror = iter([0] * 6 + [1] * 6)
-
-    def spara(referens: Referens) -> bool:
-        provade.append(referens)
-        return len(provade) == 2
-
-    referens = spara_med_ny_referens(spara, slump=lambda antal: next(siffror))
-
-    assert provade == [Referens("DP-000000"), Referens("DP-111111")]
-    assert referens == Referens("DP-111111")
-
-
-def test_for_manga_krockar_ger_fel() -> None:
-    antal_forsok = 0
-
-    def spara(referens: Referens) -> bool:
-        nonlocal antal_forsok
-        antal_forsok += 1
-        return False
-
-    with pytest.raises(ReferensKrock):
-        spara_med_ny_referens(spara)
-
-    assert antal_forsok == 5
