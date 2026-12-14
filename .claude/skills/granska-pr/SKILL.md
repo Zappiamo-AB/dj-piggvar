@@ -97,7 +97,10 @@ Allvarsgrader:
 - **Blockerande**: fel beteende mot specen, säkerhetsproblem, förlorade data eller en bruten
   regel i konstitutionen.
 - **Bör åtgärdas**: saknade eller svaga tester, avvikelser från CLAUDE.md, oklar kod.
-- **Förslag**: förbättringar som kan vänta.
+- **Förslag**: förbättringar som inte hindrar merge. Rör förslaget dokumentation eller
+  formalia (formuleringar, docstrings, hänvisningar, PR-beskrivningen) rättas det i samma
+  PR (CLAUDE.md, ägarens beslut 2026-12-14). Skriv då inte att det kan vänta till en
+  senare PR.
 
 Skriv en sammanfattande kommentar på svenska med `gh pr comment <nr> --body-file -` och texten
 via stdin (heredoc), i den här formen:
