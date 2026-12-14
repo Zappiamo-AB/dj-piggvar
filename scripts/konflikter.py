@@ -1,9 +1,20 @@
-"""Märker öppna PR:er som har konflikt med `main` (research R33).
+"""Märker öppna PR:er som har konflikt med `main` eller en id-krock mot `main` (research R33).
 
 När en PR har konflikt kör GitHub inte arbetsflödena för `pull_request`. PR:en ser då bara ut att
 sakna kontroller. Skriptet sätter etiketten `konflikt` och skriver en kommentar som förklarar
-varför och vad som ska göras. Etiketten tas bort när konflikten är löst.
-Körs av `.github/workflows/konflikter.yml`:
+varför och vad som ska göras.
+
+Samma etikett sätts vid en id-krock (T231): PR:en lägger till ett uppgifts-id i en `tasks.md`
+som redan finns i samma fil på `main`. Det ger ingen textkonflikt, och testet för unika id körs
+när PR:en pushas, inte när den mergas, så två gröna PR:er kan ge en röd `main`. Kommentaren
+namnger då id:na. Etiketten varnar men spärrar inte merge. En tillagd rad som ordagrant finns
+på `main`, bortsett från bockrutan, är ingen krock: en staplad PR vars bas har squash-mergats
+har kvar basens rader i sin diff tills den ombaseras med `--onto`.
+
+Etiketten tas bort först när PR:en varken har textkonflikt eller id-krock. Kommentaren skrivs
+bara när etiketten sätts.
+Körs av `.github/workflows/konflikter.yml`, som checkar ut `main`. Filerna `specs/*/tasks.md` i
+arbetskatalogen är därför de på `main`:
 
     python3 scripts/konflikter.py          # efter push till main: alla öppna PR:er
     python3 scripts/konflikter.py 51       # när PR #51 uppdateras: bara den PR:en
@@ -12,18 +23,26 @@ En PR med konflikt startar inga `pull_request`-körningar, så PR:ens egen körn
 att ta bort etiketten. Att den bara rör sin egen PR gör att två samtidiga körningar inte märker
 samma PR och postar kommentaren två gånger (T192).
 
-Skriptet använder bara standardbiblioteket, så att arbetsflödet kan köra det utan `uv sync`.
+Skriptet använder bara standardbiblioteket och `scripts/uppgifter.py`, så att arbetsflödet kan
+köra det utan `uv sync`.
 """
 
+import dataclasses
 import enum
 import json
+import re
 import subprocess
 import sys
 import time
 from dataclasses import dataclass
+from pathlib import Path
 
+from uppgifter import borttagna_uppgifter_i_diff, tillagda_rader_i_diff, uppgifter_i_text
+
+BOCKRUTA = re.compile(r"^- \[[ Xx]\] ")
 ETIKETT = "konflikt"
 FARG = "d93f0b"
+BESKRIVNING = "Konflikt med main (CI körs inte) eller uppgifts-id som redan finns på main"
 FORSOK = 6  # GitHub räknar ut konflikterna i efterhand, så läget kan vara UNKNOWN en stund
 VANTAN_SEKUNDER = 10
 KOMMENTAR = """\
@@ -48,6 +67,21 @@ git rebase --onto origin/main <den-mergade-grenen>   # eller den mergade PR:ens 
 
 Etiketten `konflikt` tas bort automatiskt när konflikten är löst (research R33).
 """
+ID_KROCK = """\
+**Uppgifts-id som redan finns på `main`: {id_lista}.** PR:en lägger till uppgifter med id som en
+annan PR har hunnit ta. Mergas PR:en så här får `main` dubbla id, och testet för unika id
+fallerar där. Ta ett nytt id för varje uppgift och byt det i PR:en, också i PR-beskrivningen:
+
+```sh
+git fetch origin && git rebase origin/main
+uv run python scripts/uppgifter.py nasta <tasks.md>   # ett nytt id i taget
+uv run pytest tests/unit/test_uppgifter.py            # fångar dubbla uppgifts-id
+git push --force-with-lease
+```
+
+Etiketten `konflikt` varnar men spärrar inte merge. Den tas bort automatiskt när PR:en varken
+har konflikt med `main` eller id som finns på `main` (research R33).
+"""
 
 
 class Atgard(enum.Enum):
@@ -61,15 +95,67 @@ class Pr:
     nummer: int
     mergeable: str  # MERGEABLE, CONFLICTING eller UNKNOWN
     etiketter: frozenset[str]
+    id_krockar: tuple[str, ...] = ()  # uppgifts-id som PR:en lägger till och som finns på main
+
+
+def _ska_ha_etikett(pr: Pr) -> bool:
+    return pr.mergeable == "CONFLICTING" or bool(pr.id_krockar)
+
+
+def _ar_utan_fel(pr: Pr) -> bool:
+    """Varken textkonflikt eller id-krock. UNKNOWN räknas inte, för då vet GitHub inte än."""
+    return pr.mergeable == "MERGEABLE" and not pr.id_krockar
 
 
 def atgard(pr: Pr) -> Atgard:
     markerad = ETIKETT in pr.etiketter
-    if pr.mergeable == "CONFLICTING" and not markerad:
+    if _ska_ha_etikett(pr) and not markerad:
         return Atgard.MARK
-    if pr.mergeable == "MERGEABLE" and markerad:
+    if _ar_utan_fel(pr) and markerad:
         return Atgard.AVMARK
     return Atgard.INGEN
+
+
+def _utan_bockruta(rad: str) -> str:
+    """Raden med bockrutan som öppen, så att en avbockning inte räknas som en skillnad."""
+    return BOCKRUTA.sub("- [ ] ", rad, count=1)
+
+
+def _nya_rader(diff: str, fil: str, text_pa_main: str) -> list[str]:
+    """Raderna som diffen lägger till i `fil` och som inte redan finns där på `main`."""
+    pa_main = {_utan_bockruta(rad) for rad in text_pa_main.splitlines()}
+    tillagda = tillagda_rader_i_diff(diff, fil)
+    return [rad for rad in tillagda if _utan_bockruta(rad) not in pa_main]
+
+
+def _krockar_i_fil(diff: str, fil: str, text_pa_main: str) -> set[str]:
+    nya = uppgifter_i_text("\n".join(_nya_rader(diff, fil, text_pa_main)))
+    tillagda = nya - borttagna_uppgifter_i_diff(diff, fil)
+    return tillagda & uppgifter_i_text(text_pa_main)
+
+
+def krockande_id(diff: str, pa_main: dict[str, str]) -> list[str]:
+    """Id:n som diffen lägger till i en `tasks.md` och som finns i samma fil på `main`.
+
+    `pa_main` är texten i varje `tasks.md` på `main`, med sökvägen från roten som nyckel.
+    En rad som bara formuleras om eller flyttas (samma id tas bort och läggs till) räknas inte.
+    En tillagd rad som ordagrant finns på `main`, bortsett från bockrutan, räknas inte heller:
+    en staplad PR vars bas har squash-mergats har kvar basens rader i sin diff.
+    """
+    krockar: set[str] = set()
+    for fil, text_pa_main in pa_main.items():
+        krockar |= _krockar_i_fil(diff, fil, text_pa_main)
+    return sorted(krockar, key=lambda id_: int(id_[1:]))
+
+
+def kommentar(pr: Pr) -> str:
+    """Den enda kommentaren som skrivs när etiketten sätts."""
+    if not pr.id_krockar:
+        return KOMMENTAR
+    om_id_krock = ID_KROCK.format(id_lista=", ".join(pr.id_krockar))
+    if pr.mergeable == "CONFLICTING":
+        return f"{KOMMENTAR}\n{om_id_krock}"
+    return om_id_krock
 
 
 def las_pr(data: str) -> list[Pr]:
@@ -108,29 +194,39 @@ def _hamta_pr() -> list[Pr]:
     return pr_lista
 
 
+def _uppgifter_pa_main() -> dict[str, str]:
+    """Texten i varje `specs/*/tasks.md`. Arbetsflödet har checkat ut `main`."""
+    filer = sorted(Path("specs").glob("*/tasks.md"))
+    return {fil.as_posix(): fil.read_text() for fil in filer}
+
+
+def _med_id_krockar(pr: Pr, pa_main: dict[str, str]) -> Pr:
+    """PR:en med id-krockarna ur dess diff. Går diffen inte att hämta räknas den som utan krock."""
+    try:
+        diff = _gh("pr", "diff", str(pr.nummer))
+    except subprocess.CalledProcessError as fel:
+        print(f"Varning: #{pr.nummer}: diffen gick inte att hämta: {fel.stderr}", file=sys.stderr)
+        return pr
+    return dataclasses.replace(pr, id_krockar=tuple(krockande_id(diff, pa_main)))
+
+
 def _utfor(pr: Pr, vad: Atgard) -> None:
     nummer = str(pr.nummer)
     if vad is Atgard.MARK:
         _gh("pr", "edit", nummer, "--add-label", ETIKETT)
-        _gh("pr", "comment", nummer, "--body", KOMMENTAR)
+        _gh("pr", "comment", nummer, "--body", kommentar(pr))
     elif vad is Atgard.AVMARK:
         _gh("pr", "edit", nummer, "--remove-label", ETIKETT)
-    print(f"#{nummer}: {pr.mergeable}, {vad.value}")
+    id_krockar = ", ".join(pr.id_krockar) or "inga"
+    print(f"#{nummer}: {pr.mergeable}, id-krockar: {id_krockar}, {vad.value}")
 
 
 def main() -> None:
-    _gh(
-        "label",
-        "create",
-        ETIKETT,
-        "--color",
-        FARG,
-        "--force",
-        "--description",
-        "Konflikt med main, CI körs inte",
-    )
+    _gh("label", "create", ETIKETT, "--color", FARG, "--force", "--description", BESKRIVNING)
+    pa_main = _uppgifter_pa_main()
     for pr in valj_pr(_hamta_pr(), las_nummer(sys.argv[1:])):
-        _utfor(pr, atgard(pr))
+        med_krockar = _med_id_krockar(pr, pa_main)
+        _utfor(med_krockar, atgard(med_krockar))
 
 
 if __name__ == "__main__":

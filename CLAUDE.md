@@ -62,7 +62,8 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
 - Parallella sessioner (research R33): bocka inte av i PR:en, skriv `Klara uppgifter: T169, T170`
   i beskrivningen så bockar *Bocka av* av efter merge. Nya id tas med
   `uv run python scripts/uppgifter.py nasta <tasks.md>`. Etiketten `konflikt` betyder att CI inte
-  körs förrän grenen är ombaserad på `main`.
+  körs förrän grenen är ombaserad på `main`, eller att PR:ens nya uppgifts-id har tagits på
+  `main` (T231): ta då ett nytt id med `nasta`.
 - En PR som bygger på en annan PR ombaseras efter squash-mergen med
   `git rebase --onto origin/main <den mergade grenen>`. Då flyttas bara de egna commitarna,
   och de gamla commitarna från den mergade PR:en ger inga konflikter.

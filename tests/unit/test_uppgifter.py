@@ -97,6 +97,101 @@ def test_uppgifts_id_ar_unika(fil: Path) -> None:
     assert dubbletter == [], f"Samma id på flera uppgifter: {dubbletter}. Ge den nyare ett nytt id."
 
 
+TASKS_FIL = "specs/001-webbplats/tasks.md"
+
+WORKTREE_LISTA = """worktree /Users/agare/dj-piggvar
+HEAD b933bc68c6c77cb5f2b24844543ac0adada64d66
+branch refs/heads/main
+
+worktree /Users/agare/orca/dj piggvar/issue-94
+HEAD f7630d168072e186a0c25754ce21601681f57dd8
+branch refs/heads/issue-94
+
+worktree /private/tmp/sandlada/t201
+HEAD 9c671a71463924c29d72c17729de2c8d3a57223a
+detached
+
+"""
+
+
+def _worktree_med_uppgifter(katalog: Path, text: str) -> Path:
+    fil = katalog / TASKS_FIL
+    fil.parent.mkdir(parents=True)
+    fil.write_text(text)
+    return katalog
+
+
+def test_worktree_kataloger_tolkar_listan_fran_git() -> None:
+    assert skript.worktree_kataloger(WORKTREE_LISTA) == [
+        Path("/Users/agare/dj-piggvar"),
+        Path("/Users/agare/orca/dj piggvar/issue-94"),
+        Path("/private/tmp/sandlada/t201"),
+    ]
+
+
+def test_worktree_kataloger_utan_worktrees_ar_tom() -> None:
+    assert skript.worktree_kataloger("") == []
+
+
+def test_uppgifter_i_worktrees_laser_filen_i_varje_worktree(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    egen = _worktree_med_uppgifter(tmp_path / "egen", TASKS)
+    annan = _worktree_med_uppgifter(tmp_path / "annan", "- [ ] T223 Inte committad\n")
+    assert skript.uppgifter_i_worktrees([egen, annan], TASKS_FIL) == {
+        "T001",
+        "T002",
+        "T010",
+        "T223",
+    }
+    assert capsys.readouterr().err == ""
+
+
+def test_nasta_id_raknar_med_id_som_en_annan_worktree_har_tagit(tmp_path: Path) -> None:
+    annan = _worktree_med_uppgifter(tmp_path / "annan", "- [ ] T223 Inte pushad\n")
+    i_worktrees = skript.uppgifter_i_worktrees([annan], TASKS_FIL)
+    assert skript.nasta_id({"T222"}, i_worktrees) == "T224"
+
+
+def test_worktree_utan_filen_hoppas_over_med_varning_pa_stderr(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    annan = _worktree_med_uppgifter(tmp_path / "annan", "- [ ] T223 Ny uppgift\n")
+    utan_filen = tmp_path / "utan-filen"
+    utan_filen.mkdir()
+    assert skript.uppgifter_i_worktrees([utan_filen, annan], TASKS_FIL) == {"T223"}
+    utskrift = capsys.readouterr()
+    assert utskrift.err != ""
+    assert utskrift.out == ""
+
+
+def test_worktree_som_inte_gar_att_lasa_hoppas_over_med_varning_pa_stderr(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    annan = _worktree_med_uppgifter(tmp_path / "annan", "- [ ] T223 Ny uppgift\n")
+    olaslig = tmp_path / "olaslig"
+    (olaslig / TASKS_FIL).mkdir(parents=True)  # en katalog där filen ska ligga går inte att läsa
+    assert skript.uppgifter_i_worktrees([olaslig, annan], TASKS_FIL) == {"T223"}
+    utskrift = capsys.readouterr()
+    assert utskrift.err != ""
+    assert utskrift.out == ""
+
+
+def test_absolut_sokvag_till_tasks_blir_relativ_fran_repots_rot() -> None:
+    """Annars läser `nasta` samma absoluta fil i varje worktree och missar de andra (T230)."""
+    rot = Path("/Users/agare/orca/dj piggvar/issue-94")
+    assert skript.sokvag_fran_roten(str(rot / TASKS_FIL), rot) == TASKS_FIL
+
+
+def test_relativ_sokvag_till_tasks_ar_oforandrad() -> None:
+    assert skript.sokvag_fran_roten(TASKS_FIL, Path("/Users/agare/dj-piggvar")) == TASKS_FIL
+
+
+def test_nasta_id_far_ett_id_aven_nar_ingen_worktree_gar_att_lasa(tmp_path: Path) -> None:
+    i_worktrees = skript.uppgifter_i_worktrees([tmp_path / "finns-inte"], TASKS_FIL)
+    assert skript.nasta_id({"T222"}, i_worktrees) == "T223"
+
+
 FASER = """## Phase 3: User Story 1 - Pris (Priority: P1)
 
 ### Tests for User Story 1
