@@ -1433,6 +1433,48 @@ tjänstekonto som når mindre:
   `scripts/agenttoken.py` nämner `OP_SERVICE_ACCOUNT_TOKEN` när variabeln finns i miljön
   och läsningen misslyckas, eftersom ägarens terminal har en gammal, ogiltig token.
 
+**Huvudagenten som motpart till en autonom session** (ägarens beslut 2026-12-14, efter
+provkörningarna i T199): en autonom session slutar med en fråga eller med ett utkast till
+PR. Hittills har ägaren läst båda. Nu tar huvudagenten, i en session där ägaren godkänner
+stegen, den rollen.
+
+1. **Huvudagenten startar och bevakar.** Den startar sessionen med `agent/start.sh` från
+   klonen och följer revisionsspåret och PR:en tills sessionen har slutat. Förvalet är att
+   varje start godkänns för hand i 1Password (Touch ID), så ägaren är vid datorn när en
+   session startas. Ber en människa uttryckligen om en start utan 1Password används
+   `--tjanstekonto-ur-miljon` med token ur nyckelringen (`docs/autonomt.md`, *Utan Touch
+   ID*). Det gäller bara den starten.
+2. **Huvudagenten svarar på frågorna, utom i fyra områden.** Ägaren svarar på frågor som rör
+   - *säkerhet*: skydden, sandlådan, behörigheter, hemligheter, appen och AWS,
+   - *krav*: specen, acceptansscenarierna, prisreglerna och texterna till besökarna,
+   - *arbetssättet*: `CLAUDE.md`, `.claude/`, arbetsflödena i `.github/` och flödet i Spec
+     Kit,
+   - *avvikelser från konstitutionen* eller från det som redan är beslutat i den.
+
+   Stoppreglerna i `CLAUDE.md` faller in där: en skyddad fil, en otydlig spec, ett nytt
+   beroende, något som kostar pengar eller rör AWS, och ett acceptanstest som måste ändras.
+   Allt annat får huvudagenten svara på eller godkänna själv, till exempel formalia,
+   dokumentation, miljön (`npm ci`, ombasering) och val inom en uppgift som specen inte
+   styr. Är huvudagenten osäker på om en fråga hör till de fyra områdena går den till ägaren.
+3. **Svaret ges i en ny start.** En session med `-p` kan inte vänta på svar. Huvudagenten
+   startar därför en ny session på samma gren, med frågan och svaret ordagrant i uppgiften.
+   Ombasering och annat som sandlådan inte tillåter gör huvudagenten själv före starten.
+4. **Dialogen dokumenteras i PR:en.** PR-beskrivningen får avsnittet *Dialog med den
+   autonoma sessionen*, med en punkt per fråga: frågan ordagrant, vem som svarade
+   (huvudagenten eller ägaren), svaret och skälet. Huvudagenten skriver det. Ägaren ser
+   alltså i PR:en vilka beslut som togs utan honom eller henne.
+5. **Förgranskningen startar av sig själv.** När sessionen har slutat med `make check är
+   grön` och PR:en finns som utkast startar huvudagenten `forgranskare` med PR-numret, utan
+   att fråga ägaren först. Fynden i kod och tester rättas i en ny autonom session på samma
+   gren, med fynden ordagrant i uppgiften. Styrande dokument rättar huvudagenten själv.
+   Avsnittet *Förgranskning* skrivs som för andra PR:er, och sedan markerar huvudagenten
+   PR:en som klar. Agentgranskningen i CI och ägarens godkännande gäller som förut.
+6. **En autonom session öppnar alltid ett utkast.** Då granskas PR:en i CI först när
+   förgranskningen är gjord, och sessionen behöver inte `gh pr ready`, som går genom
+   GraphQL och är stängt i sandlådan.
+
+Hur huvudagenten gör steg för steg skrivs i en skill (T233). Det är inte prövat ännu.
+
 **Alternativ som övervägdes**: ett maskinkonto i stället för en GitHub App (enklare, med en fast
 token, men ett konto till att sköta, en token som gäller tills den dras in, och kontot
 `hangvar-zab` har redan flaggats av GitHub), betald plan för organisationen (GitHub Team ger

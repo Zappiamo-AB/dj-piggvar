@@ -145,6 +145,17 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   `python3 scripts/agentskydd.py fraga '<frågan>'` (`docs/autonomt.md`, *Så slutar en session*),
   annars låter Stop-hooken inte sessionen sluta på rött. En session får ta högst 30 minuter. Blir den inte klar
   pushar den grenen och öppnar ett utkast till PR som säger vad som återstår.
+  En autonom session öppnar alltid PR:en som utkast.
+- Huvudagenten och en autonom session (research R34, *Huvudagenten som motpart*): när
+  huvudagenten har startat en autonom session svarar den själv på sessionens frågor, utom
+  frågor om säkerhet, krav, arbetssättet och avvikelser från konstitutionen, som går till
+  ägaren. Stoppreglerna ovan går också alltid till ägaren, och är huvudagenten osäker går
+  frågan till ägaren. Svaret ges i en ny start på samma gren. Varje start godkänns för hand i 1Password,
+  utom när en människa uttryckligen ber om en start utan 1Password (`docs/autonomt.md`,
+  *Utan Touch ID*). Varje fråga och svar, och vem som svarade,
+  står i PR:ens avsnitt *Dialog med den autonoma sessionen*. När sessionen är grön och
+  utkastets kontroller i CI är klara startar huvudagenten `forgranskare` utan att fråga
+  ägaren först.
 - Ändringar i `design-system/` publiceras också till designsystemet i Claude, artefakten
   [DJ Piggvar](https://claude.ai/artifact/L82J83o1mBHqBzbBBvmSbG) (typen Design System).
   Huvudagenten publicerar efter implementerarens commit, med Artifact-verktyget: läs artefaktens filer, skicka de ändrade filerna

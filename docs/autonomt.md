@@ -218,6 +218,18 @@ Går en rad inte att skriva nekas anropet. Filen ligger i sessionens egen katalo
 hookarna körs i sandlådan, så en session kan själv skriva i den. Den är underlag för att
 justera reglerna (T199), inte ett bevis. Nonos logg skrivs utanför sandlådan.
 
+## Vem som svarar
+
+Startas sessionen av en huvudagent svarar huvudagenten på frågorna, utom frågor om
+säkerhet, krav, arbetssättet och avvikelser från konstitutionen, som går till ägaren
+(research R34, *Huvudagenten som motpart*). Svaret kommer i en ny start på samma gren, med
+frågan och svaret i uppgiften. Dialogen står i PR:ens avsnitt *Dialog med den autonoma
+sessionen*.
+
+**För agenten**: ställ frågan på samma sätt vem som än svarar. Öppna alltid PR:en som
+utkast, också när `make check` är grön. Förgranskningen görs efter att du har slutat, och
+sedan markeras PR:en som klar utanför sandlådan.
+
 ## För agenten: GitHub i en autonom session
 
 `gh pr create`, `gh pr view`, `gh pr checks` och de andra färdiga kommandona fungerar inte.
@@ -227,8 +239,7 @@ Använd `gh api`:
 ```sh
 R=repos/Zappiamo-AB/dj-piggvar
 git push origin HEAD                                            # grenen (git push utan argument fungerar inte)
-gh api -X POST $R/pulls -f title="…" -f head=<gren> -f base=main -f body="…"   # öppna PR
-gh api -X POST $R/pulls -f title="…" -f head=<gren> -f base=main -F draft=true -f body="…"   # utkast
+gh api -X POST $R/pulls -f title="…" -f head=<gren> -f base=main -F draft=true -f body="…"   # öppna PR som utkast
 gh api -X PATCH $R/pulls/<nr> -f body="…"                       # ändra beskrivningen
 gh api -X POST $R/issues/<nr>/comments -f body="…"              # kommentera
 gh api $R/commits/<sha>/check-runs --jq '.check_runs[] | "\(.name): \(.conclusion)"'   # CI
@@ -245,8 +256,8 @@ sedan grenen skapades måste grenen uppdateras, annars blir PR:en inte granskad
 Ombasera inte själv (`git rebase`, `git merge origin/main`, `git pull`). Har `main` ändrat
 en fil som är skrivskyddad i sandlådan stannar git halvvägs med `could not detach HEAD` och
 lämnar worktreen med ändringar som inte är dina (research R34, *Provkörningen*, fynd 2).
-Behöver grenen uppdateras: pusha det som är gjort och fråga ägaren, som ombaserar utanför
-sandlådan.
+Behöver grenen uppdateras: pusha det som är gjort och fråga. Huvudagenten eller ägaren
+ombaserar utanför sandlådan.
 
 ## Felsökning
 
