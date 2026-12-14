@@ -114,12 +114,57 @@ def test_andrad_rad_for_en_befintlig_uppgift_ar_ingen_krock() -> None:
     assert skript.krockande_id(DIFF_MED_ANDRAD_RAD, pa_main) == []
 
 
-def test_samma_id_i_en_annan_specs_tasks_ar_ingen_krock() -> None:
+DIFF_I_ANNAN_SPEC = f"""diff --git a/{ANNAN_TASKS_FIL} b/{ANNAN_TASKS_FIL}
+--- a/{ANNAN_TASKS_FIL}
++++ b/{ANNAN_TASKS_FIL}
+@@ -10,1 +10,2 @@
+ - [ ] T236 Oförändrad uppgift
++- [ ] T223 Ny uppgift i en annan spec
+"""
+
+DIFF_SOM_FLYTTAR_TILL_ANNAN_SPEC = f"""diff --git a/{TASKS_FIL} b/{TASKS_FIL}
+--- a/{TASKS_FIL}
++++ b/{TASKS_FIL}
+@@ -360,2 +360,1 @@
+ - [X] T192 Oförändrad uppgift
+-- [ ] T223 Gammal formulering
+diff --git a/{ANNAN_TASKS_FIL} b/{ANNAN_TASKS_FIL}
+--- a/{ANNAN_TASKS_FIL}
++++ b/{ANNAN_TASKS_FIL}
+@@ -10,1 +10,2 @@
+ - [ ] T236 Oförändrad uppgift
++- [ ] T223 Ny formulering
+"""
+
+ANNAN_SPEC_PA_MAIN = _tasks("- [ ] T236 Oförändrad uppgift")
+
+
+def test_002_us3_s3_samma_id_i_en_annan_specs_tasks_ar_en_krock() -> None:
+    """Uppgifts-id är unika i hela repot (research R37 punkt 4, T238)."""
+    pa_main = {TASKS_FIL: _tasks(ANNAN_SESSIONS_T223), ANNAN_TASKS_FIL: ANNAN_SPEC_PA_MAIN}
+    krockar = skript.krockande_id(DIFF_I_ANNAN_SPEC, pa_main)
+    assert krockar == ["T223"]
+    pr = skript.Pr(nummer=1, mergeable="MERGEABLE", etiketter=frozenset(), id_krockar=("T223",))
+    assert skript.atgard(pr) == skript.Atgard.MARK
+    assert "T223" in skript.kommentar(pr)
+
+
+def test_rad_som_finns_ordagrant_i_en_annan_spec_pa_main_ar_ingen_krock() -> None:
+    """Spec 002, edge case: R33 punkt 6 gäller oförändrat mellan specar."""
     pa_main = {
-        TASKS_FIL: _tasks("- [X] T001 Första"),
-        ANNAN_TASKS_FIL: _tasks(ANNAN_SESSIONS_T223, ANNAN_SESSIONS_T224),
+        TASKS_FIL: _tasks("- [X] T223 Ny uppgift i en annan spec"),
+        ANNAN_TASKS_FIL: ANNAN_SPEC_PA_MAIN,
     }
-    assert skript.krockande_id(DIFF_MED_NYA_ID, pa_main) == []
+    assert skript.krockande_id(DIFF_I_ANNAN_SPEC, pa_main) == []
+
+
+def test_uppgift_som_flyttas_till_en_annan_spec_ar_ingen_krock() -> None:
+    """Spec 002, edge case: en uppgift som formuleras om är ingen krock, också mellan specar."""
+    pa_main = {
+        TASKS_FIL: _tasks("- [X] T192 Oförändrad uppgift", "- [ ] T223 Gammal formulering"),
+        ANNAN_TASKS_FIL: ANNAN_SPEC_PA_MAIN,
+    }
+    assert skript.krockande_id(DIFF_SOM_FLYTTAR_TILL_ANNAN_SPEC, pa_main) == []
 
 
 def test_tillagd_rad_som_redan_finns_ordagrant_pa_main_ar_ingen_krock() -> None:

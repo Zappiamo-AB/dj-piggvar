@@ -1,0 +1,38 @@
+# R30. Visuellt granskningsunderlag och bevis per acceptansscenario (beslut 2026-12-12)
+
+Del av [research för 002-arbetssatt](../research.md).
+
+**Beslut**: Arbetsflödet `granskning.yml` körs på PR:er som kan ändra det som syns på sajten
+och lägger en kommentar på PR:en med:
+
+1. **Bevis per acceptansscenario**: varje acceptanstest som körs i webbläsaren sparar en
+   skärmbild av slutläget via fixturen `bevis`, med scenariots id som namn (`us1_s3.png`).
+   Granskaren ser att specens mål är uppfyllda utan att läsa testkoden.
+2. **Före och efter**: helsidesbilder av alla sidor i `main` och i PR:en, på dator (1 440 px) och
+   mobil (390 px). Sidor som skiljer sig visas sida vid sida; oförändrade listas.
+3. **Flöden**: video av huvudflödena (i dag spårljusets prisförslag), som GIF i kommentaren och
+   som originalvideo i körningens artefakter.
+
+Bilderna läggs på grenen `granskning` under `pr-<nummer>/<commit>/` och visas direkt i
+kommentaren. Mappen tas bort när PR:en stängs. Bilderna kommer från bygget med fiktiva
+företagsuppgifter (`tests/data/foretag.toml`).
+
+*Ändrat 2026-12-12 (constitution 2.3.1):* Arbetsflödet har `paths-ignore` för specar, Spec Kit,
+dokumentation, Markdown, infrastruktur, agentens inställningar och tester som inte körs i
+webbläsaren. Om alla ändrade filer i PR:en matchar listan körs inget, varken bilder eller
+Playwright. Listan räknar upp det som säkert inte påverkar sajten, så att en ny katalog med
+sajtinnehåll hellre ger en onödig körning än ett missat underlag.
+
+*Ändrat 2026-12-13 (T191):* CI-jobbet *Bygge, sajttester och end-to-end* läser samma lista med
+`scripts/sajtandring.py` och hoppar över sina steg när alla ändrade filer matchar den. Jobbet är
+obligatoriskt i grenskyddet, så det körs och blir grönt i stället för att utebli. Ändringar i
+`ci.yml` kör alltid stegen.
+
+**Motivering**: Ägaren granskar genom att se resultatet, inte genom att läsa varje rad (constitution
+II). Före- och efterbilderna visar oväntade ändringar i utseendet, och bevisen kopplar varje
+scenario i specen till något som syns.
+
+**Alternativ som övervägdes**: Bara artefakter i GitHub Actions (kräver nedladdning av en zip),
+bilder i S3 bakom testmiljön (kräver en AWS-roll för PR:er), bildjämförelse som stoppar CI
+(för känsligt för små skillnader i rendering; jämförelsen visar i stället skillnaderna för en
+människa).

@@ -56,7 +56,7 @@ kalkylatorn, formuläret och mixspelaren, samt för innehållsmodellen i Sanity 
 **Primary Dependencies**: Jinja2, Pydantic v2, tzdata, boto3, aws-cdk-lib, Sanity Studio (bara i
 `cms/`). Utveckling: pytest, pytest-cov, Hypothesis, moto, pytest-playwright, ruff, mypy,
 typescript, Biome, Lighthouse CI, uv. Motivering per beroende i
-[research.md R17](./research.md#r17-beroenden-constitution-iii).
+[research R17](./research/R17-beroenden.md).
 
 **Storage**: DynamoDB (förfrågningar, begränsning, dubbletter) med TTL och Streams. Sanity
 Content Lake (redaktionellt innehåll och bilder, EU). Prisregler i TOML och postnummer i JSON,
@@ -120,7 +120,8 @@ Kontrollerad mot constitution **2.6.0** (2.1.0 vid planeringen, omkontrollerad 2
 specs/001-webbplats-pris-bokning/
 ├── spec.md              # Revision 2 (utkast)
 ├── plan.md              # Den här filen
-├── research.md          # Fas 0: R1–R28
+├── research.md          # Index över besluten (research R37 i spec 002)
+├── research/            # Ett beslut per fil: R1–R29 och R31
 ├── benchmark.md         # Jämförelse med konkurrenterna och Eventzone
 ├── data-model.md        # Fas 1: priser, förfrågningar, DynamoDB, redaktionellt innehåll
 ├── quickstart.md        # Fas 1: köra och verifiera, även CMS och publicering

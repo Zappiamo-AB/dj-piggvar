@@ -5,7 +5,8 @@ sakna kontroller. Skriptet sätter etiketten `konflikt` och skriver en kommentar
 varför och vad som ska göras.
 
 Samma etikett sätts vid en id-krock (T231): PR:en lägger till ett uppgifts-id i en `tasks.md`
-som redan finns i samma fil på `main`. Det ger ingen textkonflikt, och testet för unika id körs
+som redan finns i någon `specs/*/tasks.md` på `main`, eftersom id:na är unika i hela repot
+(research R37 punkt 4, T238). Det ger ingen textkonflikt, och testet för unika id körs
 när PR:en pushas, inte när den mergas, så två gröna PR:er kan ge en röd `main`. Kommentaren
 namnger då id:na. Etiketten varnar men spärrar inte merge. En tillagd rad som ordagrant finns
 på `main`, bortsett från bockrutan, är ingen krock: en staplad PR vars bas har squash-mergats
@@ -37,7 +38,12 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from uppgifter import borttagna_uppgifter_i_diff, tillagda_rader_i_diff, uppgifter_i_text
+from uppgifter import (
+    borttagna_uppgifter_i_diff,
+    tasks_filer_i_diff,
+    tillagda_rader_i_diff,
+    uppgifter_i_text,
+)
 
 BOCKRUTA = re.compile(r"^- \[[ Xx]\] ")
 ETIKETT = "konflikt"
@@ -74,7 +80,7 @@ fallerar där. Ta ett nytt id för varje uppgift och byt det i PR:en, också i P
 
 ```sh
 git fetch origin && git rebase origin/main
-uv run python scripts/uppgifter.py nasta <tasks.md>   # ett nytt id i taget
+uv run python scripts/uppgifter.py nasta              # ett nytt id i taget
 uv run pytest tests/unit/test_uppgifter.py            # fångar dubbla uppgifts-id
 git push --force-with-lease
 ```
@@ -121,30 +127,36 @@ def _utan_bockruta(rad: str) -> str:
     return BOCKRUTA.sub("- [ ] ", rad, count=1)
 
 
-def _nya_rader(diff: str, fil: str, text_pa_main: str) -> list[str]:
-    """Raderna som diffen lägger till i `fil` och som inte redan finns där på `main`."""
-    pa_main = {_utan_bockruta(rad) for rad in text_pa_main.splitlines()}
+def _nya_rader(diff: str, fil: str, rader_pa_main: set[str]) -> list[str]:
+    """Raderna som diffen lägger till i `fil` och som inte redan finns ordagrant på `main`."""
     tillagda = tillagda_rader_i_diff(diff, fil)
-    return [rad for rad in tillagda if _utan_bockruta(rad) not in pa_main]
+    return [rad for rad in tillagda if _utan_bockruta(rad) not in rader_pa_main]
 
 
-def _krockar_i_fil(diff: str, fil: str, text_pa_main: str) -> set[str]:
-    nya = uppgifter_i_text("\n".join(_nya_rader(diff, fil, text_pa_main)))
-    tillagda = nya - borttagna_uppgifter_i_diff(diff, fil)
-    return tillagda & uppgifter_i_text(text_pa_main)
+def _tillagda_id(diff: str, filer: list[str], rader_pa_main: set[str]) -> set[str]:
+    """Id:n på nya rader i någon av `filer`, utan de id som diffen också tar bort."""
+    nya: set[str] = set()
+    borttagna: set[str] = set()
+    for fil in filer:
+        nya |= uppgifter_i_text("\n".join(_nya_rader(diff, fil, rader_pa_main)))
+        borttagna |= borttagna_uppgifter_i_diff(diff, fil)
+    return nya - borttagna
 
 
 def krockande_id(diff: str, pa_main: dict[str, str]) -> list[str]:
-    """Id:n som diffen lägger till i en `tasks.md` och som finns i samma fil på `main`.
+    """Id:n som diffen lägger till i en `tasks.md` och som finns i någon `tasks.md` på `main`.
 
-    `pa_main` är texten i varje `tasks.md` på `main`, med sökvägen från roten som nyckel.
-    En rad som bara formuleras om eller flyttas (samma id tas bort och läggs till) räknas inte.
-    En tillagd rad som ordagrant finns på `main`, bortsett från bockrutan, räknas inte heller:
-    en staplad PR vars bas har squash-mergats har kvar basens rader i sin diff.
+    Uppgifts-id är unika i hela repot, så samma id i en annan spec är också en krock (research
+    R37 punkt 4, T238). `pa_main` är texten i varje `tasks.md` på `main`, med sökvägen från
+    roten som nyckel. En rad som bara formuleras om eller flyttas, också till en annan spec
+    (samma id tas bort och läggs till), räknas inte. En tillagd rad som ordagrant finns i någon
+    `tasks.md` på `main`, bortsett från bockrutan, räknas inte heller: en staplad PR vars bas
+    har squash-mergats har kvar basens rader i sin diff.
     """
-    krockar: set[str] = set()
-    for fil, text_pa_main in pa_main.items():
-        krockar |= _krockar_i_fil(diff, fil, text_pa_main)
+    text_pa_main = "\n".join(pa_main.values())
+    rader_pa_main = {_utan_bockruta(rad) for rad in text_pa_main.splitlines()}
+    filer = sorted(set(pa_main) | set(tasks_filer_i_diff(diff)))
+    krockar = _tillagda_id(diff, filer, rader_pa_main) & uppgifter_i_text(text_pa_main)
     return sorted(krockar, key=lambda id_: int(id_[1:]))
 
 

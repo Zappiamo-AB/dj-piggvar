@@ -28,7 +28,7 @@ och mönster, och ibland ägarens beslut från dialogen. Uppdraget pekar bara. L
 
 - uppgifternas rader i `specs/*/tasks.md`,
 - acceptansscenarierna i `spec.md` och de delar av `contracts/`, `data-model.md` och
-  `research.md` som uppgifterna pekar på,
+  besluten i `research/` som uppgifterna pekar på,
 - `docs/doman/ordlista.md` för namnen. `CLAUDE.md` har du redan i kontexten.
 
 Belopp, texter och gränsvärden tar du ordagrant ur specen, `config/prisregler.toml` och

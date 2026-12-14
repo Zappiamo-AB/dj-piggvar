@@ -1,16 +1,18 @@
 """Uppgifterna i `tasks.md` när flera sessioner arbetar parallellt (research R33).
 
-`nasta` skriver ut nästa lediga id. Den räknar med uppgifterna på `main` och i arbetskopian, med
-de uppgifter som öppna PR:er lägger till och med `tasks.md` i alla lokala worktrees
-(`git worktree list --porcelain`), också det som inte är committat (T230). Då tar två sessioner
-inte samma nummer, inte heller innan någon av dem har pushat:
+`nasta` skriver ut nästa lediga id. Uppgifts-id är unika i hela repot (research R37 punkt 4,
+T237), så den räknar med alla `specs/*/tasks.md`: på `main`, i arbetskopian, de uppgifter som
+öppna PR:er lägger till och i alla lokala worktrees (`git worktree list --porcelain`), också det
+som inte är committat (T230). Då tar två sessioner inte samma nummer, inte heller innan någon av
+dem har pushat:
 
-    uv run python scripts/uppgifter.py nasta specs/001-webbplats-pris-bokning/tasks.md
+    uv run python scripts/uppgifter.py nasta
 
-Sökvägen räknas från repots rot. En absolut sökväg görs om till en sökväg från roten, så att
-samma fil läses i varje worktree. En absolut sökväg utanför repot ger ett fel.
-En worktree som saknar filen eller inte går att läsa hoppas över med en varning på stderr.
-`nasta` skriver ändå ut ett id, och `scripts/konflikter.py` märker en krock efter merge (T231).
+Sökvägen till en `tasks.md` får stå som argument, som förut, men ändrar inte svaret. Den räknas
+från repots rot, och en absolut sökväg utanför repot ger ett fel.
+En worktree som saknar en av filerna eller inte går att läsa hoppas över för den filen, med en
+varning på stderr. `nasta` skriver ändå ut ett id, och `scripts/konflikter.py` märker en krock
+efter merge (T231).
 
 `bocka-av` körs av `.github/workflows/bocka-av.yml` efter merge. Den läser raden
 `Klara uppgifter: T169, T170` i PR-texten (miljövariabeln `PR_TEXT`) och bockar av uppgifterna
@@ -43,6 +45,8 @@ from pathlib import Path
 from typing import Any
 
 UPPGIFTSRAD = re.compile(r"^- \[[ Xx]\] (T\d+)\b", re.MULTILINE)
+TASKS_FIL = re.compile(r"specs/[^/]+/tasks\.md")
+TASKS_FIL_I_DIFF = re.compile(r"^\+\+\+ b/(specs/[^/]+/tasks\.md)$", re.MULTILINE)
 OPPEN_UPPGIFT = r"^- \[ \] {id}\b"
 KLARA_RAD = re.compile(r"^Klara uppgifter:(.*)$", re.MULTILINE | re.IGNORECASE)
 UPPGIFTS_ID = re.compile(r"\bT\d+\b")
@@ -126,6 +130,19 @@ def borttagna_uppgifter_i_diff(diff: str, fil: str) -> set[str]:
     return uppgifter_i_text("\n".join(_diffrader(diff, fil, "-")))
 
 
+def tasks_filer_i_diff(diff: str) -> list[str]:
+    """Sökvägarna till de `specs/*/tasks.md` som en diff ändrar eller skapar."""
+    return sorted(set(TASKS_FIL_I_DIFF.findall(diff)))
+
+
+def nya_uppgifter_i_alla_tasks(diff: str) -> set[str]:
+    """Id:n på uppgiftsrader som en diff lägger till i någon `specs/*/tasks.md`."""
+    funna: set[str] = set()
+    for fil in tasks_filer_i_diff(diff):
+        funna |= nya_uppgifter_i_diff(diff, fil)
+    return funna
+
+
 def sokvag_fran_roten(fil: str, rot: Path) -> str:
     """Sökvägen till `fil` från repots rot `rot`. En relativ sökväg räknas redan från roten.
 
@@ -146,13 +163,26 @@ def worktree_kataloger(utskrift: str) -> list[Path]:
 
 
 def uppgifter_i_worktrees(kataloger: list[Path], fil: str) -> set[str]:
-    """Id:n i `fil` i varje worktree. En worktree som inte går att läsa hoppas över (T230)."""
+    """Id:n i `fil` i varje worktree. En fil som inte går att läsa hoppas över (T230)."""
     funna: set[str] = set()
     for katalog in kataloger:
         try:
             funna |= uppgifter_i_text((katalog / fil).read_text())
         except (OSError, UnicodeDecodeError) as fel:
-            print(f"Varning: hoppar över worktreen {katalog}: {fel}", file=sys.stderr)
+            print(f"Varning: hoppar över {fil} i worktreen {katalog}: {fel}", file=sys.stderr)
+    return funna
+
+
+def tasks_filer_i_katalog(katalog: Path) -> set[str]:
+    """Sökvägarna från `katalog` till varje `specs/*/tasks.md` i den."""
+    return {fil.relative_to(katalog).as_posix() for fil in katalog.glob("specs/*/tasks.md")}
+
+
+def uppgifter_i_alla_worktrees(kataloger: list[Path], filer: set[str]) -> set[str]:
+    """Id:n i varje fil i `filer`, i varje worktree (research R37 punkt 4)."""
+    funna: set[str] = set()
+    for fil in sorted(filer):
+        funna |= uppgifter_i_worktrees(kataloger, fil)
     return funna
 
 
@@ -309,23 +339,47 @@ def _kor(*kommando: str) -> str:
     return subprocess.run(kommando, check=True, capture_output=True, text=True).stdout
 
 
-def _uppgifter_i_oppna_pr(fil: str) -> set[str]:
+def _uppgifter_i_oppna_pr() -> set[str]:
     nya: set[str] = set()
     pr_lista = json.loads(_kor("gh", "pr", "list", "--state", "open", "--json", "number"))
     for pr in pr_lista:
-        nya |= nya_uppgifter_i_diff(_kor("gh", "pr", "diff", str(pr["number"])), fil)
+        nya |= nya_uppgifter_i_alla_tasks(_kor("gh", "pr", "diff", str(pr["number"])))
     return nya
 
 
-def _nasta(sokvag: str) -> None:
+def _tasks_filer_pa_main() -> list[str]:
+    utskrift = _kor("git", "ls-tree", "-r", "--name-only", "origin/main", "--", "specs")
+    return [fil for fil in utskrift.splitlines() if TASKS_FIL.fullmatch(fil)]
+
+
+def _uppgifter_pa_main(filer: list[str]) -> set[str]:
+    funna: set[str] = set()
+    for fil in filer:
+        funna |= uppgifter_i_text(_kor("git", "show", f"origin/main:{fil}"))
+    return funna
+
+
+def _uppgifter_lokalt(kataloger: list[Path], filer_pa_main: list[str]) -> set[str]:
+    """Id:n i arbetskopian och i alla worktrees, i varje `tasks.md` som finns någonstans."""
+    filer = set(filer_pa_main)
+    for katalog in kataloger:
+        filer |= tasks_filer_i_katalog(katalog)
+    return uppgifter_i_alla_worktrees(kataloger, filer)
+
+
+def _nasta(sokvag: str | None) -> None:
     rot = Path(_kor("git", "rev-parse", "--show-toplevel").strip())
-    fil = sokvag_fran_roten(sokvag, rot)
+    if sokvag is not None:
+        # Bara en kontroll: ger UtanforRepot om sökvägen ligger utanför repot.
+        # Resultatet behövs inte, eftersom alla specs/*/tasks.md räknas ändå.
+        sokvag_fran_roten(sokvag, rot)
     _kor("git", "fetch", "--quiet", "origin", "main")
-    pa_main = uppgifter_i_text(_kor("git", "show", f"origin/main:{fil}"))
-    lokalt = uppgifter_i_text((rot / fil).read_text())
+    filer_pa_main = _tasks_filer_pa_main()
+    # Listan har alla worktrees, också den här, så arbetskopian räknas med.
     kataloger = worktree_kataloger(_kor("git", "worktree", "list", "--porcelain"))
-    i_worktrees = uppgifter_i_worktrees(kataloger, fil)
-    print(nasta_id(pa_main, lokalt, i_worktrees, _uppgifter_i_oppna_pr(fil)))
+    pa_main = _uppgifter_pa_main(filer_pa_main)
+    lokalt = _uppgifter_lokalt(kataloger, filer_pa_main)
+    print(nasta_id(pa_main, lokalt, _uppgifter_i_oppna_pr()))
 
 
 def _bocka_av() -> None:
@@ -375,7 +429,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     underkommandon = parser.add_subparsers(dest="kommando", required=True)
     nasta = underkommandon.add_parser("nasta", help="skriv ut nästa lediga uppgifts-id")
-    nasta.add_argument("fil", help="sökvägen till tasks.md från repots rot, eller absolut")
+    nasta.add_argument(
+        "fil", nargs="?", help="valfri: en tasks.md från repots rot; alla specar räknas ändå"
+    )
     underkommandon.add_parser("bocka-av", help="bocka av uppgifterna i PR_TEXT")
     underkommandon.add_parser("framdrift", help="skriv framdriften i fasernas issues")
     underkommandon.add_parser("boarden", help="skriv framdriften i fältet Framdrift på boarden")
@@ -391,7 +447,7 @@ def main() -> None:
     except FaltetSaknas as fel:
         sys.exit(f"Fel: {fel}. Döp tillbaka fältet eller ändra BOARDEN i scripts/uppgifter.py.")
     except UtanforRepot as fel:
-        sys.exit(f"Fel: {fel}. Kör nasta i repot, med sökvägen till tasks.md från roten.")
+        sys.exit(f"Fel: {fel}. Kör nasta i repot, utan sökväg eller med en från roten.")
 
 
 if __name__ == "__main__":
