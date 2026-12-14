@@ -1929,6 +1929,12 @@ använda dem mer:
    - *Uppdraget är fast.* Sessionen skickar bara PR-numret. Agentdefinitionen säger att allt
      annat i uppdraget ska ignoreras, så att sessionen inte kan rama in granskningen ("jag har
      rättat X, titta på Y").
+   - *Formalia rättas i samma PR* (ägarens beslut 2026-12-14). *Förslag* som rör
+     dokumentation, formuleringar, docstrings, hänvisningar eller PR-beskrivningen rättas i
+     PR:en där de hittades, av samma subagent som rättar de andra fynden, i stället för att
+     samlas till en senare PR. En sådan rättelse begär ingen ny
+     granskning med `granska-igen`, så den kostar ingen ny runda. Förslag som ändrar
+     beteende eller går utanför PR:ens uppgifter blir en uppgift i `tasks.md`.
    - *Fynden redovisas oförändrade.* Sessionen visar förgranskarens svar för ägaren som det är,
      och PR-beskrivningen får ett avsnitt *Förgranskning* med fynden och vad som rättades eller
      avböjdes. Fynden postas inte som PR-kommentar, eftersom CI-granskaren då tror att PR:en

@@ -116,7 +116,8 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
 - Förgranskning (research R35): öppna PR:en som utkast (`gh pr create --draft`). Utkast får CI
   men ingen agentgranskning. När kontrollerna är klara startas subagenten `forgranskare` med
   bara PR-numret som uppdrag. Visa ägaren svaret som det är, låt subagenterna rätta
-  *Blockerande* och *Bör åtgärdas* (styrande dokument rättar huvudagenten själv), och se till
+  *Blockerande*, *Bör åtgärdas* och *Förslag* som rör dokumentation och formalia (styrande
+  dokument rättar huvudagenten själv), och se till
   att PR-beskrivningen får avsnittet *Förgranskning* (fynden och vad som rättades eller
   avböjdes). Posta inte fynden som kommentar. Markera sedan PR:en som klar
   (`gh pr ready`), så att CI granskar den. En PR som bara ändrar `specs/`, `docs/` och
@@ -127,9 +128,12 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   skrev PR:en, och förgranskningen ersätter den inte. Granskningsregler ändras i
   `.claude/skills/granska-pr/SKILL.md` och gäller från nästa PR.
   CI granskar när PR:en öppnas, inte vid varje push. Ny granskning begärs med etiketten
-  `granska-igen` (T176). Rätta *Blockerande* och *Bör åtgärdas* i PR:en. *Förslag* som bara rör
-  formuleringar samlas till en senare PR eller avböjs med en rad i svaret, så att varje rättelse
-  inte ger en ny granskningsrunda.
+  `granska-igen` (T176). Rätta *Blockerande* och *Bör åtgärdas* i PR:en. *Förslag* som rör
+  dokumentation och formalia (formuleringar, docstrings, hänvisningar, PR-beskrivningen)
+  rättas också i samma PR, inte i en senare (ägarens beslut 2026-12-14). En sådan rättelse
+  begär ingen ny granskning med `granska-igen`, så den ger ingen ny granskningsrunda.
+  *Förslag* som ändrar beteende eller går utanför PR:ens uppgifter blir en uppgift i
+  `tasks.md` eller avböjs med en rad i svaret.
 - Autonoma sessioner (research R34, constitution 2.6.0): en session som körs utan att ägaren
   godkänner varje steg startas i sandlådan och arbetar som `dj-piggvar-agent[bot]`. Den får
   inte köras förrän skydden finns (T196–T198). Den mergar aldrig. Om en hook nekar en skyddad fil (specar, konstitutionen, `config/prisregler.toml`,
