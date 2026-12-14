@@ -110,6 +110,7 @@ huvudagenten (research R34, R35, R36)
 - [ ] T237 [US3] `scripts/uppgifter.py nasta` räknar med alla `specs/*/tasks.md` på `main`, i arbetskopian, i öppna PR:er och i alla lokala worktrees, och sökvägen som argument är valfri (research R37 punkt 4, spec 002 US3 scenario 1 och 2). Tester i `tests/unit/test_uppgifter.py`. Uppdatera docstringen och `CLAUDE.md`
 - [ ] T238 [US3] Unika id mellan specar (research R37 punkt 4, spec 002 US3 scenario 3 och 4): `scripts/konflikter.py` räknar ett id som finns i en annan specs `tasks.md` på `main` som en krock, och testet för unika id i `tests/unit/test_uppgifter.py` jämför alla `specs/*/tasks.md` tillsammans. Testet `test_samma_id_i_en_annan_specs_tasks_ar_ingen_krock` i `tests/unit/test_konflikter.py` skrivs om efter beslutet
 - [ ] T239 [US3] Kort på boarden för spec 002 (research R37 punkt 5): en issue per fas med titeln `[002] Fas n: …` och texten `avsnittet "Fas n: …"`, länkad till `specs/002-arbetssatt/tasks.md`. Fas 1 stängs direkt
+- [ ] T240 [US3] De läsande rollerna får en spärrlista i stället för en tillåtlista (research R37 punkt 6, spec 002 US3 scenario 6–8): `scripts/subagentskydd.py` för `forgranskare` och `utforskare` och delen för `efterarbetare` i `scripts/omradesskydd.py`, med tester i `tests/unit/test_subagentskydd.py` och `tests/unit/test_omradesskydd.py`. Uppdatera docstringarna och avsnitten om `Bash` i `.claude/agents/forgranskare.md`, `utforskare.md` och `efterarbetare.md`
 
 ---
 

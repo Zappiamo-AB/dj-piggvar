@@ -62,6 +62,58 @@ Fas 8 i spec 001 hade 74 uppgifter, de flesta om arbetssättet.
 5. **Boarden får kort för spec 002**, ett per fas med titeln `[002] Fas n: …` och en länk till
    avsnittet i `tasks.md`, så att *Bocka av* skriver framdriften (T239). Fas 1 är klar och
    stängs direkt. Fas 8 i spec 001 får färre uppgifter i sin framdrift.
+6. **De läsande rollerna får en spärrlista i stället för en tillåtlista** (T240, ägarens
+   beslut 2026-12-14 under arbetet med #107). Gäller `forgranskare` och `utforskare`
+   (`scripts/subagentskydd.py`) och `efterarbetare` (`scripts/omradesskydd.py`).
+   `testskrivare` och `implementerare` ändras inte.
+
+   *Underlag*: 117 körningar av subagenter i alla worktrees för dj-piggvar, 2026-12-12 till
+   2026-12-14. Förgranskaren nekades 53 gånger på 950 verktygsanrop och efterarbetaren 19 på
+   318. Testskrivaren nekades 6 gånger, varav 5 var avsiktliga prov i T203, och
+   implementeraren en gång. Orsakerna, de vanligaste först:
+   - `\` inom dubbla citattecken, till exempel `grep -n "def \|avsnittet"`. Det är det vanliga
+     sättet att skriva "eller" i ett mönster, och hooken nekade det (R35 punkt 2, *Kända
+     rester*). Förgranskaren av #107 nekades 8 gånger, de flesta av det skälet.
+   - Läsning av den egna utdatan. När utdatan från till exempel `gh pr diff` är stor sparar
+     Claude Code den under `~/.claude/projects/…/tool-results/`, och hooken tillät bara filer
+     i repot. Agenten kunde alltså inte läsa resultatet av sitt eget kommando.
+   - Flaggor och mönster i `grep` som inte stod på tillåtlistan, till exempel ett mönster som
+     börjar med `-`.
+   - Kommandon som inte stod på listan: `git grep`, `git show` med `;`, `$(…)` och pipes.
+
+   De nekade anropen kostade i sig omkring 14 000 tokens. Den större kostnaden var omvägarna:
+   nya försök, hela filer lästa med `Read` och kontroller som förgranskaren skrev att den
+   inte kunde göra.
+
+   *Ägarens motivering*: säkerhetsvinsten är försumbar, eftersom huvudagenten har samma
+   `Bash` utan hook. Det stämmer med R36 punkt 3: hookarna är skyddsräcken mot misstag, inte
+   en gräns mot en agent som försöker gå runt dem. Gränsen i en autonom session är sandlådan
+   (R34).
+
+   *Beslut*:
+   - `Bash` tillåter läsande kommandon med valfria flaggor, pipes, `&&`, `;`, `$(…)` och
+     citattecken, till exempel `grep`, `rg`, `git grep`, `git show`, `git log`, `git diff`,
+     `git ls-tree`, `cat`, `head`, `tail`, `sed -n`, `wc`, `ls`, `find`, `jq`, `sort`, `uniq`
+     och läsande `gh`. Sökvägar prövas inte.
+   - `Bash` nekar det som ändrar repot, GitHub eller filer, var det än står i kommandot:
+     - skrivande `git`: `commit`, `push`, `merge`, `rebase`, `reset`, `checkout`, `switch`,
+       `stash`, `tag`, `fetch` till en lokal gren (`git fetch origin main:main`) och
+       `--upload-pack`,
+     - `gh pr merge`, `close`, `ready`, `edit`, `comment` och `review`, och `gh api` med en
+       annan metod än GET (`-X`, `--method`, och `-f`/`-F` utan `-X GET`),
+     - `gh issue close`, `edit` och `comment`, och för förgranskaren och utforskaren också
+       `gh issue create` och `gh project item-edit`. Efterarbetaren behåller dem,
+     - `rm`, `mv`, `cp`, omdirigering till fil (`>`, `>>`), `tee`, `sed -i`, `find -exec`,
+       `find -delete`, och flaggorna som kör ett kommando eller skriver en fil i ugrep och
+       rg (`--filter`, `--pre`, `--save-config`), samma slags fall som `find -exec`.
+   - `Read`, `Grep` och `Glob` får läsa i repot, i sessionens `tool-results/` och i
+     sessionens scratchpad.
+
+   *Kända rester*: spärrlistan går att komma runt, till exempel med `| sh` eller ett skript i
+   ett annat språk. Det är avsiktligt och stämmer med motiveringen ovan. `Bash` kan också
+   läsa filer utanför repot, till exempel `~/.aws`, fast `Read` inte kan det. Skyddet mot att
+   en text i en PR får en subagent att återge en hemlighet (R35 punkt 2) är därmed borta
+   för `Bash`.
 
 **Alternativ som övervägdes**:
 

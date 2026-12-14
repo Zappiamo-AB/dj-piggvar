@@ -69,6 +69,8 @@ använda dem mer:
      `scripts/subagentskydd.py` (först `forgranskarskydd.py`) tillåter
      `gh pr view|diff|checks` och `git log|diff|show`, ett kommando i taget och utan
      omdirigering, och nekar allt annat.
+   *Ändrat 2026-12-14 (research R37 punkt 6, T240):* tillåtlistan ersätts av en spärrlista.
+   Det här avsnittet beskriver hur det var före ändringen.
    - *Läsande `grep`* (T222, ägarens beslut 2026-12-13). Provet i T218 visade att en
      subagent som har `Bash` inte får verktygen `Grep` och `Glob`, fast de står i `tools`.
      Förgranskaren kunde alltså inte söka i filer, bara läsa dem hela. Hooken tillåter

@@ -128,6 +128,8 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
    utanför repot går igenom. `git fetch` kan också mer än läsa: `git fetch origin main:main`
    flyttar en lokal gren och `--upload-pack` kör ett kommando (förgranskningen av #81). Det
    står kvar som känd rest.
+   *Ändrat 2026-12-14 (research R37 punkt 6, T240):* tillåtlistan ersätts av en spärrlista.
+   Det här avsnittet beskriver hur det var före ändringen.
    *Läsande `grep`* (T222, ägarens beslut 2026-12-13): provet i T218 visade att
    efterarbetaren bara får `Read` och `Bash`, inte `Grep` och `Glob`. Tillåtlistan har därför
    också `grep`, med samma regler för skaltecken och citattecken som de andra kommandona.

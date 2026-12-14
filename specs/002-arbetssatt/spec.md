@@ -83,6 +83,15 @@ kontrolleras på nästa PR som stänger en issue.
 5. **Given** att en PR med `Closes #n` har mergats, **When** issuen stängs, **Then** står
    issuens kort på Done utan att ägaren har skrivit något i sessionen. *(Kontrolleras för hand
    på boarden, inget automatiskt test.)*
+6. **Given** att förgranskaren, utforskaren eller efterarbetaren kör ett läsande kommando med
+   pipe, `\|` inom dubbla citattecken eller en flagga som inte stod på den gamla
+   tillåtlistan, till exempel `grep -n "def \|avsnittet" scripts/uppgifter.py | head`,
+   **When** hooken prövar anropet, **Then** tillåts det.
+7. **Given** att förgranskaren läser en fil i sessionens `tool-results/` eller scratchpad med
+   `Read` eller `Grep`, **When** hooken prövar anropet, **Then** tillåts det.
+8. **Given** att förgranskaren, utforskaren eller efterarbetaren kör ett kommando på
+   spärrlistan i research R37 punkt 6, också som led i en kedja eller en pipe, **When** hooken
+   prövar anropet, **Then** nekas det med ett skäl som namnger kommandot.
 
 ### Edge Cases
 
@@ -105,6 +114,8 @@ kontrolleras på nästa PR som stänger en issue.
   `tasks.md` på `main` som en krock (research R37 punkt 4).
 - **FR-005**: Besluten MÅSTE stå i en fil per beslut i `research/`, med `research.md` som index,
   så att Spec Kit hittar filen (research R37 punkt 3).
+- **FR-006**: Hookarna för de läsande rollerna MÅSTE neka det som står på spärrlistan i
+  research R37 punkt 6 och tillåta övriga läsande kommandon.
 
 ## Success Criteria *(mandatory)*
 
