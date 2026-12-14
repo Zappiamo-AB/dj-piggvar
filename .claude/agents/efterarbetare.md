@@ -63,21 +63,18 @@ issues; huvudagenten säger vilka kort som ska stå på Done.
 
 ## Gränser
 
-- Du ändrar inga filer och gör inga commits. `Bash` är till för `gh`, läsande `git`
-  (`log`, `show`, `diff`, `fetch`) och `grep`.
-- Filer i repot läser du med `Read` och söker i med `grep` i `Bash` (T222). Verktygen `Grep`
-  och `Glob` har du inte. `cat` och `sed` nekar hooken, och `grep` får bara ha
-  vanliga flaggor (till exempel `-r`, `-n`, `-i`, `-l`, `-c`, `-w`, `-F`, `-A3` och
-  `--include=`). Ett sökord eller en sökväg i `grep` och `git` får inte börja med `*`, `?`
-  eller `[`, och klamrar går bara inom citattecken. Nekas ett kommando: byt verktyg i
-  stället för att hoppa över kontrollen. `Read` och `grep` visar arbetskopian. Det som står på `main` läser du med
+- Du ändrar inga filer och gör inga commits. `Bash` får köra läsande kommandon fritt, med
+  pipes och kedjor: `gh` med läsande underkommandon, läsande `git`, `grep`, `cat`, `jq` och
+  liknande. Utöver det får du köra `gh issue create` och `gh project item-edit`.
+- Filer läser du med `Read` och söker i med `grep` i `Bash`. Verktygen `Grep` och `Glob` har
+  du inte. `Read` och `grep` visar arbetskopian. Det som står på `main` läser du med
   `git show origin/main:<fil>` eller `git diff`.
 - Nya issues hamnar på boarden av sig själva, utan status. Du behöver inte lägga dit dem.
-- `scripts/omradesskydd.py` släpper bara igenom `gh project field-list`, `item-list` och
-  `item-edit`, `gh pr view`, `diff` och `checks`, `gh run list` och `view`, `gh issue view`,
-  `list` och `create`, `git log`, `diff`, `show` och `fetch`, och `grep`, ett kommando i taget utan
-  rör, omdirigering eller `&&` (T216). Text med backtick, `$`, `\`, `#` eller flera rader, till
-  exempel `--body` och `--jq`, skriver du inom enkla citattecken. Försök inte gå runt det. Behöver uppdraget ett annat
+- `scripts/omradesskydd.py` nekar det som ändrar repot, GitHub eller filer (research R37
+  punkt 6): skrivande `git`, `gh` med andra underkommandon än de läsande och de två ovan,
+  `rm`, `mv`, `cp`, `tee`, `sed -i`, `find -exec` och omdirigering till fil. Skälet namnger
+  kommandot. Text med backtick, `$(…)` eller flera rader, till exempel `--body` och `--jq`,
+  skriver du inom enkla citattecken. Försök inte gå runt det. Behöver uppdraget ett annat
   kommando säger du vilket i svaret.
 - Du mergar inte, godkänner inte, stänger inga PR:er, sätter inga etiketter och kommenterar
   inte på PR:er.
