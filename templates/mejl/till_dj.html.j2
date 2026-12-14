@@ -1,0 +1,54 @@
+{% extends "mejl/bas.html.j2" %}
+{% macro rad(etikett, varde) %}
+<tr><td style="padding:0 {{ s.rot['space-4'] }} 0 0;color:{{ s.dag['ink-muted'] }}">{{ etikett }}</td><td>{{ varde }}</td></tr>
+{% endmacro %}
+{% macro rubrik(text) %}
+<h2 style="margin:{{ s.rot['space-5'] }} 0 {{ s.rot['space-2'] }};font:{{ s.rot['font-sans'] }};font-weight:600;color:{{ s.dag['green-text'] }}">{{ text }}</h2>
+{% endmacro %}
+{% block innehall %}
+{% if v.markning %}
+<div style="padding:{{ s.rot['space-3'] }} {{ s.rot['space-4'] }};border:{{ s.rot['border-width'] }} solid {{ s.dag['gold-text'] }};border-radius:{{ s.rot['radius-md'] }};color:{{ s.dag['gold-text'] }}">
+  <strong>{{ t("mejl.markning") }}</strong>
+  <ul style="margin:{{ s.rot['space-2'] }} 0 0">{% for orsak in v.orsaker %}<li>{{ orsak }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+<table role="presentation" style="margin-top:{{ s.rot['space-4'] }}">
+  {{ rad(t("mejl.referens"), v.referens) }}
+  {{ rad(t("mejl.skickad"), v.skickad) }}
+</table>
+{{ rubrik(t("mejl.kontakt")) }}
+<table role="presentation">
+  {{ rad(t("mejl.namn"), v.namn) }}
+  {{ rad(t("mejl.kundtyp"), v.kundtyp) }}
+  {{ rad(t("mejl.epost"), v.epost) }}
+  {{ rad(t("mejl.telefon"), v.telefon) }}
+</table>
+{% if v.fakturering %}
+{{ rubrik(t("mejl.fakturering")) }}
+<table role="presentation">
+  {{ rad(t("mejl.foretagsnamn"), v.fakturering.foretagsnamn) }}
+  {{ rad(t("mejl.organisationsnummer"), v.fakturering.organisationsnummer) }}
+  {{ rad(t("mejl.fakturaadress"), v.fakturering.fakturaadress) }}
+  {% if v.fakturering.fakturareferens %}{{ rad(t("mejl.fakturareferens"), v.fakturering.fakturareferens) }}{% endif %}
+  {% if v.fakturering.faktura_epost %}{{ rad(t("mejl.faktura_epost"), v.fakturering.faktura_epost) }}{% endif %}
+</table>
+{% endif %}
+{{ rubrik(t("mejl.event")) }}
+<table role="presentation">
+  {{ rad(t("mejl.eventtyp"), v.eventtyp) }}
+  {{ rad(t("mejl.datum"), v.datum) }}
+  {{ rad(t("mejl.tid"), v.tid ~ " (" ~ v.timmar ~ ")") }}
+  {{ rad(t("mejl.adress"), v.adress) }}
+  {{ rad(t("mejl.postnummer"), v.postnummer) }}
+  {{ rad(t("mejl.kommun"), v.kommunkod) }}
+  {{ rad(t("mejl.zon"), v.zon) }}
+  {% if v.gaster %}{{ rad(t("mejl.antal_gaster"), v.gaster) }}{% endif %}
+</table>
+{{ rubrik(t("mejl.pris")) }}
+{% include "mejl/prisrader.html.j2" %}
+{% if v.fritext %}
+{{ rubrik(t("mejl.fritext")) }}
+<p style="margin:0;white-space:pre-wrap">{{ v.fritext }}</p>
+{% endif %}
+<p style="margin:{{ s.rot['space-5'] }} 0 0;color:{{ s.dag['ink-muted'] }}">{{ t("mejl.prisversion", version=v.prisversion) }}</p>
+{% endblock %}

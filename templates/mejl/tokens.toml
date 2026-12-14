@@ -1,0 +1,21 @@
+# Värdena från design-system/tokens.css för mejlen: temat Dag, eftersom mejlklienter har ljus
+# bakgrund. Mejl kan inte använda CSS-variabler, så värdena skrivs som inline-stilar av mallarna.
+# Namnen är tokens namn. Ett test (tests/integration/test_mejl.py) jämför filen med tokens.css.
+[dag]
+bg = "#f8f9f7"
+surface = "#ffffff"
+border = "#e5e7eb"
+ink = "#121417"
+ink-muted = "#78716c"
+green-text = "#3f7a14"
+gold-text = "#8a6410"
+
+[rot]
+space-2 = "8px"
+space-3 = "12px"
+space-4 = "16px"
+space-5 = "24px"
+radius-md = "12px"
+border-width = "1px"
+font-sans = '"IBM Plex Sans", system-ui, sans-serif'
+font-mono = '"IBM Plex Mono", ui-monospace, monospace'

@@ -1,0 +1,52 @@
+{% autoescape false %}
+{% if v.markning %}
+{{ t("mejl.markning") }}
+{% for orsak in v.orsaker %}
+- {{ orsak }}
+{% endfor %}
+
+{% endif %}
+{{ t("mejl.referens") }}: {{ v.referens }}
+{{ t("mejl.skickad") }}: {{ v.skickad }}
+
+{{ t("mejl.kontakt") }}
+{{ t("mejl.namn") }}: {{ v.namn }}
+{{ t("mejl.kundtyp") }}: {{ v.kundtyp }}
+{{ t("mejl.epost") }}: {{ v.epost }}
+{{ t("mejl.telefon") }}: {{ v.telefon }}
+
+{% if v.fakturering %}
+{{ t("mejl.fakturering") }}
+{{ t("mejl.foretagsnamn") }}: {{ v.fakturering.foretagsnamn }}
+{{ t("mejl.organisationsnummer") }}: {{ v.fakturering.organisationsnummer }}
+{{ t("mejl.fakturaadress") }}: {{ v.fakturering.fakturaadress }}
+{% if v.fakturering.fakturareferens %}
+{{ t("mejl.fakturareferens") }}: {{ v.fakturering.fakturareferens }}
+{% endif %}
+{% if v.fakturering.faktura_epost %}
+{{ t("mejl.faktura_epost") }}: {{ v.fakturering.faktura_epost }}
+{% endif %}
+
+{% endif %}
+{{ t("mejl.event") }}
+{{ t("mejl.eventtyp") }}: {{ v.eventtyp }}
+{{ t("mejl.datum") }}: {{ v.datum }}
+{{ t("mejl.tid") }}: {{ v.tid }} ({{ v.timmar }})
+{{ t("mejl.adress") }}: {{ v.adress }}
+{{ t("mejl.postnummer") }}: {{ v.postnummer }}
+{{ t("mejl.kommun") }}: {{ v.kommunkod }}
+{{ t("mejl.zon") }}: {{ v.zon }}
+{% if v.gaster %}
+{{ t("mejl.antal_gaster") }}: {{ v.gaster }}
+{% endif %}
+
+{{ t("mejl.pris") }}
+{% include "mejl/prisrader.txt.j2" %}
+{% if v.fritext %}
+
+{{ t("mejl.fritext") }}
+{{ v.fritext }}
+{% endif %}
+
+{{ t("mejl.prisversion", version=v.prisversion) }}
+{% endautoescape %}

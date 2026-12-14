@@ -1,0 +1,19 @@
+<table role="presentation" width="100%" style="border-collapse:collapse;font:{{ s.rot['font-sans'] }}">
+{% for rad in v.rader %}
+  <tr>
+    <td style="padding:{{ s.rot['space-2'] }} 0;border-bottom:{{ s.rot['border-width'] }} solid {{ s.dag.border }}">{{ rad.text }}</td>
+    <td align="right" style="padding:{{ s.rot['space-2'] }} 0;border-bottom:{{ s.rot['border-width'] }} solid {{ s.dag.border }}">{{ rad.belopp or "" }}</td>
+  </tr>
+{% endfor %}
+  <tr>
+    <td style="padding:{{ s.rot['space-2'] }} 0"><strong>{{ t("mejl.summa") }}</strong></td>
+    <td align="right" style="padding:{{ s.rot['space-2'] }} 0"><strong>{{ v.summa }}</strong></td>
+  </tr>
+</table>
+<p style="margin:0;color:{{ s.dag['ink-muted'] }}">{{ t("pris.varav_moms", moms=v.moms) }}</p>
+{% if v.exklusive_resa %}
+<p style="margin:0;color:{{ s.dag['ink-muted'] }}">{{ t("pris.exklusive_resa") }}</p>
+{% endif %}
+{% if v.exklusive_silent_disco %}
+<p style="margin:0;color:{{ s.dag['ink-muted'] }}">{{ t("pris.exklusive_silent_disco") }}</p>
+{% endif %}

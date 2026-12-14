@@ -7,6 +7,7 @@ tester i en senare session: omförsök utan dubbletter och `test_us2_s6_mejlfel_
 
 import dataclasses
 import re
+import tomllib
 from datetime import UTC, date, datetime, time
 from email.message import EmailMessage
 from pathlib import Path
@@ -225,11 +226,15 @@ def test_us2_s2_beloppen_i_bada_mejlen_ar_den_sparade_posten(
     for meddelande in (mejl.till_dj(forfragan), mejl.till_besokare(forfragan)):
         belopp = _belopp(_text(meddelande))
         assert sparade <= belopp
-        assert belopp <= {
-            f"{rad.belopp_inkl_moms:,}".replace(",", " ") + " kr"
-            for rad in forslag.rader
-            if rad.belopp_inkl_moms is not None
-        } | sparade
+        assert (
+            belopp
+            <= {
+                f"{rad.belopp_inkl_moms:,}".replace(",", " ") + " kr"
+                for rad in forslag.rader
+                if rad.belopp_inkl_moms is not None
+            }
+            | sparade
+        )
 
 
 # --- US2-3: bekräftelsen säger att det är en förfrågan -----------------------------------------
@@ -291,7 +296,9 @@ def test_us2_s4_ingen_markning_nar_priset_ar_komplett(mejl: JinjaMejl, regler: P
     assert "exklusive" not in _text(meddelande)
 
 
-def test_us2_s4_bekraftelsen_har_markningarna_exklusive(mejl: JinjaMejl, regler: Prisregler) -> None:
+def test_us2_s4_bekraftelsen_har_markningarna_exklusive(
+    mejl: JinjaMejl, regler: Prisregler
+) -> None:
     forfragan = _forfragan(regler, postnummer="11122", tillval=frozenset({"silent_disco"}))
 
     text = _text(mejl.till_besokare(forfragan))
@@ -333,9 +340,7 @@ def test_us2_s8_valfria_faktureringsfalt_utelamnas(mejl: JinjaMejl, regler: Pris
     forfragan = _forfragan(regler, kundtyp="foretag")
     utan_valfria = dataclasses.replace(
         forfragan,
-        fakturering=dataclasses.replace(
-            _fakturering(), fakturareferens=None, faktura_epost=None
-        ),
+        fakturering=dataclasses.replace(_fakturering(), fakturareferens=None, faktura_epost=None),
     )
 
     text = _text(mejl.till_dj(utan_valfria))
@@ -417,3 +422,21 @@ def test_mejl_till_dj_har_inga_obehandlade_mallvariabler(
         assert "{{" not in text
         assert "{%" not in text
         assert "None" not in text
+
+
+# --- Tokens i mejlen ---------------------------------------------------------------------------
+
+
+def _tokens_i(css: str, valjare: str) -> dict[str, str]:
+    block = re.search(re.escape(valjare) + r"(.*?)\n\}", css, re.DOTALL)
+    assert block is not None
+    return dict(re.findall(r"--([\w-]+):\s*([^;]+);", block.group(1)))
+
+
+def test_mejlens_tokens_ar_samma_som_i_designsystemet() -> None:
+    """Mejl kan inte läsa CSS-variabler, så mallarna får värdena från en spegel av tokens."""
+    css = (PROJEKTROT / "design-system" / "tokens.css").read_text(encoding="utf-8")
+    spegel = tomllib.loads((PROJEKTROT / "templates" / "mejl" / "tokens.toml").read_text("utf-8"))
+
+    assert spegel["dag"].items() <= _tokens_i(css, '[data-theme="dag"] {').items()
+    assert spegel["rot"].items() <= _tokens_i(css, ":root {").items()

@@ -1,0 +1,11 @@
+{#- Ramen runt båda mejlen: enkel HTML med inline-stilar och utan bilder utifrån (contracts/mejl.md). -#}
+<!doctype html>
+<html lang="sv">
+<head><meta charset="utf-8"><title>{{ rubrik }}</title></head>
+<body style="margin:0;padding:{{ s.rot['space-5'] }};background:{{ s.dag.bg }};color:{{ s.dag.ink }};font:{{ s.rot['font-sans'] }}">
+<div style="max-width:600px;margin:0 auto;padding:{{ s.rot['space-5'] }};background:{{ s.dag.surface }};border:{{ s.rot['border-width'] }} solid {{ s.dag.border }};border-radius:{{ s.rot['radius-md'] }}">
+{% block innehall %}{% endblock %}
+{% block sidfot %}{% endblock %}
+</div>
+</body>
+</html>

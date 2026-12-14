@@ -1,0 +1,17 @@
+{% extends "mejl/bas.html.j2" %}
+{% block innehall %}
+<h1 style="margin:0 0 {{ s.rot['space-3'] }};font:{{ s.rot['font-sans'] }};font-size:1.4em">{{ t("mejl.tack", namn=v.namn) }}</h1>
+<p>{{ t("mejl.forfragan_inte_bokning") }} <strong>{{ t("mejl.svarstid") }}</strong></p>
+<p style="font-family:{{ s.rot['font-mono'] }}">{{ t("mejl.referens") }}: <strong>{{ v.referens }}</strong></p>
+<h2 style="margin:{{ s.rot['space-5'] }} 0 {{ s.rot['space-2'] }};font:{{ s.rot['font-sans'] }};font-weight:600;color:{{ s.dag['green-text'] }}">{{ t("mejl.sammanfattning") }}</h2>
+<p style="margin:0">{{ v.eventtyp }}, {{ v.datum }}, {{ v.tid }} ({{ v.timmar }})<br>{{ v.adress }}</p>
+{% include "mejl/prisrader.html.j2" %}
+<p style="color:{{ s.dag['ink-muted'] }}">{{ t("mejl.ej_bindande") }}</p>
+<p>{{ t("mejl.andra") }}</p>
+<p>
+  <a href="{{ bas_url }}/bokningsvillkor/" style="color:{{ s.dag['green-text'] }}">{{ t("mejl.villkor", datum=v.villkor_datum) }}</a><br>
+  <a href="{{ bas_url }}/integritet/" style="color:{{ s.dag['green-text'] }}">{{ t("mejl.integritet") }}</a>.
+  {{ t("mejl.radering") }}
+</p>
+{% endblock %}
+{% block sidfot %}{% include "mejl/sidfot.html.j2" %}{% endblock %}

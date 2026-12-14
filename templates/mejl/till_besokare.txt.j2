@@ -1,0 +1,24 @@
+{% autoescape false %}
+{{ t("mejl.tack", namn=v.namn) }}
+
+{{ t("mejl.forfragan_inte_bokning") }} {{ t("mejl.svarstid") }}
+
+{{ t("mejl.referens") }}: {{ v.referens }}
+
+{{ t("mejl.sammanfattning") }}
+{{ t("mejl.eventtyp") }}: {{ v.eventtyp }}
+{{ t("mejl.datum") }}: {{ v.datum }}
+{{ t("mejl.tid") }}: {{ v.tid }} ({{ v.timmar }})
+{{ t("mejl.adress") }}: {{ v.adress }}
+
+{% include "mejl/prisrader.txt.j2" %}
+{{ t("mejl.ej_bindande") }}
+
+{{ t("mejl.andra") }}
+
+{{ t("mejl.villkor", datum=v.villkor_datum) }}: {{ bas_url }}/bokningsvillkor/
+{{ t("mejl.integritet") }}: {{ bas_url }}/integritet/
+{{ t("mejl.radering") }}
+
+{% include "mejl/sidfot.txt.j2" %}
+{% endautoescape %}
