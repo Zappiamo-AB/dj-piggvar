@@ -7,8 +7,9 @@ Skriptet svarar 0 för att tillåta och 2 för att neka, med skälet på standar
 
 `Bash` har en spärrlista, inte en tillåtlista (research R37 punkt 6). Läsande kommandon
 tillåts med valfria flaggor, pipes, `&&`, `;`, `$(…)` och citattecken, och sökvägar prövas
-inte. Det som ändrar repot, GitHub eller filer nekas, i varje led i en kedja eller pipe och i
-`$(…)` och backtick, med ett skäl som namnger kommandot:
+inte. Kommandona på spärrlistan nekas, med ett skäl som namnger kommandot. Hooken prövar det
+första ordet i varje led i en kedja eller pipe och i `$(…)` och backtick. Spärrlistan är
+exempel på det som ändrar repot, GitHub eller filer, inte allt som gör det:
 
 - skrivande `git` (`GITS_SKRIVANDE_UNDERKOMMANDON`) och `git fetch` till en lokal gren,
 - `gh` med andra underkommandon än de läsande (`GHS_LASANDE_UNDERKOMMANDON`), och `gh api`
@@ -34,7 +35,15 @@ startade den. Det läser och skriver inga filer (issue #74, T212).
 Kända rester (research R37 punkt 6): spärrlistan går att komma runt, till exempel med `| sh`,
 ett skript i ett annat språk eller ett kommandonamn som byggs ihop med `$(…)`. Det är
 avsiktligt, eftersom hooken är ett skyddsräcke mot misstag och inte en gräns. `Bash` kan läsa
-filer utanför repot, fast `Read` inte kan det.
+filer utanför repot, fast `Read` inte kan det. Efter förgranskningen av #107 finns två till:
+
+- Kommandon som ändrar något men inte står på spärrlistan tillåts, till exempel `git rm`,
+  `git restore`, `git clean`, `git pull`, `git add`, `git cherry-pick`, `git branch -D`,
+  `git worktree remove`, `git config` med ett värde, `touch`, `mkdir`, `ln` och `chmod`.
+- Ett kommando efter ett skalord (`do`, `then`, `else`, `{`, `!`, `time`) eller ett
+  omslagskommando (`xargs`, `env`, `command`, `nohup`, `nice`, `exec`, `sudo`) prövas inte,
+  eftersom hooken bara prövar det första ordet i ledet. Till exempel tillåts `… | xargs rm`
+  och `env git push`.
 
 Claude Code nekar bara när hooken svarar 2, så skyddet nekar när det inte kan avgöra: ett anrop
 som inte går att läsa, ett kommando som inte går att tolka, ett okänt verktyg eller en saknad

@@ -125,6 +125,18 @@ Fas 8 i spec 001 hade 74 uppgifter, de flesta om arbetssättet.
    en text i en PR får en subagent att återge en hemlighet (R35 punkt 2) är därmed borta
    för `Bash`.
 
+   *Fler kända rester efter förgranskningen av #107* (ägarens beslut 2026-12-15: "Vi kan
+   skriva båda som känd rest. Återigen är inte risken större i en subagent än i
+   huvudagenten."):
+   - Spärrlistan är exemplen ovan, inte allt som ändrar något. `git rm`, `git restore`,
+     `git clean`, `git pull`, `git add`, `git cherry-pick`, `git branch -D`,
+     `git worktree remove`, `git config` med ett värde, `touch`, `mkdir`, `ln` och `chmod`
+     tillåts.
+   - Hooken prövar det första ordet i varje led. Ett kommando efter ett skalord (`do`,
+     `then`, `else`, `{`, `!`, `time`) eller ett omslagskommando (`xargs`, `env`, `command`,
+     `nohup`, `nice`, `exec`, `sudo`) prövas inte, till exempel `… | xargs rm` och
+     `env git push`.
+
 **Alternativ som övervägdes**:
 
 - *Att inte checka in Spec Kit-filerna.* Löser inte krockarna, som kommer från innehållet.

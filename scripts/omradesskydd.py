@@ -19,8 +19,9 @@ tillåta och 2 för att neka, med skälet på standard fel.
   nekat kommando efter `#` på samma rad nekas också.
 - `efterarbetare` ändrar inga filer. Dess `Bash` har samma spärrlista som förgranskaren och
   utforskaren (research R37 punkt 6, `skal_att_neka_kommando` i `scripts/subagentskydd.py`):
-  läsande kommandon tillåts med valfria flaggor, pipes, kedjor och citattecken, och det som
-  ändrar repot, GitHub eller filer nekas, i varje led och i `$(…)` och backtick. Det nekar
+  läsande kommandon tillåts med valfria flaggor, pipes, kedjor och citattecken, och
+  kommandona på spärrlistan nekas när de står först i ett led eller i `$(…)` och backtick.
+  Spärrlistan är exempel på det som ändrar repot, GitHub eller filer, inte allt. Den nekar
   till exempel `gh pr merge`, `gh pr close`, `gh issue close`, skrivande `git`, `rm` och
   omdirigering till en fil. Utöver de läsande `gh`-kommandona får efterarbetaren
   `gh issue create` och `gh project item-edit` (`EFTERARBETARENS_GH_KOMMANDON`).
@@ -32,6 +33,10 @@ Känd begränsning: för `testskrivare` och `implementerare` nekas bara de namng
 det stoppar inte hooken. Sökvägsreglerna gäller alltså `Edit` och `Write`, inte `Bash`.
 Efterarbetarens spärrlista går också att komma runt, till exempel med `| sh`. Det är
 avsiktligt: hooken är ett skyddsräcke mot misstag, inte en gräns (research R37 punkt 6).
+Spärrlistan har också de två resterna från förgranskningen av #107, som står i
+`scripts/subagentskydd.py`: kommandon som ändrar något men inte står på listan tillåts (till
+exempel `git rm` och `touch`), och ett kommando efter ett skalord eller ett omslagskommando
+prövas inte (till exempel `… | xargs rm` och `env git push`).
 
 Claude Code nekar bara när hooken svarar 2, så skyddet nekar när det inte kan avgöra: en okänd
 roll, ett anrop som inte går att läsa, ett okänt verktyg eller en saknad projektkatalog.

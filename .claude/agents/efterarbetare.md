@@ -70,7 +70,7 @@ issues; huvudagenten säger vilka kort som ska stå på Done.
   du inte. `Read` och `grep` visar arbetskopian. Det som står på `main` läser du med
   `git show origin/main:<fil>` eller `git diff`.
 - Nya issues hamnar på boarden av sig själva, utan status. Du behöver inte lägga dit dem.
-- `scripts/omradesskydd.py` nekar det som ändrar repot, GitHub eller filer (research R37
+- `scripts/omradesskydd.py` nekar en spärrlista med vanliga kommandon som ändrar repot, GitHub eller filer (research R37
   punkt 6): skrivande `git`, `gh` med andra underkommandon än de läsande och de två ovan,
   `rm`, `mv`, `cp`, `tee`, `sed -i`, `find -exec` och omdirigering till fil. Skälet namnger
   kommandot. Text med backtick, `$(…)` eller flera rader, till exempel `--body` och `--jq`,
