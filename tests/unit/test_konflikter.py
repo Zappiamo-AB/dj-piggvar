@@ -83,27 +83,54 @@ def _pr_med_krock(mergeable: str, etiketter: tuple[str, ...] = ()) -> skript.Pr:
     )
 
 
+def _tasks(*rader: str) -> str:
+    """Texten i en `tasks.md` på `main` med raderna i den ordning de står."""
+    return "".join(f"{rad}\n" for rad in rader)
+
+
+ANNAN_SESSIONS_T223 = "- [ ] T223 En annan sessions uppgift"
+ANNAN_SESSIONS_T224 = "- [ ] T224 En annan sessions uppgift till"
+
+
 def test_krockande_id_ar_pr_ens_tillagda_id_som_finns_pa_main() -> None:
-    pa_main = {TASKS_FIL: {"T001", "T192", "T223"}}
+    pa_main = {
+        TASKS_FIL: _tasks("- [X] T001 Första", "- [X] T192 Oförändrad uppgift", ANNAN_SESSIONS_T223)
+    }
     assert skript.krockande_id(DIFF_MED_NYA_ID, pa_main) == ["T223"]
 
 
 def test_krockande_id_namns_i_nummerordning() -> None:
-    pa_main = {TASKS_FIL: {"T224", "T223"}}
+    pa_main = {TASKS_FIL: _tasks(ANNAN_SESSIONS_T224, ANNAN_SESSIONS_T223)}
     assert skript.krockande_id(DIFF_MED_NYA_ID, pa_main) == ["T223", "T224"]
 
 
 def test_nya_id_som_inte_finns_pa_main_krockar_inte() -> None:
-    assert skript.krockande_id(DIFF_MED_NYA_ID, {TASKS_FIL: {"T001", "T192"}}) == []
+    pa_main = {TASKS_FIL: _tasks("- [X] T001 Första", "- [X] T192 Oförändrad uppgift")}
+    assert skript.krockande_id(DIFF_MED_NYA_ID, pa_main) == []
 
 
 def test_andrad_rad_for_en_befintlig_uppgift_ar_ingen_krock() -> None:
-    assert skript.krockande_id(DIFF_MED_ANDRAD_RAD, {TASKS_FIL: {"T010", "T192"}}) == []
+    pa_main = {TASKS_FIL: _tasks("- [ ] T010 Oförändrad uppgift", "- [ ] T192 Gammal formulering")}
+    assert skript.krockande_id(DIFF_MED_ANDRAD_RAD, pa_main) == []
 
 
 def test_samma_id_i_en_annan_specs_tasks_ar_ingen_krock() -> None:
-    pa_main = {TASKS_FIL: {"T001"}, ANNAN_TASKS_FIL: {"T223", "T224"}}
+    pa_main = {
+        TASKS_FIL: _tasks("- [X] T001 Första"),
+        ANNAN_TASKS_FIL: _tasks(ANNAN_SESSIONS_T223, ANNAN_SESSIONS_T224),
+    }
     assert skript.krockande_id(DIFF_MED_NYA_ID, pa_main) == []
+
+
+def test_tillagd_rad_som_redan_finns_ordagrant_pa_main_ar_ingen_krock() -> None:
+    """En staplad PR vars bas har squash-mergats har kvar basens rader i diffen (R33 punkt 6)."""
+    pa_main = {TASKS_FIL: _tasks("- [ ] T223 Ny uppgift", "- [ ] T224 Ny uppgift till")}
+    assert skript.krockande_id(DIFF_MED_NYA_ID, pa_main) == []
+
+
+def test_tillagd_rad_med_samma_id_men_annan_text_pa_main_ar_en_krock() -> None:
+    pa_main = {TASKS_FIL: _tasks("- [ ] T223 Ny uppgift", ANNAN_SESSIONS_T224)}
+    assert skript.krockande_id(DIFF_MED_NYA_ID, pa_main) == ["T224"]
 
 
 def test_pr_utan_angivna_id_krockar_har_inga() -> None:
@@ -132,10 +159,8 @@ def test_kommentaren_vid_bara_textkonflikt_ar_den_vanliga() -> None:
 
 def test_textkonflikt_och_id_krock_ger_en_enda_kommentar() -> None:
     kommentar = skript.kommentar(_pr_med_krock("CONFLICTING"))
-    assert isinstance(kommentar, str)
-    assert "git rebase origin/main" in kommentar
-    assert "T223" in kommentar
-    assert "T224" in kommentar
+    assert skript.KOMMENTAR in kommentar
+    assert "T223, T224" in kommentar
 
 
 def test_korning_for_en_pr_ror_bara_den_pr_en() -> None:

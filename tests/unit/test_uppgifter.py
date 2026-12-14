@@ -177,6 +177,16 @@ def test_worktree_som_inte_gar_att_lasa_hoppas_over_med_varning_pa_stderr(
     assert utskrift.out == ""
 
 
+def test_absolut_sokvag_till_tasks_blir_relativ_fran_repots_rot() -> None:
+    """Annars läser `nasta` samma absoluta fil i varje worktree och missar de andra (T230)."""
+    rot = Path("/Users/agare/orca/dj piggvar/issue-94")
+    assert skript.sokvag_fran_roten(str(rot / TASKS_FIL), rot) == TASKS_FIL
+
+
+def test_relativ_sokvag_till_tasks_ar_oforandrad() -> None:
+    assert skript.sokvag_fran_roten(TASKS_FIL, Path("/Users/agare/dj-piggvar")) == TASKS_FIL
+
+
 def test_nasta_id_far_ett_id_aven_nar_ingen_worktree_gar_att_lasa(tmp_path: Path) -> None:
     i_worktrees = skript.uppgifter_i_worktrees([tmp_path / "finns-inte"], TASKS_FIL)
     assert skript.nasta_id({"T222"}, i_worktrees) == "T223"
