@@ -30,6 +30,7 @@ from djpiggvar.forfragningar import (
     MojligDubblett,
     Mottagen,
     OgiltigForfragan,
+    OgiltigtEvent,
     PrisAndrat,
     Referens,
     ReferensKrock,
@@ -171,9 +172,8 @@ def _forfragan(forfragan: HttpForfragan) -> dict[str, Any]:
     """POST /api/forfragan (T070). DynamoDB som inte svarar ger 503 (research R7), och så gör
     också fem referenskrockar i rad (förgranskningen av #92).
 
-    Priset räknas ut redan före användningsfallet, så att ett fel i eventet, som ett postnummer
-    som inte finns, ger 422 innan något räknas mot begränsningarna. Användningsfallet räknar
-    om priset när det sparar.
+    Användningsfallet räknar priset en gång. Ett fel i eventet, som ett postnummer som inte
+    finns, blir utfallet `OgiltigtEvent` och ger 422 innan något räknas mot begränsningarna.
     """
     try:
         data = forfragan.data(LISTFALT)
@@ -181,27 +181,28 @@ def _forfragan(forfragan: HttpForfragan) -> dict[str, Any]:
         return _allmant_fel(forfragan, 400, "fel.allmant")
     try:
         inskick = las_bokningsforfragan(data)
-        forslag = _berakning().rakna_ut(inskick.prisforfragan)
-    except (OgiltigForfragan, OgiltigPrisforfragan) as ogiltig:
+    except OgiltigForfragan as ogiltig:
         return _valideringsfel(forfragan, data, ogiltig.fel)
     try:
         utfall = ta_emot_forfragan(inskick, forfragan.avsandare, _beroenden())
     except (RaknarenSvararInte, BotoCoreError, ClientError, ReferensKrock) as fel:
         logga("forfragningar_svarar_inte", fel=str(fel))
         return _allmant_fel(forfragan, 503, "fel.allmant")
-    return _svar_pa_utfall(forfragan, data, forslag, utfall)
+    return _svar_pa_utfall(forfragan, data, utfall)
 
 
 def _svar_pa_utfall(
-    forfragan: HttpForfragan, data: Mapping[str, object], forslag: Prisforslag, utfall: Utfall
+    forfragan: HttpForfragan, data: Mapping[str, object], utfall: Utfall
 ) -> dict[str, Any]:
-    """Svaret på användningsfallets utfall. `forslag` är priset som räknades före det."""
+    """Svaret på användningsfallets utfall."""
     if isinstance(utfall, Mottagen):
         logga("forfragan_mottagen", referens=utfall.referens.varde)
         return _kvitto(forfragan, utfall.referens, utfall.prisforslag)
+    if isinstance(utfall, OgiltigtEvent):
+        return _valideringsfel(forfragan, data, utfall.fel)
     if isinstance(utfall, HoneypotIfylld):
         logga("honeypot")
-        return _kvitto(forfragan, Referens.ny(), forslag)
+        return _kvitto(forfragan, Referens.ny(), utfall.prisforslag)
     if isinstance(utfall, MojligDubblett):
         logga("mojlig_dubblett", referens=utfall.referens.varde)
         return _mojlig_dubblett(forfragan, data, utfall)

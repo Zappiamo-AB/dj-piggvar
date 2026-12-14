@@ -2,7 +2,6 @@
     JavaScript: knappen skickar det till API:t, som svarar med den här sidan. Skriptet räknar om
     priset vid varje ändring (T052). `lage` har besökarens val, prisförslaget och felen. -#}
 {% set varden = lage.varden %}
-{% set fel = lage.fel %}
 {% macro felmeddelande(namn) %}{% if lage.fel.get(namn) %}<span class="dp-error" id="fel-{{ namn }}" data-fel="{{ namn }}">{{ lage.fel.get(namn) }}</span>{% endif %}{% endmacro %}
 {% macro faltklass(namn) %}dp-field{% if lage.fel.get(namn) %} dp-field--error{% endif %}{% endmacro %}
 {% macro beskrivning(namn) %}{% if lage.fel.get(namn) %} aria-describedby="fel-{{ namn }}" aria-invalid="true"{% endif %}{% endmacro %}
@@ -62,15 +61,15 @@
        data-text-fel="{{ t('fel.allmant') }}"
        data-text-tomt="{{ t('pris.tomt') }}">
     <span class="dp-eyebrow">{{ t("pris.rubrik") }}</span>
-    {% if fel.get("_") %}
-    <p class="dp-error">{{ fel.get("_") }}</p>
+    {% if lage.allmant_fel %}
+    <p class="dp-error">{{ lage.allmant_fel }}</p>
     {% endif %}
     {% for meddelande in lage.ovriga_fel %}
     <p class="dp-error">{{ meddelande }}</p>
     {% endfor %}
     {% if lage.forslag %}
     {% include "delar/prisrader.html.j2" %}
-    {% elif not fel.get("_") %}
+    {% elif not lage.allmant_fel %}
     <p class="dp-hint">{{ t("pris.tomt") }}</p>
     {% endif %}
   </div>

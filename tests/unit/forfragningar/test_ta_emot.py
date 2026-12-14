@@ -1,8 +1,9 @@
-"""Användningsfallet ta_emot_forfragan (T069, research R5, R7 och R10, FR-056).
+"""Användningsfallet ta_emot_forfragan (T069, T220, T223, research R5, R7 och R10, FR-056).
 
-Ordningen är (1) honeypot, (2) läsning av dubblettnyckeln, (3) begränsningarna, (4) omräkning
-och jämförelse med visad summa och (5) sparande med nyckeln. Ett väntat utfall returneras som
-ett värde. Tekniska fel är undantag.
+Ordningen är (1) omräkning av priset, där ett ogiltigt event stoppar, (2) honeypot, (3) läsning
+av dubblettnyckeln, (4) begränsningarna, (5) jämförelse med visad summa och (6) sparande med
+nyckeln från steg 3. Priset räknas en gång (T223). Ett väntat utfall returneras som ett värde.
+Tekniska fel är undantag.
 
 Förfrågningsarkivet är minnesvarianten. Testerna ser vad som sparades genom en underklass som
 noterar varje lyckad sparning.
@@ -25,6 +26,7 @@ from djpiggvar.forfragningar import (
     Inskick,
     MojligDubblett,
     Mottagen,
+    OgiltigtEvent,
     PrisAndrat,
     Referens,
     ReferensKrock,
@@ -34,15 +36,18 @@ from djpiggvar.forfragningar import (
 )
 from djpiggvar.forfragningar.adaptrar.minne_forfragningar import MinnesForfragningar
 from djpiggvar.forfragningar.doman.referens import CROCKFORD_BASE32, Slump
+from djpiggvar.forfragningar.doman.varden import Forfragningsuppgifter
+from djpiggvar.forfragningar.tillampning import ta_emot as ta_emot_modul
 from djpiggvar.forfragningar.tillampning.portar import Sparad, Sparresultat
 from djpiggvar.forfragningar.tillampning.ta_emot import Beroenden
 from djpiggvar.gemensamt.adaptrar.minne_begransning import MinnesBegransning
 from djpiggvar.gemensamt.tillampning.begransning import RaknarenSvararInte
 from djpiggvar.gemensamt.tillampning.klocka import Klocka
 from djpiggvar.prissattning import (
+    Faltfel,
     JsonKommunKalla,
-    OgiltigPrisforfragan,
     Prisberakning,
+    Prisforfragan,
     Prisforslag,
     TomlPrisregelKalla,
 )
@@ -110,6 +115,22 @@ class SvararInte:
         raise RaknarenSvararInte("DynamoDB svarar inte")
 
 
+class RaknandePrisberakning(Prisberakning):
+    """Prisberäkningen med de riktiga prisreglerna, som också räknar sina uträkningar."""
+
+    def __init__(self, idag: date = IDAG) -> None:
+        super().__init__(
+            TomlPrisregelKalla(PROJEKTROT / "config" / "prisregler.toml"),
+            JsonKommunKalla(PROJEKTROT / "data" / "postnummer.json"),
+            idag=lambda: idag,
+        )
+        self.antal_utrakningar = 0
+
+    def rakna_ut(self, forfragan: Prisforfragan) -> Prisforslag:
+        self.antal_utrakningar += 1
+        return super().rakna_ut(forfragan)
+
+
 def _slump(*referenser: str) -> Slump:
     """Slumpen som ger referenserna i tur och ordning."""
     index: Iterator[int] = iter(
@@ -125,7 +146,7 @@ class Miljo:
     arkiv: SparandeArkiv
     begransning: RaknandeBegransning
     klocka: FastKlocka
-    prisberakning: Prisberakning
+    prisberakning: RaknandePrisberakning
 
     def beroenden(self, slump: Slump | None = None, **andringar: Any) -> Beroenden:
         klocka: Klocka = self.klocka
@@ -150,11 +171,7 @@ def miljo() -> Miljo:
         arkiv=SparandeArkiv(),
         begransning=RaknandeBegransning(),
         klocka=FastKlocka(NU),
-        prisberakning=Prisberakning(
-            TomlPrisregelKalla(PROJEKTROT / "config" / "prisregler.toml"),
-            JsonKommunKalla(PROJEKTROT / "data" / "postnummer.json"),
-            idag=lambda: IDAG,
-        ),
+        prisberakning=RaknandePrisberakning(),
     )
 
 
@@ -245,10 +262,25 @@ def test_us2_s7_honeypot_ser_lyckad_ut_men_inget_sparas_eller_raknas(
 
     utfall = miljo.ta_emot(spam)
 
-    assert utfall == HoneypotIfylld()
+    assert utfall == HoneypotIfylld(prisforslag=prisforslag)
     assert miljo.arkiv.sparade == []
     assert miljo.begransning.anrop == []
     assert miljo.arkiv.gallande_dubblett(dubblettnyckel(spam.uppgifter), NU) is None
+
+
+def test_us2_s7_honeypot_har_det_utraknade_priset_for_det_falska_kvittot(
+    miljo: Miljo, privat: dict[str, Any], prisforslag: Prisforslag
+) -> None:
+    """Ägarens beslut 2026-12-13 (T223): kvittot vid honeypot visar det uträknade priset,
+    också när den visade summan är en annan."""
+    spam = _inskick(
+        privat,
+        prisforslag,
+        webbplats="https://spam.example",
+        visad_summa_inkl_moms=prisforslag.summa_inkl_moms - 500,
+    )
+
+    assert miljo.ta_emot(spam) == HoneypotIfylld(prisforslag=prisforslag)
 
 
 def test_honeypot_provas_fore_dubblettnyckeln(
@@ -257,7 +289,47 @@ def test_honeypot_provas_fore_dubblettnyckeln(
     miljo.ta_emot(inskick)
     spam = _inskick(privat, prisforslag, webbplats="https://spam.example")
 
-    assert miljo.ta_emot(spam) == HoneypotIfylld()
+    assert miljo.ta_emot(spam) == HoneypotIfylld(prisforslag=prisforslag)
+
+
+# --- Ogiltigt event (US2-5, T223) ---
+
+
+def test_us2_s5_ogiltigt_event_ger_felen_och_inget_sparas_eller_raknas(
+    miljo: Miljo, privat: dict[str, Any], prisforslag: Prisforslag
+) -> None:
+    okant_postnummer = _inskick(privat, prisforslag, postnummer="000 00")
+
+    utfall = miljo.ta_emot(okant_postnummer)
+
+    assert utfall == OgiltigtEvent(fel=(Faltfel("postnummer", "fel.postnummer_finns_inte"),))
+    assert miljo.arkiv.sparade == []
+    assert miljo.begransning.anrop == []
+    assert miljo.arkiv.gallande_dubblett(dubblettnyckel(okant_postnummer.uppgifter), NU) is None
+
+
+def test_us2_s7_ogiltigt_event_provas_fore_honeypot(
+    miljo: Miljo, privat: dict[str, Any], prisforslag: Prisforslag
+) -> None:
+    """Ägarens beslut 2026-12-13 (T223): ett ogiltigt event ger 422 även vid honeypot."""
+    spam = _inskick(privat, prisforslag, postnummer="000 00", webbplats="https://spam.example")
+
+    utfall = miljo.ta_emot(spam)
+
+    assert utfall == OgiltigtEvent(fel=(Faltfel("postnummer", "fel.postnummer_finns_inte"),))
+
+
+def test_ogiltigt_event_provas_fore_dubblettnyckeln(
+    miljo: Miljo, inskick: Inskick, privat: dict[str, Any], prisforslag: Prisforslag
+) -> None:
+    """Samma event, som var giltigt för en stund sedan, har nu ett passerat datum."""
+    assert isinstance(miljo.ta_emot(inskick), Mottagen)
+    miljo.prisberakning = RaknandePrisberakning(idag=date(2027, 7, 1))
+
+    utfall = miljo.ta_emot(_inskick(privat, prisforslag))
+
+    assert utfall == OgiltigtEvent(fel=(Faltfel("datum", "fel.datum_passerat"),))
+    assert len(miljo.arkiv.sparade) == 1
 
 
 # --- Möjlig dubblett (US2-9, FR-056) ---
@@ -439,7 +511,7 @@ def test_begransad_lamnar_ingen_dubblettnyckel_efter_sig(
     assert len(miljo.arkiv.sparade) == 5
 
 
-def test_begransningarna_provas_fore_priset(
+def test_begransningarna_provas_fore_jamforelsen_med_visad_summa(
     miljo: Miljo, privat: dict[str, Any], prisforslag: Prisforslag
 ) -> None:
     for starttid in ("18:00", "19:00", "20:00"):
@@ -516,21 +588,60 @@ def test_samma_summa_med_annan_prisversion_tas_emot(
     assert len(miljo.arkiv.sparade) == 1
 
 
-def test_ogiltig_prisforfragan_ger_undantag_och_inget_sparas(
+def test_passerat_datum_ger_ogiltigt_event_och_inget_sparas(
     miljo: Miljo, privat: dict[str, Any], prisforslag: Prisforslag
 ) -> None:
     passerat = _inskick(privat, prisforslag)
-    miljo.prisberakning = Prisberakning(
-        TomlPrisregelKalla(PROJEKTROT / "config" / "prisregler.toml"),
-        JsonKommunKalla(PROJEKTROT / "data" / "postnummer.json"),
-        idag=lambda: date(2027, 7, 1),
-    )
+    miljo.prisberakning = RaknandePrisberakning(idag=date(2027, 7, 1))
 
-    with pytest.raises(OgiltigPrisforfragan):
-        miljo.ta_emot(passerat)
+    utfall = miljo.ta_emot(passerat)
 
+    assert utfall == OgiltigtEvent(fel=(Faltfel("datum", "fel.datum_passerat"),))
     assert miljo.arkiv.sparade == []
     assert miljo.arkiv.gallande_dubblett(dubblettnyckel(passerat.uppgifter), NU) is None
+
+
+# --- Priset och dubblettnyckeln räknas en gång (T220, T223) ---
+
+
+def test_priset_raknas_ut_en_gang_nar_forfragan_tas_emot(miljo: Miljo, inskick: Inskick) -> None:
+    assert isinstance(miljo.ta_emot(inskick), Mottagen)
+    assert miljo.prisberakning.antal_utrakningar == 1
+
+
+def test_priset_raknas_ut_en_gang_nar_priset_har_andrats(
+    miljo: Miljo, privat: dict[str, Any], prisforslag: Prisforslag
+) -> None:
+    visad = prisforslag.summa_inkl_moms - 500
+    utfall = miljo.ta_emot(_inskick(privat, prisforslag, visad_summa_inkl_moms=visad))
+
+    assert isinstance(utfall, PrisAndrat)
+    assert miljo.prisberakning.antal_utrakningar == 1
+
+
+def test_priset_raknas_ut_en_gang_vid_honeypot(
+    miljo: Miljo, privat: dict[str, Any], prisforslag: Prisforslag
+) -> None:
+    miljo.ta_emot(_inskick(privat, prisforslag, webbplats="https://spam.example"))
+
+    assert miljo.prisberakning.antal_utrakningar == 1
+
+
+def test_dubblettnyckeln_raknas_ut_en_gang_per_inskick(
+    miljo: Miljo, inskick: Inskick, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Agentgranskningen av #84 (T220): sparningen får nyckeln från läsningen."""
+    nycklar: list[str] = []
+
+    def raknande_dubblettnyckel(uppgifter: Forfragningsuppgifter) -> str:
+        nycklar.append(dubblettnyckel(uppgifter))
+        return nycklar[-1]
+
+    monkeypatch.setattr(ta_emot_modul, "dubblettnyckel", raknande_dubblettnyckel)
+
+    assert isinstance(miljo.ta_emot(inskick), Mottagen)
+    assert nycklar == [dubblettnyckel(inskick.uppgifter)]
+    assert miljo.arkiv.gallande_dubblett(nycklar[0], NU) is not None
 
 
 # --- Referenskrock (data-model §5 Bokningsforfragan.referens) ---

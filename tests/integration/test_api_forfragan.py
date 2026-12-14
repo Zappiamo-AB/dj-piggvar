@@ -27,6 +27,8 @@ from moto import mock_aws
 from djpiggvar.forfragningar import ReferensKrock
 from djpiggvar.gemensamt.adaptrar.klocka import STOCKHOLM
 from djpiggvar.ingangar import lambda_api
+from djpiggvar.prissattning import Prisberakning, Prisforfragan, Prisforslag
+from djpiggvar.webbplats.tillampning import pris_och_boka
 
 PROJEKTROT = Path(__file__).resolve().parents[2]
 KONTRAKT = PROJEKTROT / "specs/001-webbplats-pris-bokning/contracts"
@@ -227,17 +229,22 @@ def _ogonblicksbild(tabell: str) -> list[dict[str, Any]]:
     return sorted(_poster(tabell), key=lambda post: str(post["pk"]))
 
 
+def _rakna_utrakningarna(monkeypatch: pytest.MonkeyPatch) -> list[Prisforfragan]:
+    """Varje prisförfrågan som Prissättning räknar ut under testet, i tur och ordning."""
+    utrakningar: list[Prisforfragan] = []
+    rakna_ut = Prisberakning.rakna_ut
+
+    def raknande(sjalv: Prisberakning, forfragan: Prisforfragan) -> Prisforslag:
+        utrakningar.append(forfragan)
+        return rakna_ut(sjalv, forfragan)
+
+    monkeypatch.setattr(Prisberakning, "rakna_ut", raknande)
+    return utrakningar
+
+
 def _klockslag(tid: datetime) -> str:
     """Tiden som besökaren läser den, i svensk tid: "14.03" (kontraktets exempel)."""
     return tid.astimezone(STOCKHOLM).strftime("%H.%M")
-
-
-def _alla_texter(nod: object) -> Iterator[str]:
-    if isinstance(nod, dict):
-        for barn in nod.values():
-            yield from _alla_texter(barn)
-    elif isinstance(nod, str):
-        yield nod
 
 
 def _ar_noindex(html: str) -> bool:
@@ -431,6 +438,23 @@ def test_us2_s7_honeypot_ger_201_med_kvitto_utan_att_nagot_sparas(tabell: str) -
     assert _poster(tabell) == [], "inget sparas, inget räknas och inget mejl skickas"
 
 
+def test_us2_s7_kvittot_vid_honeypot_har_det_utraknade_priset() -> None:
+    """Ägarens beslut 2026-12-13 (T223): priset räknas i användningsfallet före honeypot."""
+    spam = {**GILTIG, "webbplats": "https://spam.example", "visad_summa_inkl_moms": 3500}
+    status, kropp = _anropa_json(spam)
+    assert status == 201
+    assert kropp["prisforslag"]["summa_inkl_moms"] == SUMMA_GILTIG
+
+
+def test_us2_s7_honeypot_med_ogiltigt_event_ger_422(tabell: str) -> None:
+    """Ägarens beslut 2026-12-13 (T223): ett ogiltigt event ger 422 även vid honeypot."""
+    spam = {**GILTIG, "postnummer": "000 00", "webbplats": "https://spam.example"}
+    status, kropp = _anropa_json(spam)
+    assert status == 422
+    assert kropp["fel"] == {"postnummer": SPRAK["fel"]["postnummer_finns_inte"]}
+    assert _poster(tabell) == []
+
+
 def test_us2_s1_tack_sidan_sager_att_det_ar_en_forfragan() -> None:
     """US2-1: bekräftelsen är en förfrågan, inte en bekräftad bokning (text-id `tack.besked`)."""
     svar = _anropa_formular(GILTIGT_FORMULAR)
@@ -482,6 +506,17 @@ def test_409_pris_andrat_i_formular_ger_pris_och_boka_med_det_nya_priset(tabell:
     assert PRIS_ANDRAT_SIDA in svar["body"]
     assert "4 000 kr" in svar["body"]
     assert _forfragningar(tabell) == {}
+
+
+def test_mallen_visar_det_allmanna_felet_under_konstantens_nyckel(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """T227: mallen läser felet genom `Kalkylatorlage`, inte under en egen nyckel, så att
+    konstanten `ALLMANT` och mallen inte kan glida isär."""
+    monkeypatch.setattr(pris_och_boka, "ALLMANT", "allmant")
+    svar = _anropa_formular({**GILTIG, "samtycke": "on", "visad_summa_inkl_moms": "3500"})
+    assert svar["statusCode"] == 409
+    assert PRIS_ANDRAT_MEDDELANDE in svar["body"]
 
 
 # --- 409 mojlig_dubblett (US2-9, FR-056, research R5) ---------------------------------------
@@ -684,6 +719,30 @@ def test_us2_s5_fel_i_eventet_anges_per_falt_med_prissattningens_texter() -> Non
     assert kropp["fel"] == {"postnummer": SPRAK["fel"]["postnummer_finns_inte"]}
 
 
+def test_us2_s5_fel_i_eventet_sparar_och_raknar_inget(tabell: str) -> None:
+    """T223: ett ogiltigt event stoppar före dubblettnyckeln och begränsningarna."""
+    assert _anropa_json({**GILTIG, "postnummer": "000 00"})[0] == 422
+    assert _poster(tabell) == [], "inget sparas och inget räknas"
+
+
+@pytest.mark.parametrize(
+    ("andring", "status"),
+    [
+        ({}, 201),
+        ({"visad_summa_inkl_moms": 3500}, 409),
+        ({"webbplats": "https://spam.example"}, 201),
+    ],
+    ids=["mottagen", "pris_andrat", "honeypot"],
+)
+def test_priset_raknas_ut_en_gang_per_forfragan(
+    monkeypatch: pytest.MonkeyPatch, andring: dict[str, Any], status: int
+) -> None:
+    """T223: ingången räknar inte ut priset före användningsfallet."""
+    utrakningar = _rakna_utrakningarna(monkeypatch)
+    assert _anropa_json({**GILTIG, **andring})[0] == status
+    assert len(utrakningar) == 1
+
+
 def test_us2_s5_422_i_formular_ger_pris_och_boka_med_felen(tabell: str) -> None:
     svar = _anropa_formular({**GILTIGT_FORMULAR, "epost": "inte-en-adress"})
     assert svar["statusCode"] == 422
@@ -717,8 +776,7 @@ def test_429_for_forfragan_har_en_egen_text_i_sprakfilen() -> None:
     for nummer in range(5):
         _anropa_json({**GILTIG, "epost": f"testa{nummer}@exempel.se"})
     _, kropp = _anropa_json({**GILTIG, "epost": "testa5@exempel.se"})
-    assert kropp["meddelande"] != SPRAK["fel"]["for_manga"]
-    assert kropp["meddelande"] in set(_alla_texter(SPRAK)), "texten finns i content/sv/ui.toml"
+    assert kropp["meddelande"] == SPRAK["fel"]["for_manga_forfragningar"]
 
 
 def test_429_i_formular_ger_pris_och_boka_med_felet() -> None:
