@@ -74,6 +74,16 @@ class Beroenden:
     slump: Slump = secrets.randbelow
 
 
+@dataclass(frozen=True)
+class _Sparunderlag:
+    """Det som sparandet behöver av inskicket: priset, tidpunkten och dubblettnyckeln."""
+
+    inskick: Inskick
+    pris: OmraknatPris
+    nu: datetime
+    dubblettnyckel: str
+
+
 def ta_emot_forfragan(inskick: Inskick, ip: str, beroenden: Beroenden) -> Utfall:
     """Tar emot ett inskick från IP-adressen `ip` och sparar det om inget stoppar."""
     if ar_honeypot_ifylld(inskick.webbplats):
@@ -90,7 +100,7 @@ def ta_emot_forfragan(inskick: Inskick, ip: str, beroenden: Beroenden) -> Utfall
     pris = _omraknat_pris(inskick, beroenden.prisberakning)
     if _priset_har_andrats(inskick, pris.prisforslag):
         return PrisAndrat(prisforslag=pris.prisforslag)
-    return _spara(inskick, pris, nu, nyckel, beroenden)
+    return _spara(_Sparunderlag(inskick, pris, nu, nyckel), beroenden)
 
 
 def _omraknat_pris(inskick: Inskick, prisberakning: Prisberakning) -> OmraknatPris:
@@ -108,24 +118,23 @@ def _priset_har_andrats(inskick: Inskick, prisforslag: Prisforslag) -> bool:
     return visad is not None and visad != prisforslag.summa_inkl_moms
 
 
-def _spara(
-    inskick: Inskick, pris: OmraknatPris, nu: datetime, nyckel: str, beroenden: Beroenden
-) -> Mottagen | MojligDubblett:
+def _spara(underlag: _Sparunderlag, beroenden: Beroenden) -> Mottagen | MojligDubblett:
     """Sparar med en ny referens per försök. Krockar referensen provas en ny.
 
     Pekar dubblettnyckeln på en annan förfrågan sparas inget. Efter fem krockar ges
     `ReferensKrock`.
     """
+    inskick = underlag.inskick
     for _ in range(ANTAL_FORSOK):
         referens = Referens.ny(beroenden.slump)
         forfragan, _ = Bokningsforfragan.ta_emot(
-            referens=referens, skapad=nu, uppgifter=inskick.uppgifter, pris=pris
+            referens=referens, skapad=underlag.nu, uppgifter=inskick.uppgifter, pris=underlag.pris
         )
         resultat = beroenden.repository.spara(
-            forfragan, dubblettnyckel=nyckel, skicka_igen=inskick.skicka_igen
+            forfragan, dubblettnyckel=underlag.dubblettnyckel, skicka_igen=inskick.skicka_igen
         )
         if isinstance(resultat, MojligDubblett):
             return resultat
         if isinstance(resultat, Sparad):
-            return Mottagen(referens=referens, prisforslag=pris.prisforslag)
+            return Mottagen(referens=referens, prisforslag=underlag.pris.prisforslag)
     raise ReferensKrock(f"Ingen ledig referens efter {ANTAL_FORSOK} försök.")
