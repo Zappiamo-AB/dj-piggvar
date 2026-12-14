@@ -1088,7 +1088,10 @@ rader och nya uppgifter som läggs sist i samma fas.
    `konflikt` och en kommentar som namnger id:na. Etiketten tas bort först när PR:en varken
    har textkonflikt eller id-krock. Etiketten varnar men spärrar inte merge. Ägaren valde att
    pröva med det. Tolkningar i testerna: en rad som PR:en bara formulerar om (samma id tas
-   bort och läggs till) är ingen krock, id jämförs per `tasks.md`, och en krock ger etiketten
+   bort och läggs till) är ingen krock, en tillagd rad som ordagrant finns på `main` är ingen
+   krock (en staplad PR vars bas har squash-mergats har kvar basens rader i sin diff tills den
+   ombaseras med `--onto`, och rådet att byta id skulle då ge dubbla uppgifter), id jämförs
+   per `tasks.md`, och en krock ger etiketten
    också när GitHub inte har räknat ut textkonflikten än. Känd rest: kommentaren skrivs bara
    när etiketten sätts, så en PR som redan har etiketten för en textkonflikt får inte veta om
    id-krocken förrän etiketten har tagits bort och satts igen. Går en PR:s diff inte att
