@@ -1089,7 +1089,7 @@ rader och nya uppgifter som läggs sist i samma fas.
    har textkonflikt eller id-krock. Etiketten varnar men spärrar inte merge. Ägaren valde att
    pröva med det. Tolkningar i testerna: en rad som PR:en bara formulerar om (samma id tas
    bort och läggs till) är ingen krock, en tillagd rad som ordagrant finns på `main` är ingen
-   krock (en staplad PR vars bas har squash-mergats har kvar basens rader i sin diff tills den
+   krock, bortsett från bockrutan, som *Bocka av* kan ha bockat av efter merge (en staplad PR vars bas har squash-mergats har kvar basens rader i sin diff tills den
    ombaseras med `--onto`, och rådet att byta id skulle då ge dubbla uppgifter), id jämförs
    per `tasks.md`, och en krock ger etiketten
    också när GitHub inte har räknat ut textkonflikten än. Känd rest: kommentaren skrivs bara
