@@ -128,6 +128,12 @@ def test_tillagd_rad_som_redan_finns_ordagrant_pa_main_ar_ingen_krock() -> None:
     assert skript.krockande_id(DIFF_MED_NYA_ID, pa_main) == []
 
 
+def test_tillagd_rad_som_ar_avbockad_pa_main_med_samma_text_ar_ingen_krock() -> None:
+    """*Bocka av* kan ha bockat av basens rader efter merge (R33 punkt 6)."""
+    pa_main = {TASKS_FIL: _tasks("- [X] T223 Ny uppgift", "- [x] T224 Ny uppgift till")}
+    assert skript.krockande_id(DIFF_MED_NYA_ID, pa_main) == []
+
+
 def test_tillagd_rad_med_samma_id_men_annan_text_pa_main_ar_en_krock() -> None:
     pa_main = {TASKS_FIL: _tasks("- [ ] T223 Ny uppgift", ANNAN_SESSIONS_T224)}
     assert skript.krockande_id(DIFF_MED_NYA_ID, pa_main) == ["T224"]
