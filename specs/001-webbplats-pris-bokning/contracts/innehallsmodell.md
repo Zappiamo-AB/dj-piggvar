@@ -2,7 +2,7 @@
 
 Det här kontraktet gäller mellan redigerarna, Sanity Studio (`cms/schemas/`) och bygget
 (`src/djpiggvar/innehall/`). Det täcker FR-026–FR-039, och besluten finns i
-[research.md R18–R23](../research.md#r18-val-av-headless-cms).
+[research R18–R23](../research/R18-headless-cms.md).
 
 - Studio *tillämpar* reglerna: ett dokument som bryter mot en regel med nivån **fel** kan inte
   publiceras.

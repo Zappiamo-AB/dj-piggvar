@@ -163,13 +163,13 @@ def worktree_kataloger(utskrift: str) -> list[Path]:
 
 
 def uppgifter_i_worktrees(kataloger: list[Path], fil: str) -> set[str]:
-    """Id:n i `fil` i varje worktree. En worktree som inte går att läsa hoppas över (T230)."""
+    """Id:n i `fil` i varje worktree. En fil som inte går att läsa hoppas över (T230)."""
     funna: set[str] = set()
     for katalog in kataloger:
         try:
             funna |= uppgifter_i_text((katalog / fil).read_text())
         except (OSError, UnicodeDecodeError) as fel:
-            print(f"Varning: hoppar över worktreen {katalog}: {fel}", file=sys.stderr)
+            print(f"Varning: hoppar över {fil} i worktreen {katalog}: {fel}", file=sys.stderr)
     return funna
 
 
@@ -370,6 +370,8 @@ def _uppgifter_lokalt(kataloger: list[Path], filer_pa_main: list[str]) -> set[st
 def _nasta(sokvag: str | None) -> None:
     rot = Path(_kor("git", "rev-parse", "--show-toplevel").strip())
     if sokvag is not None:
+        # Bara en kontroll: ger UtanforRepot om sökvägen ligger utanför repot.
+        # Resultatet behövs inte, eftersom alla specs/*/tasks.md räknas ändå.
         sokvag_fran_roten(sokvag, rot)
     _kor("git", "fetch", "--quiet", "origin", "main")
     filer_pa_main = _tasks_filer_pa_main()
