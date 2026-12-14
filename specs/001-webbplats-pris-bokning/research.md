@@ -1087,16 +1087,23 @@ rader och nya uppgifter som läggs sist i samma fas.
    id:na på `main`, vid push till `main` och när PR:en uppdateras. En krock ger etiketten
    `konflikt` och en kommentar som namnger id:na. Etiketten tas bort först när PR:en varken
    har textkonflikt eller id-krock. Etiketten varnar men spärrar inte merge. Ägaren valde att
-   pröva med det. Tolkningar i testerna: en rad som PR:en bara formulerar om (samma id tas
-   bort och läggs till) är ingen krock, en tillagd rad som ordagrant finns på `main` är ingen
-   krock, bortsett från bockrutan, som *Bocka av* kan ha bockat av efter merge (en staplad PR vars bas har squash-mergats har kvar basens rader i sin diff tills den
-   ombaseras med `--onto`, och rådet att byta id skulle då ge dubbla uppgifter), id jämförs
-   per `tasks.md`, och en krock ger etiketten
-   också när GitHub inte har räknat ut textkonflikten än. Känd rest: kommentaren skrivs bara
-   när etiketten sätts, så en PR som redan har etiketten för en textkonflikt får inte veta om
-   id-krocken förrän etiketten har tagits bort och satts igen. Går en PR:s diff inte att
-   hämta skrivs en varning i körningen, och PR:en räknas som utan id-krock, så att de andra
-   PR:erna ändå behandlas.
+   pröva med det.
+
+   Tolkningar i testerna:
+   - En rad som PR:en bara formulerar om (samma id tas bort och läggs till) är ingen krock.
+   - En tillagd rad som ordagrant finns på `main` är ingen krock. En staplad PR vars bas har
+     squash-mergats har kvar basens rader i sin diff tills den ombaseras med `--onto`, och
+     rådet att byta id skulle då ge dubbla uppgifter.
+   - Bockrutan räknas inte i den jämförelsen, eftersom *Bocka av* kan ha bockat av raden på
+     `main` efter merge.
+   - Id jämförs per `tasks.md`.
+   - En krock ger etiketten också när GitHub inte har räknat ut textkonflikten än.
+
+   Kända rester:
+   - Kommentaren skrivs bara när etiketten sätts. En PR som redan har etiketten för en
+     textkonflikt får inte veta om id-krocken förrän etiketten har tagits bort och satts igen.
+   - Går en PR:s diff inte att hämta skrivs en varning i körningen, och PR:en räknas som utan
+     id-krock, så att de andra PR:erna ändå behandlas.
 
 Squash är standard vid merge. Det minskar inte antalet konflikter, men en konflikt löses med en
 ombasning utan att historiken på `main` skrivs om.
