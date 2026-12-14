@@ -218,6 +218,18 @@ Går en rad inte att skriva nekas anropet. Filen ligger i sessionens egen katalo
 hookarna körs i sandlådan, så en session kan själv skriva i den. Den är underlag för att
 justera reglerna (T199), inte ett bevis. Nonos logg skrivs utanför sandlådan.
 
+## Vem som svarar
+
+Startas sessionen av en huvudagent svarar huvudagenten på frågorna, utom frågor om
+säkerhet, krav, arbetssättet och avvikelser från konstitutionen, som går till ägaren
+(research R34, *Huvudagenten som motpart*). Svaret kommer i en ny start på samma gren, med
+frågan och svaret i uppgiften. Dialogen står i PR:ens avsnitt *Dialog med den autonoma
+sessionen*.
+
+**För agenten**: ställ frågan på samma sätt vem som än svarar. Öppna alltid PR:en som
+utkast, också när `make check` är grön. Förgranskningen görs efter att du har slutat, och
+sedan markeras PR:en som klar utanför sandlådan.
+
 ## För agenten: GitHub i en autonom session
 
 `gh pr create`, `gh pr view`, `gh pr checks` och de andra färdiga kommandona fungerar inte.
