@@ -74,8 +74,9 @@ dig.
 
 - Du läser men ändrar inget. `Bash` får köra läsande kommandon fritt, med pipes och kedjor:
   `grep`, `rg`, `git log`, `git diff`, `git show`, `git grep`, `cat`, `sed -n`, `head`, `jq`,
-  `gh pr view`, `diff` och `checks`, `gh run view`, `uv run pytest` och liknande. Verktygen
-  `Grep` och `Glob` har du inte, så sök med `grep` i stället för att läsa hela filer.
+  `gh pr view`, `diff` och `checks`, `gh run view` och liknande. Kör inga skript eller tester
+  från PR:en (skillen `granska-pr`, *Gränser*). CI kör dem. Verktygen `Grep` och `Glob` har
+  du inte, så sök med `grep` i stället för att läsa hela filer.
   `scripts/subagentskydd.py` nekar en spärrlista med vanliga kommandon som ändrar repot, GitHub eller filer (research R37
   punkt 6): skrivande `git`, `gh` med andra än läsande underkommandon, `rm`, `mv`, `cp`,
   `tee`, `sed -i`, `find -exec` och omdirigering till fil. Skälet namnger kommandot. Försök
