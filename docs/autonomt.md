@@ -239,8 +239,7 @@ Använd `gh api`:
 ```sh
 R=repos/Zappiamo-AB/dj-piggvar
 git push origin HEAD                                            # grenen (git push utan argument fungerar inte)
-gh api -X POST $R/pulls -f title="…" -f head=<gren> -f base=main -f body="…"   # öppna PR
-gh api -X POST $R/pulls -f title="…" -f head=<gren> -f base=main -F draft=true -f body="…"   # utkast
+gh api -X POST $R/pulls -f title="…" -f head=<gren> -f base=main -F draft=true -f body="…"   # öppna PR som utkast
 gh api -X PATCH $R/pulls/<nr> -f body="…"                       # ändra beskrivningen
 gh api -X POST $R/issues/<nr>/comments -f body="…"              # kommentera
 gh api $R/commits/<sha>/check-runs --jq '.check_runs[] | "\(.name): \(.conclusion)"'   # CI
@@ -257,8 +256,8 @@ sedan grenen skapades måste grenen uppdateras, annars blir PR:en inte granskad
 Ombasera inte själv (`git rebase`, `git merge origin/main`, `git pull`). Har `main` ändrat
 en fil som är skrivskyddad i sandlådan stannar git halvvägs med `could not detach HEAD` och
 lämnar worktreen med ändringar som inte är dina (research R34, *Provkörningen*, fynd 2).
-Behöver grenen uppdateras: pusha det som är gjort och fråga ägaren, som ombaserar utanför
-sandlådan.
+Behöver grenen uppdateras: pusha det som är gjort och fråga. Huvudagenten eller ägaren
+ombaserar utanför sandlådan.
 
 ## Felsökning
 
