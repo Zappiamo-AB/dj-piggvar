@@ -140,7 +140,7 @@ anropsräknare för begränsning och dubblettnycklar. Allt rensas med DynamoDB T
 - Ordningen i `ta_emot`: (1) omräkning av priset, där ett ogiltigt event ger `OgiltigtEvent`
   (422), (2) honeypot, (3) läsning av dubblettnyckeln, (4) begränsningarna (R7), (5) jämförelse
   med visad summa (R10) och (6) sparande med nyckeln. Priset räknas en gång. Att det räknas
-  före honeypot är ägarens beslut 2026-12-13 (T226): ett spaminskick med ett ogiltigt event får
+  före honeypot är ägarens beslut 2026-12-13 (T223): ett spaminskick med ett ogiltigt event får
   422 och inte ett falskt kvitto, och det falska kvittot visar det uträknade priset. En
   möjlig dubblett räknas alltså inte mot gränserna, så att några omladdningar utan JavaScript
   inte förbrukar gränsen på 3 per e-postadress och dygn. Ett ja med `skicka_igen` räknas.

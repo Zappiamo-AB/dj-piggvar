@@ -1,4 +1,4 @@
-"""Användningsfallet ta emot en bokningsförfrågan (T069, T220, T226, research R5, R7 och R10).
+"""Användningsfallet ta emot en bokningsförfrågan (T069, T220, T223, research R5, R7 och R10).
 
 Ordningen är (1) omräkning av priset, där ett ogiltigt event stoppar, (2) honeypot, (3) läsning
 av dubblettnyckeln, (4) begränsningarna, (5) jämförelse med den visade summan och (6) sparande
@@ -56,7 +56,7 @@ class OgiltigtEvent:
 class HoneypotIfylld:
     """Inskicket är spam. Svaret ser lyckat ut, men inget sparas eller skickas (R7).
 
-    Det falska kvittot visar det uträknade priset (ägarens beslut 2026-12-13, T226).
+    Det falska kvittot visar det uträknade priset (ägarens beslut 2026-12-13, T223).
     """
 
     prisforslag: Prisforslag

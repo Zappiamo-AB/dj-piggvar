@@ -439,7 +439,7 @@ def test_us2_s7_honeypot_ger_201_med_kvitto_utan_att_nagot_sparas(tabell: str) -
 
 
 def test_us2_s7_kvittot_vid_honeypot_har_det_utraknade_priset() -> None:
-    """Ägarens beslut 2026-12-13 (T226): priset räknas i användningsfallet före honeypot."""
+    """Ägarens beslut 2026-12-13 (T223): priset räknas i användningsfallet före honeypot."""
     spam = {**GILTIG, "webbplats": "https://spam.example", "visad_summa_inkl_moms": 3500}
     status, kropp = _anropa_json(spam)
     assert status == 201
@@ -447,7 +447,7 @@ def test_us2_s7_kvittot_vid_honeypot_har_det_utraknade_priset() -> None:
 
 
 def test_us2_s7_honeypot_med_ogiltigt_event_ger_422(tabell: str) -> None:
-    """Ägarens beslut 2026-12-13 (T226): ett ogiltigt event ger 422 även vid honeypot."""
+    """Ägarens beslut 2026-12-13 (T223): ett ogiltigt event ger 422 även vid honeypot."""
     spam = {**GILTIG, "postnummer": "000 00", "webbplats": "https://spam.example"}
     status, kropp = _anropa_json(spam)
     assert status == 422
@@ -720,7 +720,7 @@ def test_us2_s5_fel_i_eventet_anges_per_falt_med_prissattningens_texter() -> Non
 
 
 def test_us2_s5_fel_i_eventet_sparar_och_raknar_inget(tabell: str) -> None:
-    """T226: ett ogiltigt event stoppar före dubblettnyckeln och begränsningarna."""
+    """T223: ett ogiltigt event stoppar före dubblettnyckeln och begränsningarna."""
     assert _anropa_json({**GILTIG, "postnummer": "000 00"})[0] == 422
     assert _poster(tabell) == [], "inget sparas och inget räknas"
 
@@ -737,7 +737,7 @@ def test_us2_s5_fel_i_eventet_sparar_och_raknar_inget(tabell: str) -> None:
 def test_priset_raknas_ut_en_gang_per_forfragan(
     monkeypatch: pytest.MonkeyPatch, andring: dict[str, Any], status: int
 ) -> None:
-    """T226: ingången räknar inte ut priset före användningsfallet."""
+    """T223: ingången räknar inte ut priset före användningsfallet."""
     utrakningar = _rakna_utrakningarna(monkeypatch)
     assert _anropa_json({**GILTIG, **andring})[0] == status
     assert len(utrakningar) == 1

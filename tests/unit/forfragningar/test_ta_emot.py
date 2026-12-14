@@ -1,8 +1,8 @@
-"""Användningsfallet ta_emot_forfragan (T069, T220, T226, research R5, R7 och R10, FR-056).
+"""Användningsfallet ta_emot_forfragan (T069, T220, T223, research R5, R7 och R10, FR-056).
 
 Ordningen är (1) omräkning av priset, där ett ogiltigt event stoppar, (2) honeypot, (3) läsning
 av dubblettnyckeln, (4) begränsningarna, (5) jämförelse med visad summa och (6) sparande med
-nyckeln från steg 3. Priset räknas en gång (T226). Ett väntat utfall returneras som ett värde.
+nyckeln från steg 3. Priset räknas en gång (T223). Ett väntat utfall returneras som ett värde.
 Tekniska fel är undantag.
 
 Förfrågningsarkivet är minnesvarianten. Testerna ser vad som sparades genom en underklass som
@@ -271,7 +271,7 @@ def test_us2_s7_honeypot_ser_lyckad_ut_men_inget_sparas_eller_raknas(
 def test_us2_s7_honeypot_har_det_utraknade_priset_for_det_falska_kvittot(
     miljo: Miljo, privat: dict[str, Any], prisforslag: Prisforslag
 ) -> None:
-    """Ägarens beslut 2026-12-13 (T226): kvittot vid honeypot visar det uträknade priset,
+    """Ägarens beslut 2026-12-13 (T223): kvittot vid honeypot visar det uträknade priset,
     också när den visade summan är en annan."""
     spam = _inskick(
         privat,
@@ -292,7 +292,7 @@ def test_honeypot_provas_fore_dubblettnyckeln(
     assert miljo.ta_emot(spam) == HoneypotIfylld(prisforslag=prisforslag)
 
 
-# --- Ogiltigt event (US2-5, T226) ---
+# --- Ogiltigt event (US2-5, T223) ---
 
 
 def test_us2_s5_ogiltigt_event_ger_felen_och_inget_sparas_eller_raknas(
@@ -311,7 +311,7 @@ def test_us2_s5_ogiltigt_event_ger_felen_och_inget_sparas_eller_raknas(
 def test_us2_s7_ogiltigt_event_provas_fore_honeypot(
     miljo: Miljo, privat: dict[str, Any], prisforslag: Prisforslag
 ) -> None:
-    """Ägarens beslut 2026-12-13 (T226): ett ogiltigt event ger 422 även vid honeypot."""
+    """Ägarens beslut 2026-12-13 (T223): ett ogiltigt event ger 422 även vid honeypot."""
     spam = _inskick(privat, prisforslag, postnummer="000 00", webbplats="https://spam.example")
 
     utfall = miljo.ta_emot(spam)
@@ -601,7 +601,7 @@ def test_passerat_datum_ger_ogiltigt_event_och_inget_sparas(
     assert miljo.arkiv.gallande_dubblett(dubblettnyckel(passerat.uppgifter), NU) is None
 
 
-# --- Priset och dubblettnyckeln räknas en gång (T220, T226) ---
+# --- Priset och dubblettnyckeln räknas en gång (T220, T223) ---
 
 
 def test_priset_raknas_ut_en_gang_nar_forfragan_tas_emot(miljo: Miljo, inskick: Inskick) -> None:
