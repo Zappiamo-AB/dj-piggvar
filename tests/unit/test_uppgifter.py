@@ -1,6 +1,10 @@
 """Skriptet som delar ut uppgifts-id och bockar av uppgifter efter merge (R33, T169, T170)."""
 
+import os
+import subprocess
 import sys
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
@@ -87,14 +91,49 @@ def test_bocka_av_i_filer_med_en_spec(tmp_path: Path) -> None:
     assert "- [X] T010 Bygg sidan" in fil.read_text()
 
 
-@pytest.mark.parametrize(
-    "fil", sorted((ROT / "specs").glob("*/tasks.md")), ids=lambda p: p.parent.name
-)
-def test_uppgifts_id_ar_unika(fil: Path) -> None:
-    """Två sessioner kan lägga till samma id utan textkonflikt. Testet körs på merge-resultatet."""
-    rader = skript.UPPGIFTSRAD.findall(fil.read_text())
-    dubbletter = sorted({id_ for id_ in rader if rader.count(id_) > 1})
+def _filer_per_id(filer: list[Path]) -> dict[str, list[str]]:
+    """Filen för varje uppgiftsrad, per id. Ett id som står två gånger har två filer."""
+    filer_per_id: dict[str, list[str]] = {}
+    for fil in filer:
+        for id_ in skript.UPPGIFTSRAD.findall(fil.read_text()):
+            filer_per_id.setdefault(id_, []).append(str(fil))
+    return filer_per_id
+
+
+def _kontrollera_unika_id(filer: list[Path]) -> None:
+    """Varje id får stå på en enda uppgiftsrad, i alla `tasks.md` tillsammans (research R37)."""
+    dubbletter = [
+        f"{id_} i {' och '.join(platser)}"
+        for id_, platser in sorted(_filer_per_id(filer).items())
+        if len(platser) > 1
+    ]
     assert dubbletter == [], f"Samma id på flera uppgifter: {dubbletter}. Ge den nyare ett nytt id."
+
+
+def test_uppgifts_id_ar_unika_i_alla_specar() -> None:
+    """Två sessioner kan lägga till samma id utan textkonflikt. Testet körs på merge-resultatet."""
+    _kontrollera_unika_id(sorted((ROT / "specs").glob("*/tasks.md")))
+
+
+def test_002_us3_s4_samma_id_i_tva_specar_namnger_id_och_bada_filerna(tmp_path: Path) -> None:
+    forsta = tmp_path / "001-webbplats-pris-bokning" / "tasks.md"
+    andra = tmp_path / "002-arbetssatt" / "tasks.md"
+    for fil, text in ((forsta, "- [ ] T223 En uppgift\n"), (andra, "- [ ] T223 En annan\n")):
+        fil.parent.mkdir()
+        fil.write_text(text)
+    with pytest.raises(AssertionError) as fel:
+        _kontrollera_unika_id([forsta, andra])
+    assert "T223" in str(fel.value)
+    assert str(forsta) in str(fel.value)
+    assert str(andra) in str(fel.value)
+
+
+def test_samma_id_tva_ganger_i_en_spec_namnger_id_och_filen(tmp_path: Path) -> None:
+    fil = tmp_path / "tasks.md"
+    fil.write_text("- [ ] T223 En uppgift\n- [X] T223 En annan\n")
+    with pytest.raises(AssertionError, match="T223") as fel:
+        _kontrollera_unika_id([fil])
+    assert str(fil) in str(fel.value)
 
 
 TASKS_FIL = "specs/001-webbplats/tasks.md"
@@ -328,3 +367,162 @@ def test_kort_pa_boarden_utan_faltet_framdrift_ger_ett_tydligt_fel() -> None:
     svar = {"data": {"organization": {"projectV2": {"id": "PVT_1", "field": None}}}}
     with pytest.raises(skript.FaltetSaknas, match="Framdrift"):
         skript.kort_pa_boarden(svar)
+
+
+# `nasta` med två specar (spec 002 US3, research R37 punkt 4). Testerna kör skriptet i ett
+# riktigt git-repo under `tmp_path`, med en egen `origin` och ett falskt `gh` först i PATH.
+
+SKRIPT = ROT / "scripts" / "uppgifter.py"
+SPEC_001 = "specs/001-webbplats-pris-bokning/tasks.md"
+SPEC_002 = "specs/002-arbetssatt/tasks.md"
+TASKS_001 = "## Fas 1\n\n- [X] T239 Klar uppgift\n- [ ] T240 Den högsta i spec 001\n"
+TASKS_002 = "## Fas 3\n\n- [X] T234 Klar uppgift\n- [ ] T236 Den högsta i spec 002\n"
+
+FALSKT_GH = """#!/bin/sh
+case "$1 $2" in
+  "pr list") cat "$FALSKT_GH_KATALOG/pr-lista.json" ;;
+  "pr diff") cat "$FALSKT_GH_KATALOG/pr-$3.diff" ;;
+esac
+"""
+
+
+@dataclass(frozen=True)
+class Repo:
+    """En klon av `origin` med båda specarna på `main`, och miljön som skriptet körs med."""
+
+    rot: Path
+    origin: Path
+    gh: Path
+    miljo: dict[str, str]
+
+
+def _miljo_med_falskt_gh(katalog: Path) -> dict[str, str]:
+    """Miljön för git och skriptet: utan globala git-inställningar, med ett `gh` utan nät."""
+    katalog.mkdir()
+    gh = katalog / "gh"
+    gh.write_text(FALSKT_GH)
+    gh.chmod(0o755)
+    (katalog / "pr-lista.json").write_text("[]")
+    miljo = {namn: varde for namn, varde in os.environ.items() if not namn.startswith("GIT_")}
+    return miljo | {
+        "PATH": f"{katalog}{os.pathsep}{os.environ['PATH']}",
+        "FALSKT_GH_KATALOG": str(katalog),
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_AUTHOR_NAME": "Test",
+        "GIT_AUTHOR_EMAIL": "test@example.se",
+        "GIT_COMMITTER_NAME": "Test",
+        "GIT_COMMITTER_EMAIL": "test@example.se",
+    }
+
+
+def _git(katalog: Path, miljo: dict[str, str], *argument: str) -> None:
+    subprocess.run(
+        ("git", "-C", str(katalog), *argument), env=miljo, check=True, capture_output=True
+    )
+
+
+def _skriv(katalog: Path, fil: str, text: str) -> None:
+    sokvag = katalog / fil
+    sokvag.parent.mkdir(parents=True, exist_ok=True)
+    sokvag.write_text(text)
+
+
+def _committa_och_pusha(katalog: Path, miljo: dict[str, str], meddelande: str) -> None:
+    _git(katalog, miljo, "add", "-A")
+    _git(katalog, miljo, "commit", "--quiet", "-m", meddelande)
+    _git(katalog, miljo, "push", "--quiet", "origin", "main")
+
+
+@pytest.fixture
+def repo(tmp_path: Path) -> Repo:
+    miljo = _miljo_med_falskt_gh(tmp_path / "falskt-gh")
+    origin, rot = tmp_path / "origin.git", tmp_path / "klon"
+    _git(tmp_path, miljo, "init", "--quiet", "--bare", "-b", "main", str(origin))
+    _git(tmp_path, miljo, "clone", "--quiet", str(origin), str(rot))
+    _git(rot, miljo, "checkout", "--quiet", "-b", "main")
+    _skriv(rot, SPEC_001, TASKS_001)
+    _skriv(rot, SPEC_002, TASKS_002)
+    _committa_och_pusha(rot, miljo, "Två specar")
+    return Repo(rot=rot, origin=origin, gh=tmp_path / "falskt-gh", miljo=miljo)
+
+
+def _nasta(repo: Repo, *argument: str) -> subprocess.CompletedProcess[str]:
+    kommando = (sys.executable, str(SKRIPT), "nasta", *argument)
+    return subprocess.run(
+        kommando, cwd=repo.rot, env=repo.miljo, capture_output=True, text=True, check=False
+    )
+
+
+def _ny_uppgift_i_spec_001(id_: str) -> str:
+    return f"{TASKS_001}- [ ] {id_} Ny uppgift i spec 001\n"
+
+
+def test_002_us3_s1_nasta_med_sokvag_raknar_med_alla_specars_tasks(repo: Repo) -> None:
+    svar = _nasta(repo, SPEC_002)
+    assert (svar.stdout.strip(), svar.returncode) == ("T241", 0), svar.stderr
+
+
+def test_002_us3_s2_nasta_utan_sokvag_raknar_med_alla_specars_tasks(repo: Repo) -> None:
+    svar = _nasta(repo)
+    assert (svar.stdout.strip(), svar.returncode) == ("T241", 0), svar.stderr
+
+
+def _t250_i_en_oppen_pr(repo: Repo) -> None:
+    diff = "\n".join(
+        [
+            f"diff --git a/{SPEC_001} b/{SPEC_001}",
+            f"--- a/{SPEC_001}",
+            f"+++ b/{SPEC_001}",
+            "@@ -3,2 +3,3 @@",
+            " - [X] T239 Klar uppgift",
+            " - [ ] T240 Den högsta i spec 001",
+            "+- [ ] T250 Ny uppgift i spec 001",
+            "",
+        ]
+    )
+    (repo.gh / "pr-lista.json").write_text('[{"number": 7}]')
+    (repo.gh / "pr-7.diff").write_text(diff)
+
+
+def _t250_pa_main(repo: Repo) -> None:
+    """En annan session har pushat T250 till `main`. Klonen har inte hämtat den."""
+    annan = repo.rot.parent / "annan-klon"
+    _git(repo.rot.parent, repo.miljo, "clone", "--quiet", str(repo.origin), str(annan))
+    _skriv(annan, SPEC_001, _ny_uppgift_i_spec_001("T250"))
+    _committa_och_pusha(annan, repo.miljo, "T250")
+
+
+def _t250_i_en_annan_worktree(repo: Repo) -> None:
+    """En annan worktree har lagt till T250 utan att committa."""
+    annan = repo.rot.parent / "annan-worktree"
+    _git(repo.rot, repo.miljo, "worktree", "add", "--quiet", "-b", "annan", str(annan))
+    _skriv(annan, SPEC_001, _ny_uppgift_i_spec_001("T250"))
+
+
+def _t250_i_arbetskopian(repo: Repo) -> None:
+    _skriv(repo.rot, SPEC_001, _ny_uppgift_i_spec_001("T250"))
+
+
+@pytest.mark.parametrize(
+    "lagg_till_t250",
+    [_t250_i_en_oppen_pr, _t250_pa_main, _t250_i_en_annan_worktree, _t250_i_arbetskopian],
+    ids=lambda kalla: kalla.__name__.removeprefix("_t250_"),
+)
+def test_nasta_raknar_med_id_i_en_annan_specs_tasks(
+    repo: Repo, lagg_till_t250: Callable[[Repo], None]
+) -> None:
+    """`nasta` räknar med alla `specs/*/tasks.md` i varje källa (research R37 punkt 4, T237)."""
+    lagg_till_t250(repo)
+    svar = _nasta(repo, SPEC_002)
+    assert (svar.stdout.strip(), svar.returncode) == ("T251", 0), svar.stderr
+
+
+def test_worktree_som_saknar_en_specs_tasks_hoppas_over_med_varning(repo: Repo) -> None:
+    """Spec 002, edge case: en `tasks.md` som saknas i en worktree hoppas över (T230)."""
+    gammal = repo.rot.parent / "gammal-worktree"
+    _git(repo.rot, repo.miljo, "worktree", "add", "--quiet", "-b", "gammal", str(gammal))
+    (gammal / SPEC_002).unlink()
+    svar = _nasta(repo, SPEC_002)
+    assert (svar.stdout.strip(), svar.returncode) == ("T241", 0), svar.stderr
+    assert svar.stderr != ""
