@@ -95,19 +95,29 @@ Fas 8 i spec 001 hade 74 uppgifter, de flesta om arbetssättet.
      citattecken, till exempel `grep`, `rg`, `git grep`, `git show`, `git log`, `git diff`,
      `git ls-tree`, `cat`, `head`, `tail`, `sed -n`, `wc`, `ls`, `find`, `jq`, `sort`, `uniq`
      och läsande `gh`. Sökvägar prövas inte.
-   - `Bash` nekar det som ändrar repot, GitHub eller filer, var det än står i kommandot:
+   - `Bash` nekar det som ändrar repot, GitHub eller filer, i varje led i en kedja eller pipe
+     och i `$(…)` och backtick. Ett ord inom citattecken som bara är text, till exempel
+     mönstret i `grep -n "git push" CLAUDE.md`, räknas inte som ett kommando:
      - skrivande `git`: `commit`, `push`, `merge`, `rebase`, `reset`, `checkout`, `switch`,
-       `stash`, `tag`, `fetch` till en lokal gren (`git fetch origin main:main`) och
-       `--upload-pack`,
-     - `gh pr merge`, `close`, `ready`, `edit`, `comment` och `review`, och `gh api` med en
-       annan metod än GET (`-X`, `--method`, och `-f`/`-F` utan `-X GET`),
-     - `gh issue close`, `edit` och `comment`, och för förgranskaren och utforskaren också
-       `gh issue create` och `gh project item-edit`. Efterarbetaren behåller dem,
-     - `rm`, `mv`, `cp`, omdirigering till fil (`>`, `>>`), `tee`, `sed -i`, `find -exec`,
-       `find -delete`, och flaggorna som kör ett kommando eller skriver en fil i ugrep och
-       rg (`--filter`, `--pre`, `--save-config`), samma slags fall som `find -exec`.
-   - `Read`, `Grep` och `Glob` får läsa i repot, i sessionens `tool-results/` och i
-     sessionens scratchpad.
+       `stash`, `tag`, `fetch` till en lokal gren (`git fetch origin main:main`),
+       `--upload-pack` och `git diff --output`,
+     - `gh` med andra underkommandon än de läsande (`view`, `list`, `diff`, `checks`,
+       `status`, `search`, `field-list`, `item-list`, och `gh api` med metoden GET). Det
+       nekar till exempel `gh pr merge`, `close`, `ready`, `create`, `edit`, `comment` och
+       `review`, `gh issue close`, `delete` och `comment`, `gh run rerun` och `gh api` med
+       `-X`/`--method` annat än GET eller med fält (`-f`, `-F`, `--field`, `--raw-field`)
+       utan `-X GET`. Efterarbetaren får dessutom `gh issue create` och
+       `gh project item-edit`, som förut,
+     - `rm`, `mv`, `cp`, omdirigering till fil (`>`, `>>`; `2>/dev/null` och `2>&1` tillåts),
+       `tee`, `sed -i` och `sed --in-place`, `find -exec`, `-execdir`, `-ok` och `-delete`,
+       och flaggorna som kör ett kommando eller skriver en fil i ugrep och rg (`--filter`,
+       `--pre`, `--save-config`), samma slags fall som `find -exec`.
+   - Kommandon som varken står här eller ändrar något tillåts, till exempel `uv run pytest`,
+     `make check` och `python3` som läser. Det är en spärrlista, inte en tillåtlista.
+   - `Read`, `Grep` och `Glob` får för förgranskaren och utforskaren läsa i repot, i
+     sessionens `tool-results/` och i sessionens scratchpad. Sessionen känns igen på fälten
+     `session_id` och `transcript_path` i hookens indata. Efterarbetarens `Read` prövar inga
+     sökvägar, som förut.
 
    *Kända rester*: spärrlistan går att komma runt, till exempel med `| sh` eller ett skript i
    ett annat språk. Det är avsiktligt och stämmer med motiveringen ovan. `Bash` kan också
