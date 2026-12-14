@@ -2,8 +2,8 @@
 
 Numret är `DP-` och sex slumpade tecken i Crockford Base32, till exempel `DP-7K3M9Q`.
 Alfabetet saknar I, L, O och U, så att numret går att läsa upp utan förväxlingar.
-Att numret är unikt säkras av en villkorad skrivning: krockar det provas ett nytt, och
-försöken görs i `ta_emot.py`.
+Att numret är unikt säkras av en villkorad skrivning: krockar det provas ett nytt, högst
+`ANTAL_FORSOK` gånger, och därefter ges `ReferensKrock`.
 """
 
 import re

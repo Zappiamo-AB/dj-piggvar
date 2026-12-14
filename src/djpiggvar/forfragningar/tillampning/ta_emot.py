@@ -76,7 +76,10 @@ class Beroenden:
 
 @dataclass(frozen=True)
 class _Sparunderlag:
-    """Det som sparandet behöver av inskicket: priset, tidpunkten och dubblettnyckeln."""
+    """Det som sparandet behöver: inskicket och det som `ta_emot_forfragan` har räknat fram.
+
+    Det framräknade är det omräknade priset, tidpunkten och dubblettnyckeln.
+    """
 
     inskick: Inskick
     pris: OmraknatPris
