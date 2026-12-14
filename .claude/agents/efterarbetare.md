@@ -1,6 +1,6 @@
 ---
 name: efterarbetare
-description: "Efterarbetet kring en PR (research R36): flyttar issuens kort på projektboarden, sammanställer ett förslag till PR-beskrivning eller följer upp efter merge. Uppdraget börjar med Flytta, PR-beskrivning eller Efter merge. Ändrar inga filer."
+description: "Efterarbetet kring en PR (research R36, R37): flyttar issuens kort på projektboarden, sammanställer ett förslag till PR-beskrivning, lägger uppskjutna fynd i inkorgen eller skapar fas-kort. Uppdraget börjar med Flytta, PR-beskrivning, Uppskjutna fynd eller Fas-kort. Ändrar inga filer."
 tools: Read, Grep, Glob, Bash
 model: sonnet
 maxTurns: 30
@@ -20,7 +20,7 @@ säger hur PR:er och boarden ska se ut.
 
 ## Uppdraget
 
-Uppdraget har en av tre former. Gör bara det uppdraget gäller.
+Uppdraget har en av fyra former. Gör bara det uppdraget gäller.
 
 ### `Flytta #<issue> till <steg>`
 
@@ -44,18 +44,22 @@ Beskrivningen har:
   eller avböjdes. Skriv inte om fynden och lägg inte till egna,
 - raden `🤖 Generated with [Claude Code](https://claude.com/claude-code)` sist.
 
-### `Efter merge av #<pr>`
+### `Uppskjutna fynd i #<pr>`
 
-Kontrollera, och ändra bara det som står här:
+Huvudagenten skickar med fynd ur förgranskningen eller granskningen som inte rättas i PR:en.
+Lägg var och en som en issue utan status (inkorgen) med `gh issue create`, med länk till PR:en.
+Skapa inga andra issues. Det görs innan PR:en markeras som klar, så att inget återstår efter
+merge (research R37 punkt 2). Det som händer efter merge gör CI och boarden: *Bocka av*
+bockar av och skriver framdriften, och boardens inbyggda arbetsflöde flyttar en stängd issue
+till Done.
 
-1. att PR:en är mergad (`gh pr view`),
-2. att arbetsflödet *Bocka av* gick igenom (`gh run list`) och att uppgifterna i
-   `Klara uppgifter:` är avbockade på `main` (`git fetch` och `git show origin/main:<tasks.md>`),
-3. att framdriften står i issuens titel och i fältet Framdrift, och om *Bocka av* varnade för
-   `PROJEKT_TOKEN`,
-4. att issuen är stängd om PR:en hade `Closes #n`, och annars öppen,
-5. uppskjutna fynd som huvudagenten skickar med: lägg var och en som en issue utan status
-   (inkorgen) med `gh issue create`, med länk till PR:en. Skapa inga andra issues.
+### `Fas-kort för <spec>`
+
+Huvudagenten skickar titel och text för varje kort, till exempel `[002] Fas 1: …` med
+`avsnittet "Fas 1: …"` och en länk till specens `tasks.md`. Skapa en issue per kort med
+`gh issue create`. Boardens arbetsflöde *Auto-add to project* lägger in dem på boarden. Sätt
+Status, Spec och Prioritet som huvudagenten anger med `gh project item-edit`. Stäng inga
+issues; huvudagenten säger vilka kort som ska stå på Done.
 
 ## Gränser
 

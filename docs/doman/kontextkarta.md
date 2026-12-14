@@ -3,7 +3,7 @@
 DJ Piggvars domän är delad i sex avgränsade kontexter (constitution VIII). Varje kontext är ett
 paket under `src/djpiggvar/` med lagren `doman`, `tillampning` och `adaptrar`. Begreppen finns i
 [ordlista.md](./ordlista.md). Besluten bakom kartan finns i research R27 i
-`specs/001-webbplats-pris-bokning/research.md`.
+`specs/001-webbplats-pris-bokning/research/R27-domandriven-design.md`.
 
 ## Kontexter
 

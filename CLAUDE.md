@@ -7,8 +7,12 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
 ## Styrande dokument
 
 - `.specify/memory/constitution.md` (2.6.0) står över allt annat. Läs den före större ändringar.
-- Aktuell funktion: `specs/001-webbplats-pris-bokning/` (spec, plan, research, data-model,
+- Webbplatsen: `specs/001-webbplats-pris-bokning/` (spec, plan, research, data-model,
   contracts, quickstart, tasks).
+- Arbetssättet: `specs/002-arbetssatt/` (spec, plan, research, tasks): granskning, parallella
+  sessioner, autonoma sessioner, subagenter och arbetsflödet kring en PR (research R37).
+- Besluten står i en fil per beslut i `research/` i varje spec, med `research.md` som index.
+  Numren är unika i hela repot. Ett nytt beslut får en egen fil och en rad i indexet.
 - Domänen: `docs/doman/kontextkarta.md` och `docs/doman/ordlista.md`.
 - AWS-miljön: avsnittet "AWS-projektet" längst ner, med AWS egna regler ordagrant mellan
   markörerna. Ta inte bort blocket; uppdatera det bara genom att ersätta innehållet mellan
@@ -56,12 +60,16 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
 
 ## Arbetsflöde
 
-- Korta grenar och PR:er mot `main`. Conventional Commits. Varje PR länkar till task-id i
-  `tasks.md` och refererar till fasens issue med `Refs #n`, eller `Closes #n` när PR:en gör
-  fasen klar.
+- En PR är en vertikal skiva (research R37 punkt 1): när den är mergad fungerar minst ett
+  acceptansscenario hela vägen, med bevis. Skivan och dess uppgifter väljs i dialogen med
+  ägaren. Rättelser av arbetssättet följer med i den feature-PR som pågår när det går. En
+  rättelse som behövs för att `main` ska gå att driftsätta får en egen PR. Grenar mot
+  `main`, Conventional Commits. Varje PR länkar till task-id i `tasks.md` och refererar till
+  fasens issue med `Refs #n`, eller `Closes #n` när PR:en gör fasen klar.
 - Parallella sessioner (research R33): bocka inte av i PR:en, skriv `Klara uppgifter: T169, T170`
   i beskrivningen så bockar *Bocka av* av efter merge. Nya id tas med
-  `uv run python scripts/uppgifter.py nasta <tasks.md>`. Etiketten `konflikt` betyder att CI inte
+  `uv run python scripts/uppgifter.py nasta`, som räknar med alla specar, eftersom id:na är
+  unika i hela repot (research R37 punkt 4). Etiketten `konflikt` betyder att CI inte
   körs förrän grenen är ombaserad på `main`, eller att PR:ens nya uppgifts-id har tagits på
   `main` (T231): ta då ett nytt id med `nasta`.
 - En PR som bygger på en annan PR ombaseras efter squash-mergen med
@@ -88,8 +96,10 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   4. `forgranskare` på utkastet (nästa punkt). Rättelser går till `testskrivare` eller
      `implementerare`, inte till huvudagenten.
   5. `efterarbetare` flyttar kortet på boarden (`Flytta #12 till Review`), sammanställer ett
-     förslag till PR-beskrivning (`PR-beskrivning för #74`) och följer upp när ägaren har
-     mergat (`Efter merge av #74`).
+     förslag till PR-beskrivning (`PR-beskrivning för #74`) och lägger uppskjutna fynd som
+     issues i inkorgen (`Uppskjutna fynd i #74`) innan PR:en markeras som klar. Efter merge
+     behövs inget: *Bocka av* och boardens inbyggda arbetsflöden gör resten, och ägaren
+     behöver inte säga att PR:en är mergad (research R37 punkt 2).
 
   Undantag: kod i `infra/` och annat som rör AWS skriver huvudagenten själv, efter ägarens ja
   till ändringen, eftersom subagenterna saknar AWS-verktygen. Testerna i `tests/infra/`
@@ -181,7 +191,9 @@ Repot äger innehållet: user stories och acceptansscenarier finns i `spec.md`, 
   bara om arbetsflödet *Bocka av* varnar för att `PROJEKT_TOKEN` saknas eller misslyckas.
 - Status uppdateras med `gh project item-edit` när arbetet byter steg (huvudagenten lämnar
   det till `efterarbetare`, research R36). Status Done stänger
-  issuen automatiskt.
+  issuen automatiskt. Boardens inbyggda arbetsflöden flyttar en issue till Review när en PR
+  länkas till den med `Closes #n`, och till Done när issuen stängs (research R37 punkt 2).
+  En PR med `Refs #n` länkas inte, så då behövs `Flytta #n till Review`.
 - Nya idéer och buggar läggs som issues utan status (inkorgen). När något ska byggas blir det en
   ny spec eller ett tillägg i en befintlig, och då får det egna fas-kort.
 

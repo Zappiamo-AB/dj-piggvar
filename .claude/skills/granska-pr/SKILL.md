@@ -38,7 +38,7 @@ PR-numret är `$ARGUMENTS` (eller står i uppdraget du fick).
    - `.specify/memory/constitution.md` hela.
    - `CLAUDE.md`.
    - De uppgifter i `specs/*/tasks.md` som PR:en anger, och de delar av `spec.md`,
-     `data-model.md`, `contracts/` och `research.md` som uppgifterna pekar på.
+     `data-model.md`, `contracts/` och besluten i `research/` som uppgifterna pekar på.
    - `docs/doman/ordlista.md` och `docs/doman/kontextkarta.md` om PR:en ändrar kod i `src/`.
 4. Läs de ändrade filerna i sin helhet där diffen inte räcker, och den kod som anropar dem.
 

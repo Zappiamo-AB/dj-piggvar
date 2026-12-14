@@ -1,0 +1,24 @@
+# R17. Beroenden (constitution III)
+
+Del av [research för 001-webbplats-pris-bokning](../research.md).
+
+| Beroende | Var | Motivering |
+|----------|-----|------------|
+| Jinja2 | bygge, Lambda | Delade mallar för sidor, svar utan JavaScript och mejl (R2) |
+| Pydantic v2 | Lambda | Validering vid API-gränsen med fel per fält (R11) |
+| tzdata | Lambda | Tidszonen Europe/Stockholm för datumgränserna (US1-10). `zoneinfo` använder paketet när systemet saknar tidszonsdata, vilket inte är garanterat i Lambdas körmiljö. Bara data, underhålls av Pythons kärnutvecklare |
+| boto3 | Lambda (finns i körmiljön) | DynamoDB och SES |
+| aws-cdk-lib, constructs | infrastruktur | IaC (R4) |
+| pytest, pytest-cov, hypothesis, moto, pytest-playwright | utveckling | Tester (R15) |
+| ruff, mypy | utveckling | Constitution III |
+| typescript, @biomejs/biome | utveckling (Node) | Kalkylatorns skript, lint och format |
+| @lhci/cli | CI (via npx) | Lighthouse-grinden |
+| axe-core | utveckling (Node) | Kontrollerna av WCAG 2.1 AA i Playwright (T133). Lighthouse använder samma regler men bara på ett urval av sidor och utan att testet kan klicka. Bara en fil som läses in i sidan i testerna, inga egna beroenden |
+| uv | verktyg | Snabb och låst Python-miljö, paketerar Lambdan |
+| import-linter | utveckling | Arkitekturkontrollen i constitution VIII: lager och kontextgränser (R27) |
+| Pillow | utveckling | Jämför skärmbilder före och efter i den visuella granskningen (R30) |
+| sanity (Sanity Studio, React) | `cms/` (Node, revision 2) | Redigeringsverktyget och innehållsmodellen som kod (R18). Körs inte på sajten |
+| @sanity/cli | CI (via npx) | Driftsätta Studio och exportera dataset (R24) |
+
+Hämtningen från Sanity görs med `urllib` i standardbiblioteket, och bildstorlekar tas fram
+med Sanitys bild-API vid bygget. Inga nya Python-beroenden behövs för CMS:et.

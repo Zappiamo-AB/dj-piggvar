@@ -1,0 +1,121 @@
+# Feature Specification: Arbetssättet för specdriven agentisk utveckling
+
+**Feature Branch**: `002-arbetssatt`
+**Created**: 2026-12-14
+**Status**: Godkänd (ägarens ja 2026-12-14, issue #103)
+**Input**: Issue #103 "Förbättra arbetsflödet". Spec 002 samlar det som tidigare stod i spec 001
+om hur repot byggs: granskning, parallella sessioner, autonoma sessioner, subagenter och
+arbetsflödet kring en PR. Spec 001 beskriver webbplatsen och dess drift.
+
+## Revisionshistorik
+
+- **Revision 1** (2026-12-14, issue #103): specen skapas. Uppgifter och beslut om arbetssättet
+  flyttas hit från spec 001 med sina id och nummer (research R37 punkt 3). User story 1 och 2
+  beskriver i efterhand det som redan är byggt. User story 3 är ny.
+
+## Gränsen mot spec 001
+
+Spec 002 gäller hur arbetet görs: CI-arbetsflöden för granskning, avbockning och konflikter,
+kvalitetsgrindarnas verktyg, Claude Code-agenter, hooks och skydd, autonoma sessioner,
+projektboarden och publiceringen av designsystemet. Spec 001 gäller det som bygger, testar och
+driftsätter webbplatsen: produktens steg i `ci.yml` och `deploy.yml`, Sanity-flödena, AWS och
+CDK. Gränsfallen avgjordes av ägaren 2026-12-14 (research R37 punkt 3).
+
+## User Scenarios & Testing *(mandatory)*
+
+Användaren i den här specen är ägaren, som styr agenterna och mergar. Scenariernas id har
+specens nummer först, så att de inte förväxlas med scenarierna i spec 001. Testnamnen följer
+samma form: `test_002_us3_s1_...`.
+
+### User Story 1 - Granskning och parallella sessioner (Priority: P1)
+
+Ägaren ser varje PR granskad av en agent med frisk kontext, med visuellt granskningsunderlag
+och bevis per acceptansscenario, och flera sessioner kan arbeta parallellt utan att krocka i
+`tasks.md`.
+
+**Why this priority**: Utan granskning och samordning går det inte att låta agenter skriva
+koden.
+
+**Independent Test**: Uppgifterna i fas 1 i [tasks.md](./tasks.md) har egna tester i
+`tests/unit/` och provades på riktiga PR:er (research R30, R32, R33).
+
+Besluten och deras prov står i research R30, R32 och R33. Den här user storyn beskriver
+redan byggt arbete och har inga nya acceptansscenarier.
+
+### User Story 2 - Autonoma sessioner och subagenter (Priority: P2)
+
+En autonom session arbetar i en sandlåda med skyddsräcken, och en huvudagent lämnar
+delmomenten i en issue till subagenter med avgränsade roller.
+
+**Why this priority**: Ägaren har 8 timmar i veckan. Arbetet ska kunna gå vidare utan att
+ägaren godkänner varje steg, men inte utan skydd.
+
+**Independent Test**: Uppgifterna i fas 2 i [tasks.md](./tasks.md) har egna tester i
+`tests/unit/` och provkördes (research R34, R35, R36).
+
+Besluten och deras prov står i research R34, R35 och R36.
+
+### User Story 3 - Större PR:er och mindre efterarbete (Priority: P1)
+
+Ägaren granskar färre och större PR:er, där varje PR ger fungerande mjukvara. Efterarbetet
+efter merge kräver inget meddelande från ägaren, och parallella sessioner krockar mer sällan i
+Spec Kit-filerna.
+
+**Why this priority**: Ägarens tid per PR är densamma oavsett storlek (issue #103). Små PR:er
+ger mest overhead per levererad funktion.
+
+**Independent Test**: Skripten för uppgifts-id testas med enhetstester. Boardens beteende
+kontrolleras på nästa PR som stänger en issue.
+
+**Acceptance Scenarios**:
+
+1. **Given** att den högsta uppgiften i `specs/001-webbplats-pris-bokning/tasks.md` är T240
+   och den högsta i `specs/002-arbetssatt/tasks.md` är T236, **When** en session kör
+   `scripts/uppgifter.py nasta specs/002-arbetssatt/tasks.md`, **Then** får den T241.
+2. **Given** samma läge som i scenario 1, **When** en session kör `scripts/uppgifter.py nasta`
+   utan sökväg, **Then** får den T241.
+3. **Given** att en öppen PR lägger till en uppgift i `specs/002-arbetssatt/tasks.md`
+   med ett id som redan finns i `specs/001-webbplats-pris-bokning/tasks.md` på `main`,
+   **When** konfliktkontrollen körs, **Then** får PR:en etiketten `konflikt` och en kommentar
+   som namnger id:t.
+4. **Given** att samma id finns i två specars `tasks.md`, **When** testerna körs, **Then**
+   fallerar testet för unika id och namnger id:t och båda filerna.
+5. **Given** att en PR med `Closes #n` har mergats, **When** issuen stängs, **Then** står
+   issuens kort på Done utan att ägaren har skrivit något i sessionen. *(Kontrolleras för hand
+   på boarden, inget automatiskt test.)*
+
+### Edge Cases
+
+- En uppgift som bara formuleras om, eller som står ordagrant likadant på `main`, är ingen krock
+  (research R33 punkt 6, gäller oförändrat mellan specar).
+- En `tasks.md` som saknas i en worktree hoppas över med en varning, som förut (T230).
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001**: En PR MÅSTE vara en vertikal skiva: när den är mergad fungerar minst ett
+  acceptansscenario hela vägen, med bevis enligt research R30. En PR som bara ändrar
+  arbetssättet följer med en pågående feature-PR när det går (research R37 punkt 1).
+- **FR-002**: Efterarbetet efter merge MÅSTE ske utan att ägaren meddelar sessionen att PR:en är
+  mergad (research R37 punkt 2).
+- **FR-003**: Uppgifts-id MÅSTE vara unika i alla `specs/*/tasks.md` tillsammans, och
+  `scripts/uppgifter.py nasta` MÅSTE räkna med alla specar (research R37 punkt 4).
+- **FR-004**: `scripts/konflikter.py` MÅSTE räkna ett id som redan finns i en annan specs
+  `tasks.md` på `main` som en krock (research R37 punkt 4).
+- **FR-005**: Besluten MÅSTE stå i en fil per beslut i `research/`, med `research.md` som index,
+  så att Spec Kit hittar filen (research R37 punkt 3).
+
+## Success Criteria *(mandatory)*
+
+- **SC-001**: Efter tio PR:er med det nya arbetssättet har medianen för antalet uppgifter per
+  PR ökat jämfört med de tio PR:erna före #103.
+- **SC-002**: Ägaren skriver inte "PR #X är mergad" i någon session.
+- **SC-003**: Antalet PR:er som får etiketten `konflikt` för en textkonflikt i `tasks.md` eller
+  `research/` minskar jämfört med de tio PR:erna före #103.
+
+## Assumptions
+
+- GitHubs inbyggda arbetsflöden på projektboarden (*Item closed*, *Pull request linked to
+  issue*) är tillräckliga för att flytta korten. Inget eget arbetsflöde behövs.
+- Spec Kits skript behöver bara att `research.md` finns som fil (research R37 punkt 3).
