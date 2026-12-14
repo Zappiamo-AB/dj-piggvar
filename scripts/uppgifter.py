@@ -7,6 +7,8 @@ inte samma nummer, inte heller innan någon av dem har pushat:
 
     uv run python scripts/uppgifter.py nasta specs/001-webbplats-pris-bokning/tasks.md
 
+Sökvägen räknas från repots rot. En absolut sökväg görs om till en sökväg från roten, så att
+samma fil läses i varje worktree. En absolut sökväg utanför repot ger ett fel.
 En worktree som saknar filen eller inte går att läsa hoppas över med en varning på stderr.
 `nasta` skriver ändå ut ett id, och `scripts/konflikter.py` märker en krock efter merge (T231).
 
@@ -89,30 +91,52 @@ class FaltetSaknas(Exception):
     """Boarden har inget textfält som heter Framdrift, till exempel för att det har döpts om."""
 
 
+class UtanforRepot(Exception):
+    """`nasta` fick en absolut sökväg som inte ligger i repot den körs i."""
+
+
 def uppgifter_i_text(text: str) -> set[str]:
     return set(UPPGIFTSRAD.findall(text))
 
 
-def _uppgifter_pa_diffrader(diff: str, fil: str, tecken: str) -> set[str]:
-    """Id:n på uppgiftsrader i `fil` som börjar med `tecken`: `+` är tillagda, `-` borttagna."""
-    funna: set[str] = set()
+def _diffrader(diff: str, fil: str, tecken: str) -> list[str]:
+    """Raderna i `fil` som börjar med `tecken`, utan tecknet: `+` är tillagda, `-` borttagna."""
+    funna: list[str] = []
     aktuell_fil = ""
     for rad in diff.splitlines():
         if rad.startswith("+++ "):
             aktuell_fil = rad.removeprefix("+++ b/")
         elif aktuell_fil == fil and rad.startswith(tecken):
-            funna |= uppgifter_i_text(rad[1:])
+            funna.append(rad[1:])
     return funna
+
+
+def tillagda_rader_i_diff(diff: str, fil: str) -> list[str]:
+    """Raderna som en diff lägger till i `fil`, utan `+` först."""
+    return _diffrader(diff, fil, "+")
 
 
 def nya_uppgifter_i_diff(diff: str, fil: str) -> set[str]:
     """Id:n på uppgiftsrader som en diff lägger till i `fil`."""
-    return _uppgifter_pa_diffrader(diff, fil, "+")
+    return uppgifter_i_text("\n".join(tillagda_rader_i_diff(diff, fil)))
 
 
 def borttagna_uppgifter_i_diff(diff: str, fil: str) -> set[str]:
     """Id:n på uppgiftsrader som en diff tar bort ur `fil`."""
-    return _uppgifter_pa_diffrader(diff, fil, "-")
+    return uppgifter_i_text("\n".join(_diffrader(diff, fil, "-")))
+
+
+def sokvag_fran_roten(fil: str, rot: Path) -> str:
+    """Sökvägen till `fil` från repots rot `rot`. En relativ sökväg räknas redan från roten.
+
+    En absolut sökväg utanför roten ger `UtanforRepot`.
+    """
+    sokvag = Path(fil)
+    if not sokvag.is_absolute():
+        return fil
+    if not sokvag.is_relative_to(rot):
+        raise UtanforRepot(f"{fil} ligger inte i repot {rot}")
+    return sokvag.relative_to(rot).as_posix()
 
 
 def worktree_kataloger(utskrift: str) -> list[Path]:
@@ -293,10 +317,12 @@ def _uppgifter_i_oppna_pr(fil: str) -> set[str]:
     return nya
 
 
-def _nasta(fil: str) -> None:
+def _nasta(sokvag: str) -> None:
+    rot = Path(_kor("git", "rev-parse", "--show-toplevel").strip())
+    fil = sokvag_fran_roten(sokvag, rot)
     _kor("git", "fetch", "--quiet", "origin", "main")
     pa_main = uppgifter_i_text(_kor("git", "show", f"origin/main:{fil}"))
-    lokalt = uppgifter_i_text(Path(fil).read_text())
+    lokalt = uppgifter_i_text((rot / fil).read_text())
     kataloger = worktree_kataloger(_kor("git", "worktree", "list", "--porcelain"))
     i_worktrees = uppgifter_i_worktrees(kataloger, fil)
     print(nasta_id(pa_main, lokalt, i_worktrees, _uppgifter_i_oppna_pr(fil)))
@@ -349,7 +375,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     underkommandon = parser.add_subparsers(dest="kommando", required=True)
     nasta = underkommandon.add_parser("nasta", help="skriv ut nästa lediga uppgifts-id")
-    nasta.add_argument("fil", help="sökvägen till tasks.md från repots rot")
+    nasta.add_argument("fil", help="sökvägen till tasks.md från repots rot, eller absolut")
     underkommandon.add_parser("bocka-av", help="bocka av uppgifterna i PR_TEXT")
     underkommandon.add_parser("framdrift", help="skriv framdriften i fasernas issues")
     underkommandon.add_parser("boarden", help="skriv framdriften i fältet Framdrift på boarden")
@@ -364,6 +390,8 @@ def main() -> None:
         sys.exit(f"Fel: {fel}. Skriv avbockningen för hand.")
     except FaltetSaknas as fel:
         sys.exit(f"Fel: {fel}. Döp tillbaka fältet eller ändra BOARDEN i scripts/uppgifter.py.")
+    except UtanforRepot as fel:
+        sys.exit(f"Fel: {fel}. Kör nasta i repot, med sökvägen till tasks.md från roten.")
 
 
 if __name__ == "__main__":

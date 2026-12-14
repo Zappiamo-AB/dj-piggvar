@@ -7,7 +7,9 @@ varför och vad som ska göras.
 Samma etikett sätts vid en id-krock (T231): PR:en lägger till ett uppgifts-id i en `tasks.md`
 som redan finns i samma fil på `main`. Det ger ingen textkonflikt, och testet för unika id körs
 när PR:en pushas, inte när den mergas, så två gröna PR:er kan ge en röd `main`. Kommentaren
-namnger då id:na. Etiketten varnar men spärrar inte merge.
+namnger då id:na. Etiketten varnar men spärrar inte merge. En tillagd rad som ordagrant finns
+på `main`, bortsett från bockrutan, är ingen krock: en staplad PR vars bas har squash-mergats
+har kvar basens rader i sin diff tills den ombaseras med `--onto`.
 
 Etiketten tas bort först när PR:en varken har textkonflikt eller id-krock. Kommentaren skrivs
 bara när etiketten sätts.
@@ -28,14 +30,16 @@ köra det utan `uv sync`.
 import dataclasses
 import enum
 import json
+import re
 import subprocess
 import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from uppgifter import borttagna_uppgifter_i_diff, nya_uppgifter_i_diff, uppgifter_i_text
+from uppgifter import borttagna_uppgifter_i_diff, tillagda_rader_i_diff, uppgifter_i_text
 
+BOCKRUTA = re.compile(r"^- \[[ Xx]\] ")
 ETIKETT = "konflikt"
 FARG = "d93f0b"
 BESKRIVNING = "Konflikt med main (CI körs inte) eller uppgifts-id som redan finns på main"
@@ -112,15 +116,35 @@ def atgard(pr: Pr) -> Atgard:
     return Atgard.INGEN
 
 
-def krockande_id(diff: str, pa_main: dict[str, set[str]]) -> list[str]:
+def _utan_bockruta(rad: str) -> str:
+    """Raden med bockrutan som öppen, så att en avbockning inte räknas som en skillnad."""
+    return BOCKRUTA.sub("- [ ] ", rad, count=1)
+
+
+def _nya_rader(diff: str, fil: str, text_pa_main: str) -> list[str]:
+    """Raderna som diffen lägger till i `fil` och som inte redan finns där på `main`."""
+    pa_main = {_utan_bockruta(rad) for rad in text_pa_main.splitlines()}
+    tillagda = tillagda_rader_i_diff(diff, fil)
+    return [rad for rad in tillagda if _utan_bockruta(rad) not in pa_main]
+
+
+def _krockar_i_fil(diff: str, fil: str, text_pa_main: str) -> set[str]:
+    nya = uppgifter_i_text("\n".join(_nya_rader(diff, fil, text_pa_main)))
+    tillagda = nya - borttagna_uppgifter_i_diff(diff, fil)
+    return tillagda & uppgifter_i_text(text_pa_main)
+
+
+def krockande_id(diff: str, pa_main: dict[str, str]) -> list[str]:
     """Id:n som diffen lägger till i en `tasks.md` och som finns i samma fil på `main`.
 
+    `pa_main` är texten i varje `tasks.md` på `main`, med sökvägen från roten som nyckel.
     En rad som bara formuleras om eller flyttas (samma id tas bort och läggs till) räknas inte.
+    En tillagd rad som ordagrant finns på `main`, bortsett från bockrutan, räknas inte heller:
+    en staplad PR vars bas har squash-mergats har kvar basens rader i sin diff.
     """
     krockar: set[str] = set()
-    for fil, id_pa_main in pa_main.items():
-        tillagda = nya_uppgifter_i_diff(diff, fil) - borttagna_uppgifter_i_diff(diff, fil)
-        krockar |= tillagda & id_pa_main
+    for fil, text_pa_main in pa_main.items():
+        krockar |= _krockar_i_fil(diff, fil, text_pa_main)
     return sorted(krockar, key=lambda id_: int(id_[1:]))
 
 
@@ -170,13 +194,13 @@ def _hamta_pr() -> list[Pr]:
     return pr_lista
 
 
-def _uppgifter_pa_main() -> dict[str, set[str]]:
-    """Id:na i varje `specs/*/tasks.md`. Arbetsflödet har checkat ut `main`."""
+def _uppgifter_pa_main() -> dict[str, str]:
+    """Texten i varje `specs/*/tasks.md`. Arbetsflödet har checkat ut `main`."""
     filer = sorted(Path("specs").glob("*/tasks.md"))
-    return {fil.as_posix(): uppgifter_i_text(fil.read_text()) for fil in filer}
+    return {fil.as_posix(): fil.read_text() for fil in filer}
 
 
-def _med_id_krockar(pr: Pr, pa_main: dict[str, set[str]]) -> Pr:
+def _med_id_krockar(pr: Pr, pa_main: dict[str, str]) -> Pr:
     """PR:en med id-krockarna ur dess diff. Går diffen inte att hämta räknas den som utan krock."""
     try:
         diff = _gh("pr", "diff", str(pr.nummer))
