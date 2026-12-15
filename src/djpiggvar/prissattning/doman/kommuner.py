@@ -59,3 +59,11 @@ class Kommunkoppling:
     def kommunnamn_for(self, kommunkod: str) -> str:
         """Kommunens namn, eller koden själv (till exempel `okänd`) när namnet saknas."""
         return self.kommunnamn.get(kommunkod, kommunkod)
+
+    def plats_for(self, postnummer: str) -> str:
+        """Kommunens namn, eller postnumret ("590 10") när kommunen är okänd."""
+        kommunkod = self.kommunkod_for(postnummer)
+        if kommunkod == OKAND_KOMMUN:
+            nyckel = normalisera_postnummer(postnummer)
+            return f"{nyckel[:3]} {nyckel[3:]}"
+        return self.kommunnamn_for(kommunkod)

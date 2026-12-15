@@ -82,7 +82,7 @@ class JinjaMejl:
             referens=vy["referens"],
             eventtyp=vy["eventtyp"],
             datum=vy["datum"],
-            kommun=vy["kommun"],
+            kommun=vy["plats"],
         )
         huvud = Huvud(
             amne=markning + amne,
@@ -143,6 +143,7 @@ class JinjaMejl:
             "adress": event.adress,
             "postnummer": event.postnummer,
             "kommun": self._kommuner.kommunnamn_for(forslag.kommunkod),
+            "plats": self._kommuner.plats_for(event.postnummer),
             "zon": t(f"mejl.zon_{forslag.zon}"),
             "gaster": None
             if event.antal_gaster is None
@@ -167,5 +168,9 @@ class JinjaMejl:
         return Visningsrad(text, belopp)
 
     def _orsaker(self, resa: bool, silent_disco: bool) -> tuple[str, ...]:
-        orsaker = {"orsak_plats": resa, "orsak_silent_disco": silent_disco}
-        return tuple(self._sprak.text(f"mejl.{id_}") for id_, galler in orsaker.items() if galler)
+        orsaker: list[str] = []
+        if resa:
+            orsaker.append(self._sprak.text("mejl.orsak_plats"))
+        if silent_disco:
+            orsaker.append(self._sprak.text("mejl.orsak_silent_disco"))
+        return tuple(orsaker)
