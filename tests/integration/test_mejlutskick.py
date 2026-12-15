@@ -9,6 +9,7 @@ import email
 import email.message
 import re
 from collections.abc import Iterator
+from dataclasses import replace
 from datetime import UTC, date, datetime, time
 from email.message import EmailMessage
 from pathlib import Path
@@ -26,6 +27,8 @@ from djpiggvar.forfragningar import (
     Bokningsforfragan,
     DynamoDbForfragningar,
     Eventuppgifter,
+    Faktureringsuppgifter,
+    ForfraganMottagen,
     ForfraganRepository,
     Forfragningsuppgifter,
     Kontaktuppgifter,
@@ -36,6 +39,7 @@ from djpiggvar.forfragningar import (
 )
 from djpiggvar.gemensamt.adaptrar.mallar import kronor
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
+from djpiggvar.gemensamt.doman.organisationsnummer import Organisationsnummer
 from djpiggvar.prissattning import (
     Kommunkoppling,
     Prisforfragan,
@@ -154,6 +158,24 @@ class SandareSomNekar:
         return self._ses.skicka(meddelande)
 
 
+def _handelse(forfragan: Bokningsforfragan) -> ForfraganMottagen:
+    return ForfraganMottagen(referens=forfragan.referens, tidpunkt=forfragan.skapad)
+
+
+class ArkivDarSatningenAlltidSlarFel:
+    """Arkivet, men mejlstatusen är redan ändrad av ett annat försök när sändaren är klar."""
+
+    def __init__(self, arkiv: ForfraganRepository) -> None:
+        self._arkiv = arkiv
+
+    def __getattr__(self, namn: str) -> Any:
+        return getattr(self._arkiv, namn)
+
+    def satt_mejlstatus(self, referens: Referens, mottagare: Any, status: Any) -> bool:
+        self._arkiv.satt_mejlstatus(referens, mottagare, status)
+        return False
+
+
 def _beroenden(
     arkiv: ForfraganRepository, mejl: JinjaMejl, nekade: set[str] | None = None
 ) -> Utskicksberoenden:
@@ -183,7 +205,7 @@ def _belopp(meddelande: email.message.Message) -> set[str]:
 def test_us2_s1_mejlet_till_dj_skickas_med_reply_till_besokaren(
     arkiv: ForfraganRepository, forfragan: Bokningsforfragan, mejl: JinjaMejl
 ) -> None:
-    skicka_bekraftelser(forfragan, _beroenden(arkiv, mejl))
+    skicka_bekraftelser(_handelse(forfragan), _beroenden(arkiv, mejl))
 
     till_dj = _till(DJ_EPOST)
     assert len(till_dj) == 1
@@ -193,7 +215,7 @@ def test_us2_s1_mejlet_till_dj_skickas_med_reply_till_besokaren(
 def test_us2_s1_bekraftelsen_skickas_till_besokaren_med_reply_till_dj(
     arkiv: ForfraganRepository, forfragan: Bokningsforfragan, mejl: JinjaMejl
 ) -> None:
-    skicka_bekraftelser(forfragan, _beroenden(arkiv, mejl))
+    skicka_bekraftelser(_handelse(forfragan), _beroenden(arkiv, mejl))
 
     till_besokare = _till(BESOKARE_EPOST)
     assert len(till_besokare) == 1
@@ -210,8 +232,10 @@ def test_us2_s2_beloppen_i_de_skickade_mejlen_ar_den_sparade_posten(
     ny = _ny_forfragan()
     arkiv.spara(ny, NYCKEL, None)
 
-    skicka_bekraftelser(ny, _beroenden(arkiv, mejl))
+    skicka_bekraftelser(_handelse(ny), _beroenden(arkiv, mejl))
 
+    assert len(_till(DJ_EPOST)) == 1
+    assert len(_till(BESOKARE_EPOST)) == 1
     sparat = _post(aws)["prisforslag"]
     for belopp in (sparat["summa_inkl_moms"], sparat["moms"]):
         forvantat = _utan_blanksteg(kronor(int(belopp)))
@@ -235,7 +259,7 @@ def _post(klient: Any) -> dict[str, Any]:
 def test_us2_s6_lyckat_utskick_ger_status_skickat_for_bada(
     arkiv: ForfraganRepository, forfragan: Bokningsforfragan, mejl: JinjaMejl
 ) -> None:
-    resultat = skicka_bekraftelser(forfragan, _beroenden(arkiv, mejl))
+    resultat = skicka_bekraftelser(_handelse(forfragan), _beroenden(arkiv, mejl))
 
     status = arkiv.utskicksstatus(REFERENS)
     assert status is not None
@@ -246,7 +270,7 @@ def test_us2_s6_lyckat_utskick_ger_status_skickat_for_bada(
 def test_us2_s6_mejlfel_till_dj_ger_omforsok_och_bekraftelsen_skickas_anda(
     arkiv: ForfraganRepository, forfragan: Bokningsforfragan, mejl: JinjaMejl
 ) -> None:
-    resultat = skicka_bekraftelser(forfragan, _beroenden(arkiv, mejl, nekade={DJ_EPOST}))
+    resultat = skicka_bekraftelser(_handelse(forfragan), _beroenden(arkiv, mejl, nekade={DJ_EPOST}))
 
     status = arkiv.utskicksstatus(REFERENS)
     assert status is not None
@@ -258,9 +282,9 @@ def test_us2_s6_mejlfel_till_dj_ger_omforsok_och_bekraftelsen_skickas_anda(
 def test_us2_s6_omforsok_skickar_inte_ett_mejl_som_redan_ar_skickat(
     arkiv: ForfraganRepository, forfragan: Bokningsforfragan, mejl: JinjaMejl
 ) -> None:
-    skicka_bekraftelser(forfragan, _beroenden(arkiv, mejl, nekade={DJ_EPOST}))
+    skicka_bekraftelser(_handelse(forfragan), _beroenden(arkiv, mejl, nekade={DJ_EPOST}))
 
-    omforsok = skicka_bekraftelser(forfragan, _beroenden(arkiv, mejl))
+    omforsok = skicka_bekraftelser(_handelse(forfragan), _beroenden(arkiv, mejl))
 
     assert not omforsok.kvarstar
     assert len(_till(DJ_EPOST)) == 1
@@ -270,9 +294,9 @@ def test_us2_s6_omforsok_skickar_inte_ett_mejl_som_redan_ar_skickat(
 def test_us2_s6_ett_utskick_efter_ett_lyckat_skickar_inget_nytt(
     arkiv: ForfraganRepository, forfragan: Bokningsforfragan, mejl: JinjaMejl
 ) -> None:
-    skicka_bekraftelser(forfragan, _beroenden(arkiv, mejl))
+    skicka_bekraftelser(_handelse(forfragan), _beroenden(arkiv, mejl))
 
-    skicka_bekraftelser(forfragan, _beroenden(arkiv, mejl))
+    skicka_bekraftelser(_handelse(forfragan), _beroenden(arkiv, mejl))
 
     assert len(_skickade()) == 2
 
@@ -282,9 +306,9 @@ def test_us2_s6_sista_forsoket_ger_status_misslyckat(
 ) -> None:
     beroenden = _beroenden(arkiv, mejl, nekade={DJ_EPOST})
     for _ in range(MAX_FORSOK - 1):
-        assert skicka_bekraftelser(forfragan, beroenden).kvarstar
+        assert skicka_bekraftelser(_handelse(forfragan), beroenden).kvarstar
 
-    sista = skicka_bekraftelser(forfragan, beroenden)
+    sista = skicka_bekraftelser(_handelse(forfragan), beroenden)
 
     status = arkiv.utskicksstatus(REFERENS)
     assert status is not None
@@ -317,7 +341,7 @@ def test_us2_s6_en_forfragan_som_saknas_ger_fel(
     annan = Bokningsforfragan(**{**forfragan.__dict__, "referens": saknas})
 
     with pytest.raises(LookupError):
-        skicka_bekraftelser(annan, _beroenden(arkiv, mejl))
+        skicka_bekraftelser(_handelse(annan), _beroenden(arkiv, mejl))
 
 
 # --- Förfrågningsarkivet: villkorade statusändringar ---------------------------------------
@@ -351,3 +375,71 @@ def test_us2_s6_forsoken_raknas_upp_en_i_taget(
 
 def test_utan_forfragan_finns_ingen_utskicksstatus(arkiv: ForfraganRepository) -> None:
     assert arkiv.utskicksstatus(Referens("DP-AAAAAA")) is None
+
+
+def test_utan_forfragan_ger_hamta_ingenting(arkiv: ForfraganRepository) -> None:
+    assert arkiv.hamta(Referens("DP-AAAAAA")) is None
+
+
+def test_us2_s6_hamta_ger_den_sparade_forfragan_oforandrad(
+    arkiv: ForfraganRepository, forfragan: Bokningsforfragan
+) -> None:
+    assert arkiv.hamta(REFERENS) == forfragan
+
+
+def test_us2_s6_hamta_ger_ocksa_en_forfragan_fran_ett_foretag(
+    arkiv: ForfraganRepository,
+) -> None:
+    ny = _ny_forfragan()
+    foretag = replace(
+        ny,
+        kontakt=replace(ny.kontakt, kundtyp="foretag"),
+        fakturering=Faktureringsuppgifter(
+            foretagsnamn="Testbolaget AB",
+            organisationsnummer=Organisationsnummer("556016-0680"),
+            fakturaadress="Box 1, 582 22 Linköping",
+            fakturareferens=None,
+            faktura_epost="faktura@exempel.se",
+        ),
+    )
+    arkiv.spara(foretag, NYCKEL, None)
+
+    assert arkiv.hamta(REFERENS) == foretag
+
+
+def test_us2_s6_status_och_forsok_for_en_forfragan_som_saknas_ger_samma_svar_i_bada_arkiven(
+    arkiv: ForfraganRepository,
+) -> None:
+    saknas = Referens("DP-AAAAAA")
+
+    assert arkiv.satt_mejlstatus(saknas, "dj", "skickat") is False
+    with pytest.raises(LookupError):
+        arkiv.oka_forsok(saknas)
+    assert arkiv.hamta(saknas) is None
+
+
+# --- Resultatet: det som Lambda-hanteraren loggar --------------------------------------------
+
+
+def test_us2_s6_resultatet_nar_de_skickade_mejlen_och_felen(
+    arkiv: ForfraganRepository, forfragan: Bokningsforfragan, mejl: JinjaMejl
+) -> None:
+    resultat = skicka_bekraftelser(_handelse(forfragan), _beroenden(arkiv, mejl, nekade={DJ_EPOST}))
+
+    assert [(s.mottagare, bool(s.ses_id)) for s in resultat.skickade] == [("besokare", True)]
+    assert [(f.mottagare, f.orsak) for f in resultat.sandningsfel] == [
+        ("dj", "SES nekade mejlet")
+    ]
+    assert resultat.dubbelutskick == ()
+
+
+def test_us2_s6_ett_dubbelutskick_nar_statusen_redan_var_andrad_syns_i_resultatet(
+    arkiv: ForfraganRepository, forfragan: Bokningsforfragan, mejl: JinjaMejl
+) -> None:
+    beroenden = replace(
+        _beroenden(arkiv, mejl), arkiv=ArkivDarSatningenAlltidSlarFel(arkiv)  # type: ignore[arg-type]
+    )
+
+    resultat = skicka_bekraftelser(_handelse(forfragan), beroenden)
+
+    assert resultat.dubbelutskick == ("dj", "besokare")
