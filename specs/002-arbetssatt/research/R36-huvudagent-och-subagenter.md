@@ -241,7 +241,8 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
     och implementeraren kunde därför inte rätta en PR i en annan worktree. Sedan T246 räknar
     hooken varje worktree som `git worktree list` visar från projektkatalogen som repot, och
     områdena (punkt 3) räknas från roten i den worktree där filen ligger. Allt annat utanför
-    repot nekas som förut.
+    repot nekas som förut. `scripts/subagentskydd.py` gör samma sak för läsningarna hos
+    `forgranskare` och `utforskare`, så att de kan förgranska och utforska en staplad PR.
     - *Det hooken inte vet* är om en annan session arbetar i worktreen. Det är en skriven
       regel i `CLAUDE.md`: huvudagenten pekar bara subagenterna mot en worktree som den själv
       har skapat eller tagit över, aldrig mot en där en autonom session eller en annan
