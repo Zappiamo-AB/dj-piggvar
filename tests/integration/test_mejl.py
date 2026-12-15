@@ -6,6 +6,7 @@ tester i en senare session: omförsök utan dubbletter och `test_us2_s6_mejlfel_
 """
 
 import dataclasses
+import html
 import re
 import tomllib
 from datetime import UTC, date, datetime, time
@@ -34,13 +35,16 @@ from djpiggvar.prissattning import (
     berakna_prisforslag,
     las_prisregler,
 )
-from djpiggvar.utskick.adaptrar.jinja_mejl import JinjaMejl
+from djpiggvar.utskick.adaptrar.jinja_mejl import JinjaMejl, Mejlunderlag
 
 PROJEKTROT = Path(__file__).resolve().parents[2]
 BAS_URL = "https://djpiggvar.zappiamo.se"
 VILLKOR_FRAN = date(2026, 12, 12)
 SKAPAD = datetime(2027, 3, 1, 12, 30, tzinfo=UTC)
-KOMMUNER = Kommunkoppling({"58222": "0580", "60222": "0581", "11122": "0180"})
+KOMMUNER = Kommunkoppling(
+    {"58222": "0580", "60222": "0581", "11122": "0180"},
+    kommunnamn={"0580": "Linköping", "0581": "Norrköping", "0180": "Stockholm"},
+)
 
 # Texterna ordagrant ur kontraktet och specen.
 MARKNING = "Kräver kompletterande offert"
@@ -58,49 +62,56 @@ def foretag() -> Foretagsuppgifter:
     return las_foretagsuppgifter(PROJEKTROT / "tests" / "data" / "foretag.toml")
 
 
-@pytest.fixture
-def mejl(regler: Prisregler, foretag: Foretagsuppgifter) -> JinjaMejl:
-    sprak = Sprakfil.las(PROJEKTROT / "content" / "sv" / "ui.toml")
-    return JinjaMejl(
-        mallar=PROJEKTROT / "templates",
-        sprak=sprak,
+def _jinja_mejl(regler: Prisregler, foretag: Foretagsuppgifter) -> JinjaMejl:
+    underlag = Mejlunderlag(
+        sprak=Sprakfil.las(PROJEKTROT / "content" / "sv" / "ui.toml"),
         foretag=foretag,
         regler=regler,
+        kommuner=KOMMUNER,
         bas_url=BAS_URL,
         villkor_galler_fran=VILLKOR_FRAN,
     )
+    return JinjaMejl(PROJEKTROT / "templates", underlag)
 
 
-def _forfragan(
-    regler: Prisregler,
-    *,
-    kundtyp: str = "privat",
-    postnummer: str = "58222",
-    tillval: frozenset[str] = frozenset(),
-    fritext: str | None = "Vi vill ha mycket 80-tal.",
-    starttid: time = time(20, 0),
-    timmar: int = 3,
-) -> Bokningsforfragan:
+@pytest.fixture
+def mejl(regler: Prisregler, foretag: Foretagsuppgifter) -> JinjaMejl:
+    return _jinja_mejl(regler, foretag)
+
+
+@dataclasses.dataclass(frozen=True)
+class Variant:
+    """Det som skiljer en testförfrågan från standardförfrågan: ett bröllop i Linköping."""
+
+    kundtyp: str = "privat"
+    postnummer: str = "58222"
+    tillval: frozenset[str] = frozenset()
+    fritext: str | None = "Vi vill ha mycket 80-tal."
+    starttid: time = time(20, 0)
+    timmar: int = 3
+
+
+def _forfragan(regler: Prisregler, variant: Variant = Variant()) -> Bokningsforfragan:
     """En mottagen förfrågan med priset räknat av Prissättning, som när den sparas (FR-014)."""
     prisforfragan = Prisforfragan(
         eventtyp="brollop",
         datum=date(2027, 6, 14),
-        starttid=starttid,
-        timmar=timmar,
-        postnummer=postnummer,
-        tillval=tillval,
+        starttid=variant.starttid,
+        timmar=variant.timmar,
+        postnummer=variant.postnummer,
+        tillval=variant.tillval,
     )
-    foretag = kundtyp == "foretag"
+    foretag = variant.kundtyp == "foretag"
     uppgifter = Forfragningsuppgifter(
         kontakt=Kontaktuppgifter(
             namn="Testa Testsson",
             epost="testa@exempel.se",
             telefon="070-123 45 67",
-            kundtyp="foretag" if foretag else "privat",
+            kundtyp=variant.kundtyp,
         ),
         fakturering=_fakturering() if foretag else None,
         event=Eventuppgifter.fran_prisforfragan(
-            prisforfragan, adress="Storgatan 1, Linköping", antal_gaster=80, fritext=fritext
+            prisforfragan, adress="Storgatan 1, Linköping", antal_gaster=80, fritext=variant.fritext
         ),
         samtycke=True,
     )
@@ -150,7 +161,7 @@ def test_us2_s1_mejl_till_dj_har_ratt_huvud(mejl: JinjaMejl, regler: Prisregler)
     assert meddelande["From"] == "DJ Piggvar webbplats <djpiggvar@exempel.se>"
     assert meddelande["To"] == "djpiggvar@exempel.se"
     assert meddelande["Reply-To"] == "Testa Testsson <testa@exempel.se>"
-    assert meddelande["Subject"] == "Förfrågan DP-7K3M9Q – Bröllop mån 14 jun 2027, 58222"
+    assert meddelande["Subject"] == "Förfrågan DP-7K3M9Q – Bröllop mån 14 jun 2027, Linköping"
 
 
 def test_us2_s1_mejl_till_dj_har_innehallet_i_ordning(mejl: JinjaMejl, regler: Prisregler) -> None:
@@ -167,7 +178,7 @@ def test_us2_s1_mejl_till_dj_har_innehallet_i_ordning(mejl: JinjaMejl, regler: P
         "3 timmar",
         "Storgatan 1, Linköping",
         "58222",
-        "0580",
+        "Kommun: Linköping",
         "80 gäster",
         "Grundpaket",
         "Vi vill ha mycket 80-tal.",
@@ -178,7 +189,7 @@ def test_us2_s1_mejl_till_dj_har_innehallet_i_ordning(mejl: JinjaMejl, regler: P
 
 
 def test_us2_s1_sluttid_over_midnatt(mejl: JinjaMejl, regler: Prisregler) -> None:
-    text = _text(mejl.till_dj(_forfragan(regler, starttid=time(20, 0), timmar=5)))
+    text = _text(mejl.till_dj(_forfragan(regler, Variant(starttid=time(20, 0), timmar=5))))
 
     assert "20:00–01:00" in text
 
@@ -198,7 +209,7 @@ def test_us2_s1_mejlen_ar_multipart_med_text_och_enkel_html(
 
 
 def test_us2_s1_html_escapar_besokarens_text(mejl: JinjaMejl, regler: Prisregler) -> None:
-    forfragan = _forfragan(regler, fritext="<script>alert(1)</script>")
+    forfragan = _forfragan(regler, Variant(fritext="<script>alert(1)</script>"))
 
     assert "<script>" not in _html(mejl.till_dj(forfragan))
 
@@ -218,7 +229,7 @@ def test_us2_s1_bekraftelse_har_ratt_huvud(mejl: JinjaMejl, regler: Prisregler) 
 def test_us2_s2_beloppen_i_bada_mejlen_ar_den_sparade_posten(
     mejl: JinjaMejl, regler: Prisregler
 ) -> None:
-    forfragan = _forfragan(regler, tillval=frozenset({"toppar", "discoljus"}))
+    forfragan = _forfragan(regler, Variant(tillval=frozenset({"toppar", "discoljus"})))
     forslag = forfragan.prisforslag
     sparade = {f"{forslag.summa_inkl_moms:,}".replace(",", " ") + " kr"}
     sparade |= {f"{forslag.moms:,}".replace(",", " ") + " kr"}
@@ -269,7 +280,7 @@ def test_us2_s3_bekraftelsen_har_sammanfattning_ratt_info_och_integritet(
 def test_us2_s4_markning_och_orsak_for_plats_utanfor_prisomradena(
     mejl: JinjaMejl, regler: Prisregler
 ) -> None:
-    meddelande = mejl.till_dj(_forfragan(regler, postnummer="11122"))
+    meddelande = mejl.till_dj(_forfragan(regler, Variant(postnummer="11122")))
 
     assert meddelande["Subject"].startswith(f"[{MARKNING}] Förfrågan DP-7K3M9Q")
     for innehall in (_text(meddelande), _html(meddelande)):
@@ -281,7 +292,7 @@ def test_us2_s4_markning_och_orsak_for_plats_utanfor_prisomradena(
 
 
 def test_us2_s4_markning_och_orsak_for_silent_disco(mejl: JinjaMejl, regler: Prisregler) -> None:
-    meddelande = mejl.till_dj(_forfragan(regler, tillval=frozenset({"silent_disco"})))
+    meddelande = mejl.till_dj(_forfragan(regler, Variant(tillval=frozenset({"silent_disco"}))))
 
     assert meddelande["Subject"].startswith(f"[{MARKNING}] ")
     assert "Silent disco" in _text(meddelande).split("Event", 1)[0]
@@ -299,7 +310,7 @@ def test_us2_s4_ingen_markning_nar_priset_ar_komplett(mejl: JinjaMejl, regler: P
 def test_us2_s4_bekraftelsen_har_markningarna_exklusive(
     mejl: JinjaMejl, regler: Prisregler
 ) -> None:
-    forfragan = _forfragan(regler, postnummer="11122", tillval=frozenset({"silent_disco"}))
+    forfragan = _forfragan(regler, Variant(postnummer="11122", tillval=frozenset({"silent_disco"})))
 
     text = _text(mejl.till_besokare(forfragan))
 
@@ -314,7 +325,7 @@ def test_us2_s4_bekraftelsen_har_markningarna_exklusive(
 def test_us2_s8_mejl_till_dj_har_faktureringen_for_foretag(
     mejl: JinjaMejl, regler: Prisregler
 ) -> None:
-    text = _text(mejl.till_dj(_forfragan(regler, kundtyp="foretag")))
+    text = _text(mejl.till_dj(_forfragan(regler, Variant(kundtyp="foretag"))))
 
     for uppgift in (
         "Testbolaget AB",
@@ -337,7 +348,7 @@ def test_us2_s8_mejl_till_dj_har_ingen_fakturering_for_privatperson(
 
 
 def test_us2_s8_valfria_faktureringsfalt_utelamnas(mejl: JinjaMejl, regler: Prisregler) -> None:
-    forfragan = _forfragan(regler, kundtyp="foretag")
+    forfragan = _forfragan(regler, Variant(kundtyp="foretag"))
     utan_valfria = dataclasses.replace(
         forfragan,
         fakturering=dataclasses.replace(_fakturering(), fakturareferens=None, faktura_epost=None),
@@ -390,16 +401,7 @@ def test_bekraftelsens_sidfot_har_foretagsuppgifterna(
 def test_sidfoten_utelamnar_telefon_nar_den_saknas(
     mejl: JinjaMejl, regler: Prisregler, foretag: Foretagsuppgifter
 ) -> None:
-    utan_telefon = dataclasses.replace(foretag, telefon=None)
-    sprak = Sprakfil.las(PROJEKTROT / "content" / "sv" / "ui.toml")
-    utan = JinjaMejl(
-        mallar=PROJEKTROT / "templates",
-        sprak=sprak,
-        foretag=utan_telefon,
-        regler=regler,
-        bas_url=BAS_URL,
-        villkor_galler_fran=VILLKOR_FRAN,
-    )
+    utan = _jinja_mejl(regler, dataclasses.replace(foretag, telefon=None))
 
     assert "013-00 00 00" not in _text(utan.till_besokare(_forfragan(regler)))
 
@@ -410,7 +412,7 @@ def test_sidfoten_utelamnar_telefon_nar_den_saknas(
 def test_mejl_till_dj_har_inga_obehandlade_mallvariabler(
     mejl: JinjaMejl, regler: Prisregler
 ) -> None:
-    forfragan = _forfragan(regler, kundtyp="foretag", tillval=frozenset({"toppar"}))
+    forfragan = _forfragan(regler, Variant(kundtyp="foretag", tillval=frozenset({"toppar"})))
     texter: list[Any] = [
         _text(mejl.till_dj(forfragan)),
         _html(mejl.till_dj(forfragan)),
@@ -422,6 +424,52 @@ def test_mejl_till_dj_har_inga_obehandlade_mallvariabler(
         assert "{{" not in text
         assert "{%" not in text
         assert "None" not in text
+
+
+def test_us2_s1_mejlet_till_dj_visar_kommunens_namn_och_inte_koden(
+    mejl: JinjaMejl, regler: Prisregler
+) -> None:
+    meddelande = mejl.till_dj(_forfragan(regler, Variant(postnummer="60222")))
+
+    assert meddelande["Subject"].endswith(", Norrköping")
+    for innehall in (_text(meddelande), _html(meddelande)):
+        assert "Norrköping" in innehall
+        assert "0581" not in innehall
+
+
+# --- Ämnesraden är titeln i HTML-delen ---------------------------------------------------------
+
+
+def _titel(html_del: str) -> str:
+    traff = re.search(r"<title>(.*?)</title>", html_del, re.DOTALL)
+    assert traff is not None
+    return html.unescape(traff.group(1))
+
+
+def test_us2_s1_titeln_i_html_ar_amnesraden_i_bada_mejlen(
+    mejl: JinjaMejl, regler: Prisregler
+) -> None:
+    forfragan = _forfragan(regler, Variant(postnummer="11122"))
+
+    for meddelande in (mejl.till_dj(forfragan), mejl.till_besokare(forfragan)):
+        assert _titel(_html(meddelande)) == meddelande["Subject"]
+
+
+# --- Text i textdelen ska inte HTML-escapas ----------------------------------------------------
+
+
+def test_textdelarna_escapar_inte_och_i_texterna(
+    regler: Prisregler, foretag: Foretagsuppgifter
+) -> None:
+    mejl_med_och = _jinja_mejl(regler, dataclasses.replace(foretag, bolagsnamn="Smith & Söner AB"))
+    forfragan = _forfragan(regler, Variant(fritext="Rock & Roll"))
+
+    for meddelande in (mejl_med_och.till_besokare(forfragan), mejl_med_och.till_dj(forfragan)):
+        text = _text(meddelande)
+        assert "&amp;" not in text
+        assert "&#" not in text
+    assert "Smith & Söner AB" in _text(mejl_med_och.till_besokare(forfragan))
+    assert "Smith &amp; Söner AB" in _html(mejl_med_och.till_besokare(forfragan))
 
 
 # --- Tokens i mejlen ---------------------------------------------------------------------------
@@ -440,3 +488,36 @@ def test_mejlens_tokens_ar_samma_som_i_designsystemet() -> None:
 
     assert spegel["dag"].items() <= _tokens_i(css, '[data-theme="dag"] {').items()
     assert spegel["rot"].items() <= _tokens_i(css, ":root {").items()
+
+
+def test_mejlmallarna_har_inga_hardkodade_varden() -> None:
+    """Färger, mått och typsnitt kommer från tokens.toml (CLAUDE.md regel 5)."""
+    hardkodat = re.compile(
+        r"#[0-9a-fA-F]{3,8}\b|\d\s*(?:px|em|rem|pt)\b|font-weight:\s*\d|[;\"]font:"
+    )
+    for mall in (PROJEKTROT / "templates" / "mejl").glob("*.html.j2"):
+        assert hardkodat.findall(mall.read_text(encoding="utf-8")) == [], mall.name
+
+
+def _textfont_i(css: str) -> dict[str, tuple[str, str, str]]:
+    """`--text-body-strong: 600 16px/1.5 var(…)` blir ("600", "16px", "1.5")."""
+    fonter = re.findall(r"--text-([\w-]+):\s*(\d+) ([\d.]+px)/([\d.]+) ", css)
+    return {namn: (vikt, storlek, rad) for namn, vikt, storlek, rad in fonter}
+
+
+def test_mejlens_textstilar_ar_samma_som_i_designsystemet() -> None:
+    css = (PROJEKTROT / "design-system" / "tokens.css").read_text(encoding="utf-8")
+    spegel = tomllib.loads((PROJEKTROT / "templates" / "mejl" / "tokens.toml").read_text("utf-8"))
+
+    designsystemet = _textfont_i(css)
+    assert spegel["text"]
+    for namn, stil in spegel["text"].items():
+        assert (stil["weight"], stil["size"], stil["line-height"]) == designsystemet[namn]
+
+
+def test_mejlens_css_ar_giltig_utan_font_utan_storlek(mejl: JinjaMejl, regler: Prisregler) -> None:
+    forfragan = _forfragan(regler)
+
+    for meddelande in (mejl.till_dj(forfragan), mejl.till_besokare(forfragan)):
+        for stil in re.findall(r'style="([^"]*)"', _html(meddelande)):
+            assert not re.search(r"(^|;)\s*font:", stil), stil

@@ -100,3 +100,45 @@ def test_den_incheckade_filen_har_exemplen_i_research_r8() -> None:
     assert kommuner.kommunkod_for("431 30") == "1481"
     assert kommuner.kommunkod_for("411 05") == "1480"
     assert kommuner.kommunkod_for("111 20") == "0180"
+
+
+# --- Kommunernas namn (T241, data-model §2) ---------------------------------------
+
+
+def test_kommunens_namn_slas_upp_med_kommunkoden() -> None:
+    kommuner = Kommunkoppling({"58222": "0580"}, kommunnamn={"0580": "Linköping"})
+    assert kommuner.kommunnamn_for("0580") == "Linköping"
+
+
+def test_kommun_utan_namn_visas_med_sin_kod() -> None:
+    kommuner = Kommunkoppling({"99999": OKAND_KOMMUN, "58222": "0580"})
+    assert kommuner.kommunnamn_for(OKAND_KOMMUN) == OKAND_KOMMUN
+    assert kommuner.kommunnamn_for("0580") == "0580"
+
+
+def test_kommunnamnen_lases_fran_filen(tmp_path: Path) -> None:
+    fil = tmp_path / "postnummer.json"
+    fil.write_text(
+        json.dumps(
+            {
+                "kalla": "GeoNames",
+                "hamtad": "2026-12-15",
+                "antal": 1,
+                "postnummer": {"58222": "0580"},
+                "kommuner": {"0580": "Linköping"},
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert las_kommunkoppling(fil).kommunnamn_for("0580") == "Linköping"
+
+
+def test_den_incheckade_filen_har_namn_for_varje_kommunkod() -> None:
+    fil = Path(__file__).resolve().parents[3] / "data" / "postnummer.json"
+    data = json.loads(fil.read_text(encoding="utf-8"))
+    kommunkoder = set(data["postnummer"].values()) - {OKAND_KOMMUN}
+    assert kommunkoder <= set(data["kommuner"])
+    kommuner = las_kommunkoppling(fil)
+    assert kommuner.kommunnamn_for("0580") == "Linköping"
+    assert kommuner.kommunnamn_for("0581") == "Norrköping"
+    assert kommuner.kommunnamn_for("1480") == "Göteborg"

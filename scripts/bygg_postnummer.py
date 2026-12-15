@@ -7,6 +7,8 @@ Kommunkoden för varje postnummer bestäms i den här ordningen:
 3. Ortnamnet: om alla postnummer med samma ort i samma län pekar på samma kommun.
 4. Annars `okänd`. Postnumret är giltigt och hamnar i zonen Övriga Sverige.
 
+Kommunernas namn (kolumn 6 i GeoNames) skrivs i `kommuner`, kommunkod → namn. Visas i mejlen.
+
 Skriptet skriver ut en rapport över postnummer i Östergötlands och Västra Götalands län som
 fortfarande saknar kommun, så att de kan läggas till i tilläggsfilen.
 
@@ -41,6 +43,7 @@ class Post:
     ort: str
     lan: str
     kommunkod: str | None
+    kommun: str | None = None
 
 
 def las_geonames(text: str) -> list[Post]:
@@ -55,6 +58,7 @@ def las_geonames(text: str) -> list[Post]:
                 ort=falt[2],
                 lan=falt[3],
                 kommunkod=falt[6] or None,
+                kommun=falt[5] or None,
             )
         )
     return poster
@@ -95,6 +99,17 @@ def koppla(poster: list[Post], tillagg: dict[str, str]) -> dict[str, str]:
     return dict(sorted(koppling.items()))
 
 
+def kommunnamn(poster: list[Post]) -> dict[str, str]:
+    """Kommunkod → namn, för de koder som GeoNames anger tillsammans med ett namn."""
+    namn = {p.kommunkod: p.kommun for p in poster if p.kommunkod and p.kommun}
+    return dict(sorted(namn.items()))
+
+
+def kommunkoder_utan_namn(koppling: dict[str, str], namn: dict[str, str]) -> list[str]:
+    """Kommunkoderna i kopplingen som saknar namn, så att de kan läggas till för hand."""
+    return sorted({kod for kod in koppling.values() if kod != OKAND and kod not in namn})
+
+
 def rapport(poster: list[Post], koppling: dict[str, str]) -> list[str]:
     """En rad per olöst postnummer i rapportlänen, sorterat på län, ort och postnummer."""
     olosta = [p for p in poster if p.lan in RAPPORTLAN and koppling[p.postnummer] == OKAND]
@@ -122,11 +137,13 @@ def main(argv: list[str] | None = None) -> None:
     argument = _argument(argv)
     poster = las_geonames(_las_kalla(argument.kalla))
     koppling = koppla(poster, las_tillagg(argument.tillagg))
+    namn = kommunnamn(poster)
     data = {
         "kalla": KALLA,
         "hamtad": argument.hamtad,
         "antal": len(koppling),
         "postnummer": koppling,
+        "kommuner": namn,
     }
     argument.ut.write_text(json.dumps(data, ensure_ascii=False, indent=0) + "\n", encoding="utf-8")
     olosta = rapport(poster, koppling)
@@ -134,6 +151,7 @@ def main(argv: list[str] | None = None) -> None:
     print(f"Skrev {argument.ut} med {len(koppling)} postnummer, varav {okanda} med okänd kommun.")
     print(f"Olösta i {' och '.join(RAPPORTLAN)}: {len(olosta)}")
     print("\n".join(olosta))
+    print(f"Kommunkoder utan namn: {', '.join(kommunkoder_utan_namn(koppling, namn)) or 'inga'}")
 
 
 if __name__ == "__main__":

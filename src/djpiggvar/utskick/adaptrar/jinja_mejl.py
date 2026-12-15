@@ -18,7 +18,7 @@ from djpiggvar.forfragningar import Bokningsforfragan
 from djpiggvar.gemensamt.adaptrar.klocka import STOCKHOLM
 from djpiggvar.gemensamt.adaptrar.mallar import datum, klockslag, kronor, skapa_miljo, tidsintervall
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
-from djpiggvar.prissattning import Prisrad, Prisregler
+from djpiggvar.prissattning import Kommunkoppling, Prisrad, Prisregler
 
 TEXTMALL = "mejl/{namn}.txt.j2"
 HTMLMALL = "mejl/{namn}.html.j2"
@@ -46,26 +46,32 @@ class Huvud:
     svara_till: Address
 
 
+@dataclass(frozen=True)
+class Mejlunderlag:
+    """Det som mejlen byggs av, förutom mallarna."""
+
+    sprak: Sprakfil
+    foretag: Foretagsuppgifter
+    regler: Prisregler
+    kommuner: Kommunkoppling
+    bas_url: str
+    villkor_galler_fran: date
+
+
 class JinjaMejl:
     """Bygger de två mejlen för en förfrågan. Skickar ingenting."""
 
-    def __init__(  # noqa: PLR0913 – varje beroende är en egen uppgift i konfigurationen
-        self,
-        *,
-        mallar: Path,
-        sprak: Sprakfil,
-        foretag: Foretagsuppgifter,
-        regler: Prisregler,
-        bas_url: str,
-        villkor_galler_fran: date,
-    ) -> None:
-        self._sprak = sprak
-        self._foretag = foretag
-        self._regler = regler
-        self._villkor_galler_fran = villkor_galler_fran
+    def __init__(self, mallar: Path, underlag: Mejlunderlag) -> None:
+        self._sprak = underlag.sprak
+        self._foretag = underlag.foretag
+        self._regler = underlag.regler
+        self._kommuner = underlag.kommuner
+        self._villkor_galler_fran = underlag.villkor_galler_fran
         self._miljo = skapa_miljo(mallar)
         stilar = tomllib.loads((mallar / STILAR).read_text(encoding="utf-8"))
-        self._miljo.globals.update(t=sprak.text, foretag=foretag, bas_url=bas_url, s=stilar)
+        self._miljo.globals.update(
+            t=self._sprak.text, foretag=self._foretag, bas_url=underlag.bas_url, s=stilar
+        )
 
     def till_dj(self, forfragan: Bokningsforfragan) -> EmailMessage:
         """Mejlet till DJ Piggvar. Ett svar går direkt till besökaren."""
@@ -76,7 +82,7 @@ class JinjaMejl:
             referens=vy["referens"],
             eventtyp=vy["eventtyp"],
             datum=vy["datum"],
-            postnummer=vy["postnummer"],
+            kommun=vy["kommun"],
         )
         huvud = Huvud(
             amne=markning + amne,
@@ -136,7 +142,7 @@ class JinjaMejl:
             "timmar": t("mejl.antal_timmar", timmar=event.timmar),
             "adress": event.adress,
             "postnummer": event.postnummer,
-            "kommunkod": forslag.kommunkod,
+            "kommun": self._kommuner.kommunnamn_for(forslag.kommunkod),
             "zon": t(f"mejl.zon_{forslag.zon}"),
             "gaster": None
             if event.antal_gaster is None
