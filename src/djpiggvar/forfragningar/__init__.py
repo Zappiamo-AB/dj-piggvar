@@ -32,7 +32,12 @@ from djpiggvar.forfragningar.doman.varden import (
     Kundtyp,
 )
 from djpiggvar.forfragningar.tillampning.inskick import Inskick
-from djpiggvar.forfragningar.tillampning.portar import ForfraganRepository
+from djpiggvar.forfragningar.tillampning.portar import (
+    ForfraganRepository,
+    Mejlmottagare,
+    Sparad,
+    Utskicksstatus,
+)
 from djpiggvar.forfragningar.tillampning.spamskydd import (
     EPOST_DYGN,
     IP_DYGN,
@@ -72,6 +77,7 @@ __all__ = [
     "Inskick",
     "Kontaktuppgifter",
     "Kundtyp",
+    "Mejlmottagare",
     "Mejlstatus",
     "MinnesForfragningar",
     "MojligDubblett",
@@ -83,7 +89,9 @@ __all__ = [
     "PrisAndrat",
     "Referens",
     "ReferensKrock",
+    "Sparad",
     "Utfall",
+    "Utskicksstatus",
     "ar_honeypot_ifylld",
     "dubblett_radera_efter",
     "dubblettnyckel",

@@ -10,7 +10,9 @@ egen MAIL FROM-domän `bounce.zappiamo.se`. Utskicket följer outbox-mönstret m
 2. Strömmen (filter: bara `INSERT` av förfrågningar) startar mejl-Lambdan.
 3. Mejl-Lambdan skickar mejlet till DJ Piggvar och bekräftelsen till besökaren och sparar status
    för vart och ett med villkorad uppdatering, så att ett omförsök aldrig skickar samma mejl två
-   gånger.
+   gånger. Undantaget är när SES har tagit emot mejlet men statusändringen inte blir av
+   (strypning eller tidsgräns i DynamoDB): då skickar omförsöket mejlet igen. Utskicket skickar
+   alltså minst en gång, och ett sådant dubbelutskick loggas (förgranskningen av #109).
 4. Om utskicket misslyckas gör Lambda om det (upp till 10 gånger, max 6 timmar gammal post).
    Därefter hamnar posten i en SQS-kö för misslyckade utskick, och ett CloudWatch-larm på kön
    skickar e-post via SNS till ägaren.
