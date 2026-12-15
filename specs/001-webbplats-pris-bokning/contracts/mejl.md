@@ -2,7 +2,8 @@
 
 Två mejl skickas för varje sparad förfrågan (FR-015, FR-016). Båda renderas med Jinja2 från
 `templates/mejl/` och texterna i `content/sv/ui.toml`. De skickas som `multipart/alternative`
-med en textdel och en enkel HTML-del (inline-stilar, inga bilder utifrån). Testerna i
+med en textdel och en enkel HTML-del (inline-stilar, inga bilder utifrån). Den enda bilden,
+loggan i bekräftelsen, är inbäddad i mejlet. Testerna i
 `tests/integration/test_mejl.py` kontrollerar varje punkt.
 
 Beloppen i båda mejlen kommer från det prisförslag som servern räknade om och sparade, aldrig
@@ -41,14 +42,21 @@ Innehåll, i den här ordningen:
 | Subject | `Vi har tagit emot din förfrågan (DP-7K3M9Q)` |
 
 Innehåll:
+0. Bara i HTML-delen: DJ Piggvars logotyp överst, `design-system/assets/DJ Piggvar/DJ_Piggvar_Logotyp_Mork.png`
+   med alt-texten "DJ Piggvar". Den bäddas in i mejlet som en bild med Content-ID
+   (`multipart/related`), så att inget hämtas utifrån (ägarens beslut 2026-12-15).
 1. Tack, och tydligt att det är en **förfrågan och inte en bokning**. DJ Piggvar återkommer
    och bekräftar om de kan (US2-3), inom 48 timmar (FR-049, ägarens beslut 2026-12-12).
 2. Referensnummer.
 3. Sammanfattning av eventet och prisraderna, med märkningarna "exklusive resa" eller
    "exklusive silent disco" och texten att prisförslaget blir bindande först när DJ Piggvar
    har bekräftat.
-4. Hur besökaren ändrar eller tar tillbaka förfrågan: svara på mejlet. När DJ Piggvar svarar
-   senast (FR-049), och en länk till bokningsvillkoren med datumet de gäller från (FR-048).
+4. Hur besökaren ändrar eller tar tillbaka förfrågan: svara på mejlet, eller följ länken
+   "Ändra och skicka en ny förfrågan" till Pris och boka med eventets uppgifter ifyllda
+   (frågesträngen i `contracts/sajt.md`, inga personuppgifter i länken). En ny förfrågan får
+   ett eget referensnummer, och den första gäller tills besökaren svarar på mejlet (ägarens
+   beslut 2026-12-15). När DJ Piggvar svarar senast (FR-049), och en länk till
+   bokningsvillkoren med datumet de gäller från (FR-048).
 5. Länk till integritetssidan och information om att uppgifterna raderas 12 månader efter
    eventet.
 6. Sidfot med företagsuppgifterna från `config/foretag.toml`: "DJ Piggvar är ett varumärke hos
