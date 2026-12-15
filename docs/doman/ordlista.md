@@ -29,6 +29,7 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | Begränsning | `Begransning` | Delad kärna | Port | Räknar anrop per avsändare och tidsfönster (FR-018). En regel, till exempel `pris_ip_timme`, anger högsta antal |
 | Klocka | `Klocka` | Delad kärna | Port | Ger aktuell tidpunkt i UTC. Användningsfallen frågar den i stället för att läsa systemklockan, så att tester kan styra tiden |
 | Systemklocka | `Systemklocka` | Delad kärna | Adapter | Porten `Klocka` mot datorns klocka. Ger tiden nu i UTC (T070) |
+| Filutkorg | `FilUtkorg` | Utskick | Adapter | Porten `MejlSandare` för den lokala servern: sparar mejlen som `.eml` i `dist-dev/utkorg/` i stället för att skicka dem (T078) |
 | Belopp | `Belopp` | Delad kärna | Värdeobjekt | Ett heltal i kronor, exklusive eller inklusive moms |
 | Bokningsförfrågan | `Bokningsforfragan` | Förfrågningar | Aggregat | En förfrågan med kontakt, event, eventuell fakturering och ett omräknat prisförslag. Inte en bokning |
 | Referens | `Referens` | Förfrågningar | Värdeobjekt | `DP-` och sex tecken, till exempel `DP-7K3M9Q` |
