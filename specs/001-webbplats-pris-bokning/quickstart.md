@@ -53,7 +53,12 @@ make dev                      # http://localhost:8000, API i samma process, mejl
 ```
 
 Den lokala servern serverar `dist/` och skickar `/api/*` till samma hanterare som Lambdan.
-DynamoDB och SES ersätts av versioner i minnet. Mejl sparas som `.eml`-filer i utkorgen.
+DynamoDB och SES ersätts av versioner i minnet. Direkt efter att en förfrågan har sparats skickas
+bekräftelserna (`skicka_bekraftelser`, som mejl-Lambdan gör via DynamoDB Streams i drift), och
+mejlen sparas som `.eml`-filer i `dist-dev/utkorg/` (annan katalog med `--utkorg`). Datumet
+bokningsvillkoren gäller från läses ur `dist/bokningsvillkor.json`, så servern behöver inget
+nätverk. Saknas filen får besökaren ändå sitt kvitto, men inga mejl skickas. Förfrågningarna
+försvinner när servern stoppas.
 
 **Manuell kontroll** på http://localhost:8000/pris-och-boka/:
 

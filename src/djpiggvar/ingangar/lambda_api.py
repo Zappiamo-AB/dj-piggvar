@@ -10,7 +10,7 @@ i minnet, vilket den lokala servern och testerna använder. Anrop som inte komme
 
 import hmac
 import os
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import asdict
 from datetime import UTC, datetime
 from functools import cache
@@ -24,6 +24,7 @@ from djpiggvar.foretaget import las_foretagsuppgifter
 from djpiggvar.forfragningar import (
     Beroenden,
     DynamoDbForfragningar,
+    ForfraganMottagen,
     ForfraganRepository,
     HoneypotIfylld,
     MinnesForfragningar,
@@ -94,7 +95,7 @@ def _begransning() -> Begransning:
 
 
 @cache
-def _forfragningar() -> ForfraganRepository:
+def forfragningsarkiv() -> ForfraganRepository:
     tabell = os.environ.get(TABELL)
     return DynamoDbForfragningar(tabell) if tabell else MinnesForfragningar()
 
@@ -103,7 +104,7 @@ def _beroenden() -> Beroenden:
     return Beroenden(
         prisberakning=_berakning(),
         begransning=_begransning(),
-        repository=_forfragningar(),
+        repository=forfragningsarkiv(),
         klocka=Systemklocka(),
     )
 
@@ -115,8 +116,17 @@ def _sidmiljo() -> Environment:
     return skapa_sidmiljo(rot / "templates", _sprak(), las_foretagsuppgifter(foretag), BAS_URL)
 
 
-def hantera(handelse: dict[str, Any], kontext: object) -> dict[str, Any]:
-    """Ingången för API Gateway HTTP API (payload 2.0)."""
+VidMottagen = Callable[[ForfraganMottagen], None]
+
+
+def hantera(
+    handelse: dict[str, Any], kontext: object, vid_mottagen: VidMottagen | None = None
+) -> dict[str, Any]:
+    """Ingången för API Gateway HTTP API (payload 2.0).
+
+    `vid_mottagen` anropas direkt efter att en förfrågan har sparats. I drift är den tom, för då
+    startar DynamoDB Streams mejl-Lambdan. Den lokala servern skickar mejlen den vägen.
+    """
     del kontext
     forfragan = HttpForfragan.fran_handelse(handelse)
     if not _via_cloudfront(forfragan):
@@ -125,7 +135,7 @@ def hantera(handelse: dict[str, Any], kontext: object) -> dict[str, Any]:
     if forfragan.metod == "POST" and forfragan.sokvag == "/api/prisforslag":
         return _prisforslag(forfragan)
     if forfragan.metod == "POST" and forfragan.sokvag == "/api/forfragan":
-        return _forfragan(forfragan)
+        return _forfragan(forfragan, vid_mottagen)
     return json_svar(404, {"meddelande": "Finns inte."})
 
 
@@ -168,7 +178,7 @@ def _prisforslag(forfragan: HttpForfragan) -> dict[str, Any]:
     return json_svar(200, _som_json(forslag))
 
 
-def _forfragan(forfragan: HttpForfragan) -> dict[str, Any]:
+def _forfragan(forfragan: HttpForfragan, vid_mottagen: VidMottagen | None) -> dict[str, Any]:
     """POST /api/forfragan (T070). DynamoDB som inte svarar ger 503 (research R7), och så gör
     också fem referenskrockar i rad (förgranskningen av #92).
 
@@ -188,6 +198,8 @@ def _forfragan(forfragan: HttpForfragan) -> dict[str, Any]:
     except (RaknarenSvararInte, BotoCoreError, ClientError, ReferensKrock) as fel:
         logga("forfragningar_svarar_inte", fel=str(fel))
         return _allmant_fel(forfragan, 503, "fel.allmant")
+    if isinstance(utfall, Mottagen) and vid_mottagen is not None:
+        vid_mottagen(ForfraganMottagen(utfall.referens, tidpunkt=Systemklocka().nu()))
     return _svar_pa_utfall(forfragan, data, utfall)
 
 
