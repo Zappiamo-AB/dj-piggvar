@@ -40,6 +40,16 @@ from djpiggvar.utskick.adaptrar.jinja_mejl import JinjaMejl, Mejlunderlag
 PROJEKTROT = Path(__file__).resolve().parents[2]
 BAS_URL = "https://djpiggvar.zappiamo.se"
 VILLKOR_FRAN = date(2026, 12, 12)
+
+
+class FastVillkor:
+    """Bokningsvillkorens datum som ett fast värde, utan nätverk."""
+
+    def __init__(self, galler_fran: date) -> None:
+        self._galler_fran = galler_fran
+
+    def galler_fran(self) -> date:
+        return self._galler_fran
 SKAPAD = datetime(2027, 3, 1, 12, 30, tzinfo=UTC)
 KOMMUNER = Kommunkoppling(
     {"58222": "0580", "60222": "0581", "11122": "0180", "59010": "okänd"},
@@ -69,7 +79,7 @@ def _jinja_mejl(regler: Prisregler, foretag: Foretagsuppgifter) -> JinjaMejl:
         regler=regler,
         kommuner=KOMMUNER,
         bas_url=BAS_URL,
-        villkor_galler_fran=VILLKOR_FRAN,
+        villkor=FastVillkor(VILLKOR_FRAN),
     )
     return JinjaMejl(PROJEKTROT / "templates", underlag)
 

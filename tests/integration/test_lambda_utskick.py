@@ -1,13 +1,14 @@
-"""Mejl-Lambdan: strömmen i, mejlen ut och larmet vid ett mejl som inte går att skicka.
+"""Mejl-Lambdan: strömmen i, mejlen ut och felet som får strömmen att göra om anropet.
 
-T063 och T076, `contracts/mejl.md` (Leverans) och data-model §5b och §6. SES, DynamoDB och SQS
-är moto. En ström-händelse byggs för hand ur den sparade posten. Så gör också DynamoDB
+T063, T076 och T244, `contracts/mejl.md` (Leverans) och data-model §5b och §6. SES och DynamoDB
+är moto. Kön för misslyckade utskick fylls av strömmens on-failure-mål (research R6 punkt 4),
+inte av hanteraren, så testerna prövar att hanteraren kastar ett fel. Datumet för villkoren
+läses genom en port som testerna ersätter, så att ingen test behöver nätverk. En ström-händelse byggs för hand ur den sparade posten. Så gör också DynamoDB
 Streams: `NEW_IMAGE` med typade värden.
 """
 
 import email
 import email.message
-import json
 import logging
 from collections.abc import Iterator
 from datetime import UTC, date, datetime, time
@@ -37,6 +38,7 @@ from djpiggvar.prissattning import (
     las_prisregler,
 )
 from djpiggvar.utskick.doman.mejlutskick import MAX_FORSOK
+from djpiggvar.utskick.tillampning.portar import VillkorEjLasbart
 
 PROJEKTROT = Path(__file__).resolve().parents[2]
 REGION = "eu-north-1"
@@ -49,9 +51,30 @@ VILLKOR_FRAN = date(2026, 11, 2)  # en måndag
 SKAPAD = datetime(2027, 3, 1, 12, 30, tzinfo=UTC)
 
 
+class VillkorKalla:
+    """Bokningsvillkorens datum utan nätverk. `fel` gör att läsningen misslyckas."""
+
+    def __init__(self, galler_fran: date, fel: bool = False) -> None:
+        self.galler_fran_datum = galler_fran
+        self.fel = fel
+
+    def galler_fran(self) -> date:
+        if self.fel:
+            raise VillkorEjLasbart("Webbplatsen svarade inte.")
+        return self.galler_fran_datum
+
+
 @pytest.fixture
-def aws(monkeypatch: pytest.MonkeyPatch) -> Iterator[dict[str, Any]]:
-    """Tabellen, kön för misslyckade utskick och SES, med miljön som Lambdan läser."""
+def villkor(monkeypatch: pytest.MonkeyPatch) -> VillkorKalla:
+    kalla = VillkorKalla(VILLKOR_FRAN)
+    monkeypatch.setattr(lambda_utskick, "_villkorskalla", lambda: kalla)
+    return kalla
+
+
+@pytest.fixture
+def aws(monkeypatch: pytest.MonkeyPatch, villkor: VillkorKalla) -> Iterator[dict[str, Any]]:
+    """Tabellen och SES, med miljön som Lambdan läser. Lambdan läser konfigurationen en gång."""
+    del villkor
     with mock_aws():
         monkeypatch.setenv("AWS_DEFAULT_REGION", REGION)
         boto3.client("ses").verify_email_identity(EmailAddress=DJ_EPOST)
@@ -62,13 +85,11 @@ def aws(monkeypatch: pytest.MonkeyPatch) -> Iterator[dict[str, Any]]:
             AttributeDefinitions=[{"AttributeName": "pk", "AttributeType": "S"}],
             BillingMode="PAY_PER_REQUEST",
         )
-        sqs = boto3.client("sqs")
-        ko = sqs.create_queue(QueueName="misslyckade-utskick")["QueueUrl"]
         monkeypatch.setenv(lambda_utskick.TABELL, TABELL)
-        monkeypatch.setenv(lambda_utskick.MISSLYCKADE_KO, ko)
-        monkeypatch.setenv(lambda_utskick.VILLKOR_FRAN, VILLKOR_FRAN.isoformat())
         monkeypatch.setenv("DJPIGGVAR_FORETAG", str(PROJEKTROT / "tests" / "data" / "foretag.toml"))
-        yield {"dynamodb": dynamodb, "sqs": sqs, "ko": ko}
+        lambda_utskick.starta.cache_clear()
+        yield {"dynamodb": dynamodb}
+        lambda_utskick.starta.cache_clear()
 
 
 @pytest.fixture
@@ -135,11 +156,6 @@ def _text(meddelande: email.message.Message) -> str:
     return del_.get_payload(decode=True).decode("utf-8")  # type: ignore[union-attr]
 
 
-def _kon(aws: dict[str, Any]) -> list[dict[str, Any]]:
-    svar = aws["sqs"].receive_message(QueueUrl=aws["ko"], MaxNumberOfMessages=10)
-    return [json.loads(m["Body"]) for m in svar.get("Messages", [])]
-
-
 def _gor_nasta_forsok_till_det_sista(arkiv: DynamoDbForfragningar) -> None:
     """Gör nästa försök till det sista."""
     for _ in range(MAX_FORSOK - 1):
@@ -160,7 +176,6 @@ def test_us2_s6_stromposten_skickar_bada_mejlen(
 
     adresser = {str(m["To"]) for m in _skickade()}
     assert adresser == {DJ_EPOST, BESOKARE_EPOST}
-    assert _kon(aws) == []
 
 
 def test_us2_s6_en_strompost_som_inte_ar_en_insert_skickar_inget(
@@ -175,7 +190,7 @@ def test_us2_s6_en_strompost_som_inte_ar_en_insert_skickar_inget(
     assert _skickade() == []
 
 
-def test_us2_s6_bekraftelsen_visar_datumet_bokningsvillkoren_galler_fran(
+def test_fr_048_bekraftelsen_visar_datumet_bokningsvillkoren_galler_fran(
     aws: dict[str, Any], arkiv: DynamoDbForfragningar
 ) -> None:
     _sparad_forfragan(arkiv)
@@ -186,47 +201,75 @@ def test_us2_s6_bekraftelsen_visar_datumet_bokningsvillkoren_galler_fran(
     assert "mån 2 nov 2026" in _text(till_besokare)
 
 
-def test_us2_s6_utan_datum_for_villkoren_stoppar_hanteraren_innan_nagot_skickas(
+def test_fr_048_ett_villkorsdatum_som_inte_gar_att_lasa_ger_ett_nytt_forsok(
+    aws: dict[str, Any], arkiv: DynamoDbForfragningar, villkor: VillkorKalla
+) -> None:
+    """Felet når strömmen, som gör om anropet (research R6 punkt 5). Mejlet skickas inte utan datum."""
+    _sparad_forfragan(arkiv)
+    villkor.fel = True
+
+    with pytest.raises(VillkorEjLasbart):
+        lambda_utskick.hantera(_strom(aws), None)
+    assert BESOKARE_EPOST not in {str(m["To"]) for m in _skickade()}
+
+    villkor.fel = False
+    lambda_utskick.hantera(_strom(aws), None)
+    assert sorted(str(m["To"]) for m in _skickade()) == sorted([DJ_EPOST, BESOKARE_EPOST])
+
+
+def test_konfigurationen_lases_en_gang_nar_lambdan_startar(
     aws: dict[str, Any], arkiv: DynamoDbForfragningar, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _sparad_forfragan(arkiv)
-    monkeypatch.delenv(lambda_utskick.VILLKOR_FRAN)
+    lambda_utskick.hantera(_strom(aws), None)
 
-    with pytest.raises(KeyError):
-        lambda_utskick.hantera(_strom(aws), None)
+    def _inte_igen(*_: object) -> None:
+        raise AssertionError("Prisreglerna lästes igen vid nästa anrop.")
 
-    assert _skickade() == []
+    monkeypatch.setattr(lambda_utskick, "las_prisregler", _inte_igen)
+
+    lambda_utskick.hantera(_strom(aws), None)
 
 
 def test_us2_s6_ett_mejlfel_som_far_ett_nytt_forsok_gor_att_hanteraren_misslyckas(
     aws: dict[str, Any], arkiv: DynamoDbForfragningar
 ) -> None:
-    """Lambda säger ifrån, så att strömmen gör om anropet (research R6). Inget larm än."""
+    """Lambda säger ifrån, så att strömmen gör om anropet (research R6)."""
     _sparad_forfragan(arkiv)
     _utan_verifierad_avsandare()
 
     with pytest.raises(lambda_utskick.UtskickKvarstar):
         lambda_utskick.hantera(_strom(aws), None)
 
-    assert _kon(aws) == []
-
 
 def test_us2_s6_mejlfel_larmar(aws: dict[str, Any], arkiv: DynamoDbForfragningar) -> None:
-    """Vid sista försöket hamnar referensen i kön för misslyckade, och larmet på kön (T077)."""
+    """Också när det sista försöket gav `misslyckat` kastas felet, så att strömmens on-failure-mål
+    lägger posten i kön och larmet på kön (T077) mejlar ägaren (research R6 punkt 4)."""
     _sparad_forfragan(arkiv)
     _gor_nasta_forsok_till_det_sista(arkiv)
     _utan_verifierad_avsandare()
 
-    lambda_utskick.hantera(_strom(aws), None)
+    with pytest.raises(lambda_utskick.UtskickKvarstar):
+        lambda_utskick.hantera(_strom(aws), None)
 
-    meddelanden = _kon(aws)
-    assert sorted(m["mottagare"] for m in meddelanden) == ["besokare", "dj"]
-    assert {m["referens"] for m in meddelanden} == {REFERENS.varde}
-    for meddelande in meddelanden:
-        assert BESOKARE_EPOST not in json.dumps(meddelande)
+    assert arkiv.utskicksstatus(REFERENS).mejl_dj == "misslyckat"  # type: ignore[union-attr]
 
 
-def test_us2_s6_loggen_har_referens_och_ses_id_men_inga_personuppgifter(
+def test_us2_s6_ett_senare_anrop_kastar_fel_for_ett_mejl_som_redan_ar_misslyckat(
+    aws: dict[str, Any], arkiv: DynamoDbForfragningar
+) -> None:
+    """Annars slutar strömmen göra om anropet och posten hamnar aldrig i kön."""
+    _sparad_forfragan(arkiv)
+    _gor_nasta_forsok_till_det_sista(arkiv)
+    _utan_verifierad_avsandare()
+    with pytest.raises(lambda_utskick.UtskickKvarstar):
+        lambda_utskick.hantera(_strom(aws), None)
+
+    with pytest.raises(lambda_utskick.UtskickKvarstar):
+        lambda_utskick.hantera(_strom(aws), None)
+
+
+def test_leverans_loggen_har_referens_och_ses_id_men_inga_personuppgifter(
     aws: dict[str, Any], arkiv: DynamoDbForfragningar, caplog: pytest.LogCaptureFixture
 ) -> None:
     _sparad_forfragan(arkiv)
