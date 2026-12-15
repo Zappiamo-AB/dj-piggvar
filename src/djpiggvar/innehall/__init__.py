@@ -3,6 +3,7 @@
 from djpiggvar.innehall.adaptrar.ogonblicksbild import las_ogonblicksbild
 from djpiggvar.innehall.doman.modeller import (
     Bild,
+    Bokningsvillkor,
     FelIInnehall,
     Installningar,
     Sektion,
@@ -14,6 +15,7 @@ from djpiggvar.innehall.tillampning.portar import InnehallsKalla
 
 __all__ = [
     "Bild",
+    "Bokningsvillkor",
     "FelIInnehall",
     "InnehallsKalla",
     "Installningar",

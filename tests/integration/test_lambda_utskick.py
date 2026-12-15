@@ -3,7 +3,8 @@
 T063, T076 och T244, `contracts/mejl.md` (Leverans) och data-model §5b och §6. SES och DynamoDB
 är moto. Kön för misslyckade utskick fylls av strömmens on-failure-mål (research R6 punkt 4),
 inte av hanteraren, så testerna prövar att hanteraren kastar ett fel. Datumet för villkoren
-läses genom en port som testerna ersätter, så att ingen test behöver nätverk. En ström-händelse byggs för hand ur den sparade posten. Så gör också DynamoDB
+läses genom en port som testerna ersätter, så att ingen test behöver nätverk.
+En ström-händelse byggs för hand ur den sparade posten. Så gör också DynamoDB
 Streams: `NEW_IMAGE` med typade värden.
 """
 
@@ -204,7 +205,7 @@ def test_fr_048_bekraftelsen_visar_datumet_bokningsvillkoren_galler_fran(
 def test_fr_048_ett_villkorsdatum_som_inte_gar_att_lasa_ger_ett_nytt_forsok(
     aws: dict[str, Any], arkiv: DynamoDbForfragningar, villkor: VillkorKalla
 ) -> None:
-    """Felet når strömmen, som gör om anropet (research R6 punkt 5). Mejlet skickas inte utan datum."""
+    """Felet når strömmen, som gör om anropet (R6 punkt 5). Utan datum skickas inget mejl."""
     _sparad_forfragan(arkiv)
     villkor.fel = True
 

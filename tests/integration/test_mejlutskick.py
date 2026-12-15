@@ -73,6 +73,8 @@ class FastVillkor:
 
     def galler_fran(self) -> date:
         return self._galler_fran
+
+
 KOMMUNER = Kommunkoppling({"58222": "0580"}, kommunnamn={"0580": "Linköping"})
 
 

@@ -9,6 +9,7 @@ from typing import Any
 
 from djpiggvar.innehall.doman.modeller import (
     Bild,
+    Bokningsvillkor,
     FelIInnehall,
     Installningar,
     Sektion,
@@ -72,6 +73,10 @@ class Ogonblicksbild:
         return Installningar(
             sociala_lankar=tuple(SocialLank(**lank) for lank in data["sociala_lankar"])
         )
+
+    def bokningsvillkor(self) -> Bokningsvillkor:
+        data = self._las("bokningsvillkor")
+        return Bokningsvillkor(galler_fran=date.fromisoformat(data["galler_fran"]))
 
 
 def las_ogonblicksbild(katalog: Path) -> Ogonblicksbild:

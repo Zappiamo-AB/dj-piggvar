@@ -1,21 +1,21 @@
-"""Lambda-hanteraren för mejlutskicket (T076, kompositionsrot, research R6).
+"""Lambda-hanteraren för mejlutskicket (T076, T244, kompositionsrot, research R6).
 
 DynamoDB Streams startar hanteraren med de nya förfrågningarna. För varje förfrågan skickas
 de mejl som väntar (`skicka_bekraftelser`), och det användningsfallet ger tillbaka vad som
 hände. Hanteraren loggar det (referens och SES-id, aldrig personuppgifter, contracts/mejl.md
-Leverans) och gör två saker utöver det:
+Leverans) och kastar `UtskickKvarstar` så länge något mejl är `vantar` eller `misslyckat`, också
+när det sista försöket satte `misslyckat` och när ett senare anrop hittar ett redan misslyckat
+mejl. Strömmen gör då om anropet (10 gånger), och därefter lägger dess on-failure-mål posten i
+kön för misslyckade utskick. Hanteraren skriver inte till kön själv (research R6 punkt 4).
 
-- Väntar något mejl på ett nytt försök kastas `UtskickKvarstar`, så att strömmen gör om
-  anropet (10 gånger, research R6).
-- Fick ett mejl status `misslyckat` vid det sista försöket läggs referensen i kön för
-  misslyckade utskick. Larmet på kön (T077) mejlar ägaren.
+Konfigurationen läses en gång när Lambdan startar (`starta`). Datumet bokningsvillkoren gäller
+från läses ur webbplatsens `/bokningsvillkor.json` när bekräftelsen byggs (research R6 punkt 5).
 
-Miljövariabler: DJPIGGVAR_TABELL, DJPIGGVAR_MISSLYCKADE_KO (köns webbadress) och
-DJPIGGVAR_VILLKOR_FRAN (datumet bokningsvillkoren gäller från, FR-048, ISO-format).
+Miljövariabel: DJPIGGVAR_TABELL.
 """
 
 import os
-from datetime import date
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -28,7 +28,8 @@ from djpiggvar.prissattning import las_kommunkoppling, las_prisregler
 from djpiggvar.utskick.adaptrar.dynamodb_strom import handelser_fran_strom
 from djpiggvar.utskick.adaptrar.jinja_mejl import JinjaMejl, Mejlunderlag
 from djpiggvar.utskick.adaptrar.ses import SesMejlSandare
-from djpiggvar.utskick.adaptrar.sqs_misslyckade import SqsMisslyckade
+from djpiggvar.utskick.adaptrar.webbplats_villkor import WebbplatsVillkor
+from djpiggvar.utskick.tillampning.portar import VillkorsKalla
 from djpiggvar.utskick.tillampning.skicka_bekraftelser import (
     Utskicksberoenden,
     Utskicksresultat,
@@ -36,16 +37,20 @@ from djpiggvar.utskick.tillampning.skicka_bekraftelser import (
 )
 
 TABELL = "DJPIGGVAR_TABELL"
-MISSLYCKADE_KO = "DJPIGGVAR_MISSLYCKADE_KO"
-VILLKOR_FRAN = "DJPIGGVAR_VILLKOR_FRAN"
 
 
 class UtskickKvarstar(RuntimeError):
-    """Minst ett mejl väntar på ett nytt försök. Strömmen gör om anropet."""
+    """Minst ett mejl väntar på ett nytt försök eller har misslyckats. Strömmen gör om anropet."""
 
 
-def _beroenden() -> Utskicksberoenden:
-    """Saknas en miljövariabel stoppas hanteraren innan något skickas."""
+def _villkorskalla() -> VillkorsKalla:
+    """Platsen att byta ut i tester, så att de slipper nätverk."""
+    return WebbplatsVillkor(BAS_URL)
+
+
+@cache
+def starta() -> Utskicksberoenden:
+    """Läser konfigurationen en gång. Saknas en miljövariabel stoppas hanteraren direkt."""
     rot = projektrot()
     foretag = Path(os.environ.get("DJPIGGVAR_FORETAG", rot / "config" / "foretag.toml"))
     underlag = Mejlunderlag(
@@ -54,7 +59,7 @@ def _beroenden() -> Utskicksberoenden:
         regler=las_prisregler(rot / "config" / "prisregler.toml"),
         kommuner=las_kommunkoppling(rot / "data" / "postnummer.json"),
         bas_url=BAS_URL,
-        villkor_galler_fran=date.fromisoformat(os.environ[VILLKOR_FRAN]),
+        villkor=_villkorskalla(),
     )
     return Utskicksberoenden(
         arkiv=DynamoDbForfragningar(os.environ[TABELL]),
@@ -66,15 +71,12 @@ def _beroenden() -> Utskicksberoenden:
 def hantera(strom: dict[str, Any], kontext: object) -> None:
     """Ingången för DynamoDB Streams."""
     del kontext
-    beroenden = _beroenden()
-    kon = SqsMisslyckade(os.environ[MISSLYCKADE_KO])
+    beroenden = starta()
     kvar: list[Referens] = []
     for handelse in handelser_fran_strom(strom):
         resultat = skicka_bekraftelser(handelse, beroenden)
         _logga(handelse.referens, resultat)
-        for mottagare in resultat.misslyckade:
-            kon.rapportera(handelse.referens, mottagare)
-        if resultat.kvarstar:
+        if resultat.kvarstar or resultat.misslyckade:
             kvar.append(handelse.referens)
     if kvar:
         raise UtskickKvarstar(", ".join(referens.varde for referens in kvar))

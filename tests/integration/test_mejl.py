@@ -50,6 +50,8 @@ class FastVillkor:
 
     def galler_fran(self) -> date:
         return self._galler_fran
+
+
 SKAPAD = datetime(2027, 3, 1, 12, 30, tzinfo=UTC)
 KOMMUNER = Kommunkoppling(
     {"58222": "0580", "60222": "0581", "11122": "0180", "59010": "okänd"},
