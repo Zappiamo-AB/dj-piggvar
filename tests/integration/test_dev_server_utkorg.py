@@ -14,7 +14,9 @@ from typing import Any
 
 import pytest
 
+from djpiggvar.foretaget import las_foretagsuppgifter
 from djpiggvar.ingangar import dev_server, lambda_api
+from djpiggvar.ingangar.sokvagar import projektrot
 
 FORFRAGAN: dict[str, Any] = {
     "eventtyp": "privatfest",
@@ -54,6 +56,14 @@ def dist(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
+def foretagets_epost(monkeypatch: pytest.MonkeyPatch) -> str:
+    """DJ Piggvars adress, ur samma fil som mejlbyggaren läser (config/foretag.toml)."""
+    fil = projektrot() / "config" / "foretag.toml"
+    monkeypatch.setenv("DJPIGGVAR_FORETAG", str(fil))
+    return las_foretagsuppgifter(fil).epost
+
+
+@pytest.fixture
 def utkorg(tmp_path: Path) -> Path:
     return tmp_path / "dist-dev" / "utkorg"
 
@@ -81,13 +91,18 @@ def _mejlen(utkorg: Path) -> list[EmailMessage]:
     return [m for m in meddelanden if isinstance(m, EmailMessage)]
 
 
-def test_us2_s1_forfragan_ger_tva_eml_filer_i_utkorgen(dist: Path, utkorg: Path) -> None:
+def _mottagarna(utkorg: Path) -> list[str]:
+    """Adressen i To för varje mejl i utkorgen, sorterade."""
+    return sorted(adress.addr_spec for mejl in _mejlen(utkorg) for adress in mejl["To"].addresses)
+
+
+def test_us2_s1_forfragan_ger_mejl_till_besokaren_och_dj_piggvar(
+    dist: Path, utkorg: Path, foretagets_epost: str
+) -> None:
     status = _skicka_forfragan(dist, utkorg)
 
     assert status == 201
-    till = sorted(str(mejl["To"]) for mejl in _mejlen(utkorg))
-    assert len(till) == 2
-    assert any("testa@exempel.se" in adress for adress in till)
+    assert _mottagarna(utkorg) == sorted(["testa@exempel.se", foretagets_epost])
 
 
 def test_us2_s1_bekraftelsen_har_villkorsdatumet_fran_den_byggda_filen(
