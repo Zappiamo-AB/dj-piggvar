@@ -72,8 +72,9 @@ beslut 2026-12-15).
   `postnummer` och `tillval` (upprepad en gång per tillval). Ett värde som inte är giltigt
   ignoreras, och de andra fylls i. Inga personuppgifter. Utan JavaScript ignoreras
   frågesträngen, som `eventtyp` ovan. Länken är absolut och byggs från `bas_url`
-  (`src/djpiggvar/ingangar/sokvagar.py`), som canonical, så att en testmiljö som sätter en
-  annan `bas_url` inte länkar till produktionen. Skickar besökaren en ny förfrågan via länken
+  (`src/djpiggvar/ingangar/sokvagar.py`), som canonical. `bas_url` är i dag en konstant och
+  densamma i alla miljöer, så en bekräftelse från testmiljön länkar också till produktionen.
+  Testmiljöns mejl går bara till SES-simulatorn (T189), så det skadar inget. Skickar besökaren en ny förfrågan via länken
   inom 10 minuter med samma e-post får hen frågan om möjlig dubblett (FR-056), eftersom
   länken fyller i just de fält som frågan jämför.
 - Baslådan är `disabled` med texten "Kräver toppar" tills toppar är valt, och avmarkeras när
