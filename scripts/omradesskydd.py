@@ -10,7 +10,8 @@ tillåta och 2 för att neka, med skälet på standard fel.
   räknas från roten i den worktree där filen ligger. Ligger en worktree inuti en annan, till
   exempel under `.claude/worktrees/`, räknas de från den inre. En sökväg utanför alla
   worktrees nekas. Går `git` inte att köra, eller är projektkatalogen inte en av worktreerna,
-  är bara projektkatalogen repot.
+  är bara projektkatalogen repot. Rötterna ger `repots_rotter` i `scripts/subagentskydd.py`,
+  som förgranskarens och utforskarens hook räknar repot med.
 - `testskrivare` får bara skriva (`Edit`, `Write`) under `tests/`.
 - `implementerare` får skriva i repot, men inte under `tests/` och inte i de styrande
   dokumenten (`specs/`, `.specify/`, `.claude/` och `CLAUDE.md`).
@@ -45,7 +46,10 @@ Spärrlistan har också de två resterna från förgranskningen av #107, som st�
 exempel `git rm` och `touch`), och ett kommando efter ett skalord eller ett omslagskommando
 prövas inte (till exempel `… | xargs rm` och `env git push`). Hooken vet inte heller om en
 annan session arbetar i en worktree. Det är en skriven regel för huvudagenten (research R36
-punkt 13).
+punkt 13). Hooken litar dessutom på `git worktree list`, och `git worktree add` är inte
+spärrad, så en testskrivare eller implementerare kan lägga till en worktree och sedan skriva
+där med `Edit` och `Write` (förgranskningen av #114). Det är inte mer än vad som redan går
+via `Bash`.
 
 Claude Code nekar bara när hooken svarar 2, så skyddet nekar när det inte kan avgöra: en okänd
 roll, ett anrop som inte går att läsa, ett okänt verktyg eller en saknad projektkatalog.
@@ -59,11 +63,10 @@ from __future__ import annotations
 import json
 import os
 import shlex
-import subprocess
 import sys
 from pathlib import Path
 
-from subagentskydd import skal_att_neka_kommando
+from subagentskydd import repots_rotter, skal_att_neka_kommando
 
 TESTSKRIVARE = "testskrivare"
 IMPLEMENTERARE = "implementerare"
@@ -85,11 +88,6 @@ TESTKATALOG = "tests"
 STYRANDE_DOKUMENT = frozenset({"specs", ".specify", ".claude", "claude.md"})
 STANGT_FOR_IMPLEMENTERAREN = STYRANDE_DOKUMENT | {TESTKATALOG}
 
-# Raden i `git worktree list --porcelain` som har en worktrees rot, och hur många sekunder
-# git får ta på sig innan hooken räknar med bara projektkatalogen.
-WORKTREE_RAD = "worktree "
-GITS_TIDSGRANS = 5
-
 # Det testskrivaren och implementeraren inte får börja ett kommando med.
 FORBJUDNA_KOMMANDON = (("git", "commit"), ("git", "push"), ("gh",))
 # Tecknen som skiljer kommandona i en kedja, till exempel `;`, `&&`, `||`, `|` och radbrytning.
@@ -100,40 +98,6 @@ MELLANRUM = " \t\r"
 # Det efterarbetaren får göra på GitHub utöver att läsa (research R37 punkt 6).
 EFTERARBETARENS_GH_KOMMANDON = frozenset({("issue", "create"), ("project", "item-edit")})
 NEKA = 2
-
-
-def worktrees_enligt_git(projekt: Path) -> list[Path]:
-    """Rötterna i worktreerna som git visar från projektkatalogen, eller en tom lista.
-
-    `git` hittas via PATH. Listan är tom när git saknas, inte svarar i tid eller inte känner
-    projektkatalogen som ett repo.
-    """
-    kommando = ["git", "-C", str(projekt), "worktree", "list", "--porcelain"]
-    try:
-        svar = subprocess.run(
-            kommando, capture_output=True, text=True, check=False, timeout=GITS_TIDSGRANS
-        )
-    except (OSError, subprocess.SubprocessError):
-        return []
-    if svar.returncode != 0:
-        return []
-    rader = svar.stdout.splitlines()
-    return [
-        Path(rad[len(WORKTREE_RAD) :]).resolve() for rad in rader if rad.startswith(WORKTREE_RAD)
-    ]
-
-
-def repots_rotter(projekt: Path) -> list[Path]:
-    """Rötterna i repots alla worktrees, eller bara projektkatalogen om git inte känner den.
-
-    Projektkatalogen ska själv vara en av worktreerna. Annars gäller bara den, så att en
-    katalog inuti ett annat repo inte öppnar hela det repot.
-    """
-    projektets_rot = projekt.resolve()
-    rotter = worktrees_enligt_git(projekt)
-    if projektets_rot not in rotter:
-        return [projektets_rot]
-    return rotter
 
 
 def innersta_rot(upplost: Path, rotter: list[Path]) -> Path | None:

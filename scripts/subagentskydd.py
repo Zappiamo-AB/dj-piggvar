@@ -23,11 +23,16 @@ Ett ord inom citattecken är bara text: `grep -n "git push" CLAUDE.md` tillåts.
 citattecken kör skalet ändå det som står i `$(…)` och backtick, så det prövas som ett eget
 kommando. Klamrar som `{a,--filter=sh}` delas vid `{`, `,` och `}` när flaggorna prövas.
 
-`Read`, `Grep` och `Glob` får läsa i repot (`CLAUDE_PROJECT_DIR`), i sessionens
-`tool-results/` och i sessionens scratchpad. Sessionen känns igen på fälten `session_id` och
-`transcript_path` i anropet: `tool-results/` ligger i `<projektmapp>/<session_id>/` bredvid
-utskriften, och scratchpad i `claude-<uid>/<projektmapp>/<session_id>/scratchpad` under
-tempkatalogen. Andra sessioners mappar och filer utanför repot nekas.
+`Read`, `Grep` och `Glob` får läsa i repot, i sessionens `tool-results/` och i sessionens
+scratchpad. Repot är varje worktree som `git worktree list` visar från projektkatalogen
+(`CLAUDE_PROJECT_DIR`), inte bara projektkatalogen (research R36 punkt 13, T246). Går `git`
+inte att köra, eller är projektkatalogen inte en av worktreerna, är bara projektkatalogen
+repot. En relativ sökväg räknas från projektkatalogen. Sessionen känns igen på fälten
+`session_id` och `transcript_path` i anropet: `tool-results/` ligger i
+`<projektmapp>/<session_id>/` bredvid utskriften, och scratchpad i
+`claude-<uid>/<projektmapp>/<session_id>/scratchpad` under tempkatalogen. Andra sessioners
+mappar och filer utanför repots worktrees nekas. `scripts/omradesskydd.py` räknar repot på
+samma sätt, med `repots_rotter` härifrån.
 
 `SubagentHandback` släpps igenom. Med det lämnar subagenten sitt svar till sessionen som
 startade den. Det läser och skriver inga filer (issue #74, T212).
@@ -58,6 +63,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import subprocess
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -115,6 +121,13 @@ SOKVAGSFALT = {"Read": ("file_path",), "Grep": ("path",), "Glob": ("path", "patt
 SESSIONS_ID = re.compile(r"[\w-]+")
 # Katalogen som Claude Code lägger scratchpad under, i tempkatalogen: `claude-<uid>`.
 CLAUDES_TEMPKATALOG = re.compile(r"claude-\d+")
+
+# --- Repots worktrees (research R36 punkt 13, T246) ---
+
+# Raden i `git worktree list --porcelain` som har en worktrees rot, och hur många sekunder
+# git får ta på sig innan hookarna räknar med bara projektkatalogen.
+WORKTREE_RAD = "worktree "
+GITS_TIDSGRANS = 5
 
 # Verktyget som subagenten lämnar sitt svar med. Claude Code lägger till det själv, så det står
 # inte i `tools` i agentdefinitionerna, men det går genom hooken som alla andra verktyg.
@@ -467,26 +480,66 @@ def skal_att_neka_kommando(
     return next((skal for skal in skalen if skal), None)
 
 
+def worktrees_enligt_git(projekt: Path) -> list[Path]:
+    """Rötterna i worktreerna som git visar från projektkatalogen, eller en tom lista.
+
+    `git` hittas via PATH. Listan är tom när git saknas, inte svarar i tid eller inte känner
+    projektkatalogen som ett repo.
+    """
+    kommando = ["git", "-C", str(projekt), "worktree", "list", "--porcelain"]
+    try:
+        svar = subprocess.run(
+            kommando, capture_output=True, text=True, check=False, timeout=GITS_TIDSGRANS
+        )
+    except (OSError, subprocess.SubprocessError):
+        return []
+    if svar.returncode != 0:
+        return []
+    rader = svar.stdout.splitlines()
+    return [
+        Path(rad[len(WORKTREE_RAD) :]).resolve() for rad in rader if rad.startswith(WORKTREE_RAD)
+    ]
+
+
+def repots_rotter(projekt: Path) -> list[Path]:
+    """Rötterna i repots alla worktrees, eller bara projektkatalogen om git inte känner den.
+
+    Projektkatalogen ska själv vara en av worktreerna. Annars gäller bara den, så att en
+    katalog inuti ett annat repo inte öppnar hela det repot.
+    """
+    projektets_rot = projekt.resolve()
+    rotter = worktrees_enligt_git(projekt)
+    if projektets_rot not in rotter:
+        return [projektets_rot]
+    return rotter
+
+
 @dataclass(frozen=True)
 class Lasbart:
-    """Där Read, Grep och Glob får läsa: repot, och sessionens tool-results/ och scratchpad."""
+    """Där Read, Grep och Glob får läsa: repots worktrees och sessionens mappar.
+
+    `projekt` är projektkatalogen, som relativa sökvägar räknas från, och `rotter` är rötterna
+    i repots alla worktrees (`repots_rotter`).
+    """
 
     projekt: Path
+    rotter: tuple[Path, ...]
     tool_results: Path | None
     scratchpad_led: tuple[str, ...]
 
 
 def lasbart_for_anropet(anrop: dict[str, object], projekt: Path) -> Lasbart:
-    """Repot, och sessionens mappar om anropet har `session_id` och `transcript_path`."""
+    """Repots worktrees, och sessionens mappar om anropet har `session_id` och `transcript_path`."""
+    rotter = tuple(repots_rotter(projekt))
     session_id = anrop.get("session_id")
     utskrift = anrop.get("transcript_path")
     if not isinstance(session_id, str) or not SESSIONS_ID.fullmatch(session_id):
-        return Lasbart(projekt, None, ())
+        return Lasbart(projekt, rotter, None, ())
     if not isinstance(utskrift, str) or not utskrift:
-        return Lasbart(projekt, None, ())
+        return Lasbart(projekt, rotter, None, ())
     projektmapp = Path(utskrift).parent
     tool_results = projektmapp / session_id / "tool-results"
-    return Lasbart(projekt, tool_results, (projektmapp.name, session_id, "scratchpad"))
+    return Lasbart(projekt, rotter, tool_results, (projektmapp.name, session_id, "scratchpad"))
 
 
 def upplost(sokvag: str, projekt: Path) -> Path:
@@ -508,9 +561,10 @@ def ligger_i_scratchpad(sokvag: Path, lasbart: Lasbart) -> bool:
 
 
 def far_lasas(sokvag: str, lasbart: Lasbart) -> bool:
-    """Sant om sökvägen ligger i repot, i sessionens tool-results/ eller i dess scratchpad."""
+    """Sant om sökvägen ligger i en av repots worktrees, i sessionens tool-results/ eller i
+    dess scratchpad."""
     fullstandig = upplost(sokvag, lasbart.projekt)
-    if fullstandig.is_relative_to(lasbart.projekt.resolve()):
+    if any(fullstandig.is_relative_to(rot) for rot in lasbart.rotter):
         return True
     if lasbart.tool_results and fullstandig.is_relative_to(lasbart.tool_results.resolve()):
         return True
@@ -522,7 +576,7 @@ def skal_att_neka_lasning(verktyg: str, indata: dict[str, object], lasbart: Lasb
     sokvagar = [str(indata[f]) for f in SOKVAGSFALT[verktyg] if f in indata]
     if all(far_lasas(s, lasbart) for s in sokvagar):
         return None
-    return "bara filer i repot och i sessionens tool-results/ och scratchpad"
+    return "bara filer i repots worktrees och i sessionens tool-results/ och scratchpad"
 
 
 def skal_att_neka_anrop(anrop: dict[str, object], projekt: Path) -> str | None:
