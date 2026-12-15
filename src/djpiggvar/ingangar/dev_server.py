@@ -58,7 +58,12 @@ def skapa_api(dist: Path, utkorg: Path) -> Hanterare:
     )
 
     def vid_mottagen(handelse: ForfraganMottagen) -> None:
-        """Ett mejl som inte går att bygga stoppar inte svaret till besökaren, som i drift."""
+        """Skickar bekräftelserna till utkorgen och loggar två kända fel i stället för att kasta.
+
+        En saknad text eller ett saknat värde (`LookupError`) och bokningsvillkor som inte
+        går att läsa (`VillkorEjLasbart`) loggas, så att besökaren ändå får sitt svar.
+        Andra fel, till exempel ett mallfel, fångas inte utan går vidare.
+        """
         try:
             resultat = skicka_bekraftelser(handelse, beroenden)
             lambda_utskick.logga_resultat(handelse.referens, resultat)
