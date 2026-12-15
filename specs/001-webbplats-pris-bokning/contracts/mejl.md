@@ -15,7 +15,7 @@ från webbläsaren (FR-014, US2-2).
 | From | `DJ Piggvar webbplats <djpiggvar@zappiamo.se>` |
 | To | `djpiggvar@zappiamo.se` (konfiguration, inte hårdkodat) |
 | Reply-To | Besökarens namn och e-post. Ett svar går direkt till besökaren |
-| Subject | `[Kräver kompletterande offert] ` (om flaggan är satt) + `Förfrågan DP-7K3M9Q – Bröllop lör 14 jun 2027, Norrköping` |
+| Subject | `[Kräver kompletterande offert] ` (om flaggan är satt) + `Förfrågan DP-7K3M9Q – Bröllop lör 12 jun 2027, Norrköping` |
 
 Innehåll, i den här ordningen:
 1. Märkningen **Kräver kompletterande offert** överst om resa eller tillval saknar pris
