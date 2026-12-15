@@ -15,7 +15,13 @@ egen MAIL FROM-domän `bounce.zappiamo.se`. Utskicket följer outbox-mönstret m
    alltså minst en gång, och ett sådant dubbelutskick loggas (förgranskningen av #109).
 4. Om utskicket misslyckas gör Lambda om det (upp till 10 gånger, max 6 timmar gammal post).
    Därefter hamnar posten i en SQS-kö för misslyckade utskick, och ett CloudWatch-larm på kön
-   skickar e-post via SNS till ägaren.
+   skickar e-post via SNS till ägaren. Det är strömmens on-failure-mål som lägger posten i kön,
+   inte hanteraren. Hanteraren kastar därför ett fel så länge något mejl är `vantar` eller
+   `misslyckat`, också när det sista försöket satte `misslyckat` (ägarens beslut 2026-12-15,
+   #111).
+5. Datumet bokningsvillkoren gäller från läser mejl-Lambdan ur `/bokningsvillkor.json` på
+   webbplatsen (`contracts/sajt.md`). Går filen inte att läsa kastar hanteraren ett fel, och
+   strömmen gör om försöket.
 
 **Motivering**:
 - Det finns ingen dubbelskrivning ("spara och lägg på kö"), som kan gå sönder halvvägs. Att

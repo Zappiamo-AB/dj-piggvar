@@ -140,7 +140,7 @@ Priset finns aldrig här.
 | Fält | Typ | Regel |
 |------|-----|-------|
 | `text` | språkfält, begränsad rik text | Obligatoriskt (**fel**) |
-| `galler_fran` | datum | Obligatoriskt (**fel**). Visas på sidan och i bekräftelsemejlet |
+| `galler_fran` | datum | Obligatoriskt (**fel**). Visas på sidan och i bekräftelsemejlet (via `/bokningsvillkor.json`, `contracts/sajt.md`) |
 
 ### `fakta` (ett enda dokument, FR-051)
 
