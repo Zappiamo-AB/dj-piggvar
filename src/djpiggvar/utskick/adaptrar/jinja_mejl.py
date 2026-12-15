@@ -7,7 +7,6 @@ Skickandet via SES görs av en annan adapter (T075).
 
 import tomllib
 from dataclasses import dataclass
-from datetime import date
 from email.headerregistry import Address
 from email.message import EmailMessage
 from pathlib import Path
@@ -19,6 +18,7 @@ from djpiggvar.gemensamt.adaptrar.klocka import STOCKHOLM
 from djpiggvar.gemensamt.adaptrar.mallar import datum, klockslag, kronor, skapa_miljo, tidsintervall
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
 from djpiggvar.prissattning import Kommunkoppling, Prisrad, Prisregler
+from djpiggvar.utskick.tillampning.portar import VillkorsKalla
 
 TEXTMALL = "mejl/{namn}.txt.j2"
 HTMLMALL = "mejl/{namn}.html.j2"
@@ -55,7 +55,7 @@ class Mejlunderlag:
     regler: Prisregler
     kommuner: Kommunkoppling
     bas_url: str
-    villkor_galler_fran: date
+    villkor: VillkorsKalla
 
 
 class JinjaMejl:
@@ -66,7 +66,7 @@ class JinjaMejl:
         self._foretag = underlag.foretag
         self._regler = underlag.regler
         self._kommuner = underlag.kommuner
-        self._villkor_galler_fran = underlag.villkor_galler_fran
+        self._villkor = underlag.villkor
         self._miljo = skapa_miljo(mallar)
         stilar = tomllib.loads((mallar / STILAR).read_text(encoding="utf-8"))
         self._miljo.globals.update(
@@ -157,7 +157,7 @@ class JinjaMejl:
             "markning": forslag.kraver_kompletterande_offert,
             "orsaker": self._orsaker(forslag.exklusive_resa, forslag.exklusive_silent_disco),
             "prisversion": forslag.prisversion,
-            "villkor_datum": datum(self._villkor_galler_fran),
+            "villkor_datum": datum(self._villkor.galler_fran()),
         }
 
     def _rad(self, rad: Prisrad) -> Visningsrad:

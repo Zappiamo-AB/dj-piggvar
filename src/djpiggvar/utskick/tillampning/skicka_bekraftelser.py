@@ -51,7 +51,7 @@ class Utskicksresultat:
     kvarstar: bool
     """Minst ett mejl väntar på ett nytt försök."""
     misslyckade: tuple[Mejlmottagare, ...]
-    """Mejl som fick status `misslyckat` vid det sista försöket."""
+    """Mejl med status `misslyckat`, vid det här försöket eller ett tidigare."""
     skickade: tuple[SkickatMejl, ...]
     sandningsfel: tuple[Sandningsfel, ...]
     dubbelutskick: tuple[Mejlmottagare, ...]
@@ -125,6 +125,8 @@ def skicka_bekraftelser(
     for utskick, bygg in att_skicka:
         if utskick.vantar:
             utskicket.skicka(utskick, bygg)
+        elif utskick.status == "misslyckat":
+            utskicket.misslyckade.append(utskick.mottagare)
     if utskicket.sandningsfel:
         arkiv.oka_forsok(forfragan.referens)
     return utskicket.resultat()

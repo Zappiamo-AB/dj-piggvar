@@ -63,6 +63,18 @@ BESOKARE_EPOST = "testa@exempel.se"
 SKAPAD = datetime(2027, 3, 1, 12, 30, tzinfo=UTC)
 NYCKEL = "DUBBLETT#" + "a" * 64
 REFERENS = Referens("DP-7K3M9Q")
+
+
+class FastVillkor:
+    """Bokningsvillkorens datum som ett fast värde, utan nätverk."""
+
+    def __init__(self, galler_fran: date) -> None:
+        self._galler_fran = galler_fran
+
+    def galler_fran(self) -> date:
+        return self._galler_fran
+
+
 KOMMUNER = Kommunkoppling({"58222": "0580"}, kommunnamn={"0580": "Linköping"})
 
 
@@ -140,7 +152,7 @@ def mejl(foretag: Foretagsuppgifter) -> JinjaMejl:
         regler=las_prisregler(PROJEKTROT / "config" / "prisregler.toml"),
         kommuner=KOMMUNER,
         bas_url="https://djpiggvar.zappiamo.se",
-        villkor_galler_fran=date(2026, 12, 12),
+        villkor=FastVillkor(date(2026, 12, 12)),
     )
     return JinjaMejl(PROJEKTROT / "templates", underlag)
 
@@ -319,6 +331,20 @@ def test_us2_s6_sista_forsoket_ger_status_misslyckat(
     )
     assert not sista.kvarstar
     assert sista.misslyckade == ("dj",)
+
+
+def test_us2_s6_ett_senare_utskick_rapporterar_ett_mejl_som_redan_ar_misslyckat(
+    arkiv: ForfraganRepository, forfragan: Bokningsforfragan, mejl: JinjaMejl
+) -> None:
+    beroenden = _beroenden(arkiv, mejl, nekade={DJ_EPOST})
+    for _ in range(MAX_FORSOK):
+        skicka_bekraftelser(_handelse(forfragan), beroenden)
+
+    senare = skicka_bekraftelser(_handelse(forfragan), _beroenden(arkiv, mejl))
+
+    assert senare.misslyckade == ("dj",)
+    assert not senare.kvarstar
+    assert len(_till(DJ_EPOST)) == 0
 
 
 def test_us2_s6_ses_nekar_en_overifierad_avsandare(

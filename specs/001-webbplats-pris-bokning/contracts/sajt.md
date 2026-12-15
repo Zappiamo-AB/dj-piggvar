@@ -28,6 +28,11 @@ Testerna i `tests/sajt/` kontrollerar varje punkt mot den byggda katalogen `dist
 | Tack (efter förfrågan utan JavaScript) | renderas av API:t | – (`noindex`) |
 | Fråga om möjlig dubblett (utan JavaScript, revision 4) | renderas av API:t | – (`noindex`) |
 
+Bygget skriver också filen `/bokningsvillkor.json` med `{"galler_fran": "ÅÅÅÅ-MM-DD"}` från
+CMS-dokumentet `bokningsvillkor`. Mejl-Lambdan läser den från webbplatsen när den skickar
+bekräftelsen, så att datumet i mejlet följer CMS:et utan ny driftsättning (FR-048, ägarens
+beslut 2026-12-15).
+
 - Alla URL:er slutar med `/`. CloudFront skriver om dem till `index.html`.
 - `https://djpiggvar.zappiamo.se` är enda värden (FR-025). HTTP leder till HTTPS med 301.
 - Okänd URL ger en egen 404-sida med länkar till Start och Pris och boka.

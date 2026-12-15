@@ -3,6 +3,7 @@
 Sidregistret växer med varje user story: startsidan, Pris och boka (US1) och 404.
 """
 
+import json
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
@@ -42,6 +43,7 @@ def bygg_sajt(kallor: Kallor, utkatalog: Path) -> list[Path]:
     _kopiera_tillgangar(kallor, utkatalog)
     miljo = skapa_sidmiljo(kallor.mallar, kallor.sprak, kallor.foretag, kallor.bas_url)
     miljo.globals["bildkallor"] = lambda fil: bildkallor(kallor.statiskt / "bilder", fil)
+    _skriv_villkorsdatum(kallor, utkatalog)
     return [
         _rendera(_startsidan(kallor, miljo), utkatalog / "index.html"),
         _rendera(
@@ -52,6 +54,14 @@ def bygg_sajt(kallor: Kallor, utkatalog: Path) -> list[Path]:
         ),
         _rendera(_sidan_finns_inte(kallor, miljo), utkatalog / "404.html"),
     ]
+
+
+def _skriv_villkorsdatum(kallor: Kallor, utkatalog: Path) -> None:
+    """`/bokningsvillkor.json`: datumet i bekräftelsemejlet (contracts/sajt.md)."""
+    galler_fran = kallor.innehall.bokningsvillkor().galler_fran.isoformat()
+    (utkatalog / "bokningsvillkor.json").write_text(
+        json.dumps({"galler_fran": galler_fran}) + "\n", encoding="utf-8"
+    )
 
 
 def _startsidan(kallor: Kallor, miljo: Environment) -> str:

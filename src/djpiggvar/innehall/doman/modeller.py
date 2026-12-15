@@ -58,6 +58,13 @@ class Sida:
 
 
 @dataclass(frozen=True)
+class Bokningsvillkor:
+    """Datumet villkoren gäller från (FR-048). Texten kommer med T087."""
+
+    galler_fran: date
+
+
+@dataclass(frozen=True)
 class SocialLank:
     tjanst: str
     url: str

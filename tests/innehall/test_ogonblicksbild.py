@@ -1,6 +1,7 @@
 """Ögonblicksbilden av innehållet (research R15) och reglerna för sidor (innehallsmodell.md)."""
 
 import json
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -16,6 +17,10 @@ def test_sidor_och_installningar_lases() -> None:
     assert start.rubrik.sv == "Dansgolvet är ditt"
     assert start.sektioner[0].stycken[0].sv.startswith("Det här är fiktivt")
     assert kalla.installningar().sociala_lankar == ()
+
+
+def test_bokningsvillkorens_datum_lases() -> None:
+    assert las_ogonblicksbild(DATA).bokningsvillkor().galler_fran == date(2026, 11, 2)
 
 
 def _skriv_sida(tmp_path: Path, **andring: object) -> Path:

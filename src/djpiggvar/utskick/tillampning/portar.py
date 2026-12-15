@@ -1,11 +1,18 @@
 """Utskicks portar (T075, research R6): att skicka ett färdigt mejl."""
 
+from datetime import date
 from email.message import EmailMessage
 from typing import Protocol
 
 from djpiggvar.forfragningar import Bokningsforfragan
 
-__all__ = ["MejlByggare", "MejlSandare", "SandningMisslyckades"]
+__all__ = [
+    "MejlByggare",
+    "MejlSandare",
+    "SandningMisslyckades",
+    "VillkorEjLasbart",
+    "VillkorsKalla",
+]
 
 
 class SandningMisslyckades(Exception):
@@ -29,3 +36,15 @@ class MejlByggare(Protocol):
     def till_dj(self, forfragan: Bokningsforfragan) -> EmailMessage: ...
 
     def till_besokare(self, forfragan: Bokningsforfragan) -> EmailMessage: ...
+
+
+class VillkorEjLasbart(Exception):
+    """Datumet bokningsvillkoren gäller från gick inte att läsa. Ett nytt försök kan lyckas."""
+
+
+class VillkorsKalla(Protocol):
+    """Datumet bokningsvillkoren gäller från (FR-048), som det står på webbplatsen."""
+
+    def galler_fran(self) -> date:
+        """Kastar `VillkorEjLasbart` om datumet inte gick att läsa."""
+        ...
