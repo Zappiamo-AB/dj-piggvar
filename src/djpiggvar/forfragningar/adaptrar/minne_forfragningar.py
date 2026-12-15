@@ -50,6 +50,10 @@ class MinnesForfragningar:
             self._nycklar[dubblettnyckel] = MojligDubblett(forfragan.referens, forfragan.skapad)
         return Sparad()
 
+    def hamta(self, referens: Referens) -> Bokningsforfragan | None:
+        with self._las:
+            return self._forfragningar.get(referens)
+
     def utskicksstatus(self, referens: Referens) -> Utskicksstatus | None:
         with self._las:
             forfragan = self._forfragningar.get(referens)
@@ -61,7 +65,9 @@ class MinnesForfragningar:
         self, referens: Referens, mottagare: Mejlmottagare, status: Mejlstatus
     ) -> bool:
         with self._las:
-            forfragan = self._forfragningar[referens]
+            forfragan = self._forfragningar.get(referens)
+            if forfragan is None:
+                return False
             nuvarande = forfragan.mejl_dj if mottagare == "dj" else forfragan.mejl_besokare
             if nuvarande != "vantar":
                 return False
@@ -73,7 +79,9 @@ class MinnesForfragningar:
 
     def oka_forsok(self, referens: Referens) -> int:
         with self._las:
-            forfragan = self._forfragningar[referens]
+            forfragan = self._forfragningar.get(referens)
+            if forfragan is None:
+                raise LookupError(f"Förfrågan {referens.varde} finns inte.")
             uppdaterad = replace(forfragan, forsok=forfragan.forsok + 1)
             self._forfragningar[referens] = uppdaterad
         return uppdaterad.forsok

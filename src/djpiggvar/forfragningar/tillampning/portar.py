@@ -67,6 +67,10 @@ class ForfraganRepository(Protocol):
         """
         ...
 
+    def hamta(self, referens: Referens) -> Bokningsforfragan | None:
+        """Den sparade förfrågan, eller `None` om den inte finns. Läser med stark konsistens."""
+        ...
+
     def utskicksstatus(self, referens: Referens) -> Utskicksstatus | None:
         """Mejlens status och antalet försök, eller `None` om förfrågan inte finns."""
         ...
@@ -76,10 +80,14 @@ class ForfraganRepository(Protocol):
     ) -> bool:
         """Ändrar mejlets status, men bara om det fortfarande väntar (`vantar`).
 
-        Ger `False` när statusen redan var ändrad, så att inget mejl skickas två gånger.
+        Ger `False` när statusen redan var ändrad eller förfrågan saknas, så att inget mejl
+        skickas två gånger.
         """
         ...
 
     def oka_forsok(self, referens: Referens) -> int:
-        """Räknar upp antalet utskicksförsök med ett och ger det nya antalet."""
+        """Räknar upp antalet utskicksförsök med ett och ger det nya antalet.
+
+        Kastar `LookupError` om förfrågan inte finns.
+        """
         ...

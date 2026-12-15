@@ -8,7 +8,7 @@ Slår ett villkor fel sparas ingenting.
 
 from collections.abc import Mapping
 from dataclasses import asdict
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, time
 from typing import TYPE_CHECKING, Any
 
 import boto3
@@ -21,7 +21,11 @@ from djpiggvar.forfragningar.doman.dubblett import (
     dubblett_radera_efter,
 )
 from djpiggvar.forfragningar.doman.referens import Referens
-from djpiggvar.forfragningar.doman.varden import Eventuppgifter, Faktureringsuppgifter
+from djpiggvar.forfragningar.doman.varden import (
+    Eventuppgifter,
+    Faktureringsuppgifter,
+    Kontaktuppgifter,
+)
 from djpiggvar.forfragningar.tillampning.portar import (
     Mejlmottagare,
     MojligDubblett,
@@ -30,6 +34,8 @@ from djpiggvar.forfragningar.tillampning.portar import (
     Sparresultat,
     Utskicksstatus,
 )
+from djpiggvar.gemensamt.doman.organisationsnummer import Organisationsnummer
+from djpiggvar.prissattning import Prisforslag, Prisrad
 
 if TYPE_CHECKING:
     from mypy_boto3_dynamodb import DynamoDBClient
@@ -80,14 +86,23 @@ class DynamoDbForfragningar:
             return _villkoret_som_slog_fel(fel)
         return Sparad()
 
+    def hamta(self, referens: Referens) -> Bokningsforfragan | None:
+        post = self._las_post(referens)
+        return None if post is None else _forfragan_fran_post(post)
+
     def utskicksstatus(self, referens: Referens) -> Utskicksstatus | None:
+        post = self._las_post(referens)
+        if post is None:
+            return None
+        return Utskicksstatus(post["mejl_dj"], post["mejl_besokare"], int(post["forsok"]))
+
+    def _las_post(self, referens: Referens) -> dict[str, Any] | None:
         svar = self._klient.get_item(
             TableName=self._tabell, Key=_forfragans_nyckel(referens), ConsistentRead=True
         )
         if "Item" not in svar:
             return None
-        post = {namn: _FRAN_DYNAMODB.deserialize(varde) for namn, varde in svar["Item"].items()}
-        return Utskicksstatus(post["mejl_dj"], post["mejl_besokare"], int(post["forsok"]))
+        return {namn: _FRAN_DYNAMODB.deserialize(varde) for namn, varde in svar["Item"].items()}
 
     def satt_mejlstatus(
         self, referens: Referens, mottagare: Mejlmottagare, status: Mejlstatus
@@ -109,14 +124,19 @@ class DynamoDbForfragningar:
         return True
 
     def oka_forsok(self, referens: Referens) -> int:
-        svar = self._klient.update_item(
-            TableName=self._tabell,
-            Key=_forfragans_nyckel(referens),
-            UpdateExpression="ADD forsok :ett",
-            ConditionExpression="attribute_exists(pk)",
-            ExpressionAttributeValues=_till_dynamodb({":ett": 1}),
-            ReturnValues="UPDATED_NEW",
-        )
+        try:
+            svar = self._klient.update_item(
+                TableName=self._tabell,
+                Key=_forfragans_nyckel(referens),
+                UpdateExpression="ADD forsok :ett",
+                ConditionExpression="attribute_exists(pk)",
+                ExpressionAttributeValues=_till_dynamodb({":ett": 1}),
+                ReturnValues="UPDATED_NEW",
+            )
+        except ClientError as fel:
+            if fel.response["Error"]["Code"] == UPPDATERINGENS_VILLKOR_SLOG_FEL:
+                raise LookupError(f"Förfrågan {referens.varde} finns inte.") from fel
+            raise
         return int(_FRAN_DYNAMODB.deserialize(svar["Attributes"]["forsok"]))
 
     def _skriv_forfragan(self, forfragan: Bokningsforfragan) -> "TransactWriteItemTypeDef":
@@ -184,6 +204,65 @@ def _forfragan_post(forfragan: Bokningsforfragan) -> dict[str, Any]:
     if forfragan.fakturering is not None:
         post["fakturering"] = _fakturering(forfragan.fakturering)
     return post
+
+
+def _forfragan_fran_post(post: Mapping[str, Any]) -> Bokningsforfragan:
+    """Bygger förfrågan av posten, med motsatsen till `_forfragan_post`."""
+    fakturering = post.get("fakturering")
+    return Bokningsforfragan(
+        referens=Referens(post["referens"]),
+        skapad=datetime.fromisoformat(post["skapad"]),
+        kontakt=Kontaktuppgifter(**post["kontakt"]),
+        fakturering=None if fakturering is None else _fakturering_fran_post(fakturering),
+        event=_event_fran_post(post["event"]),
+        prisforslag=_prisforslag_fran_post(post["prisforslag"]),
+        mejl_dj=post["mejl_dj"],
+        mejl_besokare=post["mejl_besokare"],
+        forsok=int(post["forsok"]),
+        radera_efter=int(post["radera_efter"]),
+    )
+
+
+def _fakturering_fran_post(post: Mapping[str, Any]) -> Faktureringsuppgifter:
+    return Faktureringsuppgifter(
+        **{**post, "organisationsnummer": Organisationsnummer(post["organisationsnummer"])}
+    )
+
+
+def _event_fran_post(post: Mapping[str, Any]) -> Eventuppgifter:
+    antal_gaster = post["antal_gaster"]
+    return Eventuppgifter(
+        **{
+            **post,
+            "datum": date.fromisoformat(post["datum"]),
+            "starttid": time.fromisoformat(post["starttid"]),
+            "tillval": frozenset(post["tillval"]),
+            "antal_gaster": None if antal_gaster is None else int(antal_gaster),
+            "timmar": int(post["timmar"]),
+        }
+    )
+
+
+def _prisforslag_fran_post(post: Mapping[str, Any]) -> Prisforslag:
+    heltal = ("summa_exkl_moms", "moms", "summa_inkl_moms")
+    return Prisforslag(
+        **{
+            **post,
+            **{falt: int(post[falt]) for falt in heltal},
+            "rader": tuple(_prisrad_fran_post(rad) for rad in post["rader"]),
+        }
+    )
+
+
+def _prisrad_fran_post(post: Mapping[str, Any]) -> Prisrad:
+    belopp = ("belopp_exkl_moms", "belopp_inkl_moms")
+    return Prisrad(
+        **{
+            **post,
+            "antal": int(post["antal"]),
+            **{falt: None if post[falt] is None else int(post[falt]) for falt in belopp},
+        }
+    )
 
 
 def _event(event: Eventuppgifter) -> dict[str, Any]:

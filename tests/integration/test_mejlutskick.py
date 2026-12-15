@@ -179,7 +179,7 @@ class ArkivDarSatningenAlltidSlarFel:
 def _beroenden(
     arkiv: ForfraganRepository, mejl: JinjaMejl, nekade: set[str] | None = None
 ) -> Utskicksberoenden:
-    ses = SesMejlSandare(boto3.client("ses"))
+    ses = SesMejlSandare(boto3.client("sesv2"))
     sandare = SandareSomNekar(ses, nekade) if nekade else ses
     return Utskicksberoenden(arkiv=arkiv, byggare=mejl, sandare=sandare)
 
@@ -331,7 +331,7 @@ def test_us2_s6_ses_nekar_en_overifierad_avsandare(
     meddelande.set_content("hej")
 
     with pytest.raises(SandningMisslyckades):
-        SesMejlSandare(boto3.client("ses")).skicka(meddelande)
+        SesMejlSandare(boto3.client("sesv2")).skicka(meddelande)
 
 
 def test_us2_s6_en_forfragan_som_saknas_ger_fel(
@@ -427,9 +427,7 @@ def test_us2_s6_resultatet_nar_de_skickade_mejlen_och_felen(
     resultat = skicka_bekraftelser(_handelse(forfragan), _beroenden(arkiv, mejl, nekade={DJ_EPOST}))
 
     assert [(s.mottagare, bool(s.ses_id)) for s in resultat.skickade] == [("besokare", True)]
-    assert [(f.mottagare, f.orsak) for f in resultat.sandningsfel] == [
-        ("dj", "SES nekade mejlet")
-    ]
+    assert [(f.mottagare, f.orsak) for f in resultat.sandningsfel] == [("dj", "SES nekade mejlet")]
     assert resultat.dubbelutskick == ()
 
 
@@ -437,7 +435,8 @@ def test_us2_s6_ett_dubbelutskick_nar_statusen_redan_var_andrad_syns_i_resultate
     arkiv: ForfraganRepository, forfragan: Bokningsforfragan, mejl: JinjaMejl
 ) -> None:
     beroenden = replace(
-        _beroenden(arkiv, mejl), arkiv=ArkivDarSatningenAlltidSlarFel(arkiv)  # type: ignore[arg-type]
+        _beroenden(arkiv, mejl),
+        arkiv=ArkivDarSatningenAlltidSlarFel(arkiv),  # type: ignore[arg-type]
     )
 
     resultat = skicka_bekraftelser(_handelse(forfragan), beroenden)
