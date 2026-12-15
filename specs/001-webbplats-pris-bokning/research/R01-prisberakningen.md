@@ -11,8 +11,8 @@ JavaScript skickas samma formulär som vanlig HTML-post och servern svarar med e
   priset på skärmen och priset i mejlet aldrig skilja sig åt (US2-2).
 - Postnummertabellen (cirka 19 000 rader) behöver inte skickas till webbläsaren.
 - Ägaren granskar en implementation och en testtabell, inte två.
-- SC-001 (under 1 s) klaras: en varm Lambda svarar på cirka 50–150 ms och en kall start med små
-  beroenden på cirka 0,5–0,8 s. Kall start mäts i slutet av skiva 2 (se plan.md).
+- SC-001 (under 1 s) klaras varmt: Lambdan svarar på under 10 ms. Kall start räknades först till
+  cirka 0,5–0,8 s, men mätningen i T057 gav 1,9 s. Se *Kall start* nedan (T186).
 
 **Alternativ som övervägdes**:
 - *Dubbel implementation (TypeScript i webbläsaren och Python på servern) med gemensam testtabell*:
@@ -21,3 +21,33 @@ JavaScript skickas samma formulär som vanlig HTML-post och servern svarar med e
 - *Python i webbläsaren via Pyodide*: flera megabyte JavaScript och WebAssembly. Lighthouse-målet
   blir omöjligt.
 - *Allt i TypeScript (Node-Lambda)*: går emot projektets val av Python och ägarens lärandemål.
+
+## Kall start (T186, 2026-12-15)
+
+**Beslut** (ägaren 2026-12-15): API-Lambdan får 1769 MB minne, och Lambdapaketet får
+förkompilerade `.pyc`-filer för Python 3.13, hash-baserade utan kontroll (PEP 552).
+
+**Var tiden gick** (512 MB, mätt i teststacken, siffrorna i `docs/drift.md` §5):
+- Uppstarten, cirka 650–800 ms, var nästan bara kompilering. Paketet saknade `.pyc`, och
+  `/var/task` är skrivskyddad, så Python kompilerade djpiggvar, Pydantic och Jinja2 vid varje
+  kall start. Lokalt tar importen 0,70 s utan `.pyc` och 0,16 s med.
+- Första anropet, cirka 500 ms, var DynamoDB-klienten och den första anslutningen för
+  räknaren, med en tredjedels processorkärna. Beräkningen och filerna tar under 10 ms.
+- Mer minne ändrar inte uppstarten, som redan får full processor, men första anropet går
+  från cirka 0,5 s till 0,17 s.
+
+**Resultat**: båda åtgärderna tillsammans ger 0,82–0,88 s i klienten vid kall start, mot
+1,63–1,90 s förut. Med kalkylatorns 250 ms blir det cirka 1,1 s, alltså fortfarande cirka 0,1 s
+över SC-001. Varma anrop klaras med god marginal.
+
+**Det som återstår av uppstarten** (cirka 425 ms, importprofil i Lambdan): boto3 cirka 140 ms,
+varav 100 ms är `boto3.compat` och s3transfer, som adaptrarna inte behöver. Pydantic tar
+cirka 130 ms och behövs för valideringen. Jinja2 tar cirka 45 ms och behövs bara för
+HTML-svaren.
+
+**Alternativ som övervägdes**:
+- *Provisioned concurrency* och *SnapStart*: tar bort den kalla starten men kostar pengar
+  utanför gratisnivån.
+- *Schemalagt anrop som håller en instans varm*: hjälper inte när fler instanser startas.
+- *Förvärmning när besökaren fokuserar kalkylatorn*: döljer den kalla starten, men är ett nytt
+  beteende i webbläsaren. Prövas bara om det inte räcker att ta bort onödiga importer.

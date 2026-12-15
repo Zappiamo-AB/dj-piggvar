@@ -268,7 +268,28 @@ väntar 250 ms innan den anropar):
   får Lambdan ungefär en tredjedels processorkärna. Åtgärden är uppgiften T186.
 - Avvikaren på 1,86 s varmt låg utanför Lambdan (8 ms där), alltså i nätet eller CloudFront.
 
-Kall start bör mätas igen efter T186 och efter US2, när mejl-Lambdan och fler beroenden kommer.
+### Kall start i teststacken (T186, 2026-12-15)
+
+Mätt mot teststegets CloudFront (`d26c0iu9nei36s.cloudfront.net`) med samma anrop. Varje
+ändring av Lambdans minne eller kod ger en ny instans, så en kall start kan tvingas fram utan att
+vänta. Minnet växlades mellan till exempel 1769 och 1770 MB. Paketet med `.pyc` laddades upp för
+hand, och Lambdan återställdes efteråt. Motiveringen står i research R1, *Kall start*.
+
+| Läge | Kalla starter | Klienten | Uppstart | Första anropet |
+|------|---------------|----------|----------|----------------|
+| 512 MB, som förut | 3 | 1,63–1,90 s | 650–797 ms | 496–574 ms |
+| 1769 MB | 3 | 1,10–1,15 s | 631–662 ms | 165–187 ms |
+| 512 MB med `.pyc` | 1 | 1,53 s | 445 ms | 543 ms |
+| **1769 MB med `.pyc`** (T186) | 3 | **0,82–0,88 s** | 423–430 ms | 174–180 ms |
+
+Varmt: 0,13–0,32 s i klienten och 6–9 ms i Lambdan. En avvikare på 1,30 s, med 6 ms i Lambdan,
+låg utanför Lambdan, som i T057.
+
+**Resultat mot SC-001**: med kalkylatorns 250 ms blir kall start cirka 1,1 s, mot 1,9 s förut.
+Det är fortfarande cirka 0,1 s över SC-001. Vad som återstår av uppstarten står i research R1.
+
+Kall start mäts igen i produktion efter driftsättningen av T186 (minst tre kalla starter och
+fler varma anrop), och efter US2, när mejl-Lambdan och fler beroenden kommer.
 
 ## 6. Mejl via SES (T080, T188)
 
