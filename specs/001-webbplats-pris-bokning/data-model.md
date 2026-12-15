@@ -105,7 +105,15 @@ Fil: `data/postnummer.json`, genererad av `scripts/bygg_postnummer.py` från Geo
 | nyckel | text, 5 siffror utan mellanslag | `"58222"` |
 | värde | text, 4 siffror eller `"okänd"` | SCB:s kommunkod |
 
-Filen innehåller också `kalla`, `hamtad` (datum) och `antal`.
+Filen innehåller också `kalla`, `hamtad` (datum) och `antal`, och `kommuner` med kommunernas
+namn från samma källa:
+
+| Fält | Typ | Regel |
+|------|-----|-------|
+| nyckel | text, 4 siffror | SCB:s kommunkod, `"0581"` |
+| värde | text | Kommunens namn, `"Norrköping"`. Visas i mejlen (`contracts/mejl.md`) |
+
+Varje kommunkod i `postnummer` (utom `"okänd"`) har ett namn i `kommuner`.
 
 **Normalisering av postnummer** (kantfall i specen): ta bort alla blanksteg. Resultatet ska vara
 exakt 5 siffror. `"582 22"`, `"58222"` och `" 582 22 "` ger alla `"58222"`. Saknas postnumret

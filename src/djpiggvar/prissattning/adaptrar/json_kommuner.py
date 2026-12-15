@@ -1,7 +1,8 @@
 """Läser data/postnummer.json och skapar värdeobjektet Kommunkoppling (data-model §2).
 
 Filen skapas av scripts/bygg_postnummer.py:
-`{"kalla": ..., "hamtad": "ÅÅÅÅ-MM-DD", "antal": N, "postnummer": {"58222": "0580", ...}}`
+`{"kalla": ..., "hamtad": "ÅÅÅÅ-MM-DD", "antal": N, "postnummer": {"58222": "0580", ...},
+"kommuner": {"0580": "Linköping", ...}}`
 """
 
 import json
@@ -28,4 +29,4 @@ def las_kommunkoppling(fil: Path) -> Kommunkoppling:
         raise ValueError(
             f"{fil.name}: antal är {data['antal']} men filen har {len(postnummer)} postnummer."
         )
-    return Kommunkoppling(postnummer)
+    return Kommunkoppling(postnummer, kommunnamn=data.get("kommuner", {}))

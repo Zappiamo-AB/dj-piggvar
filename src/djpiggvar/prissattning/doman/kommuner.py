@@ -2,7 +2,7 @@
 
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 OKAND_KOMMUN = "okänd"
 """Kommunkoden för ett giltigt postnummer vars kommun inte gick att avgöra."""
@@ -29,9 +29,11 @@ def normalisera_postnummer(text: str) -> str:
 
 @dataclass(frozen=True)
 class Kommunkoppling:
-    """Uppslag från normaliserat postnummer till SCB:s kommunkod eller `okänd`."""
+    """Uppslag från normaliserat postnummer till SCB:s kommunkod eller `okänd`, och från
+    kommunkod till kommunens namn."""
 
     kommunkoder: Mapping[str, str]
+    kommunnamn: Mapping[str, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         for postnummer, kommunkod in self.kommunkoder.items():
@@ -53,3 +55,15 @@ class Kommunkoppling:
         if nyckel not in self.kommunkoder:
             raise OkantPostnummer(nyckel)
         return self.kommunkoder[nyckel]
+
+    def kommunnamn_for(self, kommunkod: str) -> str:
+        """Kommunens namn, eller koden själv (till exempel `okänd`) när namnet saknas."""
+        return self.kommunnamn.get(kommunkod, kommunkod)
+
+    def plats_for(self, postnummer: str) -> str:
+        """Kommunens namn, eller postnumret ("590 10") när kommunen är okänd."""
+        kommunkod = self.kommunkod_for(postnummer)
+        if kommunkod == OKAND_KOMMUN:
+            nyckel = normalisera_postnummer(postnummer)
+            return f"{nyckel[:3]} {nyckel[3:]}"
+        return self.kommunnamn_for(kommunkod)

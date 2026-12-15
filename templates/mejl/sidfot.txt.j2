@@ -1,0 +1,7 @@
+{% autoescape false %}
+--
+{{ t("mejl.sidfot_varumarke", varumarke=foretag.varumarke, bolag=foretag.bolagsnamn) }}
+{{ t("sidfot.organisationsnummer", nummer=foretag.organisationsnummer) }}, {{ t("mejl.moms", nummer=foretag.momsregistreringsnummer) }}
+{{ foretag.postadress.gata }}, {{ foretag.postadress.postnummer }} {{ foretag.postadress.ort }}
+{{ foretag.epost }}{% if foretag.telefon %}, {{ foretag.telefon }}{% endif %}
+{% endautoescape %}

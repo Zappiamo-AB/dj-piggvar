@@ -1,0 +1,12 @@
+{% autoescape false %}
+{% for rad in v.rader %}
+{{ rad.text }}{% if rad.belopp %}: {{ rad.belopp }}{% endif %}
+{% endfor %}
+{{ t("mejl.summa") }}: {{ v.summa }} ({{ t("pris.varav_moms", moms=v.moms) }})
+{% if v.exklusive_resa %}
+{{ t("pris.exklusive_resa") }}
+{% endif %}
+{% if v.exklusive_silent_disco %}
+{{ t("pris.exklusive_silent_disco") }}
+{% endif %}
+{% endautoescape %}

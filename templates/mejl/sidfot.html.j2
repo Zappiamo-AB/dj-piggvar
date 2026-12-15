@@ -1,0 +1,6 @@
+<p style="margin:{{ s.rot['space-5'] }} 0 0;padding-top:{{ s.rot['space-3'] }};border-top:{{ s.rot['border-width'] }} solid {{ s.dag.border }};color:{{ s.dag['ink-muted'] }}">
+  {{ t("mejl.sidfot_varumarke", varumarke=foretag.varumarke, bolag=foretag.bolagsnamn) }}<br>
+  {{ t("sidfot.organisationsnummer", nummer=foretag.organisationsnummer) }}, {{ t("mejl.moms", nummer=foretag.momsregistreringsnummer) }}<br>
+  {{ foretag.postadress.gata }}, {{ foretag.postadress.postnummer }} {{ foretag.postadress.ort }}<br>
+  {{ foretag.epost }}{% if foretag.telefon %}, {{ foretag.telefon }}{% endif %}
+</p>

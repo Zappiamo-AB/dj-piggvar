@@ -14,10 +14,26 @@ import bygg_postnummer as skript
 OKAND = "okänd"
 
 
+KOMMUNNAMN = {"0580": "Linköping", "0581": "Norrköping", "1480": "Göteborg", "0180": "Stockholm"}
+
+
 def _rad(postnummer: str, ort: str, lan: str, kommunkod: str = "", lankod: str = "E") -> str:
-    """En rad i GeoNames format: land, postnummer, ort, län, länskod, kommun, kommunkod,
+    """En rad i GeoNames format: land, postnummer, ort, län, länskod, kommunens namn, kommunkod,
     två tomma kolumner, latitud, longitud och noggrannhet, separerade med tabb."""
-    falt = ["SE", postnummer, ort, lan, lankod, "", kommunkod, "", "", "58.4", "15.6", "4"]
+    falt = [
+        "SE",
+        postnummer,
+        ort,
+        lan,
+        lankod,
+        KOMMUNNAMN.get(kommunkod, ""),
+        kommunkod,
+        "",
+        "",
+        "58.4",
+        "15.6",
+        "4",
+    ]
     return "\t".join(falt)
 
 
@@ -47,7 +63,7 @@ def poster() -> list[skript.Post]:
 
 
 def test_raderna_lases_med_normaliserat_postnummer(poster: list[skript.Post]) -> None:
-    assert poster[0] == skript.Post("58222", "Linköping", "Östergötland", "0580")
+    assert poster[0] == skript.Post("58222", "Linköping", "Östergötland", "0580", "Linköping")
     assert poster[1].kommunkod is None
 
 
@@ -55,6 +71,27 @@ def test_kommunkoden_anvands_nar_den_finns(poster: list[skript.Post]) -> None:
     koppling = skript.koppla(poster, tillagg={})
     assert koppling["58222"] == "0580"
     assert koppling["11120"] == "0180"
+
+
+def test_kommunernas_namn_kommer_fran_geonames(poster: list[skript.Post]) -> None:
+    namn = skript.kommunnamn(poster)
+    assert namn["0580"] == "Linköping"
+    assert namn["0581"] == "Norrköping"
+    assert namn["1480"] == "Göteborg"
+    assert list(namn) == sorted(namn)
+
+
+def test_kommuner_utan_namn_i_geonames_tas_inte_med(poster: list[skript.Post]) -> None:
+    assert "1401" not in skript.kommunnamn(poster)  # bara med i tilläggen, utan namn
+
+
+def test_kommunkoder_utan_namn_rapporteras(poster: list[skript.Post]) -> None:
+    koppling = skript.koppla(poster, tillagg={"59010": "0560"})
+    assert skript.kommunkoder_utan_namn(koppling, skript.kommunnamn(poster)) == [
+        "0560",
+        "1401",
+        "1481",
+    ]
 
 
 def test_ortnamnet_inom_samma_lan_fyller_i_luckor(poster: list[skript.Post]) -> None:
@@ -117,6 +154,12 @@ def test_skriptet_skriver_filen_fran_en_zip(tmp_path: Path) -> None:
     assert data["antal"] == len(data["postnummer"]) == 12
     assert data["postnummer"]["59010"] == "0560"
     assert list(data["postnummer"]) == sorted(data["postnummer"])
+    assert data["kommuner"] == {
+        "0180": "Stockholm",
+        "0580": "Linköping",
+        "0581": "Norrköping",
+        "1480": "Göteborg",
+    }
 
 
 def test_skriptet_las_en_textfil(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
