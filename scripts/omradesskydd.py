@@ -1,17 +1,24 @@
-"""Håller subagenterna i R36 till sina områden (research R36 punkt 3 och 6, R37 punkt 6, T240).
+"""Håller subagenterna i R36 till sina områden (research R36 punkt 3, 6 och 13, R37 punkt 6).
 
 Subagenterna `testskrivare`, `implementerare` och `efterarbetare` (`.claude/agents/`) har var
 sitt område. Det här skriptet är en `PreToolUse`-hook i agentdefinitionerna. Rollen är första
 argumentet, och Claude Code skickar anropet som JSON på standard in. Skriptet svarar 0 för att
 tillåta och 2 för att neka, med skälet på standard fel.
 
+- Repot är varje worktree som `git worktree list` visar från projektkatalogen
+  (`CLAUDE_PROJECT_DIR`), inte bara projektkatalogen (research R36 punkt 13, T246). Områdena
+  räknas från roten i den worktree där filen ligger. Ligger en worktree inuti en annan, till
+  exempel under `.claude/worktrees/`, räknas de från den inre. En sökväg utanför alla
+  worktrees nekas. Går `git` inte att köra, eller är projektkatalogen inte en av worktreerna,
+  är bara projektkatalogen repot.
 - `testskrivare` får bara skriva (`Edit`, `Write`) under `tests/`.
 - `implementerare` får skriva i repot, men inte under `tests/` och inte i de styrande
   dokumenten (`specs/`, `.specify/`, `.claude/` och `CLAUDE.md`).
 - De två får köra CodeScenes `code_health_review` (T224), eftersom de skriver filer.
   `efterarbetare` får det inte.
 - Första ledet i sökvägen jämförs utan hänsyn till stora och små bokstäver för båda, så
-  `Tests/` är testskrivarens område och stängt för implementeraren.
+  `Tests/` är testskrivarens område och stängt för implementeraren. `~`, `..` och symboliska
+  länkar löses upp innan ledet räknas.
 - Ingen av dem får köra `git commit`, `git push` eller `gh` i `Bash`, inte heller som en del
   av en kedja med `;`, `&&`, `||` eller `|`, eller på en egen rad. En radbrytning utanför
   citattecken skiljer kommandon. En radbrytning inom citattecken gör det inte. En kommentar
@@ -36,7 +43,9 @@ avsiktligt: hooken är ett skyddsräcke mot misstag, inte en gräns (research R3
 Spärrlistan har också de två resterna från förgranskningen av #107, som står i
 `scripts/subagentskydd.py`: kommandon som ändrar något men inte står på listan tillåts (till
 exempel `git rm` och `touch`), och ett kommando efter ett skalord eller ett omslagskommando
-prövas inte (till exempel `… | xargs rm` och `env git push`).
+prövas inte (till exempel `… | xargs rm` och `env git push`). Hooken vet inte heller om en
+annan session arbetar i en worktree. Det är en skriven regel för huvudagenten (research R36
+punkt 13).
 
 Claude Code nekar bara när hooken svarar 2, så skyddet nekar när det inte kan avgöra: en okänd
 roll, ett anrop som inte går att läsa, ett okänt verktyg eller en saknad projektkatalog.
@@ -50,6 +59,7 @@ from __future__ import annotations
 import json
 import os
 import shlex
+import subprocess
 import sys
 from pathlib import Path
 
@@ -68,12 +78,17 @@ KODHALSOGRANSKNING = "mcp__codescene__code_health_review"
 # De två som skriver filer granskar dem själva (T224). Efterarbetaren skriver inga filer.
 ROLLER_SOM_GRANSKAR_KODHALSA = frozenset({TESTSKRIVARE, IMPLEMENTERARE})
 
-# Första ledet i sökvägen, räknat från repots rot. Det jämförs med små bokstäver, eftersom
-# `Tests` och `tests` är samma katalog på ett filsystem som inte skiljer på stora och små
-# bokstäver, till exempel macOS.
+# Första ledet i sökvägen, räknat från roten i filens worktree. Det jämförs med små bokstäver,
+# eftersom `Tests` och `tests` är samma katalog på ett filsystem som inte skiljer på stora och
+# små bokstäver, till exempel macOS.
 TESTKATALOG = "tests"
 STYRANDE_DOKUMENT = frozenset({"specs", ".specify", ".claude", "claude.md"})
 STANGT_FOR_IMPLEMENTERAREN = STYRANDE_DOKUMENT | {TESTKATALOG}
+
+# Raden i `git worktree list --porcelain` som har en worktrees rot, och hur många sekunder
+# git får ta på sig innan hooken räknar med bara projektkatalogen.
+WORKTREE_RAD = "worktree "
+GITS_TIDSGRANS = 5
 
 # Det testskrivaren och implementeraren inte får börja ett kommando med.
 FORBJUDNA_KOMMANDON = (("git", "commit"), ("git", "push"), ("gh",))
@@ -87,18 +102,61 @@ EFTERARBETARENS_GH_KOMMANDON = frozenset({("issue", "create"), ("project", "item
 NEKA = 2
 
 
-def led_i_projektet(sokvag: str, projekt: Path) -> tuple[str, ...] | None:
-    """Sökvägens led räknat från repots rot, eller None om den ligger utanför repot.
+def worktrees_enligt_git(projekt: Path) -> list[Path]:
+    """Rötterna i worktreerna som git visar från projektkatalogen, eller en tom lista.
+
+    `git` hittas via PATH. Listan är tom när git saknas, inte svarar i tid eller inte känner
+    projektkatalogen som ett repo.
+    """
+    kommando = ["git", "-C", str(projekt), "worktree", "list", "--porcelain"]
+    try:
+        svar = subprocess.run(
+            kommando, capture_output=True, text=True, check=False, timeout=GITS_TIDSGRANS
+        )
+    except (OSError, subprocess.SubprocessError):
+        return []
+    if svar.returncode != 0:
+        return []
+    rader = svar.stdout.splitlines()
+    return [
+        Path(rad[len(WORKTREE_RAD) :]).resolve() for rad in rader if rad.startswith(WORKTREE_RAD)
+    ]
+
+
+def repots_rotter(projekt: Path) -> list[Path]:
+    """Rötterna i repots alla worktrees, eller bara projektkatalogen om git inte känner den.
+
+    Projektkatalogen ska själv vara en av worktreerna. Annars gäller bara den, så att en
+    katalog inuti ett annat repo inte öppnar hela det repot.
+    """
+    projektets_rot = projekt.resolve()
+    rotter = worktrees_enligt_git(projekt)
+    if projektets_rot not in rotter:
+        return [projektets_rot]
+    return rotter
+
+
+def innersta_rot(upplost: Path, rotter: list[Path]) -> Path | None:
+    """Den innersta roten som innehåller sökvägen, eller None om ingen gör det."""
+    innehaller = [rot for rot in rotter if upplost.is_relative_to(rot)]
+    if not innehaller:
+        return None
+    return max(innehaller, key=lambda rot: len(rot.parts))
+
+
+def led_i_repot(sokvag: str, projekt: Path) -> tuple[str, ...] | None:
+    """Sökvägens led från roten i den worktree där den ligger, eller None utanför repot.
 
     `~`, `..` och symboliska länkar löses upp först, så att `tests/../src/kod.py` ger
-    `("src", "kod.py")`.
+    `("src", "kod.py")`. En relativ sökväg räknas från projektkatalogen. Ligger en worktree
+    inuti en annan räknas ledet från den inre, eftersom filen hör till den.
     """
     fullstandig = Path(sokvag).expanduser()
     if not fullstandig.is_absolute():
         fullstandig = projekt / fullstandig
     upplost = fullstandig.resolve()
-    rot = projekt.resolve()
-    if not upplost.is_relative_to(rot):
+    rot = innersta_rot(upplost, repots_rotter(projekt))
+    if rot is None:
         return None
     return upplost.relative_to(rot).parts
 
@@ -117,9 +175,9 @@ def skal_att_neka_skrivning(roll: str, sokvag: str, projekt: Path) -> str | None
     """Skälet att neka Edit eller Write, eller None om filen ligger i rollens område."""
     if roll == EFTERARBETARE:
         return "efterarbetaren ändrar inga filer"
-    led = led_i_projektet(sokvag, projekt) if sokvag else None
+    led = led_i_repot(sokvag, projekt) if sokvag else None
     if not led:
-        return "bara filer i repot"
+        return "bara filer i repots worktrees"
     return skal_att_neka_omradet(roll, led[0])
 
 
