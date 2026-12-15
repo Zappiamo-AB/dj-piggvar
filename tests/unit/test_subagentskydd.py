@@ -6,12 +6,18 @@ CLAUDE_PROJECT_DIR och svaret är 0 (tillåt) eller 2 (neka, med skälet på sta
 eller filer nekas. `Read`, `Grep` och `Glob` får läsa i repot och i sessionens
 `tool-results/` och scratchpad, som hooken känner igen ur anropets `session_id` och
 `transcript_path`.
+
+Sedan T246 räknas varje worktree som `git worktree list` visar som repot (research R36
+punkt 13). De testerna skapar riktiga worktrees i `tmp_path`.
 """
 
 import io
 import json
+import os
 import re
+import subprocess
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
@@ -58,8 +64,8 @@ def verktyg(namn: str, indata: dict[str, str]) -> dict[str, object]:
     return i_sessionen({"tool_name": namn, "tool_input": indata})
 
 
-def kor_hooken(monkeypatch: pytest.MonkeyPatch, anrop: object) -> int:
-    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(PROJEKT))
+def kor_hooken(monkeypatch: pytest.MonkeyPatch, anrop: object, projekt: Path = PROJEKT) -> int:
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(projekt))
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(anrop)))
     return skript.main()
 
@@ -204,6 +210,222 @@ def test_lasning_utanfor_repot_och_sessionen_nekas(
     monkeypatch: pytest.MonkeyPatch, namn: str, indata: dict[str, str]
 ) -> None:
     assert kor_hooken(monkeypatch, verktyg(namn, indata)) == NEKA
+
+
+# --- repots alla worktrees (research R36 punkt 13, T246) ---
+
+
+@dataclass(frozen=True)
+class Worktrees:
+    """Ett git-repo i `huvud` och en worktree till i `annan`, bredvid varandra."""
+
+    huvud: Path
+    annan: Path
+
+
+def kor_git(katalog: Path, *argument: str) -> None:
+    """Kör git i katalogen utan användarens egen git-konfiguration."""
+    miljo = {
+        **os.environ,
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_AUTHOR_NAME": "Test",
+        "GIT_AUTHOR_EMAIL": "test@example.com",
+        "GIT_COMMITTER_NAME": "Test",
+        "GIT_COMMITTER_EMAIL": "test@example.com",
+    }
+    subprocess.run(["git", *argument], cwd=katalog, env=miljo, check=True, capture_output=True)
+
+
+def skapa_repo(huvud: Path) -> None:
+    """Ett git-repo med en första commit, så att det går att lägga till en worktree."""
+    huvud.mkdir(parents=True)
+    kor_git(huvud, "init", "-q")
+    kor_git(huvud, "commit", "-q", "--allow-empty", "-m", "start")
+
+
+@pytest.fixture
+def worktrees(tmp_path: Path) -> Worktrees:
+    huvud = tmp_path / "huvud"
+    annan = tmp_path / "annan"
+    skapa_repo(huvud)
+    kor_git(huvud, "worktree", "add", "-q", "-b", "annan", str(annan))
+    return Worktrees(huvud=huvud, annan=annan)
+
+
+def med_katalogerna(indata: dict[str, str], worktrees: Worktrees) -> dict[str, str]:
+    """Indata med `{huvud}`, `{annan}` och `{tmp}` utbytta mot katalogerna i testet."""
+    kataloger = {
+        "huvud": worktrees.huvud,
+        "annan": worktrees.annan,
+        "tmp": worktrees.huvud.parent,
+    }
+    return {falt: varde.format(**kataloger) for falt, varde in indata.items()}
+
+
+LASNING_I_DEN_ANDRA_WORKTREEN = [
+    ("Read", {"file_path": "{annan}/CLAUDE.md"}),
+    ("Read", {"file_path": "{annan}/specs/002-arbetssatt/tasks.md"}),
+    ("Read", {"file_path": "../annan/CLAUDE.md"}),
+    ("Grep", {"pattern": "T246", "path": "{annan}/specs"}),
+    ("Grep", {"pattern": "T246", "path": "{annan}"}),
+    ("Grep", {"pattern": "T246", "path": "../annan/scripts"}),
+    ("Glob", {"pattern": "**/*.py", "path": "{annan}/scripts"}),
+    ("Glob", {"pattern": "{annan}/tests/**/*.py"}),
+    ("Glob", {"pattern": "../annan/**/*.md"}),
+]
+
+
+@pytest.mark.parametrize(("namn", "indata"), LASNING_I_DEN_ANDRA_WORKTREEN)
+def test_lasning_i_en_annan_worktree_tillats(
+    monkeypatch: pytest.MonkeyPatch, worktrees: Worktrees, namn: str, indata: dict[str, str]
+) -> None:
+    anrop = verktyg(namn, med_katalogerna(indata, worktrees))
+    assert kor_hooken(monkeypatch, anrop, worktrees.huvud) == TILLAT
+
+
+@pytest.mark.parametrize(
+    ("namn", "indata"),
+    [
+        ("Read", {"file_path": "{huvud}/CLAUDE.md"}),
+        ("Grep", {"pattern": "T246", "path": "{huvud}/specs"}),
+        ("Glob", {"pattern": "{huvud}/**/*.md"}),
+    ],
+)
+def test_lasning_i_huvudworktreen_fran_en_annan_worktree_tillats(
+    monkeypatch: pytest.MonkeyPatch, worktrees: Worktrees, namn: str, indata: dict[str, str]
+) -> None:
+    anrop = verktyg(namn, med_katalogerna(indata, worktrees))
+    assert kor_hooken(monkeypatch, anrop, worktrees.annan) == TILLAT
+
+
+def test_lasning_i_huvudworktreen_fran_en_worktree_som_ligger_i_den_tillats(
+    monkeypatch: pytest.MonkeyPatch, worktrees: Worktrees
+) -> None:
+    """Projektkatalogen är den inre worktreen, och filen ligger i den yttre."""
+    inre = worktrees.huvud / ".claude" / "worktrees" / "inre"
+    kor_git(worktrees.huvud, "worktree", "add", "-q", "-b", "inre", str(inre))
+    anrop = verktyg("Read", {"file_path": str(worktrees.huvud / "CLAUDE.md")})
+    assert kor_hooken(monkeypatch, anrop, inre) == TILLAT
+
+
+LASNING_UTANFOR_ALLA_WORKTREES = [
+    ("Read", {"file_path": "{tmp}/utanfor/hemligt.txt"}),
+    ("Read", {"file_path": "{annan}-kopia/hemligt.txt"}),
+    ("Read", {"file_path": "{annan}/../utanfor/hemligt.txt"}),
+    ("Read", {"file_path": "../utanfor/hemligt.txt"}),
+    ("Grep", {"pattern": "token", "path": "{tmp}"}),
+    ("Grep", {"pattern": "token", "path": "../utanfor"}),
+    ("Glob", {"pattern": "{tmp}/**/*"}),
+    ("Glob", {"pattern": "../../**/*", "path": "{annan}/src"}),
+    ("Glob", {"pattern": "**/*.pem", "path": "{tmp}/utanfor"}),
+]
+
+
+@pytest.mark.parametrize(("namn", "indata"), LASNING_UTANFOR_ALLA_WORKTREES)
+def test_lasning_utanfor_alla_worktrees_nekas(
+    monkeypatch: pytest.MonkeyPatch, worktrees: Worktrees, namn: str, indata: dict[str, str]
+) -> None:
+    anrop = verktyg(namn, med_katalogerna(indata, worktrees))
+    assert kor_hooken(monkeypatch, anrop, worktrees.huvud) == NEKA
+
+
+def test_en_annan_worktree_nas_inte_ut_ur_genom_en_symbolisk_lank(
+    monkeypatch: pytest.MonkeyPatch, worktrees: Worktrees
+) -> None:
+    utanfor = worktrees.huvud.parent / "utanfor"
+    utanfor.mkdir()
+    (worktrees.annan / "lank").symlink_to(utanfor)
+    anrop = verktyg("Read", {"file_path": str(worktrees.annan / "lank" / "hemligt.txt")})
+    assert kor_hooken(monkeypatch, anrop, worktrees.huvud) == NEKA
+
+
+@pytest.mark.parametrize(
+    ("namn", "indata"),
+    [
+        ("Read", {"file_path": f"{TOOL_RESULTS}/b0bv3ssu3.txt"}),
+        ("Read", {"file_path": f"{SCRATCHPAD}/utdata.txt"}),
+        ("Grep", {"pattern": "T246", "path": str(TOOL_RESULTS)}),
+        ("Glob", {"pattern": f"{SCRATCHPAD}/**/*.txt"}),
+    ],
+)
+def test_sessionens_tool_results_och_scratchpad_far_lasas_nar_repot_har_flera_worktrees(
+    monkeypatch: pytest.MonkeyPatch, worktrees: Worktrees, namn: str, indata: dict[str, str]
+) -> None:
+    assert kor_hooken(monkeypatch, verktyg(namn, indata), worktrees.huvud) == TILLAT
+
+
+@pytest.mark.parametrize(
+    ("namn", "indata"),
+    [
+        ("Read", {"file_path": f"{ANDRA_SESSIONENS_TOOL_RESULTS}/b0bv3ssu3.txt"}),
+        ("Read", {"file_path": f"{ANDRA_SESSIONENS_SCRATCHPAD}/utdata.txt"}),
+        ("Grep", {"pattern": "token", "path": str(ANDRA_SESSIONENS_TOOL_RESULTS)}),
+    ],
+)
+def test_andra_sessioners_mappar_nekas_nar_repot_har_flera_worktrees(
+    monkeypatch: pytest.MonkeyPatch, worktrees: Worktrees, namn: str, indata: dict[str, str]
+) -> None:
+    assert kor_hooken(monkeypatch, verktyg(namn, indata), worktrees.huvud) == NEKA
+
+
+@pytest.fixture
+def projekt_utan_git(tmp_path: Path) -> Path:
+    projekt = tmp_path / "projekt"
+    projekt.mkdir()
+    return projekt
+
+
+@pytest.mark.parametrize(
+    ("namn", "indata"),
+    [
+        ("Read", {"file_path": "CLAUDE.md"}),
+        ("Grep", {"pattern": "T246", "path": "specs"}),
+        ("Glob", {"pattern": "**/*.md"}),
+    ],
+)
+def test_en_projektkatalog_utan_git_far_lasas(
+    monkeypatch: pytest.MonkeyPatch, projekt_utan_git: Path, namn: str, indata: dict[str, str]
+) -> None:
+    assert kor_hooken(monkeypatch, verktyg(namn, indata), projekt_utan_git) == TILLAT
+
+
+@pytest.mark.parametrize(
+    ("namn", "indata"),
+    [
+        ("Read", {"file_path": "../granne/CLAUDE.md"}),
+        ("Grep", {"pattern": "T246", "path": "../granne"}),
+        ("Glob", {"pattern": "../granne/**/*.md"}),
+    ],
+)
+def test_en_projektkatalog_utan_git_galler_bara_sig_sjalv(
+    monkeypatch: pytest.MonkeyPatch, projekt_utan_git: Path, namn: str, indata: dict[str, str]
+) -> None:
+    (projekt_utan_git.parent / "granne").mkdir()
+    assert kor_hooken(monkeypatch, verktyg(namn, indata), projekt_utan_git) == NEKA
+
+
+def utan_git_i_path(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """PATH pekar på en tom katalog, så att hooken inte kan köra git."""
+    tom = tmp_path / "utan-git"
+    tom.mkdir()
+    monkeypatch.setenv("PATH", str(tom))
+
+
+def test_bara_projektkatalogen_galler_nar_git_inte_gar_att_kora(
+    monkeypatch: pytest.MonkeyPatch, worktrees: Worktrees, tmp_path: Path
+) -> None:
+    utan_git_i_path(monkeypatch, tmp_path)
+    anrop = verktyg("Read", {"file_path": str(worktrees.annan / "CLAUDE.md")})
+    assert kor_hooken(monkeypatch, anrop, worktrees.huvud) == NEKA
+
+
+def test_projektkatalogen_far_lasas_nar_git_inte_gar_att_kora(
+    monkeypatch: pytest.MonkeyPatch, worktrees: Worktrees, tmp_path: Path
+) -> None:
+    utan_git_i_path(monkeypatch, tmp_path)
+    anrop = verktyg("Read", {"file_path": str(worktrees.huvud / "CLAUDE.md")})
+    assert kor_hooken(monkeypatch, anrop, worktrees.huvud) == TILLAT
 
 
 # --- spec 002 US3 scenario 8: spärrlistan nekas, med ett skäl som namnger kommandot ---
