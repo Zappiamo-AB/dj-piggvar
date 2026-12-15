@@ -21,6 +21,9 @@ URSPRUNGSHEMLIGHET = "/djpiggvar/ursprungshemlighet"
 GRANS_ANROP_PER_SEKUND = 20
 GRANS_TOPP = 40
 API_LAMBDANS_RATTIGHETER = ("dynamodb:PutItem", "dynamodb:GetItem", "dynamodb:UpdateItem")
+# En hel processorkärna. Första anropet efter en kall start tar då cirka 0,17 s i stället för
+# 0,5 s (T186, docs/drift.md §5).
+API_LAMBDANS_MINNE_MB = 1769
 
 
 class ApiStack(Stack):
@@ -86,7 +89,7 @@ class ApiStack(Stack):
             architecture=lambda_.Architecture.ARM_64,
             handler="djpiggvar.ingangar.lambda_api.hantera",
             code=lambda_.Code.from_asset(lambda_paket),
-            memory_size=512,
+            memory_size=API_LAMBDANS_MINNE_MB,
             timeout=Duration.seconds(10),
             log_group=loggar,
             environment={
