@@ -101,12 +101,23 @@ def test_us2_s1_bekraftelsen_har_villkorsdatumet_fran_den_byggda_filen(
     assert "mån 2 nov 2026" in text.get_content()
 
 
-def test_us2_s1_saknas_villkorsfilen_far_besokaren_kvitto_men_inga_mejl(
-    dist: Path, utkorg: Path
-) -> None:
+def test_saknas_villkorsfilen_far_besokaren_kvitto_men_inga_mejl(dist: Path, utkorg: Path) -> None:
     (dist / "bokningsvillkor.json").unlink()
 
     status = _skicka_forfragan(dist, utkorg)
 
     assert status == 201
     assert _mejlen(utkorg) == []
+
+
+def test_sandningsfel_i_utkorgen_loggas_och_besokaren_far_kvitto(
+    dist: Path, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    fil_i_vagen = tmp_path / "ar-en-fil"
+    fil_i_vagen.write_text("inte en katalog")
+    caplog.set_level("INFO", logger="djpiggvar")
+
+    status = _skicka_forfragan(dist, fil_i_vagen / "utkorg")
+
+    assert status == 201
+    assert "mejl_sandningsfel" in [post.getMessage() for post in caplog.records]

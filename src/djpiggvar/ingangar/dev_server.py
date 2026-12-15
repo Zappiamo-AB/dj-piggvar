@@ -60,11 +60,56 @@ def skapa_api(dist: Path, utkorg: Path) -> Hanterare:
     def vid_mottagen(handelse: ForfraganMottagen) -> None:
         """Ett mejl som inte går att bygga stoppar inte svaret till besökaren, som i drift."""
         try:
-            skicka_bekraftelser(handelse, beroenden)
+            resultat = skicka_bekraftelser(handelse, beroenden)
+            lambda_utskick.logga_resultat(handelse.referens, resultat)
         except (LookupError, VillkorEjLasbart) as fel:
             logga("mejl_utkorg_misslyckades", referens=handelse.referens.varde, fel=str(fel))
 
     return lambda handelse, kontext: lambda_api.hantera(handelse, kontext, vid_mottagen)
+
+
+def _skicka_fil(forfragan: BaseHTTPRequestHandler, dist: Path) -> None:
+    """Svarar på en GET med filen i dist/, eller med 404-sidan."""
+    fil = _fil_for(dist, forfragan.path)
+    status = 200
+    if fil is None:
+        fil, status = dist / "404.html", 404
+    innehall = fil.read_bytes()
+    forfragan.send_response(status)
+    forfragan.send_header("content-type", mimetypes.guess_type(fil.name)[0] or "text/html")
+    forfragan.send_header("content-length", str(len(innehall)))
+    forfragan.end_headers()
+    forfragan.wfile.write(innehall)
+
+
+def _api_handelse(forfragan: BaseHTTPRequestHandler, metod: str) -> dict[str, Any]:
+    """Gör om en HTTP-förfrågan till samma händelse som Lambdans funktions-URL ger."""
+    langd = int(forfragan.headers.get("content-length") or 0)
+    kropp = forfragan.rfile.read(langd).decode("utf-8") if langd else None
+    return {
+        "version": "2.0",
+        "rawPath": forfragan.path.split("?", 1)[0],
+        "headers": {k.lower(): v for k, v in forfragan.headers.items()},
+        "requestContext": {
+            "http": {
+                "method": metod,
+                "path": forfragan.path,
+                "sourceIp": forfragan.client_address[0],
+            }
+        },
+        "body": kropp,
+        "isBase64Encoded": False,
+    }
+
+
+def _skicka_svar(forfragan: BaseHTTPRequestHandler, svar: dict[str, Any]) -> None:
+    data = str(svar.get("body", "")).encode("utf-8")
+    forfragan.send_response(int(svar["statusCode"]))
+    for namn, varde in svar.get("headers", {}).items():
+        forfragan.send_header(namn, varde)
+    forfragan.send_header("content-length", str(len(data)))
+    forfragan.end_headers()
+    forfragan.wfile.write(data)
 
 
 def skapa_server(
@@ -79,42 +124,14 @@ def skapa_server(
         def do_GET(self) -> None:
             if self.path.startswith("/api/"):
                 self._api("GET")
-                return
-            fil = _fil_for(dist, self.path)
-            status = 200
-            if fil is None:
-                fil, status = dist / "404.html", 404
-            innehall = fil.read_bytes()
-            self.send_response(status)
-            self.send_header("content-type", mimetypes.guess_type(fil.name)[0] or "text/html")
-            self.send_header("content-length", str(len(innehall)))
-            self.end_headers()
-            self.wfile.write(innehall)
+            else:
+                _skicka_fil(self, dist)
 
         def do_POST(self) -> None:
             self._api("POST")
 
         def _api(self, metod: str) -> None:
-            langd = int(self.headers.get("content-length") or 0)
-            kropp = self.rfile.read(langd).decode("utf-8") if langd else None
-            handelse = {
-                "version": "2.0",
-                "rawPath": self.path.split("?", 1)[0],
-                "headers": {k.lower(): v for k, v in self.headers.items()},
-                "requestContext": {
-                    "http": {"method": metod, "path": self.path, "sourceIp": self.client_address[0]}
-                },
-                "body": kropp,
-                "isBase64Encoded": False,
-            }
-            svar = hanterare(handelse, None)
-            data = str(svar.get("body", "")).encode("utf-8")
-            self.send_response(int(svar["statusCode"]))
-            for namn, varde in svar.get("headers", {}).items():
-                self.send_header(namn, varde)
-            self.send_header("content-length", str(len(data)))
-            self.end_headers()
-            self.wfile.write(data)
+            _skicka_svar(self, hanterare(_api_handelse(self, metod), None))
 
     return ThreadingHTTPServer(("127.0.0.1", port), Forfragan)
 

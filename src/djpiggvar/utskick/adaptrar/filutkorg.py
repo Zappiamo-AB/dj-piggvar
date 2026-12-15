@@ -10,6 +10,8 @@ from email.message import EmailMessage
 from email.utils import parseaddr
 from pathlib import Path
 
+from djpiggvar.utskick.tillampning.portar import SandningMisslyckades
+
 OGILTIGA_TECKEN = re.compile(r"[^A-Za-z0-9@.\-]")
 
 
@@ -18,7 +20,16 @@ class FilUtkorg:
         self._katalog = katalog
 
     def skicka(self, meddelande: EmailMessage) -> str:
-        """Sparar mejlet och ger filens namn som meddelande-id."""
+        """Sparar mejlet och ger filens namn som meddelande-id.
+
+        Kastar `SandningMisslyckades` om katalogen eller filen inte går att skriva.
+        """
+        try:
+            return self._spara(meddelande)
+        except OSError as fel:
+            raise SandningMisslyckades(type(fel).__name__) from fel
+
+    def _spara(self, meddelande: EmailMessage) -> str:
         self._katalog.mkdir(parents=True, exist_ok=True)
         adress = parseaddr(str(meddelande["To"]))[1]
         tid = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%f")

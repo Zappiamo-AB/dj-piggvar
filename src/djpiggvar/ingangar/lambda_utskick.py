@@ -81,14 +81,14 @@ def hantera(strom: dict[str, Any], kontext: object) -> None:
     kvar: list[Referens] = []
     for handelse in handelser_fran_strom(strom):
         resultat = skicka_bekraftelser(handelse, beroenden)
-        _logga(handelse.referens, resultat)
+        logga_resultat(handelse.referens, resultat)
         if resultat.kvarstar or resultat.misslyckade:
             kvar.append(handelse.referens)
     if kvar:
         raise UtskickKvarstar(", ".join(referens.varde for referens in kvar))
 
 
-def _logga(referens: Referens, resultat: Utskicksresultat) -> None:
+def logga_resultat(referens: Referens, resultat: Utskicksresultat) -> None:
     for skickat in resultat.skickade:
         logga(
             "mejl_skickat",

@@ -5,7 +5,10 @@ import email.policy
 from email.message import EmailMessage
 from pathlib import Path
 
+import pytest
+
 from djpiggvar.utskick.adaptrar.filutkorg import FilUtkorg
+from djpiggvar.utskick.tillampning.portar import SandningMisslyckades
 
 
 def _mejl(till: str, amne: str = "Hej") -> EmailMessage:
@@ -44,3 +47,11 @@ def test_tecken_som_inte_passar_i_ett_filnamn_byts_ut(tmp_path: Path) -> None:
 
     assert "/" not in meddelande_id
     assert (tmp_path / meddelande_id).is_file()
+
+
+def test_katalog_som_inte_gar_att_skapa_ger_sandning_misslyckades(tmp_path: Path) -> None:
+    fil_i_vagen = tmp_path / "ar-en-fil"
+    fil_i_vagen.write_text("inte en katalog")
+
+    with pytest.raises(SandningMisslyckades):
+        FilUtkorg(fil_i_vagen / "utkorg").skicka(_mejl("testa@exempel.se"))
