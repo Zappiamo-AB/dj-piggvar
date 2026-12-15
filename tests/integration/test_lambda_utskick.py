@@ -5,6 +5,8 @@ T063 och T076, `contracts/mejl.md` (Leverans) och data-model §5b och §6. SES, 
 Streams: `NEW_IMAGE` med typade värden.
 """
 
+import email
+import email.message
 import json
 import logging
 from collections.abc import Iterator
@@ -14,7 +16,6 @@ from typing import Any
 
 import boto3
 import pytest
-from boto3.dynamodb.types import TypeSerializer
 from moto import mock_aws
 from moto.core import DEFAULT_ACCOUNT_ID
 from moto.ses import ses_backends
@@ -123,8 +124,15 @@ def _strom(aws: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _skickade() -> list[Any]:
-    return ses_backends[DEFAULT_ACCOUNT_ID][REGION].sent_messages
+def _skickade() -> list[email.message.Message]:
+    """Mejlen som SES i moto har tagit emot, med huvudena som SES fick dem."""
+    backend = ses_backends[DEFAULT_ACCOUNT_ID][REGION]
+    return [email.message_from_string(m.raw_data) for m in backend.sent_messages]
+
+
+def _text(meddelande: email.message.Message) -> str:
+    del_ = meddelande.get_payload(0)
+    return del_.get_payload(decode=True).decode("utf-8")  # type: ignore[union-attr]
 
 
 def _kon(aws: dict[str, Any]) -> list[dict[str, Any]]:
@@ -150,7 +158,7 @@ def test_us2_s6_stromposten_skickar_bada_mejlen(
 
     lambda_utskick.hantera(_strom(aws), None)
 
-    adresser = {str(m.destinations["ToAddresses"][0]) for m in _skickade()}
+    adresser = {str(m["To"]) for m in _skickade()}
     assert adresser == {DJ_EPOST, BESOKARE_EPOST}
     assert _kon(aws) == []
 
@@ -174,8 +182,8 @@ def test_us2_s6_bekraftelsen_visar_datumet_bokningsvillkoren_galler_fran(
 
     lambda_utskick.hantera(_strom(aws), None)
 
-    till_besokare = next(m for m in _skickade() if BESOKARE_EPOST in str(m.destinations))
-    assert "mån 2 nov 2026" in till_besokare.raw_data
+    till_besokare = next(m for m in _skickade() if BESOKARE_EPOST in str(m["To"]))
+    assert "mån 2 nov 2026" in _text(till_besokare)
 
 
 def test_us2_s6_utan_datum_for_villkoren_stoppar_hanteraren_innan_nagot_skickas(
@@ -226,9 +234,7 @@ def test_us2_s6_loggen_har_referens_och_ses_id_men_inga_personuppgifter(
     with caplog.at_level(logging.INFO, logger="djpiggvar"):
         lambda_utskick.hantera(_strom(aws), None)
 
-    loggat = " ".join(
-        f"{rad.getMessage()} {getattr(rad, 'falt', {})}" for rad in caplog.records
-    )
+    loggat = " ".join(f"{rad.getMessage()} {getattr(rad, 'falt', {})}" for rad in caplog.records)
     assert REFERENS.varde in loggat
     assert "ses_id" in loggat
     for personuppgift in (BESOKARE_EPOST, "Testa", "070-123", "Storgatan"):
