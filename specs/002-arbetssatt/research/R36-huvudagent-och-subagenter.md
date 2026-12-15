@@ -234,6 +234,20 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
     kunskapsbank på Google Drive med skillen `zappiamo-bibliotekarie`. Bara huvudagenten
     använder den, och den frågar ägaren först. Skillen finns i ägarens Claude-konto, inte i
     repot, så sessioner i CI och autonoma sessioner har den inte.
+13. **Subagenterna arbetar i repots alla worktrees** (T246, ägarens beslut 2026-12-15:
+    "idén med git och branches är ju att kunna arbeta parallellt"). Huvudagenten i en
+    issue-session staplade PR:er i egna worktrees (us2-mejl-1 till 4 i #108–#112), och
+    `scripts/omradesskydd.py` räknade bara sessionens projektkatalog som repot. Testskrivaren
+    och implementeraren kunde därför inte rätta en PR i en annan worktree. Sedan T246 räknar
+    hooken varje worktree som `git worktree list` visar från projektkatalogen som repot, och
+    områdena (punkt 3) räknas från roten i den worktree där filen ligger. Allt annat utanför
+    repot nekas som förut.
+    - *Det hooken inte vet* är om en annan session arbetar i worktreen. Det är en skriven
+      regel i `CLAUDE.md`: huvudagenten pekar bara subagenterna mot en worktree som den själv
+      har skapat eller tagit över, aldrig mot en där en autonom session eller en annan
+      session pågår.
+    - *Autonoma sessioner* påverkas inte: sandlådan låter dem bara skriva i sin egen worktree
+      (`docs/autonomt.md`), och T229 gäller fortfarande.
 
 **Prov av arbetssättet** (T217, PR #81, 2026-12-13). T216 byggdes med arbetssättet, från
 dialogen till uppföljningen efter merge. Det tog 37 minuter från den nya grenen till merge,

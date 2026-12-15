@@ -106,6 +106,10 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   skrivs av `testskrivare` först, som annars. Konflikter vid en ombasering löser
   huvudagenten också själv, även i kod och tester, och kör `make check` innan den pushar.
 
+  Subagenterna får arbeta i repots alla worktrees (T246), så huvudagenten kan rätta en
+  staplad PR i en annan worktree. Peka dem bara mot en worktree som huvudagenten själv har
+  skapat eller tagit över, aldrig mot en där en autonom session eller en annan session pågår.
+
   Uppdragen pekar, de återberättar inte: task-id, `fil:rad` till scenarier, kontrakt och
   mönster (gärna utforskarens svar som det är) och ägarens beslut ordagrant. Skriv inte av
   belopp, texter eller scenarier i ett uppdrag, eftersom testerna ska ha specens ordagrant.
