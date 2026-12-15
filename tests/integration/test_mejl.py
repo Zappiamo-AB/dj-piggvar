@@ -42,7 +42,7 @@ BAS_URL = "https://djpiggvar.zappiamo.se"
 VILLKOR_FRAN = date(2026, 12, 12)
 SKAPAD = datetime(2027, 3, 1, 12, 30, tzinfo=UTC)
 KOMMUNER = Kommunkoppling(
-    {"58222": "0580", "60222": "0581", "11122": "0180"},
+    {"58222": "0580", "60222": "0581", "11122": "0180", "59010": "okänd"},
     kommunnamn={"0580": "Linköping", "0581": "Norrköping", "0180": "Stockholm"},
 )
 
@@ -169,7 +169,9 @@ def test_us2_s1_mejl_till_dj_har_innehallet_i_ordning(mejl: JinjaMejl, regler: P
 
     ordning = [
         "DP-7K3M9Q",
+        "Skickad: mån 1 mar 2027 kl. 13.30",
         "Testa Testsson",
+        "Kundtyp: Privatperson",
         "testa@exempel.se",
         "070-123 45 67",
         "Bröllop",
@@ -260,6 +262,7 @@ def test_us2_s3_bekraftelsen_sager_att_det_ar_en_forfragan(
         assert FORFRAGAN_INTE_BOKNING in innehall
         assert "DP-7K3M9Q" in innehall
         assert "bindande först när DJ Piggvar har bekräftat" in innehall
+        assert "återkommer" in innehall
 
 
 def test_us2_s3_bekraftelsen_har_sammanfattning_ratt_info_och_integritet(
@@ -435,6 +438,15 @@ def test_us2_s1_mejlet_till_dj_visar_kommunens_namn_och_inte_koden(
     for innehall in (_text(meddelande), _html(meddelande)):
         assert "Norrköping" in innehall
         assert "0581" not in innehall
+
+
+def test_us2_s1_okand_kommun_visar_postnumret_i_amnet_och_inte_okand(
+    mejl: JinjaMejl, regler: Prisregler
+) -> None:
+    meddelande = mejl.till_dj(_forfragan(regler, Variant(postnummer="59010")))
+
+    assert meddelande["Subject"].endswith(", 590 10")
+    assert "okänd" not in meddelande["Subject"]
 
 
 # --- Ämnesraden är titeln i HTML-delen ---------------------------------------------------------
