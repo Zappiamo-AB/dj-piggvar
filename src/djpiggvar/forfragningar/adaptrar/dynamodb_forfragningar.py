@@ -15,7 +15,7 @@ import boto3
 from boto3.dynamodb.types import TypeDeserializer, TypeSerializer
 from botocore.exceptions import ClientError
 
-from djpiggvar.forfragningar.doman.bokningsforfragan import Bokningsforfragan
+from djpiggvar.forfragningar.doman.bokningsforfragan import Bokningsforfragan, Mejlstatus
 from djpiggvar.forfragningar.doman.dubblett import (
     DUBBLETT_GILTIGHET,
     dubblett_radera_efter,
@@ -23,10 +23,12 @@ from djpiggvar.forfragningar.doman.dubblett import (
 from djpiggvar.forfragningar.doman.referens import Referens
 from djpiggvar.forfragningar.doman.varden import Eventuppgifter, Faktureringsuppgifter
 from djpiggvar.forfragningar.tillampning.portar import (
+    Mejlmottagare,
     MojligDubblett,
     ReferensenFinns,
     Sparad,
     Sparresultat,
+    Utskicksstatus,
 )
 
 if TYPE_CHECKING:
@@ -38,6 +40,8 @@ VILLKOR_NY_POST = "attribute_not_exists(pk)"
 VILLKOR_NYCKEL = "attribute_not_exists(pk) OR skapad < :aldsta_gallande"
 VILLKOR_NYCKEL_SKICKA_IGEN = VILLKOR_NYCKEL + " OR referens = :skicka_igen"
 VILLKORET_SLOG_FEL = "ConditionalCheckFailed"
+UPPDATERINGENS_VILLKOR_SLOG_FEL = "ConditionalCheckFailedException"
+STATUSFALT = {"dj": "mejl_dj", "besokare": "mejl_besokare"}
 
 _TILL_DYNAMODB = TypeSerializer()
 _FRAN_DYNAMODB = TypeDeserializer()
@@ -76,6 +80,45 @@ class DynamoDbForfragningar:
             return _villkoret_som_slog_fel(fel)
         return Sparad()
 
+    def utskicksstatus(self, referens: Referens) -> Utskicksstatus | None:
+        svar = self._klient.get_item(
+            TableName=self._tabell, Key=_forfragans_nyckel(referens), ConsistentRead=True
+        )
+        if "Item" not in svar:
+            return None
+        post = {namn: _FRAN_DYNAMODB.deserialize(varde) for namn, varde in svar["Item"].items()}
+        return Utskicksstatus(post["mejl_dj"], post["mejl_besokare"], int(post["forsok"]))
+
+    def satt_mejlstatus(
+        self, referens: Referens, mottagare: Mejlmottagare, status: Mejlstatus
+    ) -> bool:
+        """Villkorad uppdatering: bara om statusen fortfarande är `vantar` (data-model §5)."""
+        try:
+            self._klient.update_item(
+                TableName=self._tabell,
+                Key=_forfragans_nyckel(referens),
+                UpdateExpression="SET #falt = :ny",
+                ConditionExpression="#falt = :vantar",
+                ExpressionAttributeNames={"#falt": STATUSFALT[mottagare]},
+                ExpressionAttributeValues=_till_dynamodb({":ny": status, ":vantar": "vantar"}),
+            )
+        except ClientError as fel:
+            if fel.response["Error"]["Code"] == UPPDATERINGENS_VILLKOR_SLOG_FEL:
+                return False
+            raise
+        return True
+
+    def oka_forsok(self, referens: Referens) -> int:
+        svar = self._klient.update_item(
+            TableName=self._tabell,
+            Key=_forfragans_nyckel(referens),
+            UpdateExpression="ADD forsok :ett",
+            ConditionExpression="attribute_exists(pk)",
+            ExpressionAttributeValues=_till_dynamodb({":ett": 1}),
+            ReturnValues="UPDATED_NEW",
+        )
+        return int(_FRAN_DYNAMODB.deserialize(svar["Attributes"]["forsok"]))
+
     def _skriv_forfragan(self, forfragan: Bokningsforfragan) -> "TransactWriteItemTypeDef":
         return {
             "Put": {
@@ -102,6 +145,10 @@ class DynamoDbForfragningar:
                 "ReturnValuesOnConditionCheckFailure": "ALL_OLD",
             }
         }
+
+
+def _forfragans_nyckel(referens: Referens) -> dict[str, Any]:
+    return _till_dynamodb({"pk": FORFRAGAN_PREFIX + referens.varde})
 
 
 def _villkoret_som_slog_fel(fel: ClientError) -> Sparresultat:
