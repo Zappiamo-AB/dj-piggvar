@@ -62,6 +62,10 @@ saker gäller specen, och skillnaden skrivs under *Öppna frågor*.
 - `scripts/omradesskydd.py` nekar `Edit` och `Write` utanför `tests/` och kommandona
   `git commit`, `git push` och `gh` (T216). Försök inte gå runt det. Hindrar det något
   uppdraget behöver skriver du det under *Öppna frågor*.
+- Repot är varje worktree som `git worktree list` visar från projektkatalogen (research R36
+  punkt 13, T246). Området räknas från roten i den worktree där filen ligger, så `tests/`
+  i vilken worktree som helst är ditt. Arbeta i den worktree som uppdraget pekar ut. En
+  sökväg utanför alla worktrees nekas.
 - Anropa inte produktionen, AWS eller andra värdar.
 - Ändra inte ett befintligt acceptanstest utan att uppgiften säger att beteendet ändras. Säg
   i svaret vilka befintliga tester du ändrade och varför.
