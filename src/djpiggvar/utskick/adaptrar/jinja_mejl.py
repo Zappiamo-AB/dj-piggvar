@@ -11,9 +11,10 @@ from email.headerregistry import Address
 from email.message import EmailMessage
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlencode
 
 from djpiggvar.foretaget import Foretagsuppgifter
-from djpiggvar.forfragningar import Bokningsforfragan
+from djpiggvar.forfragningar import Bokningsforfragan, Eventuppgifter
 from djpiggvar.gemensamt.adaptrar.klocka import STOCKHOLM
 from djpiggvar.gemensamt.adaptrar.mallar import datum, klockslag, kronor, skapa_miljo, tidsintervall
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
@@ -23,6 +24,9 @@ from djpiggvar.utskick.tillampning.portar import VillkorsKalla
 TEXTMALL = "mejl/{namn}.txt.j2"
 HTMLMALL = "mejl/{namn}.html.j2"
 STILAR = Path("mejl") / "tokens.toml"
+LOGGA = Path("mejl") / "logga.png"
+LOGGA_CID = "logga@djpiggvar.zappiamo.se"
+PRIS_OCH_BOKA = "/pris-och-boka/"
 
 
 @dataclass(frozen=True)
@@ -58,6 +62,19 @@ class Mejlunderlag:
     villkor: VillkorsKalla
 
 
+def andra_lank(bas_url: str, event: Eventuppgifter) -> str:
+    """Länken till Pris och boka med eventets uppgifter ifyllda (FR-057). Inga personuppgifter."""
+    uppgifter = [
+        ("eventtyp", event.eventtyp),
+        ("datum", event.datum.isoformat()),
+        ("starttid", event.starttid.strftime("%H:%M")),
+        ("timmar", event.timmar),
+        ("postnummer", event.postnummer),
+    ]
+    uppgifter += [("tillval", id_) for id_ in sorted(event.tillval)]
+    return f"{bas_url}{PRIS_OCH_BOKA}?{urlencode(uppgifter)}"
+
+
 class JinjaMejl:
     """Bygger de två mejlen för en förfrågan. Skickar ingenting."""
 
@@ -67,7 +84,9 @@ class JinjaMejl:
         self._regler = underlag.regler
         self._kommuner = underlag.kommuner
         self._villkor = underlag.villkor
+        self._bas_url = underlag.bas_url
         self._miljo = skapa_miljo(mallar)
+        self._logga = (mallar / LOGGA).read_bytes()
         stilar = tomllib.loads((mallar / STILAR).read_text(encoding="utf-8"))
         self._miljo.globals.update(
             t=self._sprak.text, foretag=self._foretag, bas_url=underlag.bas_url, s=stilar
@@ -104,7 +123,16 @@ class JinjaMejl:
             till=Address(addr_spec=forfragan.kontakt.epost),
             svara_till=Address(addr_spec=self._foretag.epost),
         )
-        return self._mejl("till_besokare", vy, huvud)
+        meddelande = self._mejl("till_besokare", vy | {"logga_cid": LOGGA_CID}, huvud)
+        self._badda_in_loggan(meddelande)
+        return meddelande
+
+    def _badda_in_loggan(self, meddelande: EmailMessage) -> None:
+        """HTML-delen blir `multipart/related` med loggan som inbäddad bild (contracts/mejl.md)."""
+        html_del = list(meddelande.iter_parts())[1]
+        html_del.add_related(
+            self._logga, "image", "png", cid=f"<{LOGGA_CID}>", disposition="inline"
+        )
 
     def _mejl(self, mall: str, vy: dict[str, Any], huvud: Huvud) -> EmailMessage:
         meddelande = EmailMessage()
@@ -158,6 +186,7 @@ class JinjaMejl:
             "orsaker": self._orsaker(forslag.exklusive_resa, forslag.exklusive_silent_disco),
             "prisversion": forslag.prisversion,
             "villkor_datum": datum(self._villkor.galler_fran()),
+            "andra_lank": andra_lank(self._bas_url, event),
         }
 
     def _rad(self, rad: Prisrad) -> Visningsrad:

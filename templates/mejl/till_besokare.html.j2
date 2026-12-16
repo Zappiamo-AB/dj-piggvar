@@ -1,5 +1,6 @@
 {% extends "mejl/bas.html.j2" %}
 {% block innehall %}
+<p style="margin:0 0 {{ s.rot['space-4'] }}"><img src="cid:{{ v.logga_cid }}" alt="{{ t('mejl.logga_alt') }}" width="120" style="display:block;border:0"></p>
 <h1 style="margin:0 0 {{ s.rot['space-3'] }};font-family:{{ s.rot['font-display'] }};font-size:{{ s.text['h3'].size }};font-weight:{{ s.text['h3'].weight }};line-height:{{ s.text['h3']['line-height'] }}">{{ t("mejl.tack", namn=v.namn) }}</h1>
 <p>{{ t("mejl.forfragan_inte_bokning") }} <strong>{{ t("mejl.svarstid") }}</strong></p>
 <p style="font-family:{{ s.rot['font-mono'] }}">{{ t("mejl.referens") }}: <strong>{{ v.referens }}</strong></p>
@@ -7,7 +8,8 @@
 <p style="margin:0">{{ v.eventtyp }}, {{ v.datum }}, {{ v.tid }} ({{ v.timmar }})<br>{{ v.adress }}</p>
 {% include "mejl/prisrader.html.j2" %}
 <p style="color:{{ s.dag['ink-muted'] }}">{{ t("mejl.ej_bindande") }}</p>
-<p>{{ t("mejl.andra") }}</p>
+<p>{{ t("mejl.andra") }}<br><a href="{{ v.andra_lank }}" style="color:{{ s.dag['green-text'] }}">{{ t("mejl.andra_lank") }}</a></p>
+<p style="color:{{ s.dag['ink-muted'] }}">{{ t("mejl.andra_ny") }}</p>
 <p>
   <a href="{{ bas_url }}/bokningsvillkor/" style="color:{{ s.dag['green-text'] }}">{{ t("mejl.villkor", datum=v.villkor_datum) }}</a><br>
   <a href="{{ bas_url }}/integritet/" style="color:{{ s.dag['green-text'] }}">{{ t("mejl.integritet") }}</a>.
