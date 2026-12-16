@@ -719,6 +719,27 @@ def test_us2_s5_fel_i_eventet_anges_per_falt_med_prissattningens_texter() -> Non
     assert kropp["fel"] == {"postnummer": SPRAK["fel"]["postnummer_finns_inte"]}
 
 
+def test_us2_s8_organisationsnummer_med_fel_format_och_fel_kontrollsiffra_ger_olika_texter() -> None:
+    """T250 (R38 punkt 4): servern skiljer på formatet och kontrollsiffran."""
+    foretag = {**GILTIG, "kundtyp": "foretag", "foretagsnamn": "Testbolaget AB"}
+    foretag["fakturaadress"] = "Box 1, 581 01 Linköping"
+
+    format_fel = _anropa_json({**foretag, "organisationsnummer": "55667788"})
+    kontrollsiffra = _anropa_json({**foretag, "organisationsnummer": "556677-8890"})
+
+    assert format_fel[0] == kontrollsiffra[0] == 422
+    assert format_fel[1]["fel"] == {
+        "organisationsnummer": SPRAK["fel"]["forfragan"]["organisationsnummer"]
+    }
+    assert kontrollsiffra[1]["fel"] == {
+        "organisationsnummer": SPRAK["fel"]["forfragan"]["organisationsnummer_kontrollsiffra"]
+    }
+    assert SPRAK["fel"]["forfragan"]["organisationsnummer_kontrollsiffra"] == (
+        "Kontrollera organisationsnumret"
+    )
+    assert "Kontrollera" not in SPRAK["fel"]["forfragan"]["organisationsnummer"]
+
+
 def test_us2_s5_fel_i_eventet_sparar_och_raknar_inget(tabell: str) -> None:
     """T223: ett ogiltigt event stoppar före dubblettnyckeln och begränsningarna."""
     assert _anropa_json({**GILTIG, "postnummer": "000 00"})[0] == 422
