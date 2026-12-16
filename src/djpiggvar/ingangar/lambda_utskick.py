@@ -48,9 +48,9 @@ def _villkorskalla() -> VillkorsKalla:
     return WebbplatsVillkor(BAS_URL)
 
 
-@cache
-def starta() -> Utskicksberoenden:
-    """Läser konfigurationen en gång. Saknas en miljövariabel stoppas hanteraren direkt."""
+def skapa_byggare(villkor: VillkorsKalla) -> JinjaMejl:
+    """Mejlbyggaren med företagets uppgifter, prisreglerna och språkfilen. Delas med den lokala
+    servern, som läser villkorsdatumet ur den byggda katalogen."""
     rot = projektrot()
     foretag = Path(os.environ.get("DJPIGGVAR_FORETAG", rot / "config" / "foretag.toml"))
     underlag = Mejlunderlag(
@@ -59,11 +59,17 @@ def starta() -> Utskicksberoenden:
         regler=las_prisregler(rot / "config" / "prisregler.toml"),
         kommuner=las_kommunkoppling(rot / "data" / "postnummer.json"),
         bas_url=BAS_URL,
-        villkor=_villkorskalla(),
+        villkor=villkor,
     )
+    return JinjaMejl(rot / "templates", underlag)
+
+
+@cache
+def starta() -> Utskicksberoenden:
+    """Läser konfigurationen en gång. Saknas en miljövariabel stoppas hanteraren direkt."""
     return Utskicksberoenden(
         arkiv=DynamoDbForfragningar(os.environ[TABELL]),
-        byggare=JinjaMejl(rot / "templates", underlag),
+        byggare=skapa_byggare(_villkorskalla()),
         sandare=SesMejlSandare(),
     )
 
@@ -75,14 +81,14 @@ def hantera(strom: dict[str, Any], kontext: object) -> None:
     kvar: list[Referens] = []
     for handelse in handelser_fran_strom(strom):
         resultat = skicka_bekraftelser(handelse, beroenden)
-        _logga(handelse.referens, resultat)
+        logga_resultat(handelse.referens, resultat)
         if resultat.kvarstar or resultat.misslyckade:
             kvar.append(handelse.referens)
     if kvar:
         raise UtskickKvarstar(", ".join(referens.varde for referens in kvar))
 
 
-def _logga(referens: Referens, resultat: Utskicksresultat) -> None:
+def logga_resultat(referens: Referens, resultat: Utskicksresultat) -> None:
     for skickat in resultat.skickade:
         logga(
             "mejl_skickat",
