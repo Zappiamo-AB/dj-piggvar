@@ -10,6 +10,8 @@
 .sajt-kalkylator__tillval { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; border: 0; min-width: 0; }
 .sajt-kalkylator__tillval legend { padding: 0; margin-bottom: var(--space-2); }
 .sajt-kalkylator__langre { margin-top: var(--space-4); }
+/* Under pekaren får raden --surface-raised, och --ink-muted når inte 4,5:1 mot den i Dag (WCAG 1.4.3). */
+.sajt-kalkylator .dp-option:hover:not(:has(input:disabled)) :is(.dp-option__price, .dp-option__note) { color: var(--ink); }
 .sajt-kalkylator .dp-calc__row span:last-child { white-space: nowrap; }
 /* Referensnummer och tid på tack-sidan och sidan för möjlig dubblett (T070, T219). */
 .sajt-kvitto { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-4); align-items: baseline; margin: 0 0 var(--space-5); }
