@@ -4,38 +4,64 @@
 
 const DATUM = /^(\d{4})-(\d{2})-(\d{2})$/;
 const STARTTID = /^([01]\d|2[0-3]):[0-5]\d$/;
-const POSTNUMMER = /^\d{3} ?\d{2}$/;
+const POSTNUMMER = /^\d{5}$/;
 const HELTAL = /^\d{1,3}$/;
 
-function arKommandeDatum(varde: string): boolean {
+type Falt = { element: HTMLInputElement; varde: string };
+// En tolkning returnerar värdet som ska fyllas i, eller null när värdet inte är giltigt.
+type Tolkning = (falt: Falt) => string | null;
+
+function senasteDatum(idag: Date): Date {
+  const grans = new Date(idag.getFullYear() + 2, idag.getMonth(), idag.getDate());
+  const hoppadeTillMars = grans.getMonth() !== idag.getMonth(); // 29 februari: samma regel som servern
+  return hoppadeTillMars ? new Date(idag.getFullYear() + 2, 1, 28) : grans;
+}
+
+function tolkaDatum({ varde }: Falt): string | null {
   const traff = DATUM.exec(varde);
-  if (traff === null) return false;
+  if (traff === null) return null;
   const [ar = 0, manad = 0, dag = 0] = traff.slice(1).map(Number);
   const datum = new Date(ar, manad - 1, dag);
   const arRiktigt = datum.getMonth() === manad - 1 && datum.getDate() === dag;
-  const idag = new Date().setHours(0, 0, 0, 0);
-  return arRiktigt && datum.getTime() >= idag;
+  const idag = new Date(new Date().setHours(0, 0, 0, 0));
+  const inomGranserna = datum >= idag && datum <= senasteDatum(idag);
+  return arRiktigt && inomGranserna ? varde : null;
 }
 
-function arTimmarInomGranserna(varde: string, falt: HTMLInputElement): boolean {
-  if (!HELTAL.test(varde)) return false;
-  return Number(varde) >= Number(falt.min) && Number(varde) <= Number(falt.max);
+function tolkaStarttid({ varde }: Falt): string | null {
+  return STARTTID.test(varde) ? varde : null;
 }
 
-type Regel = (varde: string, falt: HTMLInputElement) => boolean;
+function tolkaTimmar({ element, varde }: Falt): string | null {
+  if (!HELTAL.test(varde)) return null;
+  const inom = Number(varde) >= Number(element.min) && Number(varde) <= Number(element.max);
+  return inom ? varde : null;
+}
 
-const REGLER: Record<string, Regel> = {
-  datum: arKommandeDatum,
-  starttid: (varde) => STARTTID.test(varde),
-  timmar: arTimmarInomGranserna,
-  postnummer: (varde) => POSTNUMMER.test(varde),
+// Servern tar bort alla blanksteg, så förvalet gör det också.
+function tolkaPostnummer({ varde }: Falt): string | null {
+  const siffror = varde.replace(/\s/g, "");
+  return POSTNUMMER.test(siffror) ? siffror : null;
+}
+
+const TOLKNINGAR: Record<string, Tolkning> = {
+  datum: tolkaDatum,
+  starttid: tolkaStarttid,
+  timmar: tolkaTimmar,
+  postnummer: tolkaPostnummer,
 };
 
-function forvalTextfalt(formular: HTMLFormElement, lank: URLSearchParams, namn: string): boolean {
+function hittaFalt(formular: HTMLFormElement, lank: URLSearchParams, namn: string): Falt | null {
+  const element = formular.querySelector<HTMLInputElement>(`input[name=${namn}]`);
   const varde = lank.get(namn);
-  const falt = formular.querySelector<HTMLInputElement>(`input[name=${namn}]`);
-  if (varde === null || falt === null || !REGLER[namn]?.(varde, falt)) return false;
-  falt.value = varde;
+  return element === null || varde === null ? null : { element, varde };
+}
+
+function forvalTextfalt(formular: HTMLFormElement, lank: URLSearchParams, namn: string): boolean {
+  const falt = hittaFalt(formular, lank, namn);
+  const tolkat = falt && TOLKNINGAR[namn]?.(falt);
+  if (!falt || !tolkat) return false;
+  falt.element.value = tolkat;
   return true;
 }
 
@@ -62,7 +88,7 @@ export function forvalFranLank(formular: HTMLFormElement, sokstrang: string): bo
   const lank = new URLSearchParams(sokstrang);
   const ifyllda = [
     forvalEventtyp(formular, lank.get("eventtyp")),
-    ...Object.keys(REGLER).map((namn) => forvalTextfalt(formular, lank, namn)),
+    ...Object.keys(TOLKNINGAR).map((namn) => forvalTextfalt(formular, lank, namn)),
     forvalTillval(formular, lank.getAll("tillval")),
   ];
   return ifyllda.includes(true);

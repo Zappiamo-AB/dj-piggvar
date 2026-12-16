@@ -69,7 +69,7 @@ def andra_lank(bas_url: str, event: Eventuppgifter) -> str:
         ("datum", event.datum.isoformat()),
         ("starttid", event.starttid.strftime("%H:%M")),
         ("timmar", event.timmar),
-        ("postnummer", event.postnummer),
+        ("postnummer", "".join(event.postnummer.split())),
     ]
     uppgifter += [("tillval", id_) for id_ in sorted(event.tillval)]
     return f"{bas_url}{PRIS_OCH_BOKA}?{urlencode(uppgifter)}"
