@@ -359,7 +359,7 @@ def test_us1_s10_datumfelet_star_kvar_efter_ett_tomt_falt(med_js: Page) -> None:
 
 def _med_felaktig_summa(anrop: Route) -> None:
     """Skickar förfrågan med en annan visad summa än den servern räknar fram."""
-    kropp = dict(anrop.request.post_data_json)
+    kropp = dict(anrop.request.post_data_json or {})
     kropp["visad_summa_inkl_moms"] = 1
     anrop.continue_(post_data=json.dumps(kropp))
 
