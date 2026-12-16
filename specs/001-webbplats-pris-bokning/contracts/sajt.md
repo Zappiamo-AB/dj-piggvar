@@ -67,10 +67,16 @@ beslut 2026-12-15).
   (FR-010). Sammanfattningen har `aria-live="polite"`.
 - Frågesträngen `?eventtyp=<id>` förväljer eventtypen när JavaScript är på (US3-4). Utan
   JavaScript väljer besökaren den själv.
-- Länken i bekräftelsemejlet (`contracts/mejl.md` §2 punkt 4) fyller i eventets uppgifter med
-  samma frågesträng: `eventtyp`, `datum`, `starttid`, `timmar`, `postnummer` och `tillval`
-  (upprepad en gång per tillval). Ett värde som inte är giltigt ignoreras. Inga
-  personuppgifter. Utan JavaScript ignoreras frågesträngen, som `eventtyp` ovan.
+- Länken i bekräftelsemejlet (`contracts/mejl.md` §2 punkt 4, FR-057, US2-11) fyller i
+  eventets uppgifter med samma frågesträng: `eventtyp`, `datum`, `starttid`, `timmar`,
+  `postnummer` och `tillval` (upprepad en gång per tillval). Ett värde som inte är giltigt
+  ignoreras, och de andra fylls i. Inga personuppgifter. Utan JavaScript ignoreras
+  frågesträngen, som `eventtyp` ovan. Länken är absolut och byggs från `bas_url`
+  (`src/djpiggvar/ingangar/sokvagar.py`), som canonical. `bas_url` är i dag en konstant och
+  densamma i alla miljöer, så en bekräftelse från testmiljön länkar också till produktionen.
+  Testmiljöns mejl går bara till SES-simulatorn (T189), så det skadar inget. Skickar besökaren en ny förfrågan via länken
+  inom 10 minuter med samma e-post får hen frågan om möjlig dubblett (FR-056), eftersom
+  länken fyller i just de fält som frågan jämför.
 - Baslådan är `disabled` med texten "Kräver toppar" tills toppar är valt, och avmarkeras när
   toppar avmarkeras (US1-8). Servern underkänner också kombinationen.
 - Under kalkylatorn står att längre event än 12 timmar kan beskrivas i fritextfältet.

@@ -3,7 +3,18 @@
 Två mejl skickas för varje sparad förfrågan (FR-015, FR-016). Båda renderas med Jinja2 från
 `templates/mejl/` och texterna i `content/sv/ui.toml`. De skickas som `multipart/alternative`
 med en textdel och en enkel HTML-del (inline-stilar, inga bilder utifrån). Den enda bilden,
-loggan i bekräftelsen, är inbäddad i mejlet. Testerna i
+loggan i bekräftelsen, är inbäddad i mejlet. Bekräftelsen är därför byggd så här, så att
+mejlprogrammen visar loggan i texten och inte som en bilaga:
+
+```text
+multipart/alternative
+├── text/plain                textdelen
+└── multipart/related
+    ├── text/html             HTML-delen, med <img src="cid:…">
+    └── image/png             loggan, Content-ID och Content-Disposition: inline
+```
+
+Mejlet till DJ Piggvar har ingen bild och är bara `multipart/alternative`. Testerna i
 `tests/integration/test_mejl.py` kontrollerar varje punkt.
 
 Beloppen i båda mejlen kommer från det prisförslag som servern räknade om och sparade, aldrig
@@ -42,9 +53,16 @@ Innehåll, i den här ordningen:
 | Subject | `Vi har tagit emot din förfrågan (DP-7K3M9Q)` |
 
 Innehåll:
-0. Bara i HTML-delen: DJ Piggvars logotyp överst, `design-system/assets/DJ Piggvar/DJ_Piggvar_Logotyp_Mork.png`
-   med alt-texten "DJ Piggvar". Den bäddas in i mejlet som en bild med Content-ID
-   (`multipart/related`), så att inget hämtas utifrån (ägarens beslut 2026-12-15).
+0. Bara i HTML-delen: DJ Piggvars logotyp överst med alt-texten "DJ Piggvar" (FR-016,
+   US2-10). Den bäddas in i mejlet som en bild med Content-ID (strukturen ovan), så att inget
+   hämtas utifrån (ägarens beslut 2026-12-15). Bilden är `templates/mejl/logga.png`, en
+   nedskalad kopia av `design-system/assets/DJ Piggvar/DJ_Piggvar_Logotyp_Mork.png`: 240 px
+   bred och högst 20 kB, och den visas 120 px bred (attributet `width="120"`). Originalet är
+   1200 × 1027 px och 206 kB, vilket hade gjort varje bekräftelse ungefär 280 kB större
+   (ägarens beslut 2026-12-15). Kopian ligger under `templates/` eftersom
+   `scripts/paketera_lambda.sh` bara tar med `content/`, `config/`, `data/` och `templates/`
+   i Lambdan. Den mörka loggan kan bli svår att se i mejlprogram med mörkt läge. Det är en
+   känd begränsning tills ägaren har bestämt något annat.
 1. Tack, och tydligt att det är en **förfrågan och inte en bokning**. DJ Piggvar återkommer
    och bekräftar om de kan (US2-3), inom 48 timmar (FR-049, ägarens beslut 2026-12-12).
 2. Referensnummer.
@@ -53,7 +71,9 @@ Innehåll:
    har bekräftat.
 4. Hur besökaren ändrar eller tar tillbaka förfrågan: svara på mejlet, eller följ länken
    "Ändra och skicka en ny förfrågan" till Pris och boka med eventets uppgifter ifyllda
-   (frågesträngen i `contracts/sajt.md`, inga personuppgifter i länken). En ny förfrågan får
+   (FR-057, US2-10, frågesträngen i `contracts/sajt.md`, inga personuppgifter i länken).
+   Länken finns i både HTML- och textdelen och är absolut, byggd från `bas_url` som
+   länkarna till integritetssidan och bokningsvillkoren. En ny förfrågan får
    ett eget referensnummer, och den första gäller tills besökaren svarar på mejlet (ägarens
    beslut 2026-12-15). När DJ Piggvar svarar senast (FR-049), och en länk till
    bokningsvillkoren med datumet de gäller från (FR-048).

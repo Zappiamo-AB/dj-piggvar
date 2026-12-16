@@ -4,8 +4,9 @@
 
 **Created**: 2026-12-11
 
-**Status**: Approved, revision 4 (2026-12-13, godkänns med merge av PR #80). Revision 3
-godkändes 2026-12-13, revision 2 2026-12-12 och revision 1 2026-12-11.
+**Status**: Approved, revision 5 (2026-12-15, godkänns med merge av PR #113).
+Revision 4 godkändes 2026-12-13 (PR #80), revision 3 2026-12-13, revision 2 2026-12-12 och
+revision 1 2026-12-11.
 
 **Input**: User description: "Webbplats för DJ Piggvar på djpiggvar.zappiamo.se där besökaren får ett
 prisförslag direkt utifrån eventtyp, datum, längd, plats och tillval, kan skicka en
@@ -25,6 +26,7 @@ DJ-verksamhet."
 | 2 | 2026-12-12 | Redigerbart innehåll i ett headless CMS (US4), en sida per DJ, musik, omdömen och sociala länkar (US5). Nya krav FR-026–FR-040, SC-009–SC-010. Ändrade FR-020, FR-021, FR-024, SC-007 och antaganden. Instagramflödet (FR-038) skjuts upp eftersom DJ Piggvar inte har något Instagramkonto än. Företagsuppgifter för Zappiamo AB, innehåll på integritetssidan och faktureringsuppgifter för företagskunder (FR-041–FR-045, ändrad FR-012 och FR-016, US2-8, US3-5). Efter en jämförelse med konkurrenterna ([benchmark.md](./benchmark.md)) tillkommer sidor per område, krav på ämnen för vanliga frågor, bokningsvillkor, svarstid, beskrivning av utrustningen, verifierbara siffror, datering och anmälan till sökmotorer (FR-046–FR-053, US3-6–US3-8, ändrade FR-020, FR-034, SC-008, nytt SC-011) |
 | 3 | 2026-12-13 | Ägarens beslut i issue #43: grundpaketet kostar 3 200 kr och extra timme 800 kr exkl. moms (ändrade FR-002, FR-003 och beloppen i US1-1–US1-7). Sidfoten länkar bara till områdessidorna för Östergötland och Göteborgsregionen (ändrad FR-046). Prismodellen listar inte tillvalen, eftersom kalkylatorn visar dem med pris (förtydligad FR-022). Knappen heter "Skicka bokningsförfrågan" när förfrågan finns (ny FR-055) |
 | 4 | 2026-12-13 | Ägarens beslut om omsändning: en förfrågan som skickas igen inom 10 minuter med samma e-post och samma event ger en fråga om besökaren vill skicka den också, i stället för att tyst registreras som en dubblett. En rättelse av till exempel telefon, kundtyp eller fakturering kunde annars försvinna (ny FR-056 och US2-9, ändrat kantfall om dubbletter) |
+| 5 | 2026-12-15 | Ägarens beslut om bekräftelsen: den har DJ Piggvars logotyp och en länk till Pris och boka med eventets uppgifter ifyllda, så att besökaren kan ändra och skicka en ny förfrågan. Pris och boka fyller i kalkylatorn från länken (ändrad FR-016, ny FR-057, US2-10 och US2-11, nytt kantfall om länken) |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -114,6 +116,15 @@ fram med korrekt innehåll och att förfrågan finns sparad.
    inga mejl skickas och besökaren ser att den första förfrågan gäller. Utan JavaScript är
    sidan med frågan själv beskedet: den säger att den första förfrågan, med referensnummer och
    tid, gäller om besökaren inte svarar ja.
+10. *(Ny i revision 5.)* **Given** en förfrågan har skickats, **When** besökaren läser
+    bekräftelsemejlet, **Then** visar HTML-delen DJ Piggvars logotyp utan att något hämtas
+    utifrån, och båda delarna har länken "Ändra och skicka en ny förfrågan" till Pris och boka
+    med eventtyp, datum, starttid, timmar, postnummer och tillval från förfrågan men inga
+    personuppgifter.
+11. *(Ny i revision 5.)* **Given** länken i bekräftelsemejlet, **When** besökaren öppnar den
+    med JavaScript påslaget, **Then** är kalkylatorn ifylld med eventets uppgifter och visar
+    samma prisförslag som förfrågan, så länge prisreglerna inte har ändrats. Ett värde i länken
+    som inte är giltigt lämnas tomt eller på sitt förval, och övriga värden fylls i.
 
 ---
 
@@ -234,6 +245,10 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   tillfrågades, och en rättelse kunde försvinna.)*
 - Besökaren dubbelklickar på "Ja, skicka den här också" utan JavaScript: bara en ny förfrågan
   sparas. Det andra klicket får frågan igen, nu om den nyss sparade förfrågan (research R5).
+- Besökaren följer länken i bekräftelsen och skickar en ny förfrågan inom 10 minuter: länken
+  fyller i just de fält som FR-056 jämför, så med samma e-post får besökaren frågan i FR-056.
+  Det är väntat när besökaren bara har ändrat till exempel fritext eller antal gäster.
+  *(Ny i revision 5.)*
 - Två redigerare ändrar samma innehåll samtidigt: ingen ändring får försvinna utan att
   redigeraren märker det.
 - En redigerare skriver ett pris i en fri text som inte stämmer med prisreglerna: sajten kan
@@ -300,7 +315,9 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
 - **FR-016**: Systemet MÅSTE skicka ett bekräftelsemejl till besökaren från
   djpiggvar@zappiamo.se med sammanfattning, referensnummer och tydlig information om att det är
   en förfrågan. Mejlet MÅSTE avslutas med företagsuppgifterna enligt FR-041. *(Ändrad i
-  revision 2.)*
+  revision 2.)* Mejlet MÅSTE ha DJ Piggvars logotyp, inbäddad i mejlet, och en länk till Pris
+  och boka med eventets uppgifter ifyllda enligt FR-057, utan personuppgifter i länken.
+  *(Ändrad i revision 5.)*
 - **FR-017**: Systemet MÅSTE spara varje förfrågan innan mejlen skickas, så att ingen förfrågan
   går förlorad om ett mejlutskick misslyckas. Misslyckade utskick MÅSTE göras om och, om de
   fortfarande misslyckas, larma.
@@ -443,6 +460,10 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   den första, innan något sparas. Frågan ställs även när innehållet är exakt detsamma. Svarar
   besökaren ja sparas en ny förfrågan. Svarar besökaren nej sparas inget och inga mejl skickas.
   Frågan MÅSTE fungera utan JavaScript, och den räknas inte mot begränsningarna i FR-018.
+- **FR-057** *(ny 2026-12-15, revision 5)*: Pris och boka MÅSTE fylla i kalkylatorn från
+  frågesträngen i länken i bekräftelsemejlet (eventtyp, datum, starttid, timmar, postnummer och
+  tillval) när JavaScript är påslaget, och MÅSTE ignorera ett värde som inte är giltigt. Utan
+  JavaScript visas formuläret som vanligt, utan ifyllda värden, som för `?eventtyp=` i US3-4.
 
 ### Key Entities
 
