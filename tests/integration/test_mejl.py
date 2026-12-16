@@ -697,6 +697,16 @@ def test_us2_s10_bada_delarna_har_lanken_till_pris_och_boka_med_eventets_uppgift
         }
 
 
+def test_us2_s11_lanken_har_postnumret_som_fem_siffror_aven_med_udda_blanksteg(
+    mejl: JinjaMejl, regler: Prisregler
+) -> None:
+    forfragan = _forfragan(regler, Variant(postnummer=" 582  22 "))
+    meddelande = mejl.till_besokare(forfragan)
+
+    for lank in (_lank_i_text(_text(meddelande)), _lank_i_html(_html(meddelande))):
+        assert parse_qs(urlsplit(lank).query)["postnummer"] == ["58222"]
+
+
 def test_us2_s10_lanken_utelamnar_tillval_nar_inga_ar_valda(
     mejl: JinjaMejl, regler: Prisregler
 ) -> None:

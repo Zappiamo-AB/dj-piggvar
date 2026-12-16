@@ -47,7 +47,7 @@ def _skicka_forfragan(sida: Page, bas_url: str, epost: str) -> str:
     sida.get_by_label(SPELTID).fill("5")
     sida.get_by_role("checkbox", name=RUTA_TOPPAR).check()
     sida.get_by_role("checkbox", name=RUTA_BASLADA).check()
-    sida.get_by_label("Postnummer").fill("602 22")
+    sida.get_by_label("Postnummer").fill("60222")
     sida.get_by_label("Eventets adress").fill("Storgatan 1, Norrköping")
     summa = sida.locator("[data-resultat] .dp-calc__amount")
     expect(summa).to_be_visible()
@@ -91,7 +91,7 @@ def test_us2_s11_lanken_i_bekraftelsen_fyller_i_kalkylatorn(
     expect(sida.get_by_label("Datum")).to_have_value(DATUM)
     expect(sida.get_by_label("Starttid")).to_have_value("21:30")
     expect(sida.get_by_label(SPELTID)).to_have_value("5")
-    expect(sida.get_by_label("Postnummer")).to_have_value("602 22")
+    expect(sida.get_by_label("Postnummer")).to_have_value("60222")
     expect(sida.get_by_role("checkbox", name=RUTA_TOPPAR)).to_be_checked()
     expect(sida.get_by_role("checkbox", name=RUTA_BASLADA)).to_be_checked()
     expect(sida.locator("[data-resultat] .dp-calc__amount")).to_have_text(belopp)
@@ -117,3 +117,22 @@ def test_us2_s11_ogiltiga_varden_i_lanken_ignoreras_och_de_andra_fylls_i(
     expect(sida.get_by_role("checkbox", name=RUTA_TOPPAR)).to_be_checked()
     expect(sida.get_by_role("checkbox", name=RUTA_BASLADA)).not_to_be_checked()
     expect(sida.locator("[data-resultat] .dp-calc__amount")).to_have_count(0)
+
+
+@pytest.mark.parametrize("postnummer", ["60 222", "602  22", "60222 ", "%20602%2022"])
+def test_us2_s11_postnummer_med_udda_blanksteg_i_lanken_fylls_i_utan_blanksteg(
+    sida: Page, bas_url: str, postnummer: str
+) -> None:
+    sida.goto(f"{bas_url}/pris-och-boka/?datum={DATUM}&postnummer={postnummer.replace(' ', '%20')}")
+
+    expect(sida.get_by_label("Postnummer")).to_have_value("60222")
+    expect(sida.locator("[data-resultat] .dp-calc__amount")).to_be_visible()
+
+
+def test_us2_s11_datum_mer_an_tva_ar_fram_i_lanken_ignoreras(sida: Page, bas_url: str) -> None:
+    for_langt_fram = (date.today() + timedelta(days=2 * 366 + 1)).isoformat()
+
+    sida.goto(f"{bas_url}/pris-och-boka/?datum={for_langt_fram}&starttid=21:30")
+
+    expect(sida.get_by_label("Datum")).to_have_value("")
+    expect(sida.get_by_label("Starttid")).to_have_value("21:30")
