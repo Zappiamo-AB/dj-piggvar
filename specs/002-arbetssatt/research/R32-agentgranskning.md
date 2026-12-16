@@ -39,6 +39,16 @@ på ett sätt som verktygen inte ser, eller om ett kantfall saknas.
    108 s, för PR:er med kod omkring 90 s), och därför togs den bort i T209.
 7. **Manuellt**: i en ny lokal session körs `/granska-pr <nummer>` med samma instruktion, till
    exempel för att ställa följdfrågor eller när CI-granskningen inte kördes.
+8. **Rättelserna syns på PR:en** *(tillagt 2026-12-16, ägarens beslut, #115)*: sessionen som
+   skrev PR:en väntar själv på granskningen när PR:en är markerad som klar, rättar fynden,
+   pushar och postar kommentaren *Rättelser efter agentgranskningen av <sha>* med en rad per
+   fynd: commiten som rättade det, eller skälet att det avböjdes eller blev en uppgift.
+   Kommentaren postas också när inget behövde rättas, och först därefter får ägaren beskedet
+   att PR:en kan mergas. Skälet: i #110, #112 och #113 fick ägaren själv fråga om fynden, och
+   i #113 var förslagen rättade utan att det syntes på PR:en. Hoppas jobbet `granska` över
+   eller misslyckas, till exempel för att abonnemangets gränser är nådda (punkt 5), säger
+   sessionen det till ägaren i stället för att vänta, och föreslår `/granska-pr <nummer>` i
+   en ny session (punkt 7).
 
 Granskningen motsvarar steget Review på projektboarden.
 

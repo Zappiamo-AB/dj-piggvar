@@ -13,13 +13,16 @@ tillåta och 2 för att neka, med skälet på standard fel.
   är bara projektkatalogen repot. Rötterna ger `repots_rotter` i `scripts/subagentskydd.py`,
   som förgranskarens och utforskarens hook räknar repot med.
 - `testskrivare` får bara skriva (`Edit`, `Write`) under `tests/`.
-- `implementerare` får skriva i repot, men inte under `tests/` och inte i de styrande
-  dokumenten (`specs/`, `.specify/`, `.claude/` och `CLAUDE.md`).
+- `implementerare` får skriva i repot, men inte under `tests/`, inte i de styrande
+  dokumenten (`specs/`, `.specify/`, `.claude/` och `CLAUDE.md`) och inte i `.git` (T247).
+  I huvudklonen är `.git` en katalog, och i en länkad worktree är det en fil som pekar på
+  huvudklonen. Båda är stängda. Bara ledet `.git` är stängt, så `.gitignore` och `.github/`
+  är öppna.
 - De två får köra CodeScenes `code_health_review` (T224), eftersom de skriver filer.
   `efterarbetare` får det inte.
 - Första ledet i sökvägen jämförs utan hänsyn till stora och små bokstäver för båda, så
-  `Tests/` är testskrivarens område och stängt för implementeraren. `~`, `..` och symboliska
-  länkar löses upp innan ledet räknas.
+  `Tests/` är testskrivarens område och `Tests/` och `.GIT/` är stängda för implementeraren.
+  `~`, `..` och symboliska länkar löses upp innan ledet räknas.
 - Ingen av dem får köra `git commit`, `git push` eller `gh` i `Bash`, inte heller som en del
   av en kedja med `;`, `&&`, `||` eller `|`, eller på en egen rad. En radbrytning utanför
   citattecken skiljer kommandon. En radbrytning inom citattecken gör det inte. En kommentar
@@ -86,7 +89,9 @@ ROLLER_SOM_GRANSKAR_KODHALSA = frozenset({TESTSKRIVARE, IMPLEMENTERARE})
 # små bokstäver, till exempel macOS.
 TESTKATALOG = "tests"
 STYRANDE_DOKUMENT = frozenset({"specs", ".specify", ".claude", "claude.md"})
-STANGT_FOR_IMPLEMENTERAREN = STYRANDE_DOKUMENT | {TESTKATALOG}
+# Gits egna filer: en katalog i huvudklonen, en fil i en länkad worktree (T247).
+GIT_LEDET = ".git"
+STANGT_FOR_IMPLEMENTERAREN = STYRANDE_DOKUMENT | {TESTKATALOG, GIT_LEDET}
 
 # Det testskrivaren och implementeraren inte får börja ett kommando med.
 FORBJUDNA_KOMMANDON = (("git", "commit"), ("git", "push"), ("gh",))
@@ -131,7 +136,7 @@ def skal_att_neka_omradet(roll: str, forsta_ledet: str) -> str | None:
     if roll == TESTSKRIVARE and ledet != TESTKATALOG:
         return "testskrivaren skriver bara under tests/"
     if roll == IMPLEMENTERARE and ledet in STANGT_FOR_IMPLEMENTERAREN:
-        return "implementeraren skriver inte under tests/ eller i de styrande dokumenten"
+        return "implementeraren skriver inte under tests/, i de styrande dokumenten eller i .git"
     return None
 
 

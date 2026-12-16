@@ -492,6 +492,68 @@ def test_bara_projektkatalogen_galler_nar_git_inte_gar_att_kora(
     assert kor_hooken(monkeypatch, TESTSKRIVARE, anrop, worktrees.huvud) == NEKA
 
 
+# --- .git är stängd för implementeraren (research R36 punkt 13, T247) ---
+
+
+@pytest.mark.parametrize("verktyg", SKRIVVERKTYG)
+@pytest.mark.parametrize(
+    "fil", [".git/config", ".git/hooks/pre-commit", ".GIT/config", ".Git/hooks/pre-commit"]
+)
+def test_implementeraren_far_inte_skriva_i_huvudklonens_git_katalog(
+    monkeypatch: pytest.MonkeyPatch, worktrees: Worktrees, verktyg: str, fil: str
+) -> None:
+    """Med små bokstäver som de andra leden: `.GIT/config` är `.git/config` på macOS."""
+    anrop = skrivning(verktyg, str(worktrees.huvud / fil))
+    assert kor_hooken(monkeypatch, IMPLEMENTERARE, anrop, worktrees.huvud) == NEKA
+
+
+@pytest.mark.parametrize("verktyg", SKRIVVERKTYG)
+@pytest.mark.parametrize("fil", [".git/config", ".git/hooks/pre-commit", ".GIT/config"])
+def test_implementeraren_far_inte_skriva_i_huvudklonens_git_katalog_fran_en_annan_worktree(
+    monkeypatch: pytest.MonkeyPatch, worktrees: Worktrees, verktyg: str, fil: str
+) -> None:
+    anrop = skrivning(verktyg, str(worktrees.huvud / fil))
+    assert kor_hooken(monkeypatch, IMPLEMENTERARE, anrop, worktrees.annan) == NEKA
+
+
+@pytest.mark.parametrize("verktyg", SKRIVVERKTYG)
+@pytest.mark.parametrize("fil", [".git/config", ".GIT/config"])
+def test_implementeraren_far_inte_skriva_i_git_katalogen_med_relativ_sokvag(
+    monkeypatch: pytest.MonkeyPatch, worktrees: Worktrees, verktyg: str, fil: str
+) -> None:
+    anrop = skrivning(verktyg, fil)
+    assert kor_hooken(monkeypatch, IMPLEMENTERARE, anrop, worktrees.huvud) == NEKA
+
+
+@pytest.mark.parametrize("verktyg", SKRIVVERKTYG)
+@pytest.mark.parametrize("fil", [".git", ".GIT"])
+def test_implementeraren_far_inte_skriva_filen_git_i_en_lankad_worktree(
+    monkeypatch: pytest.MonkeyPatch, worktrees: Worktrees, verktyg: str, fil: str
+) -> None:
+    """I en länkad worktree är `.git` en fil som pekar på huvudklonen."""
+    anrop = skrivning(verktyg, str(worktrees.annan / fil))
+    assert kor_hooken(monkeypatch, IMPLEMENTERARE, anrop, worktrees.huvud) == NEKA
+
+
+@pytest.mark.parametrize("verktyg", SKRIVVERKTYG)
+@pytest.mark.parametrize("fil", [".git", ".GIT"])
+def test_implementeraren_far_inte_skriva_filen_git_i_sin_egen_lankade_worktree(
+    monkeypatch: pytest.MonkeyPatch, worktrees: Worktrees, verktyg: str, fil: str
+) -> None:
+    anrop = skrivning(verktyg, fil)
+    assert kor_hooken(monkeypatch, IMPLEMENTERARE, anrop, worktrees.annan) == NEKA
+
+
+@pytest.mark.parametrize("verktyg", SKRIVVERKTYG)
+@pytest.mark.parametrize("fil", [".gitignore", ".gitattributes", ".github/workflows/ci.yml"])
+def test_implementeraren_far_skriva_filer_som_borjar_med_git_i_namnet(
+    monkeypatch: pytest.MonkeyPatch, worktrees: Worktrees, verktyg: str, fil: str
+) -> None:
+    """Bara ledet `.git` är stängt, inte led som börjar med samma bokstäver."""
+    anrop = skrivning(verktyg, str(worktrees.annan / fil))
+    assert kor_hooken(monkeypatch, IMPLEMENTERARE, anrop, worktrees.huvud) == TILLAT
+
+
 # --- efterarbetare: ändrar inga filer ---
 
 
