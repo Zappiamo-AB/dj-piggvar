@@ -6,6 +6,7 @@ dygn) inte stoppar ett annat test. Varje acceptanstest sparar en skärmbild som 
 granskningsunderlag (research R30).
 """
 
+import json
 import re
 import uuid
 from collections.abc import Callable, Iterator
@@ -13,7 +14,7 @@ from datetime import date, timedelta
 from itertools import count
 
 import pytest
-from playwright.sync_api import Browser, BrowserContext, Page, expect
+from playwright.sync_api import Browser, BrowserContext, Page, Route, expect
 
 pytestmark = pytest.mark.e2e
 
@@ -330,6 +331,54 @@ def test_us1_s10_datumfelet_star_kvar_nar_besokaren_lamnar_faltet(med_js: Page) 
     expect(med_js.locator("#fel-datum")).to_have_text(re.compile("Datumet har redan passerat"))
     med_js.get_by_label("Postnummer").focus()  # lämnar datumfältet
     expect(med_js.locator("#fel-datum")).to_have_text(re.compile("Datumet har redan passerat"))
+
+
+def test_us1_s9_postnummerfelet_star_kvar_efter_ett_tomt_falt(med_js: Page) -> None:
+    """Granskningen av a429cce: förfrågans fel för tomt fält får inte ta bort kalkylatorns."""
+    _fyll_event(med_js)
+    med_js.get_by_label("Postnummer").fill("")
+    med_js.get_by_label("Eventets adress").focus()  # lämnar det tomma fältet
+    expect(med_js.locator("#fel-postnummer")).to_be_visible()
+    med_js.get_by_label("Postnummer").fill("123 45")
+    expect(med_js.locator("#fel-postnummer")).to_have_text(re.compile("Postnumret finns inte"))
+    med_js.get_by_label("Eventets adress").focus()
+    expect(med_js.locator("#fel-postnummer")).to_have_text(re.compile("Postnumret finns inte"))
+
+
+def test_us1_s10_datumfelet_star_kvar_efter_ett_tomt_falt(med_js: Page) -> None:
+    _fyll_event(med_js)
+    med_js.get_by_label("Datum").fill("")
+    med_js.get_by_label("Postnummer").focus()  # lämnar det tomma fältet
+    expect(med_js.locator("#fel-datum")).to_be_visible()
+    igar = (date.today() - timedelta(days=1)).isoformat()
+    med_js.get_by_label("Datum").fill(igar)
+    expect(med_js.locator("#fel-datum")).to_have_text(re.compile("Datumet har redan passerat"))
+    med_js.get_by_label("Postnummer").focus()
+    expect(med_js.locator("#fel-datum")).to_have_text(re.compile("Datumet har redan passerat"))
+
+
+def _med_felaktig_summa(anrop: Route) -> None:
+    """Skickar förfrågan med en annan visad summa än den servern räknar fram."""
+    kropp = dict(anrop.request.post_data_json)
+    kropp["visad_summa_inkl_moms"] = 1
+    anrop.continue_(post_data=json.dumps(kropp))
+
+
+def test_us2_s1_nytt_pris_nar_servern_svarar_pris_andrat_med_javascript(
+    med_js: Page, epost: str
+) -> None:
+    """T072, research R10: 409 pris_andrat visar det nya priset och väntar på ett nytt klick."""
+    med_js.route("**/api/forfragan", _med_felaktig_summa)
+    med_js.evaluate(
+        "document.querySelector('[data-forfragan]').addEventListener('nyttpris',"
+        " handelse => { window.nyttPris = handelse.detail.summa_inkl_moms; })"
+    )
+    _med_js_till_sista_steget(med_js, epost)
+    _skicka(med_js)
+    expect(med_js.locator("[data-formularfel]")).to_contain_text("Priset har ändrats")
+    expect(med_js.locator("[name=visad_summa_inkl_moms]")).to_have_value("4000")
+    assert med_js.evaluate("window.nyttPris") == 4000
+    expect(med_js.locator("[data-kvitto]")).to_be_hidden()
 
 
 def test_us2_s1_skicka_gar_att_klicka_igen_efter_ett_natverksfel(med_js: Page, epost: str) -> None:
