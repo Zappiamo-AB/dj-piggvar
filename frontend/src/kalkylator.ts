@@ -176,7 +176,10 @@ function kalkylator(formular: HTMLFormElement, resultat: HTMLElement): void {
   }
 
   function andrat(handelse: Event): void {
-    if (!arKalkylatorfalt(handelse.target)) return; // förfrågans fält ändrar inte priset
+    if (arKalkylatorfalt(handelse.target)) raknaOm(); // förfrågans fält ändrar inte priset
+  }
+
+  function raknaOm(): void {
     uppdateraKrav(formular);
     window.clearTimeout(timer);
     pagaende?.abort(); // svaret gäller val som inte längre stämmer (FR-010)
@@ -192,7 +195,7 @@ function kalkylator(formular: HTMLFormElement, resultat: HTMLElement): void {
   uppdateraKrav(formular);
   formular.addEventListener("input", andrat);
   formular.addEventListener("change", andrat);
-  if (forvald) andrat(); // länkens värden ger ett prisförslag direkt
+  if (forvald) raknaOm(); // länkens värden ger ett prisförslag direkt
   // Förfrågan visar ett nytt pris efter 409 pris_andrat (research R10).
   formular.addEventListener("nyttpris", (handelse) => {
     visaForslag(resultat, (handelse as CustomEvent<Prisforslag>).detail);
