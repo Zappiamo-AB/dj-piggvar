@@ -11,6 +11,7 @@ Det hämtar körberoendena med `uv pip install`, som tar ungefär en sekund när
 import shutil
 import subprocess
 import zipfile
+from collections.abc import Iterator
 from pathlib import Path, PurePosixPath
 
 import pytest
@@ -40,11 +41,12 @@ def _kopiera_repot(mal: Path) -> None:
 
 
 @pytest.fixture(scope="module")
-def paketet(tmp_path_factory: pytest.TempPathFactory) -> zipfile.ZipFile:
+def paketet(tmp_path_factory: pytest.TempPathFactory) -> Iterator[zipfile.ZipFile]:
     kopia = tmp_path_factory.mktemp("repo")
     _kopiera_repot(kopia)
     subprocess.run(["bash", "scripts/paketera_lambda.sh"], cwd=kopia, check=True)
-    return zipfile.ZipFile(kopia / "build" / "lambda.zip")
+    with zipfile.ZipFile(kopia / "build" / "lambda.zip") as paket:
+        yield paket
 
 
 def _pyc_for(py_fil: str) -> str:
@@ -74,11 +76,6 @@ def _flaggor(pyc_huvud: bytes) -> int:
 
 def test_paketet_har_en_pyc_for_python_3_13_till_varje_py_fil(paketet: zipfile.ZipFile) -> None:
     assert _py_filer_utan_pyc(paketet) == []
-
-
-@pytest.mark.parametrize("py_fil", PROVADE_FILER)
-def test_paketet_har_pyc_for_python_3_13(paketet: zipfile.ZipFile, py_fil: str) -> None:
-    assert _pyc_for(py_fil) in paketet.namelist()
 
 
 @pytest.mark.parametrize("py_fil", PROVADE_FILER)
