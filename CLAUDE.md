@@ -149,6 +149,13 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   begär ingen ny granskning med `granska-igen`, så den ger ingen ny granskningsrunda.
   *Förslag* som ändrar beteende eller går utanför PR:ens uppgifter blir en uppgift i
   `tasks.md` eller avböjs med en rad i svaret.
+  Sessionen som skrev PR:en gör det här utan att ägaren ber om det (ägarens beslut
+  2026-12-16): när PR:en är markerad som klar väntar den på agentgranskningen i CI (jobbet
+  `granska`), läser den, rättar fynden, pushar och postar sedan en kommentar på PR:en med
+  rubriken *Rättelser efter agentgranskningen av <sha>*. Kommentaren har en rad per fynd
+  med commiten som rättade det, eller skälet att det avböjdes eller blev en uppgift. Den
+  postas också när inget behövde rättas. Först därefter säger sessionen till ägaren att
+  PR:en kan mergas.
 - Autonoma sessioner (research R34, constitution 2.6.0): en session som körs utan att ägaren
   godkänner varje steg startas i sandlådan och arbetar som `dj-piggvar-agent[bot]`. Den får
   inte köras förrän skydden finns (T196–T198). Den mergar aldrig. Om en hook nekar en skyddad fil (specar, konstitutionen, `config/prisregler.toml`,
