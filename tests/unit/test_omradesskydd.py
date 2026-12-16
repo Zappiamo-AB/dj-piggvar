@@ -3,14 +3,20 @@
 Efterarbetarens `Bash` har en spärrlista i stället för en tillåtlista (research R37 punkt 6,
 T240). Testskrivarens och implementerarens regler är oförändrade.
 
+Sedan T246 räknas varje worktree som `git worktree list` visar som repot (research R36
+punkt 13). De testerna skapar riktiga worktrees i `tmp_path`.
+
 Hooken prövas som helhet: rollen är första argumentet, anropet kommer som JSON på standard in,
 projektkatalogen står i CLAUDE_PROJECT_DIR och svaret är 0 (tillåt) eller 2 (neka).
 """
 
 import io
 import json
+import os
 import re
+import subprocess
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
@@ -293,6 +299,197 @@ def test_implementeraren_nar_inte_ut_ur_repot_genom_en_symbolisk_lank(
     (projekt / "src" / "lank").symlink_to(utanfor)
     anrop = skrivning("Write", "src/lank/kod.py")
     assert kor_hooken(monkeypatch, IMPLEMENTERARE, anrop, projekt) == NEKA
+
+
+# --- repots alla worktrees (research R36 punkt 13, T246) ---
+
+
+@dataclass(frozen=True)
+class Worktrees:
+    """Ett git-repo i `huvud` och en worktree till i `annan`, bredvid varandra."""
+
+    huvud: Path
+    annan: Path
+
+
+def kor_git(katalog: Path, *argument: str) -> None:
+    """Kör git i katalogen utan användarens egen git-konfiguration."""
+    miljo = {
+        **os.environ,
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_AUTHOR_NAME": "Test",
+        "GIT_AUTHOR_EMAIL": "test@example.com",
+        "GIT_COMMITTER_NAME": "Test",
+        "GIT_COMMITTER_EMAIL": "test@example.com",
+    }
+    subprocess.run(["git", *argument], cwd=katalog, env=miljo, check=True, capture_output=True)
+
+
+def skapa_repo(huvud: Path) -> None:
+    """Ett git-repo med en första commit, så att det går att lägga till en worktree."""
+    huvud.mkdir(parents=True)
+    kor_git(huvud, "init", "-q")
+    kor_git(huvud, "commit", "-q", "--allow-empty", "-m", "start")
+
+
+@pytest.fixture
+def worktrees(tmp_path: Path) -> Worktrees:
+    huvud = tmp_path / "huvud"
+    annan = tmp_path / "annan"
+    skapa_repo(huvud)
+    kor_git(huvud, "worktree", "add", "-q", "-b", "annan", str(annan))
+    return Worktrees(huvud=huvud, annan=annan)
+
+
+@pytest.mark.parametrize("verktyg", SKRIVVERKTYG)
+@pytest.mark.parametrize("fil", ["tests/unit/test_pris.py", "Tests/conftest.py"])
+def test_testskrivaren_far_skriva_under_tests_i_en_annan_worktree(
+    monkeypatch: pytest.MonkeyPatch, worktrees: Worktrees, verktyg: str, fil: str
+) -> None:
+    anrop = skrivning(verktyg, str(worktrees.annan / fil))
+    assert kor_hooken(monkeypatch, TESTSKRIVARE, anrop, worktrees.huvud) == TILLAT
+
+
+@pytest.mark.parametrize("verktyg", SKRIVVERKTYG)
+@pytest.mark.parametrize(
+    "fil",
+    ["src/djpiggvar/__init__.py", "docs/drift.md", "CLAUDE.md", "tests-kopia/test_pris.py"],
+)
+def test_testskrivaren_far_inte_skriva_utanfor_tests_i_en_annan_worktree(
+    monkeypatch: pytest.MonkeyPatch, worktrees: Worktrees, verktyg: str, fil: str
+) -> None:
+    anrop = skrivning(verktyg, str(worktrees.annan / fil))
+    assert kor_hooken(monkeypatch, TESTSKRIVARE, anrop, worktrees.huvud) == NEKA
+
+
+@pytest.mark.parametrize("verktyg", SKRIVVERKTYG)
+@pytest.mark.parametrize(
+    "fil", ["src/djpiggvar/__init__.py", "scripts/omradesskydd.py", "docs/drift.md"]
+)
+def test_implementeraren_far_skriva_i_resten_av_en_annan_worktree(
+    monkeypatch: pytest.MonkeyPatch, worktrees: Worktrees, verktyg: str, fil: str
+) -> None:
+    anrop = skrivning(verktyg, str(worktrees.annan / fil))
+    assert kor_hooken(monkeypatch, IMPLEMENTERARE, anrop, worktrees.huvud) == TILLAT
+
+
+@pytest.mark.parametrize("verktyg", SKRIVVERKTYG)
+@pytest.mark.parametrize(
+    "fil",
+    [
+        "tests/unit/test_pris.py",
+        "Tests/conftest.py",
+        "specs/001-webbplats-pris-bokning/spec.md",
+        ".specify/memory/constitution.md",
+        ".claude/agents/implementerare.md",
+        "CLAUDE.md",
+        "claude.md",
+    ],
+)
+def test_implementeraren_far_inte_skriva_under_tests_eller_i_styrande_dokument_i_en_annan_worktree(
+    monkeypatch: pytest.MonkeyPatch, worktrees: Worktrees, verktyg: str, fil: str
+) -> None:
+    anrop = skrivning(verktyg, str(worktrees.annan / fil))
+    assert kor_hooken(monkeypatch, IMPLEMENTERARE, anrop, worktrees.huvud) == NEKA
+
+
+@pytest.mark.parametrize(
+    ("roll", "fil"),
+    [(TESTSKRIVARE, "tests/unit/test_pris.py"), (IMPLEMENTERARE, "src/djpiggvar/__init__.py")],
+)
+def test_rollerna_nar_huvudworktreen_fran_en_annan_worktree(
+    monkeypatch: pytest.MonkeyPatch, worktrees: Worktrees, roll: str, fil: str
+) -> None:
+    anrop = skrivning("Write", str(worktrees.huvud / fil))
+    assert kor_hooken(monkeypatch, roll, anrop, worktrees.annan) == TILLAT
+
+
+@pytest.mark.parametrize(
+    ("roll", "fil"),
+    [(TESTSKRIVARE, "tests/unit/test_pris.py"), (IMPLEMENTERARE, "src/djpiggvar/__init__.py")],
+)
+def test_rollerna_far_skriva_i_sin_egen_worktree_nar_repot_har_flera(
+    monkeypatch: pytest.MonkeyPatch, worktrees: Worktrees, roll: str, fil: str
+) -> None:
+    assert kor_hooken(monkeypatch, roll, skrivning("Write", fil), worktrees.huvud) == TILLAT
+
+
+@pytest.mark.parametrize(
+    ("roll", "fil"),
+    [(TESTSKRIVARE, "tests/unit/test_pris.py"), (IMPLEMENTERARE, "src/djpiggvar/__init__.py")],
+)
+def test_en_sokvag_utanfor_alla_worktrees_nekas(
+    monkeypatch: pytest.MonkeyPatch, worktrees: Worktrees, roll: str, fil: str
+) -> None:
+    utanfor = worktrees.huvud.parent / "utanfor"
+    anrop = skrivning("Write", str(utanfor / fil))
+    assert kor_hooken(monkeypatch, roll, anrop, worktrees.huvud) == NEKA
+
+
+def test_en_worktree_som_ligger_i_en_annan_raknas_fran_sin_egen_rot(
+    monkeypatch: pytest.MonkeyPatch, worktrees: Worktrees
+) -> None:
+    """Filen ligger i den inre worktreen, så `tests/` där är testskrivarens område."""
+    inre = worktrees.huvud / ".claude" / "worktrees" / "inre"
+    kor_git(worktrees.huvud, "worktree", "add", "-q", "-b", "inre", str(inre))
+    anrop = skrivning("Write", str(inre / "tests" / "test_pris.py"))
+    assert kor_hooken(monkeypatch, TESTSKRIVARE, anrop, worktrees.huvud) == TILLAT
+
+
+def test_implementeraren_nar_inte_tests_i_en_worktree_som_ligger_i_en_annan(
+    monkeypatch: pytest.MonkeyPatch, worktrees: Worktrees
+) -> None:
+    inre = worktrees.huvud / "worktrees" / "inre"
+    kor_git(worktrees.huvud, "worktree", "add", "-q", "-b", "inre", str(inre))
+    anrop = skrivning("Write", str(inre / "tests" / "test_pris.py"))
+    assert kor_hooken(monkeypatch, IMPLEMENTERARE, anrop, worktrees.huvud) == NEKA
+
+
+def test_testskrivaren_nar_inte_src_i_en_annan_worktree_genom_en_symbolisk_lank(
+    monkeypatch: pytest.MonkeyPatch, worktrees: Worktrees
+) -> None:
+    (worktrees.annan / "tests").mkdir()
+    (worktrees.annan / "src").mkdir()
+    (worktrees.annan / "tests" / "lank").symlink_to(worktrees.annan / "src")
+    anrop = skrivning("Write", str(worktrees.annan / "tests" / "lank" / "kod.py"))
+    assert kor_hooken(monkeypatch, TESTSKRIVARE, anrop, worktrees.huvud) == NEKA
+
+
+@pytest.mark.parametrize(
+    ("roll", "fil"),
+    [(TESTSKRIVARE, "tests/unit/test_pris.py"), (IMPLEMENTERARE, "src/djpiggvar/__init__.py")],
+)
+def test_en_projektkatalog_utan_git_ar_fortfarande_repot(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, roll: str, fil: str
+) -> None:
+    projekt = tmp_path / "projekt"
+    projekt.mkdir()
+    anrop = skrivning("Write", str(projekt / fil))
+    assert kor_hooken(monkeypatch, roll, anrop, projekt) == TILLAT
+
+
+@pytest.mark.parametrize(
+    ("roll", "fil"),
+    [(TESTSKRIVARE, "tests/unit/test_pris.py"), (IMPLEMENTERARE, "src/djpiggvar/__init__.py")],
+)
+def test_en_projektkatalog_utan_git_galler_bara_sig_sjalv(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, roll: str, fil: str
+) -> None:
+    projekt = tmp_path / "projekt"
+    projekt.mkdir()
+    anrop = skrivning("Write", str(tmp_path / "granne" / fil))
+    assert kor_hooken(monkeypatch, roll, anrop, projekt) == NEKA
+
+
+def test_bara_projektkatalogen_galler_nar_git_inte_gar_att_kora(
+    monkeypatch: pytest.MonkeyPatch, worktrees: Worktrees, tmp_path: Path
+) -> None:
+    tom = tmp_path / "utan-git"
+    tom.mkdir()
+    monkeypatch.setenv("PATH", str(tom))
+    anrop = skrivning("Write", str(worktrees.annan / "tests" / "test_pris.py"))
+    assert kor_hooken(monkeypatch, TESTSKRIVARE, anrop, worktrees.huvud) == NEKA
 
 
 # --- efterarbetare: ändrar inga filer ---
