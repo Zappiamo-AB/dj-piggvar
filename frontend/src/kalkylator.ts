@@ -3,6 +3,7 @@
 // Texterna kommer från sidan (data-text-*), aldrig från skriptet.
 
 import { element, rensaFaltfel, visaFaltfel } from "./falt.js";
+import { forvalFranLank } from "./forval.js";
 
 // Fälten som kalkylatorn räknar på. Förfrågans fel vid andra fält rörs inte här.
 const KALKYLATORNS_FALT = ["eventtyp", "datum", "starttid", "timmar", "postnummer", "tillval"];
@@ -138,15 +139,6 @@ function uppdateraKrav(formular: HTMLFormElement): void {
   }
 }
 
-// --- Förval från ?eventtyp= (US3-4) ------------------------------------------------------------
-
-function forvalEventtyp(formular: HTMLFormElement): void {
-  const onskad = new URLSearchParams(window.location.search).get("eventtyp");
-  const lista = formular.querySelector<HTMLSelectElement>("select[name=eventtyp]");
-  if (onskad === null || lista === null) return;
-  if ([...lista.options].some((val) => val.value === onskad)) lista.value = onskad;
-}
-
 function arKalkylatorfalt(mal: EventTarget | null): boolean {
   return mal instanceof HTMLInputElement || mal instanceof HTMLSelectElement
     ? KALKYLATORNS_FALT.includes(mal.name)
@@ -196,10 +188,11 @@ function kalkylator(formular: HTMLFormElement, resultat: HTMLElement): void {
     meddelaPris(formular, null);
   }
 
-  forvalEventtyp(formular);
+  const forvald = forvalFranLank(formular, window.location.search);
   uppdateraKrav(formular);
   formular.addEventListener("input", andrat);
   formular.addEventListener("change", andrat);
+  if (forvald) andrat(); // länkens värden ger ett prisförslag direkt
   // Förfrågan visar ett nytt pris efter 409 pris_andrat (research R10).
   formular.addEventListener("nyttpris", (handelse) => {
     visaForslag(resultat, (handelse as CustomEvent<Prisforslag>).detail);
