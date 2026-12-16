@@ -53,13 +53,20 @@ varierade mer (0,79–1,05 s, fem kalla starter). botocore står själv för en 
 funktioner, och vinsten vägde inte upp den krångligare koden.
 
 **Avvikelse från SC-001** (ägaren 2026-12-16): kall start på cirka 1,1 s, med kalkylatorns
-250 ms inräknade, godtas tills vidare. Varma anrop klaras med god marginal. Det som återstår är
-främst nätet mellan besökaren och Lambdan (cirka 0,35 s) och importen av Pydantic. Nästa steg,
-om det behövs, är förvärmning när besökaren fokuserar kalkylatorn (se nedan).
+250 ms inräknade, godtas tills vidare. Varma anrop klaras med god marginal. Av de 0,82–0,88 s
+i klienten går cirka 0,6 s till uppstarten och första anropet i Lambdan. Resten, cirka 0,25 s,
+är nätet, CloudFront, API Gateway och Lambdas start av miljön före uppstarten. Det som går att
+påverka i koden är främst importen av Pydantic. Nästa steg, om det behövs, är förvärmning när
+besökaren fokuserar kalkylatorn (se nedan). Mätningen i produktion och uppföljningen är T249.
+
+**Kostnad** (konstitutionen VII, SC-007): ett varmt anrop tar 6–9 ms, och en kall start cirka
+0,6 s. Även med 3,5 gånger så mycket minne ryms trafiken med god marginal i Lambdas gratisnivå
+(400 000 GB-sekunder i månaden).
 
 **Alternativ som övervägdes**:
 - *Provisioned concurrency* och *SnapStart*: tar bort den kalla starten men kostar pengar
   utanför gratisnivån.
 - *Schemalagt anrop som håller en instans varm*: hjälper inte när fler instanser startas.
 - *Förvärmning när besökaren fokuserar kalkylatorn*: döljer den kalla starten, men är ett nytt
-  beteende i webbläsaren. Prövas bara om det inte räcker att ta bort onödiga importer.
+  beteende i webbläsaren. Att ta bort onödiga importer räckte inte (se *Prövat och återställt*),
+  så förvärmning är nästa steg om avvikelsen inte ska stå kvar (T249).

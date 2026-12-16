@@ -294,8 +294,8 @@ anropet 160–173 ms.
 Det är cirka 0,1 s över SC-001. Ägaren godtar det tills vidare (2026-12-16). Vad som återstår
 står i research R1.
 
-Kall start mäts igen i produktion efter driftsättningen av T186 (minst tre kalla starter och
-fler varma anrop), och efter US2, när mejl-Lambdan och fler beroenden kommer.
+Kall start mäts igen i produktion efter driftsättningen av T186 (T249: minst tre kalla starter
+och fler varma anrop), och efter US2, när mejl-Lambdan och fler beroenden kommer.
 
 ## 6. Mejl via SES (T080, T188)
 
