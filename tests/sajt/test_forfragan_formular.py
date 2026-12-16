@@ -86,7 +86,8 @@ def test_serverns_regler_skrivs_ut_som_attribut_r38_punkt_5(formular: str) -> No
 
 def test_feltexterna_ligger_vid_falten_for_skriptet(formular: str) -> None:
     assert "Skriv ditt namn, högst 100 tecken." in formular
-    assert "Kontrollera organisationsnumret" in formular
+    # Kontrollsiffran prövas bara av servern (R38 punkt 5), så den texten står inte i sidan.
+    assert "Kontrollera organisationsnumret" not in formular
 
 
 def test_fakturering_visas_alltid_med_hjalptext_fr045(formular: str) -> None:

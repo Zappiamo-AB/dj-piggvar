@@ -5,6 +5,7 @@ Sidregistret växer med varje user story: startsidan, Pris och boka (US1) och 40
 
 import json
 import shutil
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -35,13 +36,16 @@ class Kallor:
     designsystem: Path
     statiskt: Path
     bas_url: str
+    faltregler: Mapping[str, Mapping[str, str | int]]
 
 
 def bygg_sajt(kallor: Kallor, utkatalog: Path) -> list[Path]:
     """Skriver alla sidor och tillgångar till `utkatalog` och returnerar de skrivna sidorna."""
     utkatalog.mkdir(parents=True, exist_ok=True)
     _kopiera_tillgangar(kallor, utkatalog)
-    miljo = skapa_sidmiljo(kallor.mallar, kallor.sprak, kallor.foretag, kallor.bas_url)
+    miljo = skapa_sidmiljo(
+        kallor.mallar, kallor.sprak, kallor.foretag, kallor.bas_url, kallor.faltregler
+    )
     miljo.globals["bildkallor"] = lambda fil: bildkallor(kallor.statiskt / "bilder", fil)
     _skriv_villkorsdatum(kallor, utkatalog)
     return [

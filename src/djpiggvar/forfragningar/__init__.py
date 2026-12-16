@@ -5,6 +5,7 @@ Publicerat språk för andra kontexter och kompositionsroten.
 
 from djpiggvar.forfragningar.adaptrar.dynamodb_forfragningar import DynamoDbForfragningar
 from djpiggvar.forfragningar.adaptrar.http_indata import (
+    FALTREGLER,
     FORFRAGAN_FELTEXTER,
     OgiltigForfragan,
     las_bokningsforfragan,
@@ -60,6 +61,7 @@ from djpiggvar.forfragningar.tillampning.ta_emot import (
 __all__ = [
     "DUBBLETT_TTL_SEKUNDER",
     "EPOST_DYGN",
+    "FALTREGLER",
     "FORFRAGAN_FELTEXTER",
     "IP_DYGN",
     "IP_TIMME",

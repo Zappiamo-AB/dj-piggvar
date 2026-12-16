@@ -15,6 +15,7 @@ from djpiggvar.forfragningar.doman.varden import (
     ADRESS_MAX,
     ANTAL_GASTER_MAX,
     ANTAL_GASTER_MIN,
+    EPOST_MAX,
     FAKTURAADRESS_MAX,
     FAKTURAREFERENS_MAX,
     FORETAGSNAMN_MAX,
@@ -64,6 +65,23 @@ ORGANISATIONSNUMMER_KONTROLLSIFFRA = "fel.forfragan.organisationsnummer_kontroll
 FORFRAGAN_FELTEXTER = frozenset(
     {f"fel.forfragan.{falt}" for falt in FALTEN} | {ORGANISATIONSNUMMER_KONTROLLSIFFRA}
 )
+
+
+FALTREGLER: Mapping[str, Mapping[str, str | int]] = {
+    "namn": {"maxlength": NAMN_MAX},
+    "epost": {"maxlength": EPOST_MAX},
+    "telefon": {"pattern": TELEFON_MONSTER.removeprefix("^").removesuffix("$")},
+    "foretagsnamn": {"maxlength": FORETAGSNAMN_MAX},
+    "organisationsnummer": {"pattern": r"\d{6}-?\d{4}"},
+    "fakturaadress": {"maxlength": FAKTURAADRESS_MAX},
+    "fakturareferens": {"maxlength": FAKTURAREFERENS_MAX},
+    "faktura_epost": {"maxlength": EPOST_MAX},
+    "adress": {"maxlength": ADRESS_MAX},
+    "antal_gaster": {"min": ANTAL_GASTER_MIN, "max": ANTAL_GASTER_MAX},
+    "fritext": {"maxlength": FRITEXT_MAX},
+}
+"""Reglerna som mallen skriver ut som HTML-attribut (research R38 punkt 5). Gränserna finns
+bara i domänen. Kontrollsiffran går inte att uttrycka som attribut och prövas bara av servern."""
 
 
 class OgiltigForfragan(ValueError):

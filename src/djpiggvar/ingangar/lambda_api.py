@@ -22,6 +22,7 @@ from jinja2 import Environment
 
 from djpiggvar.foretaget import las_foretagsuppgifter
 from djpiggvar.forfragningar import (
+    FALTREGLER,
     Beroenden,
     DynamoDbForfragningar,
     ForfraganMottagen,
@@ -113,7 +114,9 @@ def _beroenden() -> Beroenden:
 def _sidmiljo() -> Environment:
     rot = projektrot()
     foretag = Path(os.environ.get("DJPIGGVAR_FORETAG", rot / "config" / "foretag.toml"))
-    return skapa_sidmiljo(rot / "templates", _sprak(), las_foretagsuppgifter(foretag), BAS_URL)
+    return skapa_sidmiljo(
+        rot / "templates", _sprak(), las_foretagsuppgifter(foretag), BAS_URL, FALTREGLER
+    )
 
 
 VidMottagen = Callable[[ForfraganMottagen], None]
