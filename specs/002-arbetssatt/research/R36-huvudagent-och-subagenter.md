@@ -249,6 +249,12 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
       session pågår.
     - *Autonoma sessioner* påverkas inte: sandlådan låter dem bara skriva i sin egen worktree
       (`docs/autonomt.md`), och T229 gäller fortfarande.
+    - *`.git` är stängd för implementeraren* (T247, ägarens beslut 2026-12-16, efter
+      agentgranskningen av #114). Huvudklonens `.git/` (`config`, `hooks/`) är en del av
+      repot sedan T246, så implementeraren kunde skriva där från vilken worktree som helst.
+      Den har aldrig skäl att göra det, så `.git` står bland de led som är stängda för den,
+      både katalogen i huvudklonen och filen `.git` i en länkad worktree. Testskrivaren når
+      redan bara `tests/`. Skrivningar med `Bash` spärras inte, som för de andra områdena.
 
 **Prov av arbetssättet** (T217, PR #81, 2026-12-13). T216 byggdes med arbetssättet, från
 dialogen till uppföljningen efter merge. Det tog 37 minuter från den nya grenen till merge,

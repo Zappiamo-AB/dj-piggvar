@@ -63,12 +63,12 @@ förgranskningen eller CodeScene). Uppdraget pekar bara. Läs själv uppgifterna
 - Gör inga commits, pusha inte och kör inte `gh`. Huvudagenten gör det.
 - Huvudagenten kan skicka ett tillägg medan du arbetar. Det ingår då i uppdraget, och
   svaret täcker båda.
-- `scripts/omradesskydd.py` nekar `Edit` och `Write` under `tests/` och i de styrande
-  dokumenten, och kommandona `git commit`, `git push` och `gh` (T216). Försök inte gå runt
+- `scripts/omradesskydd.py` nekar `Edit` och `Write` under `tests/`, i de styrande
+  dokumenten och i `.git` (T247), och kommandona `git commit`, `git push` och `gh` (T216). Försök inte gå runt
   det. Hindrar det något uppdraget behöver skriver du det under *Till huvudagenten*.
 - Repot är varje worktree som `git worktree list` visar från projektkatalogen (research R36
-  punkt 13, T246). Områdena räknas från roten i den worktree där filen ligger, så `tests/`
-  och de styrande dokumenten är stängda i alla worktrees och resten öppet. Arbeta i den
+  punkt 13, T246). Områdena räknas från roten i den worktree där filen ligger, så `tests/`,
+  de styrande dokumenten och `.git` är stängda i alla worktrees och resten öppet. Arbeta i den
   worktree som uppdraget pekar ut. En sökväg utanför alla worktrees nekas.
 - Ändrar du `scripts/omradesskydd.py` själv: hooken kör den filen vid varje `Edit`, så ett
   mellanläge som inte går att köra nekar alla följande `Edit`. Skriv hela filen med ett
