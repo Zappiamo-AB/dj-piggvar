@@ -2,12 +2,18 @@
 // en ny sida. Med skriptet räknas priset om efter varje ändring utan att sidan laddas om.
 // Texterna kommer från sidan (data-text-*), aldrig från skriptet.
 
+import { element, rensaFaltfel, visaFaltfel } from "./falt.js";
+
+// Fälten som kalkylatorn räknar på. Förfrågans fel vid andra fält rörs inte här.
+const KALKYLATORNS_FALT = ["eventtyp", "datum", "starttid", "timmar", "postnummer", "tillval"];
+
 type Prisrad = { text: string; belopp_inkl_moms: number | null };
 
 type Prisforslag = {
   rader: Prisrad[];
   moms: number;
   summa_inkl_moms: number;
+  prisversion: string;
   exklusive_resa: boolean;
   exklusive_silent_disco: boolean;
 };
@@ -21,13 +27,6 @@ const FORDROJNING_MS = 250;
 
 const kronor = (belopp: number): string =>
   `${belopp.toLocaleString("sv-SE").replace(/[  ]/g, " ")} kr`;
-
-function element(tagg: string, klass: string, text = ""): HTMLElement {
-  const nytt = document.createElement(tagg);
-  nytt.className = klass;
-  nytt.textContent = text;
-  return nytt;
-}
 
 // --- Formuläret in ----------------------------------------------------------------------------
 
@@ -68,7 +67,7 @@ async function hamta(
   signal: AbortSignal,
   felText: string,
 ): Promise<Svar> {
-  const svar = await fetch(formular.action, {
+  const svar = await fetch(formular.dataset.prisforslag ?? "", {
     method: "POST",
     headers: { "content-type": "application/json", accept: "application/json" },
     body: JSON.stringify(formularTillJson(formular)),
@@ -112,6 +111,11 @@ function visaForslag(resultat: HTMLElement, forslag: Prisforslag): void {
   resultat.append(summa);
 }
 
+// Förfrågan skickar med summan och prisversionen som visades (research R10).
+function meddelaPris(formular: HTMLFormElement, forslag: Prisforslag | null): void {
+  formular.dispatchEvent(new CustomEvent("pris", { detail: forslag }));
+}
+
 // Ett gammalt prisförslag får inte stå kvar när valen inte längre räcker för ett nytt (FR-010).
 function visaTomt(resultat: HTMLElement): void {
   rensaResultat(resultat);
@@ -121,35 +125,6 @@ function visaTomt(resultat: HTMLElement): void {
 function visaAllmantFel(resultat: HTMLElement, meddelande: string): void {
   rensaResultat(resultat);
   resultat.append(element("p", "dp-error", meddelande));
-}
-
-function rensaFaltfel(formular: HTMLFormElement): void {
-  for (const fel of formular.querySelectorAll("[data-fel]")) fel.remove();
-  for (const falt of formular.querySelectorAll(".dp-field--error")) {
-    falt.classList.remove("dp-field--error");
-  }
-  for (const kontroll of formular.querySelectorAll("[aria-invalid]")) {
-    kontroll.removeAttribute("aria-invalid");
-    kontroll.removeAttribute("aria-describedby");
-  }
-}
-
-function visaFaltfel(formular: HTMLFormElement, fel: Record<string, string>): void {
-  for (const [namn, meddelande] of Object.entries(fel)) {
-    const kontroll = formular.querySelector<HTMLElement>(`[name="${namn}"]`);
-    if (kontroll === null) continue;
-    const falt = kontroll.closest(".dp-field");
-    if (falt === null) continue;
-    const felet = element("span", "dp-error", meddelande);
-    felet.id = `fel-${namn}`;
-    felet.dataset.fel = namn;
-    falt.classList.add("dp-field--error");
-    falt.append(felet);
-    if (namn !== "tillval") {
-      kontroll.setAttribute("aria-invalid", "true");
-      kontroll.setAttribute("aria-describedby", felet.id);
-    }
-  }
 }
 
 // --- Tillval som kräver andra (US1-8) ----------------------------------------------------------
@@ -186,11 +161,13 @@ function kalkylator(formular: HTMLFormElement, resultat: HTMLElement): void {
     try {
       const svar = await hamta(formular, kontroll.signal, felText);
       if (kontroll.signal.aborted) return; // valen har ändrats sedan anropet skickades
-      rensaFaltfel(formular);
+      rensaFaltfel(formular, KALKYLATORNS_FALT);
       if (svar.slag === "forslag") {
         visaForslag(resultat, svar.forslag);
+        meddelaPris(formular, svar.forslag);
       } else if (svar.slag === "falt") {
         rensaResultat(resultat); // inget prisförslag när ett fält är fel (US1-9, US1-10)
+        meddelaPris(formular, null);
         visaFaltfel(formular, svar.fel);
       } else {
         visaAllmantFel(resultat, svar.meddelande);
@@ -209,16 +186,16 @@ function kalkylator(formular: HTMLFormElement, resultat: HTMLElement): void {
       return;
     }
     visaTomt(resultat);
+    meddelaPris(formular, null);
   }
 
   forvalEventtyp(formular);
   uppdateraKrav(formular);
   formular.addEventListener("input", andrat);
   formular.addEventListener("change", andrat);
-  formular.addEventListener("submit", (handelse) => {
-    handelse.preventDefault();
-    window.clearTimeout(timer);
-    void raknaUt();
+  // Förfrågan visar ett nytt pris efter 409 pris_andrat (research R10).
+  formular.addEventListener("nyttpris", (handelse) => {
+    visaForslag(resultat, (handelse as CustomEvent<Prisforslag>).detail);
   });
 }
 

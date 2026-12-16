@@ -200,6 +200,7 @@ skickad = "Skickad"
 klockslag = "kl. {tid}"
 ja = "Ja, skicka den här också"
 nej = "Nej, behåll den första"
+galler = "Din första förfrågan ({referens}) gäller. Den här har vi inte sparat."
 
 [sidan_finns_inte]
 titel = "Sidan finns inte | DJ Piggvar"

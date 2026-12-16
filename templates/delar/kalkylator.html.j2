@@ -12,16 +12,16 @@
 {% macro faltklass(namn) %}dp-field{% if lage.fel.get(namn) %} dp-field--error{% endif %}{% endmacro %}
 {% macro beskrivning(namn) %}{% if lage.fel.get(namn) %} aria-describedby="fel-{{ namn }}" aria-invalid="true"{% endif %}{% endmacro %}
 {#- Ett textfält i förfrågan: etikett, kontroll med serverns regler och feltexten vid fältet. -#}
-{% macro textfalt(namn, typ="text", krav=false, valfritt=false, extra="", hjalp=none, rubrik=none) %}
+{% macro textfalt(namn, typ="text", krav=false, valfritt=false, foretag=false, extra="", hjalp=none, rubrik=none) %}
 <div class="{{ faltklass(namn) }}">
   <label class="dp-label" for="{{ namn }}">{{ t("forfragan." ~ (rubrik or namn)) }}{% if valfritt %} <span class="dp-muted">{{ t("forfragan.valfritt") }}</span>{% endif %}</label>
-  <input class="dp-input" id="{{ namn }}" name="{{ namn }}" type="{{ typ }}" value="{{ varden.get(namn, '') }}"{% if krav %} required{% endif %}{{ regler(namn) }}{{ extra | safe }} data-fel-text="{{ t('fel.forfragan.' ~ namn) }}"{{ beskrivning(namn) }}>
+  <input class="dp-input" id="{{ namn }}" name="{{ namn }}" type="{{ typ }}" value="{{ varden.get(namn, '') }}"{% if krav %} required{% endif %}{% if foretag %} data-kravs-foretag{% endif %}{{ regler(namn) }}{{ extra | safe }} data-fel-text="{{ t('fel.forfragan.' ~ namn) }}"{{ beskrivning(namn) }}>
   {% if hjalp %}<span class="dp-hint">{{ hjalp }}</span>{% endif %}
   {{ felmeddelande(namn) }}
 </div>
 {% endmacro %}
-<form class="dp-calc sajt-kalkylator" method="post" action="/api/forfragan" data-kalkylator data-forfragan novalidate>
-  <div class="dp-card dp-form dp-calc__inputs">
+<form class="dp-calc sajt-kalkylator" method="post" action="/api/forfragan" data-kalkylator data-forfragan data-prisforslag="/api/prisforslag" data-text-fel="{{ t('fel.allmant') }}" novalidate>
+  <div class="dp-card dp-form dp-calc__inputs" data-formulardel>
     <ol class="dp-steps" aria-label="{{ t('forfragan.stegindikator') }}" data-stegindikator>
       <li data-state="current" aria-current="step"><span>{{ t("forfragan.steg_event") }}</span></li>
       <li><span>{{ t("forfragan.steg_kontakt") }}</span></li>
@@ -29,7 +29,7 @@
     </ol>
 
     <section class="sajt-steg" data-steg="1" aria-labelledby="steg-1">
-      <h2 class="h3" id="steg-1">{{ t("forfragan.rubrik_event") }}</h2>
+      <h2 class="h3" id="steg-1" tabindex="-1">{{ t("forfragan.rubrik_event") }}</h2>
       <div class="sajt-kalkylator__falt">
         <div class="{{ faltklass('eventtyp') }}">
           <label class="dp-label" for="eventtyp">{{ t("kalkylator.eventtyp") }}</label>
@@ -76,7 +76,7 @@
     </section>
 
     <section class="sajt-steg" data-steg="2" aria-labelledby="steg-2">
-      <h2 class="h3" id="steg-2">{{ t("forfragan.rubrik_kontakt") }}</h2>
+      <h2 class="h3" id="steg-2" tabindex="-1">{{ t("forfragan.rubrik_kontakt") }}</h2>
       <div class="dp-form__grid">
         {{ textfalt("namn", krav=true, extra=' autocomplete="name"') }}
         {{ textfalt("epost", typ="email", krav=true, extra=' autocomplete="email"') }}
@@ -94,9 +94,9 @@
         <legend class="h3">{{ t("forfragan.fakturering") }}</legend>
         <p class="dp-hint">{{ t("forfragan.fakturering_hjalp") }}</p>
         <div class="dp-form__grid">
-          {{ textfalt("foretagsnamn", extra=' autocomplete="organization"') }}
-          {{ textfalt("organisationsnummer", extra=' inputmode="numeric"', hjalp=t("forfragan.organisationsnummer_hjalp")) }}
-          {{ textfalt("fakturaadress") }}
+          {{ textfalt("foretagsnamn", foretag=true, extra=' autocomplete="organization"') }}
+          {{ textfalt("organisationsnummer", foretag=true, extra=' inputmode="numeric"', hjalp=t("forfragan.organisationsnummer_hjalp")) }}
+          {{ textfalt("fakturaadress", foretag=true) }}
           {{ textfalt("fakturareferens", valfritt=true) }}
           {{ textfalt("faktura_epost", typ="email", valfritt=true) }}
         </div>
@@ -110,7 +110,7 @@
     </section>
 
     <section class="sajt-steg" data-steg="3" aria-labelledby="steg-3">
-      <h2 class="h3" id="steg-3">{{ t("forfragan.rubrik_granska") }}</h2>
+      <h2 class="h3" id="steg-3" tabindex="-1">{{ t("forfragan.rubrik_granska") }}</h2>
       <p class="dp-note">{{ t("forfragan.svarstid") }}</p>
       <div class="{{ faltklass('samtycke') }}">
         <label class="dp-option">
@@ -131,9 +131,31 @@
       <button class="dp-btn dp-btn--secondary" type="button" data-fortsatt hidden>{{ t("forfragan.fortsatt") }}</button>
       <button class="dp-btn dp-btn--primary" type="submit" data-skicka>{{ t("kalkylator.skicka") }}</button>
     </div>
+    <p class="dp-error" role="alert" data-formularfel hidden></p>
+    <p class="dp-note" role="status" data-forsta-galler data-mall="{{ t('mojlig_dubblett.galler', referens='{referens}') }}" hidden></p>
   </div>
+  {#- Bekräftelsen med JavaScript: en förfrågan som besvaras, inte en bokning (US2-1). -#}
+  <section class="dp-card sajt-kvitto-ruta" data-kvitto tabindex="-1" aria-labelledby="kvitto-rubrik" hidden>
+    <h2 class="h2" id="kvitto-rubrik">{{ t("tack.rubrik") }}<span class="dp-dot">.</span></h2>
+    <p>{{ t("tack.besked") }}</p>
+    <dl class="sajt-kvitto">
+      <dt class="dp-label">{{ t("tack.referens") }}</dt>
+      <dd class="meta" data-referens></dd>
+    </dl>
+    <a class="dp-btn dp-btn--secondary" href="/">{{ t("tack.till_start") }}</a>
+  </section>
+  {#- Frågan om möjlig dubblett med JavaScript (FR-056, US2-9). Fokus på första knappen. -#}
+  <dialog class="dp-card sajt-dialog" data-dubblett aria-labelledby="dubblett-rubrik">
+    <h2 class="h3" id="dubblett-rubrik">{{ t("mojlig_dubblett.rubrik") }}</h2>
+    <p data-dubblett-fraga></p>
+    <p>{{ t("mojlig_dubblett.besked") }}</p>
+    <div class="dp-form__actions">
+      <button class="dp-btn dp-btn--primary" type="button" data-dubblett-ja>{{ t("mojlig_dubblett.ja") }}</button>
+      <button class="dp-btn dp-btn--secondary" type="button" data-dubblett-nej>{{ t("mojlig_dubblett.nej") }}</button>
+    </div>
+  </dialog>
   {#- Texterna som skriptet behöver när det ritar prisförslaget (inga texter i TypeScript). -#}
-  <div class="dp-calc__summary" aria-live="polite" data-resultat
+  <div class="dp-calc__summary" aria-live="polite" data-resultat data-formulardel
        data-text-varav-moms="{{ t('pris.varav_moms') }}"
        data-text-exklusive-resa="{{ t('pris.exklusive_resa') }}"
        data-text-exklusive-silent-disco="{{ t('pris.exklusive_silent_disco') }}"
