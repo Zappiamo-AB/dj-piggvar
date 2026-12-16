@@ -56,6 +56,14 @@ def test_loggarna_sparas_30_dagar(mallar: dict[str, Template]) -> None:
     mallar["api"].has_resource_properties("AWS::Logs::LogGroup", {"RetentionInDays": 30})
 
 
+def test_api_lambdan_har_1769_mb_minne(mallar: dict[str, Template]) -> None:
+    """Ägarens beslut 2026-12-15 för kall start inom SC-001 (T186)."""
+    mallar["api"].has_resource_properties(
+        "AWS::Lambda::Function",
+        {"Handler": "djpiggvar.ingangar.lambda_api.hantera", "MemorySize": 1769},
+    )
+
+
 def test_lambdan_far_tabellens_namn(mallar: dict[str, Template]) -> None:
     mallar["api"].has_resource_properties(
         "AWS::Lambda::Function",
