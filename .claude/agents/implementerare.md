@@ -49,8 +49,8 @@ förgranskningen eller CodeScene). Uppdraget pekar bara. Läs själv uppgifterna
   och aldrig i `infra/` eller `.git`. I `docs/` får du uppdatera det som koden du skriver
   kräver (ägarens beslut 2026-12-13). Ordlistan (`docs/doman/ordlista.md`) skriver
   huvudagenten. I `config/prisregler.toml` och `.github/` skriver du bara om uppgiften
-  uttryckligen gäller den filen. Behövs ett nytt begrepp i ordlistan eller en ändring i specen skriver du det
-  under *Till huvudagenten*.
+  uttryckligen gäller den filen. Behövs ett nytt begrepp i ordlistan eller en ändring i
+  specen skriver du det under *Till huvudagenten*.
 - Kräver `make check` ett test som saknas, till exempel för att grentäckningen i prislogiken
   inte når 100 % för en gren du har lagt till: skriv inte testet och stäng inte av kontrollen.
   Svara `Status: kunde inte implementera` med grenarnas `fil:rad` under *Läget*, så skickar
