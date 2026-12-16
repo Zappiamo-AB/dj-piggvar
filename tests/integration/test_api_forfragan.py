@@ -719,7 +719,9 @@ def test_us2_s5_fel_i_eventet_anges_per_falt_med_prissattningens_texter() -> Non
     assert kropp["fel"] == {"postnummer": SPRAK["fel"]["postnummer_finns_inte"]}
 
 
-def test_us2_s8_organisationsnummer_med_fel_format_och_fel_kontrollsiffra_ger_olika_texter() -> None:
+def test_us2_s8_organisationsnummer_med_fel_format_och_fel_kontrollsiffra_ger_olika_texter() -> (
+    None
+):
     """T250 (R38 punkt 4): servern skiljer på formatet och kontrollsiffran."""
     foretag = {**GILTIG, "kundtyp": "foretag", "foretagsnamn": "Testbolaget AB"}
     foretag["fakturaadress"] = "Box 1, 581 01 Linköping"

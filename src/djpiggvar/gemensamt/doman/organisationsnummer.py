@@ -13,6 +13,10 @@ class OgiltigtOrganisationsnummer(ValueError):
     """Numret har fel form eller fel kontrollsiffra."""
 
 
+class FelKontrollsiffra(OgiltigtOrganisationsnummer):
+    """Formatet stämmer men kontrollsiffran gör det inte (T250)."""
+
+
 def _kontrollsiffran_stammer(siffror: str) -> bool:
     """Luhn-algoritmen över alla tio siffror."""
     summa = 0
@@ -32,7 +36,7 @@ class Organisationsnummer:
         if not re.fullmatch(r"\d{6}-\d{4}", self.varde):
             raise OgiltigtOrganisationsnummer("Organisationsnumret ska skrivas NNNNNN-NNNN.")
         if not _kontrollsiffran_stammer(self.varde.replace("-", "")):
-            raise OgiltigtOrganisationsnummer("Kontrollsiffran i organisationsnumret stämmer inte.")
+            raise FelKontrollsiffra("Kontrollsiffran i organisationsnumret stämmer inte.")
 
     @classmethod
     def fran_text(cls, text: str) -> "Organisationsnummer":
