@@ -252,7 +252,16 @@ def test_us3_s4_kalkylatorn_forvaljer_eventtypen(page: Page, bas_url: str, bevis
 
 def test_t185_med_javascript_finns_ingen_knapp_rakna_ut_pris(sida: Page) -> None:
     expect(sida.get_by_role("button", name="Räkna ut pris")).to_have_count(0)
-    expect(sida.get_by_role("button", name="Skicka bokningsförfrågan")).to_have_count(1)
+    sida.get_by_label("Datum").fill((date.today() + timedelta(days=60)).isoformat())
+    sida.get_by_label("Postnummer").fill("582 22")
+    sida.get_by_label("Eventets adress").fill("Storgatan 1, Linköping")
+    sida.get_by_role("button", name="Fortsätt").click()
+    sida.get_by_label("Namn", exact=True).fill("Testa Testsson")
+    sida.get_by_label("E-post", exact=True).fill("testa@example.com")
+    sida.get_by_label("Telefon").fill("070-123 45 67")
+    sida.get_by_role("button", name="Fortsätt").click()
+    expect(sida.get_by_role("button", name="Skicka bokningsförfrågan")).to_be_visible()
+    expect(sida.get_by_role("button", name="Räkna ut pris")).to_have_count(0)
 
 
 def test_t185_utan_javascript_finns_bada_knapparna(utan_js: Page) -> None:

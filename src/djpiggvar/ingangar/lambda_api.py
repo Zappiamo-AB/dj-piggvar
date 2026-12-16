@@ -65,7 +65,7 @@ from djpiggvar.prissattning import (
 )
 from djpiggvar.webbplats.tillampning import forfragan_sidor, pris_och_boka
 from djpiggvar.webbplats.tillampning.prisvisning import prisvisning, radtext
-from djpiggvar.webbplats.tillampning.sidmiljo import skapa_sidmiljo
+from djpiggvar.webbplats.tillampning.sidmiljo import Sidunderlag, skapa_sidmiljo
 
 TABELL = "DJPIGGVAR_TABELL"
 URSPRUNG = "DJPIGGVAR_URSPRUNG"
@@ -115,7 +115,9 @@ def _sidmiljo() -> Environment:
     rot = projektrot()
     foretag = Path(os.environ.get("DJPIGGVAR_FORETAG", rot / "config" / "foretag.toml"))
     return skapa_sidmiljo(
-        rot / "templates", _sprak(), las_foretagsuppgifter(foretag), BAS_URL, FALTREGLER
+        Sidunderlag(
+            rot / "templates", _sprak(), las_foretagsuppgifter(foretag), BAS_URL, FALTREGLER
+        )
     )
 
 

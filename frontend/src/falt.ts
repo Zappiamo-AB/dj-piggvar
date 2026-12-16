@@ -28,16 +28,20 @@ export function visaFaltfel(formular: HTMLFormElement, fel: Record<string, strin
   for (const [namn, meddelande] of Object.entries(fel)) {
     const kontroll = formular.querySelector<HTMLElement>(`[name="${namn}"]`);
     const falt = kontroll?.closest(".dp-field");
-    if (kontroll === null || kontroll === undefined || !falt) continue;
+    if (!kontroll || !falt) continue;
     rensaFaltfel(formular, [namn]);
     const felet = element("span", "dp-error", meddelande);
     felet.id = `fel-${namn}`;
     felet.dataset.fel = namn;
     falt.classList.add("dp-field--error");
     falt.append(felet);
-    if (namn !== "tillval") {
-      kontroll.setAttribute("aria-invalid", "true");
-      kontroll.setAttribute("aria-describedby", felet.id);
-    }
+    markeraKontroll(kontroll, namn, felet.id);
   }
+}
+
+// Gruppen för tillval har ingen enskild kontroll att markera.
+function markeraKontroll(kontroll: HTMLElement, namn: string, felId: string): void {
+  if (namn === "tillval") return;
+  kontroll.setAttribute("aria-invalid", "true");
+  kontroll.setAttribute("aria-describedby", felId);
 }

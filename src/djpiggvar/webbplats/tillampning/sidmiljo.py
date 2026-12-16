@@ -4,6 +4,7 @@ Används av bygget och av API:ts HTML-svar, så att båda renderar sidorna likad
 """
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
 
 from jinja2 import Environment
@@ -13,14 +14,24 @@ from djpiggvar.gemensamt.adaptrar.mallar import skapa_miljo
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
 
 
-def skapa_sidmiljo(
-    mallar: Path,
-    sprak: Sprakfil,
-    foretag: Foretagsuppgifter,
-    bas_url: str,
-    faltregler: Mapping[str, Mapping[str, str | int]],
-) -> Environment:
-    """`faltregler` är förfrågans regler per fält. Mallen skriver ut dem som HTML-attribut."""
-    miljo = skapa_miljo(mallar)
-    miljo.globals.update(t=sprak.text, bas_url=bas_url, foretag=foretag, faltregler=faltregler)
+@dataclass(frozen=True)
+class Sidunderlag:
+    """Det som mallmiljön behöver. `faltregler` är förfrågans regler per fält, och mallen
+    skriver ut dem som HTML-attribut."""
+
+    mallar: Path
+    sprak: Sprakfil
+    foretag: Foretagsuppgifter
+    bas_url: str
+    faltregler: Mapping[str, Mapping[str, str | int]]
+
+
+def skapa_sidmiljo(underlag: Sidunderlag) -> Environment:
+    miljo = skapa_miljo(underlag.mallar)
+    miljo.globals.update(
+        t=underlag.sprak.text,
+        bas_url=underlag.bas_url,
+        foretag=underlag.foretag,
+        faltregler=underlag.faltregler,
+    )
     return miljo

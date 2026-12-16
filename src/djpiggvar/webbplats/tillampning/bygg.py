@@ -18,7 +18,7 @@ from djpiggvar.prissattning import Prisregler
 from djpiggvar.webbplats.tillampning import pris_och_boka
 from djpiggvar.webbplats.tillampning.bilder import bildkallor
 from djpiggvar.webbplats.tillampning.meta import Meta
-from djpiggvar.webbplats.tillampning.sidmiljo import skapa_sidmiljo
+from djpiggvar.webbplats.tillampning.sidmiljo import Sidunderlag, skapa_sidmiljo
 
 PUBLICERADE_SPRAK = ("sv",)
 GOOGLE_FONTS_IMPORT = '@import url("https://fonts.googleapis.com'
@@ -44,7 +44,7 @@ def bygg_sajt(kallor: Kallor, utkatalog: Path) -> list[Path]:
     utkatalog.mkdir(parents=True, exist_ok=True)
     _kopiera_tillgangar(kallor, utkatalog)
     miljo = skapa_sidmiljo(
-        kallor.mallar, kallor.sprak, kallor.foretag, kallor.bas_url, kallor.faltregler
+        Sidunderlag(kallor.mallar, kallor.sprak, kallor.foretag, kallor.bas_url, kallor.faltregler)
     )
     miljo.globals["bildkallor"] = lambda fil: bildkallor(kallor.statiskt / "bilder", fil)
     _skriv_villkorsdatum(kallor, utkatalog)

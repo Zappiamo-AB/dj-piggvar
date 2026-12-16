@@ -96,9 +96,10 @@ class Forfragan {
 
   private arOgiltig(kontroll: HTMLInputElement): boolean {
     const kravs = kontroll.required || this.kravsForForetag(kontroll);
-    if (kravs && kontroll.value.trim() === "" && kontroll.type !== "checkbox") return true;
     if (kontroll.type === "checkbox") return kravs && !kontroll.checked;
-    return !kontroll.validity.valid && kontroll.value.trim() !== "";
+    const harVarde = kontroll.value.trim() !== "";
+    if (!harVarde) return kravs;
+    return !kontroll.validity.valid;
   }
 
   private kravsForForetag(kontroll: HTMLElement): boolean {
