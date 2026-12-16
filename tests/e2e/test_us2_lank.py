@@ -91,7 +91,7 @@ def test_us2_s11_lanken_i_bekraftelsen_fyller_i_kalkylatorn(
     expect(sida.get_by_label("Datum")).to_have_value(DATUM)
     expect(sida.get_by_label("Starttid")).to_have_value("21:30")
     expect(sida.get_by_label(SPELTID)).to_have_value("5")
-    expect(sida.get_by_label("Postnummer")).to_have_value("60222")
+    expect(sida.get_by_label("Postnummer")).to_have_value("602 22")
     expect(sida.get_by_role("checkbox", name=RUTA_TOPPAR)).to_be_checked()
     expect(sida.get_by_role("checkbox", name=RUTA_BASLADA)).to_be_checked()
     expect(sida.locator("[data-resultat] .dp-calc__amount")).to_have_text(belopp)
