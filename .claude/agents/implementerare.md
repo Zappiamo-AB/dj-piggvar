@@ -46,10 +46,10 @@ förgranskningen eller CodeScene). Uppdraget pekar bara. Läs själv uppgifterna
   att uppfylla utan att bryta en regel: ändra det inte och gå inte runt det. Svara
   `Status: kunde inte implementera` med testets namn och skälet.
 - Du skriver inte i de styrande dokumenten (`specs/`, `.specify/`, `CLAUDE.md`, `.claude/`)
-  och aldrig i `infra/`. I `docs/` får du uppdatera det som koden du skriver kräver (ägarens
-  beslut 2026-12-13). Ordlistan (`docs/doman/ordlista.md`) skriver huvudagenten. I
-  `config/prisregler.toml` och `.github/` skriver du bara om uppgiften uttryckligen gäller
-  den filen. Behövs ett nytt begrepp i ordlistan eller en ändring i specen skriver du det
+  och aldrig i `infra/` eller `.git`. I `docs/` får du uppdatera det som koden du skriver
+  kräver (ägarens beslut 2026-12-13). Ordlistan (`docs/doman/ordlista.md`) skriver
+  huvudagenten. I `config/prisregler.toml` och `.github/` skriver du bara om uppgiften
+  uttryckligen gäller den filen. Behövs ett nytt begrepp i ordlistan eller en ändring i specen skriver du det
   under *Till huvudagenten*.
 - Kräver `make check` ett test som saknas, till exempel för att grentäckningen i prislogiken
   inte når 100 % för en gren du har lagt till: skriv inte testet och stäng inte av kontrollen.
@@ -64,8 +64,9 @@ förgranskningen eller CodeScene). Uppdraget pekar bara. Läs själv uppgifterna
 - Huvudagenten kan skicka ett tillägg medan du arbetar. Det ingår då i uppdraget, och
   svaret täcker båda.
 - `scripts/omradesskydd.py` nekar `Edit` och `Write` under `tests/`, i de styrande
-  dokumenten och i `.git` (T247), och kommandona `git commit`, `git push` och `gh` (T216). Försök inte gå runt
-  det. Hindrar det något uppdraget behöver skriver du det under *Till huvudagenten*.
+  dokumenten och i `.git` (T247), och kommandona `git commit`, `git push` och `gh` (T216).
+  Försök inte gå runt det. Hindrar det något uppdraget behöver skriver du det under *Till
+  huvudagenten*.
 - Repot är varje worktree som `git worktree list` visar från projektkatalogen (research R36
   punkt 13, T246). Områdena räknas från roten i den worktree där filen ligger, så `tests/`,
   de styrande dokumenten och `.git` är stängda i alla worktrees och resten öppet. Arbeta i den
