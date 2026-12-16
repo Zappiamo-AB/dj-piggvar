@@ -1,0 +1,120 @@
+"""Formuläret för bokningsförfrågan på Pris och boka (T071, T185, research R38, FR-012, FR-013,
+FR-048, FR-049, FR-055). Testet läser den byggda sidan, alltså det besökaren får utan
+JavaScript."""
+
+import re
+
+import pytest
+
+PRIS_OCH_BOKA = "pris-och-boka/index.html"
+
+
+@pytest.fixture(scope="module")
+def formular(html_sidor: dict[str, str]) -> str:
+    traffar = re.findall(r"<form\b.*?</form>", html_sidor[PRIS_OCH_BOKA], re.DOTALL)
+    assert len(traffar) == 1, "kalkylatorn och förfrågan är ett och samma formulär (R38 punkt 1)"
+    return traffar[0]
+
+
+def _tagg(formular: str, monster: str) -> str:
+    traff = re.search(rf"<(?:input|select|textarea|button)\b[^>]*{monster}[^>]*>", formular)
+    assert traff, monster
+    return traff.group(0)
+
+
+def _falt(formular: str, namn: str) -> str:
+    return _tagg(formular, rf'name="{namn}"')
+
+
+def test_formularet_postar_till_forfragan_utan_webblasarens_validering(formular: str) -> None:
+    oppnande = re.match(r"<form\b[^>]*>", formular)
+    assert oppnande
+    assert 'method="post"' in oppnande.group(0)
+    assert 'action="/api/forfragan"' in oppnande.group(0)
+    assert "novalidate" in oppnande.group(0)
+
+
+def test_knappen_heter_skicka_bokningsforfragan_fr055(formular: str) -> None:
+    knappar = re.findall(r'<button\b[^>]*type="submit"[^>]*>([^<]*)</button>', formular)
+    assert "Skicka bokningsförfrågan" in [k.strip() for k in knappar]
+
+
+def test_utan_javascript_finns_rakna_ut_pris_med_formaction(formular: str) -> None:
+    knapp = _tagg(formular, r'formaction="/api/prisforslag"')
+    assert "Räkna ut pris" in formular
+    assert "data-bara-utan-js" in knapp
+
+
+@pytest.mark.parametrize(
+    "falt",
+    [
+        "namn",
+        "epost",
+        "telefon",
+        "kundtyp",
+        "foretagsnamn",
+        "organisationsnummer",
+        "fakturaadress",
+        "fakturareferens",
+        "faktura_epost",
+        "adress",
+        "antal_gaster",
+        "fritext",
+        "samtycke",
+        "eventtyp",
+        "datum",
+        "starttid",
+        "timmar",
+        "postnummer",
+    ],
+)
+def test_formularet_har_fältet(formular: str, falt: str) -> None:
+    assert _falt(formular, falt)
+
+
+def test_serverns_regler_skrivs_ut_som_attribut_r38_punkt_5(formular: str) -> None:
+    assert 'maxlength="100"' in _falt(formular, "namn")
+    assert "required" in _falt(formular, "namn")
+    assert 'type="email"' in _falt(formular, "epost")
+    assert "pattern=" in _falt(formular, "telefon")
+    assert 'maxlength="300"' in _falt(formular, "fakturaadress")
+    assert 'maxlength="2000"' in _falt(formular, "fritext")
+    assert 'min="1"' in _falt(formular, "antal_gaster")
+    assert 'max="2000"' in _falt(formular, "antal_gaster")
+    assert "pattern=" in _falt(formular, "organisationsnummer")
+
+
+def test_feltexterna_ligger_vid_falten_for_skriptet(formular: str) -> None:
+    assert "Skriv ditt namn, högst 100 tecken." in formular
+    assert "Kontrollera organisationsnumret" in formular
+
+
+def test_fakturering_visas_alltid_med_hjalptext_fr045(formular: str) -> None:
+    assert re.search(r"<legend[^>]*>\s*Fakturering\s*</legend>", formular)
+    assert "Fylls i om du bokar som företag" in formular
+
+
+def test_honeypot_ligger_i_dp_hp_med_tabindex_och_aria_hidden(formular: str) -> None:
+    assert re.search(r'<div class="dp-hp" aria-hidden="true">', formular)
+    falt = _falt(formular, "webbplats")
+    assert 'tabindex="-1"' in falt
+    assert 'autocomplete="off"' in falt
+
+
+def test_godkannandet_ar_aldrig_forkryssat_med_lank_till_integritet_fr013(
+    formular: str,
+) -> None:
+    ruta = _falt(formular, "samtycke")
+    assert 'type="checkbox"' in ruta
+    assert "checked" not in ruta
+    assert 'href="/integritet/"' in formular
+
+
+def test_lank_till_bokningsvillkor_och_svarstiden_fr048_fr049(formular: str) -> None:
+    assert 'href="/bokningsvillkor/"' in formular
+    assert "Du får svar inom 48 timmar." in formular
+
+
+def test_tre_steg_med_namn(formular: str) -> None:
+    steg = re.findall(r"<li[^>]*><span>([^<]*)</span></li>", formular)
+    assert steg == ["Event", "Kontakt", "Granska och skicka"]
