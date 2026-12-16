@@ -46,3 +46,4 @@ Besluten står i en fil per beslut i `research/` (issue #103, research R37 i
 - [R28. The Pragmatic Programmer (constitution VIII)](./research/R28-pragmatic-programmer.md)
 - [R29. Testmiljö (beslut 2026-12-12)](./research/R29-testmiljo.md)
 - [R31. Automatiska tester mot Sanity (beslut 2026-12-12)](./research/R31-tester-mot-sanity.md)
+- [R38. Formuläret för bokningsförfrågan (beslut 2026-12-16)](./research/R38-formularet-for-forfragan.md)
