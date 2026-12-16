@@ -45,6 +45,18 @@ varav 100 ms är `boto3.compat` och s3transfer, som adaptrarna inte behöver. Py
 cirka 130 ms och behövs för valideringen. Jinja2 tar cirka 45 ms och behövs bara för
 HTML-svaren.
 
+**Prövat och återställt** (2026-12-16): DynamoDB-adaptrarna skapade klienten med botocore
+direkt, och Jinja2 och `boto3.dynamodb.types` laddades först när de behövdes. Uppstarten gick
+från cirka 425 ms till cirka 375 ms, men i klienten syntes ingen säker skillnad, eftersom nätet
+varierade mer (0,79–1,05 s, fem kalla starter). botocore står själv för en stor del av tiden.
+Ändringen krävde `importlib.import_module` för att komma förbi Ruffs regel mot importer inne i
+funktioner, och vinsten vägde inte upp den krångligare koden.
+
+**Avvikelse från SC-001** (ägaren 2026-12-16): kall start på cirka 1,1 s, med kalkylatorns
+250 ms inräknade, godtas tills vidare. Varma anrop klaras med god marginal. Det som återstår är
+främst nätet mellan besökaren och Lambdan (cirka 0,35 s) och importen av Pydantic. Nästa steg,
+om det behövs, är förvärmning när besökaren fokuserar kalkylatorn (se nedan).
+
 **Alternativ som övervägdes**:
 - *Provisioned concurrency* och *SnapStart*: tar bort den kalla starten men kostar pengar
   utanför gratisnivån.

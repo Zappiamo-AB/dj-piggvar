@@ -285,8 +285,14 @@ hand, och Lambdan återställdes efteråt. Motiveringen står i research R1, *Ka
 Varmt: 0,13–0,32 s i klienten och 6–9 ms i Lambdan. En avvikare på 1,30 s, med 6 ms i Lambdan,
 låg utanför Lambdan, som i T057.
 
+Prövat 2026-12-16 och återställt (research R1, *Prövat och återställt*): DynamoDB-klienten med
+botocore direkt och Jinja2 laddat först vid HTML-svar, ovanpå 1769 MB med `.pyc`. Fem kalla
+starter gav 0,79–1,05 s i klienten, uppstart 367–381 ms (en avvikare på 655 ms) och första
+anropet 160–173 ms.
+
 **Resultat mot SC-001**: med kalkylatorns 250 ms blir kall start cirka 1,1 s, mot 1,9 s förut.
-Det är fortfarande cirka 0,1 s över SC-001. Vad som återstår av uppstarten står i research R1.
+Det är cirka 0,1 s över SC-001. Ägaren godtar det tills vidare (2026-12-16). Vad som återstår
+står i research R1.
 
 Kall start mäts igen i produktion efter driftsättningen av T186 (minst tre kalla starter och
 fler varma anrop), och efter US2, när mejl-Lambdan och fler beroenden kommer.
