@@ -1,0 +1,312 @@
+"""Acceptanstesterna för US2 i webbläsaren (T079): bokningsförfrågan på Pris och boka.
+
+US2-1, US2-5, US2-8 och US2-9 med och utan JavaScript. Varje test får en egen IP-adress och en
+egen e-postadress, så att begränsningarna (5 förfrågningar per IP och timme, 3 per e-post och
+dygn) inte stoppar ett annat test. Varje acceptanstest sparar en skärmbild som bevis i PR:ens
+granskningsunderlag (research R30).
+"""
+
+import re
+import uuid
+from collections.abc import Callable, Iterator
+from datetime import date, timedelta
+from itertools import count
+
+import pytest
+from playwright.sync_api import Browser, BrowserContext, Page, expect
+
+pytestmark = pytest.mark.e2e
+
+Bevis = Callable[[Page, str], None]
+DATUM = (date.today() + timedelta(days=60)).isoformat()
+REFERENS = re.compile(r"DP-[0-9A-HJKMNP-TV-Z]{6}")
+_ip_nummer = count(1)
+
+
+def _ny_kontext(browser: Browser, *, javascript: bool) -> BrowserContext:
+    """Ett eget "besökar-IP" i headern som CloudFront skickar (`cloudfront-viewer-address`)."""
+    kontext = browser.new_context(java_script_enabled=javascript)
+    ip = f"203.0.113.{next(_ip_nummer) % 250 + 1}"
+    kontext.set_extra_http_headers({"cloudfront-viewer-address": f"{ip}:4711"})
+    return kontext
+
+
+@pytest.fixture
+def epost() -> str:
+    return f"besokare-{uuid.uuid4().hex[:10]}@exempel.se"
+
+
+@pytest.fixture
+def med_js(browser: Browser, bas_url: str) -> Iterator[Page]:
+    kontext = _ny_kontext(browser, javascript=True)
+    sida = kontext.new_page()
+    sida.goto(f"{bas_url}/pris-och-boka/")
+    yield sida
+    kontext.close()
+
+
+@pytest.fixture
+def utan_js(browser: Browser, bas_url: str) -> Iterator[Page]:
+    kontext = _ny_kontext(browser, javascript=False)
+    sida = kontext.new_page()
+    sida.goto(f"{bas_url}/pris-och-boka/")
+    yield sida
+    kontext.close()
+
+
+# --- Fält ------------------------------------------------------------------------------------
+
+
+def _fyll_event(sida: Page) -> None:
+    sida.get_by_label("Datum").fill(DATUM)
+    sida.get_by_label("Postnummer").fill("582 22")
+    sida.get_by_label("Eventets adress").fill("Storgatan 1, Linköping")
+
+
+def _fyll_kontakt(sida: Page, epost: str) -> None:
+    sida.get_by_label("Namn", exact=True).fill("Testa Testsson")
+    sida.get_by_label("E-post", exact=True).fill(epost)
+    sida.get_by_label("Telefon").fill("070-123 45 67")
+
+
+def _fyll_foretag(sida: Page, organisationsnummer: str) -> None:
+    sida.get_by_label("Jag bokar som").select_option("foretag")
+    sida.get_by_label("Företagsnamn").fill("Testbolaget AB")
+    sida.get_by_label("Organisationsnummer").fill(organisationsnummer)
+    sida.get_by_label("Fakturaadress").fill("Box 1, 581 01 Linköping")
+
+
+def _godkann(sida: Page) -> None:
+    sida.get_by_role("checkbox", name=re.compile("^Jag godkänner")).check()
+
+
+def _fortsatt(sida: Page) -> None:
+    sida.get_by_role("button", name="Fortsätt").click()
+
+
+def _skicka(sida: Page) -> None:
+    sida.get_by_role("button", name="Skicka bokningsförfrågan").click()
+
+
+def _med_js_till_sista_steget(
+    sida: Page, epost: str, organisationsnummer: str | None = None
+) -> None:
+    _fyll_event(sida)
+    _fortsatt(sida)
+    _fyll_kontakt(sida, epost)
+    if organisationsnummer is not None:
+        _fyll_foretag(sida, organisationsnummer)
+    _fortsatt(sida)
+    _godkann(sida)
+
+
+def _utan_js_fyll_allt(sida: Page, epost: str, organisationsnummer: str | None = None) -> None:
+    _fyll_event(sida)
+    _fyll_kontakt(sida, epost)
+    if organisationsnummer is not None:
+        _fyll_foretag(sida, organisationsnummer)
+    _godkann(sida)
+
+
+def _referens(sida: Page) -> str:
+    text = sida.locator("body").inner_text()
+    traff = REFERENS.search(text)
+    assert traff, "sidan visar inget referensnummer"
+    return traff.group(0)
+
+
+# --- US2-1: skicka en förfrågan --------------------------------------------------------------
+
+
+def test_us2_s1_privatperson_med_javascript(med_js: Page, epost: str, bevis: Bevis) -> None:
+    _med_js_till_sista_steget(med_js, epost)
+    expect(med_js.locator("[data-resultat] .dp-calc__amount")).to_have_text("4 000 kr")
+    _skicka(med_js)
+    kvitto = med_js.locator("[data-kvitto]")
+    expect(kvitto).to_be_visible()
+    expect(kvitto).to_contain_text("Det här är en förfrågan och inte en bekräftad bokning")
+    expect(kvitto.locator("[data-referens]")).to_have_text(REFERENS)
+    bevis(med_js, "us2_s1")
+
+
+def test_us2_s1_privatperson_utan_javascript(utan_js: Page, epost: str, bevis: Bevis) -> None:
+    _utan_js_fyll_allt(utan_js, epost)
+    utan_js.get_by_role("button", name="Räkna ut pris").click()
+    expect(utan_js.locator("[data-resultat] .dp-calc__amount")).to_have_text("4 000 kr")
+    expect(utan_js.get_by_label("Namn", exact=True)).to_have_value("Testa Testsson")
+    _godkann(utan_js)  # godkännandet är aldrig förkryssat
+    _skicka(utan_js)
+    expect(utan_js.get_by_role("heading", name="Tack för din förfrågan")).to_be_visible()
+    assert _referens(utan_js)
+    bevis(utan_js, "us2_s1_utan_js")
+
+
+def test_us2_s1_ett_dubbelklick_ger_en_forfragan(med_js: Page, epost: str) -> None:
+    forfragningar: list[str] = []
+    med_js.on(
+        "request",
+        lambda anrop: (
+            forfragningar.append(anrop.url) if anrop.url.endswith("/api/forfragan") else None
+        ),
+    )
+    _med_js_till_sista_steget(med_js, epost)
+    med_js.get_by_role("button", name="Skicka bokningsförfrågan").dblclick()
+    expect(med_js.locator("[data-kvitto]")).to_be_visible()
+    assert len(forfragningar) == 1
+
+
+# --- US2-5: fel vid fältet -------------------------------------------------------------------
+
+
+def test_us2_s5_fel_vid_faltet_med_javascript(med_js: Page, bevis: Bevis) -> None:
+    _fyll_event(med_js)
+    _fortsatt(med_js)
+    med_js.get_by_label("E-post", exact=True).fill("inte-en-adress")
+    _fortsatt(med_js)
+    expect(med_js.locator("#fel-namn")).to_have_text("Skriv ditt namn, högst 100 tecken.")
+    expect(med_js.locator("#fel-epost")).to_have_text(re.compile("Skriv en giltig e-postadress"))
+    expect(med_js.get_by_label("Namn", exact=True)).to_have_attribute("aria-invalid", "true")
+    expect(med_js.locator("[data-kvitto]")).to_be_hidden()  # inget skickas
+    bevis(med_js, "us2_s5")
+
+
+def test_us2_s5_fel_vid_faltet_utan_javascript(utan_js: Page, bevis: Bevis) -> None:
+    _utan_js_fyll_allt(utan_js, "inte-en-adress")
+    _skicka(utan_js)
+    expect(utan_js.locator("#fel-epost")).to_have_text(re.compile("Skriv en giltig e-postadress"))
+    expect(utan_js.get_by_label("Namn", exact=True)).to_have_value("Testa Testsson")
+    bevis(utan_js, "us2_s5_utan_js")
+
+
+def test_us2_s5_fel_medan_besokaren_lamnar_faltet(med_js: Page) -> None:
+    _fyll_event(med_js)
+    _fortsatt(med_js)
+    namn = med_js.get_by_label("Namn", exact=True)
+    namn.focus()
+    med_js.get_by_label("E-post", exact=True).focus()  # lämnar namnfältet tomt
+    expect(med_js.locator("#fel-namn")).to_be_visible()
+
+
+# --- US2-8: företag --------------------------------------------------------------------------
+
+
+def test_us2_s8_foretag_med_javascript(med_js: Page, epost: str, bevis: Bevis) -> None:
+    _med_js_till_sista_steget(med_js, epost, organisationsnummer="556677-8899")
+    _skicka(med_js)
+    expect(med_js.locator("[data-kvitto] [data-referens]")).to_have_text(REFERENS)
+    bevis(med_js, "us2_s8")
+
+
+def test_us2_s8_foretag_utan_javascript(utan_js: Page, epost: str, bevis: Bevis) -> None:
+    expect(utan_js.get_by_text("Fylls i om du bokar som företag")).to_be_visible()
+    _utan_js_fyll_allt(utan_js, epost, organisationsnummer="556677-8899")
+    _skicka(utan_js)
+    expect(utan_js.get_by_role("heading", name="Tack för din förfrågan")).to_be_visible()
+    bevis(utan_js, "us2_s8_utan_js")
+
+
+def test_us2_s8_organisationsnummer_saknas_med_javascript(med_js: Page, epost: str) -> None:
+    _fyll_event(med_js)
+    _fortsatt(med_js)
+    _fyll_kontakt(med_js, epost)
+    _fyll_foretag(med_js, "")
+    _fortsatt(med_js)
+    expect(med_js.locator("#fel-organisationsnummer")).to_have_text(
+        "Skriv organisationsnumret med tio siffror, NNNNNN-NNNN."
+    )
+
+
+def test_us2_s8_fel_kontrollsiffra_visas_vid_faltet_i_steg_2(med_js: Page, epost: str) -> None:
+    """Kontrollsiffran prövas bara av servern, och formuläret går till steget med felet."""
+    _med_js_till_sista_steget(med_js, epost, organisationsnummer="556677-8890")
+    _skicka(med_js)
+    expect(med_js.locator("#fel-organisationsnummer")).to_have_text(
+        "Kontrollera organisationsnumret"
+    )
+    expect(med_js.get_by_label("Organisationsnummer")).to_be_visible()
+    expect(med_js.locator("[data-kvitto]")).to_be_hidden()
+
+
+def test_us2_s8_fel_kontrollsiffra_utan_javascript(utan_js: Page, epost: str) -> None:
+    _utan_js_fyll_allt(utan_js, epost, organisationsnummer="556677-8890")
+    _skicka(utan_js)
+    expect(utan_js.locator("#fel-organisationsnummer")).to_have_text(
+        "Kontrollera organisationsnumret"
+    )
+
+
+# --- US2-9: omsändning inom 10 minuter (FR-056) ----------------------------------------------
+
+
+def _skicka_igen_med_js(sida: Page, bas_url: str, epost: str) -> None:
+    sida.goto(f"{bas_url}/pris-och-boka/")
+    _med_js_till_sista_steget(sida, epost)
+    _skicka(sida)
+
+
+def test_us2_s9_ja_ger_en_ny_referens_med_javascript(
+    med_js: Page, bas_url: str, epost: str, bevis: Bevis
+) -> None:
+    _med_js_till_sista_steget(med_js, epost)
+    _skicka(med_js)
+    forsta = med_js.locator("[data-kvitto] [data-referens]")
+    expect(forsta).to_have_text(REFERENS)
+    forsta_referens = forsta.inner_text()
+
+    _skicka_igen_med_js(med_js, bas_url, epost)
+    dialog = med_js.get_by_role("dialog", name="Du har redan skickat en förfrågan för samma event")
+    expect(dialog).to_be_visible()
+    expect(dialog).to_contain_text(forsta_referens)
+    expect(dialog.get_by_role("button", name="Ja, skicka den här också")).to_be_focused()
+    bevis(med_js, "us2_s9")
+
+    dialog.get_by_role("button", name="Ja, skicka den här också").click()
+    ny = med_js.locator("[data-kvitto] [data-referens]")
+    expect(ny).to_have_text(REFERENS)
+    expect(ny).not_to_have_text(forsta_referens)
+
+
+def test_us2_s9_nej_behaller_den_forsta_med_javascript(
+    med_js: Page, bas_url: str, epost: str
+) -> None:
+    _med_js_till_sista_steget(med_js, epost)
+    _skicka(med_js)
+    forsta_referens = med_js.locator("[data-kvitto] [data-referens]").inner_text()
+
+    _skicka_igen_med_js(med_js, bas_url, epost)
+    med_js.get_by_role("button", name="Nej, behåll den första").click()
+    expect(med_js.locator("[data-forsta-galler]")).to_contain_text(forsta_referens)
+    expect(med_js.locator("[data-kvitto]")).to_be_hidden()
+
+
+def _skicka_forst_utan_js(sida: Page, bas_url: str, epost: str) -> str:
+    _utan_js_fyll_allt(sida, epost)
+    _skicka(sida)
+    forsta = _referens(sida)
+    sida.goto(f"{bas_url}/pris-och-boka/")
+    _utan_js_fyll_allt(sida, epost)
+    _skicka(sida)
+    return forsta
+
+
+def test_us2_s9_ja_ger_en_ny_referens_utan_javascript(
+    utan_js: Page, bas_url: str, epost: str, bevis: Bevis
+) -> None:
+    forsta = _skicka_forst_utan_js(utan_js, bas_url, epost)
+    expect(
+        utan_js.get_by_role("heading", name="Du har redan skickat en förfrågan för samma event")
+    ).to_be_visible()
+    expect(utan_js.locator("body")).to_contain_text(forsta)
+    bevis(utan_js, "us2_s9_utan_js")
+
+    utan_js.get_by_role("button", name="Ja, skicka den här också").click()
+    expect(utan_js.get_by_role("heading", name="Tack för din förfrågan")).to_be_visible()
+    assert _referens(utan_js) != forsta
+
+
+def test_us2_s9_nej_sparar_inget_nytt_utan_javascript(
+    utan_js: Page, bas_url: str, epost: str
+) -> None:
+    _skicka_forst_utan_js(utan_js, bas_url, epost)
+    utan_js.get_by_role("link", name="Nej, behåll den första").click()
+    expect(utan_js).to_have_url(re.compile(r"/pris-och-boka/$"))

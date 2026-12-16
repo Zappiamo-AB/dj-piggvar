@@ -130,7 +130,6 @@ def test_sc012_kalkylatorn_efter_berakning(mobil: Mobil, bas_url: str, postnumme
     sida.get_by_label("Postnummer").fill(postnummer)
     sida.get_by_role("checkbox", name=re.compile("^Toppar")).check()
     sida.get_by_role("checkbox", name=re.compile("^Baslåda")).check()
-    sida.get_by_role("button", name="Räkna ut pris").last.click()
     expect(sida.locator(".dp-calc__amount, [data-fel]").first).to_be_visible()
     resultat = _mat(sida)
     kontext.close()
