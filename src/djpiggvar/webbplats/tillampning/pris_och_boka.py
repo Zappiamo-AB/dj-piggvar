@@ -6,14 +6,17 @@ när formuläret skickas utan JavaScript.
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-
-from jinja2 import Environment
+from typing import TYPE_CHECKING
 
 from djpiggvar.gemensamt.adaptrar.mallar import kronor
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
 from djpiggvar.prissattning import Prisregler, Tillval
 from djpiggvar.webbplats.tillampning.meta import Meta
 from djpiggvar.webbplats.tillampning.prisvisning import Prisvisning
+
+if TYPE_CHECKING:
+    # Bara typen. Jinja2 importeras först när miljön skapas (T186, research R1).
+    from jinja2 import Environment
 
 SOKVAG = "/pris-och-boka/"
 MALL = "sidor/pris-och-boka.html.j2"
@@ -63,7 +66,7 @@ def _namn_id(tillval: Tillval) -> str:
     return f"tillvalsnamn.{tillval.id}"
 
 
-def rendera(miljo: Environment, regler: Prisregler, sprak: Sprakfil, lage: Kalkylatorlage) -> str:
+def rendera(miljo: "Environment", regler: Prisregler, sprak: Sprakfil, lage: Kalkylatorlage) -> str:
     return miljo.get_template(MALL).render(
         meta=Meta(
             sprak.text("pris_och_boka.titel"), sprak.text("pris_och_boka.beskrivning"), SOKVAG

@@ -8,12 +8,15 @@ därför `noindex`.
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-
-from jinja2 import Environment
+from typing import TYPE_CHECKING
 
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
 from djpiggvar.webbplats.tillampning import pris_och_boka
 from djpiggvar.webbplats.tillampning.meta import Meta
+
+if TYPE_CHECKING:
+    # Bara typen. Jinja2 importeras först när miljön skapas (T186, research R1).
+    from jinja2 import Environment
 
 TACK_MALL = "sidor/tack.html.j2"
 MOJLIG_DUBBLETT_MALL = "sidor/mojlig_dubblett.html.j2"
@@ -31,13 +34,13 @@ class Dubblettfraga:
     dolda_falt: tuple[Faltpar, ...]
 
 
-def rendera_tack(miljo: Environment, sprak: Sprakfil, referens: str) -> str:
+def rendera_tack(miljo: "Environment", sprak: Sprakfil, referens: str) -> str:
     return miljo.get_template(TACK_MALL).render(
         meta=_meta(sprak, "tack"), referens=referens, senast_uppdaterad=None
     )
 
 
-def rendera_mojlig_dubblett(miljo: Environment, sprak: Sprakfil, fraga: Dubblettfraga) -> str:
+def rendera_mojlig_dubblett(miljo: "Environment", sprak: Sprakfil, fraga: Dubblettfraga) -> str:
     return miljo.get_template(MOJLIG_DUBBLETT_MALL).render(
         meta=_meta(sprak, "mojlig_dubblett"),
         fraga=fraga,

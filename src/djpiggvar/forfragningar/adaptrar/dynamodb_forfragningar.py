@@ -6,13 +6,13 @@ skrivs bara om den saknas, är äldre än 10 minuter eller pekar på förfrågan
 Slår ett villkor fel sparas ingenting.
 """
 
+import importlib
 from collections.abc import Mapping
 from dataclasses import asdict
 from datetime import UTC, date, datetime, time
+from types import ModuleType
 from typing import TYPE_CHECKING, Any
 
-import boto3
-from boto3.dynamodb.types import TypeDeserializer, TypeSerializer
 from botocore.exceptions import ClientError
 
 from djpiggvar.forfragningar.doman.bokningsforfragan import Bokningsforfragan, Mejlstatus
@@ -34,6 +34,7 @@ from djpiggvar.forfragningar.tillampning.portar import (
     Sparresultat,
     Utskicksstatus,
 )
+from djpiggvar.gemensamt.adaptrar.dynamodb_klient import ny_dynamodb_klient
 from djpiggvar.gemensamt.doman.organisationsnummer import Organisationsnummer
 from djpiggvar.prissattning import Prisforslag, Prisrad
 
@@ -49,14 +50,11 @@ VILLKORET_SLOG_FEL = "ConditionalCheckFailed"
 UPPDATERINGENS_VILLKOR_SLOG_FEL = "ConditionalCheckFailedException"
 STATUSFALT = {"dj": "mejl_dj", "besokare": "mejl_besokare"}
 
-_TILL_DYNAMODB = TypeSerializer()
-_FRAN_DYNAMODB = TypeDeserializer()
-
 
 class DynamoDbForfragningar:
     def __init__(self, tabell: str, klient: "DynamoDBClient | None" = None) -> None:
         self._tabell = tabell
-        self._klient = klient or boto3.client("dynamodb")
+        self._klient = klient or ny_dynamodb_klient()
 
     def gallande_dubblett(self, dubblettnyckel: str, nu: datetime) -> MojligDubblett | None:
         svar = self._klient.get_item(
@@ -102,7 +100,7 @@ class DynamoDbForfragningar:
         )
         if "Item" not in svar:
             return None
-        return {namn: _FRAN_DYNAMODB.deserialize(varde) for namn, varde in svar["Item"].items()}
+        return {namn: _fran_dynamodb(varde) for namn, varde in svar["Item"].items()}
 
     def satt_mejlstatus(
         self, referens: Referens, mottagare: Mejlmottagare, status: Mejlstatus
@@ -137,7 +135,7 @@ class DynamoDbForfragningar:
             if fel.response["Error"]["Code"] == UPPDATERINGENS_VILLKOR_SLOG_FEL:
                 raise LookupError(f"Förfrågan {referens.varde} finns inte.") from fel
             raise
-        return int(_FRAN_DYNAMODB.deserialize(svar["Attributes"]["forsok"]))
+        return int(_fran_dynamodb(svar["Attributes"]["forsok"]))
 
     def _skriv_forfragan(self, forfragan: Bokningsforfragan) -> "TransactWriteItemTypeDef":
         return {
@@ -291,8 +289,8 @@ def _nyckel_post(forfragan: Bokningsforfragan, dubblettnyckel: str) -> dict[str,
 
 def _mojlig_dubblett(post: Mapping[str, Any]) -> MojligDubblett:
     return MojligDubblett(
-        referens=Referens(_FRAN_DYNAMODB.deserialize(post["referens"])),
-        skapad=datetime.fromisoformat(_FRAN_DYNAMODB.deserialize(post["skapad"])),
+        referens=Referens(_fran_dynamodb(post["referens"])),
+        skapad=datetime.fromisoformat(_fran_dynamodb(post["skapad"])),
     )
 
 
@@ -302,4 +300,19 @@ def _tid(tidpunkt: datetime) -> str:
 
 
 def _till_dynamodb(varden: dict[str, Any]) -> dict[str, Any]:
-    return {namn: _TILL_DYNAMODB.serialize(varde) for namn, varde in varden.items()}
+    serialiserare = _dynamodb_typer().TypeSerializer()
+    return {namn: serialiserare.serialize(varde) for namn, varde in varden.items()}
+
+
+def _fran_dynamodb(varde: Any) -> Any:
+    return _dynamodb_typer().TypeDeserializer().deserialize(varde)
+
+
+def _dynamodb_typer() -> ModuleType:
+    """`boto3.dynamodb.types`, som omvandlar mellan Python-värden och DynamoDB:s format.
+
+    Modulen importeras först när förfrågningarna behöver den, inte när Lambdan startar.
+    Den drar in hela boto3, som tar cirka 140 ms vid kall start och inte behövs för
+    prisförslagen (T186, research R1). Python importerar modulen bara en gång.
+    """
+    return importlib.import_module("boto3.dynamodb.types")

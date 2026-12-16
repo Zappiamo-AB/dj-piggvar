@@ -1,11 +1,19 @@
-"""Den delade Jinja2-miljön för sidor, HTML-svar från API:t och mejl (research R2, DRY)."""
+"""Den delade Jinja2-miljön för sidor, HTML-svar från API:t och mejl (research R2, DRY).
 
+Jinja2 importeras först när miljön skapas, inte när modulen importeras. API-Lambdan använder
+filtren även för JSON-svaren, och Jinja2 tar cirka 45 ms att importera vid kall start
+(T186, research R1).
+"""
+
+import importlib
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
-
-from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
+from typing import TYPE_CHECKING
 
 from djpiggvar.gemensamt.adaptrar.klocka import STOCKHOLM
+
+if TYPE_CHECKING:
+    from jinja2 import Environment
 
 VECKODAGAR = ("mån", "tis", "ons", "tor", "fre", "lör", "sön")
 MANADER = ("jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec")
@@ -32,12 +40,13 @@ def klockslag(tid: datetime) -> str:
     return tid.astimezone(STOCKHOLM).strftime("%H.%M")
 
 
-def skapa_miljo(mallkatalog: Path) -> Environment:
+def skapa_miljo(mallkatalog: Path) -> "Environment":
     """Jinja2-miljö med autoescape, strikta variabler och projektets filter."""
-    miljo = Environment(
-        loader=FileSystemLoader(mallkatalog),
-        autoescape=select_autoescape(["html", "j2"]),
-        undefined=StrictUndefined,
+    jinja2 = importlib.import_module("jinja2")
+    miljo: Environment = jinja2.Environment(
+        loader=jinja2.FileSystemLoader(mallkatalog),
+        autoescape=jinja2.select_autoescape(["html", "j2"]),
+        undefined=jinja2.StrictUndefined,
         trim_blocks=True,
         lstrip_blocks=True,
         keep_trailing_newline=True,

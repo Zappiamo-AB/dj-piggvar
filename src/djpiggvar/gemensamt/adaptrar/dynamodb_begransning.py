@@ -7,9 +7,9 @@ RaknarenSvararInte, och anropet stoppas (research R7).
 
 from typing import TYPE_CHECKING
 
-import boto3
 from botocore.exceptions import BotoCoreError, ClientError
 
+from djpiggvar.gemensamt.adaptrar.dynamodb_klient import ny_dynamodb_klient
 from djpiggvar.gemensamt.tillampning.begransning import RaknarenSvararInte
 
 if TYPE_CHECKING:
@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 class DynamoDbBegransning:
     def __init__(self, tabell: str, klient: "DynamoDBClient | None" = None) -> None:
         self._tabell = tabell
-        self._klient = klient or boto3.client("dynamodb")
+        self._klient = klient or ny_dynamodb_klient()
 
     def oka(self, nyckel: str, radera_efter: int) -> int:
         try:
