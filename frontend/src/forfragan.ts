@@ -14,6 +14,9 @@ class Forfragan {
   private steg = 1;
   private pris: Pris | null = null;
   private skickar = false;
+  // Fälten där det här skriptet visar felet. Kalkylatorns fel (postnummer, datum) hör inte hit
+  // och ska stå kvar tills kalkylatorn räknar om (US1-9, US1-10).
+  private readonly egnaFel = new Set<string>();
   private readonly stegen: HTMLElement[];
 
   constructor(private readonly formular: HTMLFormElement) {
@@ -109,6 +112,7 @@ class Forfragan {
   private felIn(kontroller: HTMLInputElement[]): Record<string, string> {
     const fel: Record<string, string> = {};
     for (const kontroll of kontroller) {
+      if (kontroll.type !== "checkbox") kontroll.value = kontroll.value.trim(); // som servern
       if (this.arOgiltig(kontroll)) fel[kontroll.name] = kontroll.dataset.felText ?? "";
     }
     return fel;
@@ -117,8 +121,9 @@ class Forfragan {
   private kontrolleraFalt(mal: HTMLElement): void {
     const kontroll = mal.closest<HTMLInputElement>("[data-fel-text]") ?? (mal as HTMLInputElement);
     if (!kontroll.matches?.("[data-fel-text]") || this.ignoreras(kontroll)) return;
-    rensaFaltfel(this.formular, [kontroll.name]);
-    visaFaltfel(this.formular, this.felIn([kontroll]));
+    const fel = this.felIn([kontroll]);
+    if (Object.keys(fel).length === 0 && !this.egnaFel.has(kontroll.name)) return;
+    this.rensaOchVisaFalt([kontroll.name], fel);
   }
 
   private kontrolleraSteg(nummer: number): Record<string, string> {
@@ -136,8 +141,16 @@ class Forfragan {
 
   private rensaOchVisa(fel: Record<string, string>, rot: ParentNode | undefined): void {
     const namn = rot ? this.kontroller(rot).map((kontroll) => kontroll.name) : [];
-    rensaFaltfel(this.formular, namn);
+    this.rensaOchVisaFalt(namn, fel);
+  }
+
+  // Rensar bara fel som skriptet själv har visat, inte kalkylatorns.
+  private rensaOchVisaFalt(namn: string[], fel: Record<string, string>): void {
+    const egna = namn.filter((falt) => this.egnaFel.has(falt));
+    rensaFaltfel(this.formular, egna);
+    for (const falt of egna) this.egnaFel.delete(falt);
     visaFaltfel(this.formular, fel);
+    for (const falt of Object.keys(fel)) this.egnaFel.add(falt);
   }
 
   // Går till steget med det första felet och sätter fokus på fältet (research R38 punkt 5).
@@ -195,6 +208,7 @@ class Forfragan {
       this.visaFormularfel(this.formular.dataset.textFel ?? "");
     }
     this.skickar = false;
+    this.knapp("[data-skicka]").disabled = false; // också efter ett nätverksfel
   }
 
   private async post(skickaIgen: string | null): Promise<Svar> {
@@ -212,11 +226,17 @@ class Forfragan {
       this.visaKvitto(String(kropp.referens));
       return;
     }
-    this.knapp("[data-skicka]").disabled = false;
-    if (status === 422) this.visaFel(visaServerfel(this.formular, kropp.fel));
+    if (status === 422) this.visaFel(this.visaServerfel(kropp.fel));
     else if (status === 409 && kropp.orsak === "mojlig_dubblett") this.fraga(kropp);
     else if (status === 409 && kropp.orsak === "pris_andrat") this.nyttPris(kropp);
     else this.visaFormularfel(String(kropp.meddelande ?? this.formular.dataset.textFel ?? ""));
+  }
+
+  // Serverns fel per fält. Svarar servern med något annat är det ett allmänt fel.
+  private visaServerfel(fel: unknown): Record<string, string> {
+    const perFalt = typeof fel === "object" && fel !== null ? (fel as Record<string, string>) : {};
+    this.rensaOchVisaFalt(Object.keys(perFalt), perFalt);
+    return perFalt;
   }
 
   private async skickaIgen(): Promise<void> {
@@ -281,14 +301,6 @@ class Forfragan {
     kvitto.hidden = false;
     kvitto.focus();
   }
-}
-
-// Serverns fel per fält. Svarar servern med något annat är det ett allmänt fel.
-function visaServerfel(formular: HTMLFormElement, fel: unknown): Record<string, string> {
-  const perFalt = typeof fel === "object" && fel !== null ? (fel as Record<string, string>) : {};
-  rensaFaltfel(formular, Object.keys(perFalt));
-  visaFaltfel(formular, perFalt);
-  return perFalt;
 }
 
 for (const formular of document.querySelectorAll<HTMLFormElement>("form[data-forfragan]")) {

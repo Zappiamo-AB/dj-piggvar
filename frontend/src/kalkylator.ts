@@ -147,6 +147,12 @@ function forvalEventtyp(formular: HTMLFormElement): void {
   if ([...lista.options].some((val) => val.value === onskad)) lista.value = onskad;
 }
 
+function arKalkylatorfalt(mal: EventTarget | null): boolean {
+  return mal instanceof HTMLInputElement || mal instanceof HTMLSelectElement
+    ? KALKYLATORNS_FALT.includes(mal.name)
+    : false;
+}
+
 // --- Kalkylatorn ------------------------------------------------------------------------------
 
 function kalkylator(formular: HTMLFormElement, resultat: HTMLElement): void {
@@ -177,7 +183,8 @@ function kalkylator(formular: HTMLFormElement, resultat: HTMLElement): void {
     }
   }
 
-  function andrat(): void {
+  function andrat(handelse: Event): void {
+    if (!arKalkylatorfalt(handelse.target)) return; // förfrågans fält ändrar inte priset
     uppdateraKrav(formular);
     window.clearTimeout(timer);
     pagaende?.abort(); // svaret gäller val som inte längre stämmer (FR-010)

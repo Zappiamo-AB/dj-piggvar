@@ -8,8 +8,6 @@
 {% macro felmeddelande(namn) %}{% if lage.fel.get(namn) %}<span class="dp-error" id="fel-{{ namn }}" data-fel="{{ namn }}">{{ lage.fel.get(namn) }}</span>{% endif %}{% endmacro %}
 {% macro faltklass(namn) %}dp-field{% if lage.fel.get(namn) %} dp-field--error{% endif %}{% endmacro %}
 {% macro regler(namn) %}{% for attribut, varde in faltregler.get(namn, {}).items() %} {{ attribut }}="{{ varde }}"{% endfor %}{% endmacro %}
-{% macro felmeddelande(namn) %}{% if lage.fel.get(namn) %}<span class="dp-error" id="fel-{{ namn }}" data-fel="{{ namn }}">{{ lage.fel.get(namn) }}</span>{% endif %}{% endmacro %}
-{% macro faltklass(namn) %}dp-field{% if lage.fel.get(namn) %} dp-field--error{% endif %}{% endmacro %}
 {% macro beskrivning(namn) %}{% if lage.fel.get(namn) %} aria-describedby="fel-{{ namn }}" aria-invalid="true"{% endif %}{% endmacro %}
 {#- Ett textfält i förfrågan: etikett, kontroll med serverns regler och feltexten vid fältet. -#}
 {% macro textfalt(namn, typ="text", krav=false, valfritt=false, foretag=false, extra="", hjalp=none, rubrik=none) %}
