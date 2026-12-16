@@ -60,9 +60,16 @@ beslut 2026-12-15).
 
 ## Pris och boka (`/pris-och-boka/`)
 
-- Ett enda `<form method="post" action="/api/prisforslag">` med kalkylatorns fält.
-  Knappen "Räkna ut pris" skickar formuläret utan JavaScript. När förfrågan finns (US2) heter
-  knappen "Skicka bokningsförfrågan" (FR-055).
+- Ett enda `<form method="post">` med kalkylatorns fält. När förfrågan finns (US2) är
+  kalkylatorn steg 1 i förfrågans formulär (research R38): formuläret postar till
+  `/api/forfragan` med knappen "Skicka bokningsförfrågan" (FR-055). Utan JavaScript visas alla
+  steg på en sida, och knappen "Räkna ut pris" med `formaction="/api/prisforslag"` ger sidan med
+  prisförslaget och kontaktfälten, med det besökaren har fyllt i kvar. Med JavaScript visas
+  stegen ett i taget och ingen knapp "Räkna ut pris".
+- Validering (research R38 punkt 5): mallen skriver ut serverns regler som HTML-attribut och
+  feltexterna vid fälten, och formuläret har `novalidate`. Med JavaScript valideras ett fält när
+  besökaren lämnar det och vid Fortsätt. Utan JavaScript validerar bara servern. Serverns fel
+  visas vid fältet, och med JavaScript går formuläret till steget med det första felet.
 - Med JavaScript: prisförslaget uppdateras efter varje ändring utan att sidan laddas om
   (FR-010). Sammanfattningen har `aria-live="polite"`.
 - Frågesträngen `?eventtyp=<id>` förväljer eventtypen när JavaScript är på (US3-4). Utan
