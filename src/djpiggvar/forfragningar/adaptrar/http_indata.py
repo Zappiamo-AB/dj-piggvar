@@ -31,6 +31,7 @@ from djpiggvar.forfragningar.doman.varden import (
 )
 from djpiggvar.forfragningar.tillampning.inskick import Inskick
 from djpiggvar.gemensamt.doman.organisationsnummer import (
+    ORGANISATIONSNUMMER_MONSTER,
     FelKontrollsiffra,
     OgiltigtOrganisationsnummer,
     Organisationsnummer,
@@ -72,7 +73,7 @@ FALTREGLER: Mapping[str, Mapping[str, str | int]] = {
     "epost": {"maxlength": EPOST_MAX},
     "telefon": {"pattern": TELEFON_MONSTER.removeprefix("^").removesuffix("$")},
     "foretagsnamn": {"maxlength": FORETAGSNAMN_MAX},
-    "organisationsnummer": {"pattern": r"\d{6}-?\d{4}"},
+    "organisationsnummer": {"pattern": ORGANISATIONSNUMMER_MONSTER},
     "fakturaadress": {"maxlength": FAKTURAADRESS_MAX},
     "fakturareferens": {"maxlength": FAKTURAREFERENS_MAX},
     "faktura_epost": {"maxlength": EPOST_MAX},

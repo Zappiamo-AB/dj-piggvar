@@ -8,14 +8,27 @@ export function element(tagg: string, klass: string, text = ""): HTMLElement {
   return nytt;
 }
 
-function felElement(formular: HTMLFormElement, namn: string): HTMLElement | null {
-  return formular.querySelector<HTMLElement>(`[data-fel="${namn}"]`);
+function felElement(formular: HTMLFormElement, namn: string, kalla?: string): HTMLElement | null {
+  const urval = kalla === undefined ? "" : `[data-fel-kalla="${kalla}"]`;
+  return formular.querySelector<HTMLElement>(`[data-fel="${namn}"]${urval}`);
 }
 
-// Tar bort felet vid ett fält, eller vid alla fält i `namn` när fler anges.
-export function rensaFaltfel(formular: HTMLFormElement, namn: readonly string[]): void {
+// Finns det ett fel vid fältet som `kalla` har skrivit?
+export function harFaltfel(formular: HTMLFormElement, namn: string, kalla: string): boolean {
+  return felElement(formular, namn, kalla) !== null;
+}
+
+// Tar bort felet vid fälten i `namn`. Anges `kalla` tas bara fel som den har skrivit bort,
+// så att förfrågan inte tar bort kalkylatorns fel och tvärtom.
+export function rensaFaltfel(
+  formular: HTMLFormElement,
+  namn: readonly string[],
+  kalla?: string,
+): void {
   for (const falt of namn) {
-    felElement(formular, falt)?.remove();
+    const felet = felElement(formular, falt, kalla);
+    if (kalla !== undefined && felet === null) continue;
+    felet?.remove();
     for (const kontroll of formular.querySelectorAll(`[name="${falt}"]`)) {
       kontroll.closest(".dp-field")?.classList.remove("dp-field--error");
       kontroll.removeAttribute("aria-invalid");
@@ -24,7 +37,11 @@ export function rensaFaltfel(formular: HTMLFormElement, namn: readonly string[])
   }
 }
 
-export function visaFaltfel(formular: HTMLFormElement, fel: Record<string, string>): void {
+export function visaFaltfel(
+  formular: HTMLFormElement,
+  fel: Record<string, string>,
+  kalla: string,
+): void {
   for (const [namn, meddelande] of Object.entries(fel)) {
     const kontroll = formular.querySelector<HTMLElement>(`[name="${namn}"]`);
     const falt = kontroll?.closest(".dp-field");
@@ -33,6 +50,7 @@ export function visaFaltfel(formular: HTMLFormElement, fel: Record<string, strin
     const felet = element("span", "dp-error", meddelande);
     felet.id = `fel-${namn}`;
     felet.dataset.fel = namn;
+    felet.dataset.felKalla = kalla;
     falt.classList.add("dp-field--error");
     falt.append(felet);
     markeraKontroll(kontroll, namn, felet.id);

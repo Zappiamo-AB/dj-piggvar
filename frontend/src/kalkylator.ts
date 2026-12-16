@@ -174,7 +174,7 @@ function kalkylator(formular: HTMLFormElement, resultat: HTMLElement): void {
       } else if (svar.slag === "falt") {
         rensaResultat(resultat); // inget prisförslag när ett fält är fel (US1-9, US1-10)
         meddelaPris(formular, null);
-        visaFaltfel(formular, svar.fel);
+        visaFaltfel(formular, svar.fel, "kalkylator");
       } else {
         visaAllmantFel(resultat, svar.meddelande);
       }

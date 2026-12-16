@@ -4,7 +4,11 @@
 // JSON. Skriptet har inga egna regler och inga egna texter: reglerna är HTML-attribut som
 // mallen skriver ut från serverns regler, och texterna ligger vid fälten (data-fel-text).
 
-import { rensaFaltfel, visaFaltfel } from "./falt.js";
+import { harFaltfel, rensaFaltfel, visaFaltfel } from "./falt.js";
+
+// Märker felen som det här skriptet visar. Kalkylatorns fel (postnummer, datum) har en annan
+// källa och står kvar tills kalkylatorn räknar om (US1-9, US1-10).
+const KALLA = "forfragan";
 
 type Pris = { summa_inkl_moms: number; prisversion: string };
 
@@ -14,9 +18,6 @@ class Forfragan {
   private steg = 1;
   private pris: Pris | null = null;
   private skickar = false;
-  // Fälten där det här skriptet visar felet. Kalkylatorns fel (postnummer, datum) hör inte hit
-  // och ska stå kvar tills kalkylatorn räknar om (US1-9, US1-10).
-  private readonly egnaFel = new Set<string>();
   private readonly stegen: HTMLElement[];
 
   constructor(private readonly formular: HTMLFormElement) {
@@ -122,7 +123,7 @@ class Forfragan {
     const kontroll = mal.closest<HTMLInputElement>("[data-fel-text]") ?? (mal as HTMLInputElement);
     if (!kontroll.matches?.("[data-fel-text]") || this.ignoreras(kontroll)) return;
     const fel = this.felIn([kontroll]);
-    if (Object.keys(fel).length === 0 && !this.egnaFel.has(kontroll.name)) return;
+    if (Object.keys(fel).length === 0 && !harFaltfel(this.formular, kontroll.name, KALLA)) return;
     this.rensaOchVisaFalt([kontroll.name], fel);
   }
 
@@ -146,11 +147,8 @@ class Forfragan {
 
   // Rensar bara fel som skriptet själv har visat, inte kalkylatorns.
   private rensaOchVisaFalt(namn: string[], fel: Record<string, string>): void {
-    const egna = namn.filter((falt) => this.egnaFel.has(falt));
-    rensaFaltfel(this.formular, egna);
-    for (const falt of egna) this.egnaFel.delete(falt);
-    visaFaltfel(this.formular, fel);
-    for (const falt of Object.keys(fel)) this.egnaFel.add(falt);
+    rensaFaltfel(this.formular, namn, KALLA);
+    visaFaltfel(this.formular, fel, KALLA);
   }
 
   // Går till steget med det första felet och sätter fokus på fältet (research R38 punkt 5).

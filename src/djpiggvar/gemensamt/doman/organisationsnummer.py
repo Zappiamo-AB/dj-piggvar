@@ -6,7 +6,11 @@ Används både för Zappiamo AB:s uppgifter och för företagskunders fakturerin
 import re
 from dataclasses import dataclass
 
-_TIO_SIFFROR = re.compile(r"^\d{6}-?\d{4}$")
+ORGANISATIONSNUMMER_MONSTER = r"\d{6}-?\d{4}"
+"""Formen på ett organisationsnummer före kontrollsiffran. Webbformuläret skriver ut mönstret
+som HTML-attribut, så att reglerna bara finns här (research R38 punkt 5)."""
+
+_TIO_SIFFROR = re.compile(ORGANISATIONSNUMMER_MONSTER)
 
 
 class OgiltigtOrganisationsnummer(ValueError):
