@@ -68,7 +68,7 @@ def test_utan_javascript_finns_rakna_ut_pris_med_formaction(formular: str) -> No
         "postnummer",
     ],
 )
-def test_formularet_har_fältet(formular: str, falt: str) -> None:
+def test_formularet_har_faltet(formular: str, falt: str) -> None:
     assert _falt(formular, falt)
 
 
