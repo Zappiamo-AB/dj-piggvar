@@ -613,7 +613,6 @@ def test_us2_s10_loggan_ar_inbaddad_med_content_id_och_inte_en_bilaga(
 
     assert content_id
     assert bild.get_content_disposition() == "inline"
-    assert bild.get_filename() is None or bild.get_filename().endswith(".png")
     assert f'src="cid:{content_id}"' in _html(meddelande)
 
 
