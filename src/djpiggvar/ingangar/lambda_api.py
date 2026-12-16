@@ -15,9 +15,10 @@ from dataclasses import asdict
 from datetime import UTC, datetime
 from functools import cache
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from botocore.exceptions import BotoCoreError, ClientError
+from jinja2 import Environment
 
 from djpiggvar.foretaget import las_foretagsuppgifter
 from djpiggvar.forfragningar import (
@@ -64,10 +65,6 @@ from djpiggvar.webbplats.tillampning import forfragan_sidor, pris_och_boka
 from djpiggvar.webbplats.tillampning.prisvisning import prisvisning, radtext
 from djpiggvar.webbplats.tillampning.sidmiljo import skapa_sidmiljo
 
-if TYPE_CHECKING:
-    # Bara typen. Jinja2 importeras först när ett HTML-svar behövs (T186, research R1).
-    from jinja2 import Environment
-
 TABELL = "DJPIGGVAR_TABELL"
 URSPRUNG = "DJPIGGVAR_URSPRUNG"
 URSPRUNGSHEADER = "x-djpiggvar-ursprung"
@@ -112,7 +109,7 @@ def _beroenden() -> Beroenden:
 
 
 @cache
-def _sidmiljo() -> "Environment":
+def _sidmiljo() -> Environment:
     rot = projektrot()
     foretag = Path(os.environ.get("DJPIGGVAR_FORETAG", rot / "config" / "foretag.toml"))
     return skapa_sidmiljo(rot / "templates", _sprak(), las_foretagsuppgifter(foretag), BAS_URL)
