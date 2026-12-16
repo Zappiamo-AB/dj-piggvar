@@ -310,3 +310,56 @@ def test_us2_s9_nej_sparar_inget_nytt_utan_javascript(
     _skicka_forst_utan_js(utan_js, bas_url, epost)
     utan_js.get_by_role("link", name="Nej, behåll den första").click()
     expect(utan_js).to_have_url(re.compile(r"/pris-och-boka/$"))
+
+
+# --- Rättelser efter förgranskningen (US1-9, US1-10 och US2-1 i samma formulär) ----------------
+
+
+def test_us1_s9_postnummerfelet_star_kvar_nar_besokaren_lamnar_faltet(med_js: Page) -> None:
+    _fyll_event(med_js)
+    med_js.get_by_label("Postnummer").fill("123 45")
+    expect(med_js.locator("#fel-postnummer")).to_have_text(re.compile("Postnumret finns inte"))
+    med_js.get_by_label("Eventets adress").focus()  # lämnar postnummerfältet
+    expect(med_js.locator("#fel-postnummer")).to_have_text(re.compile("Postnumret finns inte"))
+
+
+def test_us1_s10_datumfelet_star_kvar_nar_besokaren_lamnar_faltet(med_js: Page) -> None:
+    _fyll_event(med_js)
+    igar = (date.today() - timedelta(days=1)).isoformat()
+    med_js.get_by_label("Datum").fill(igar)
+    expect(med_js.locator("#fel-datum")).to_have_text(re.compile("Datumet har redan passerat"))
+    med_js.get_by_label("Postnummer").focus()  # lämnar datumfältet
+    expect(med_js.locator("#fel-datum")).to_have_text(re.compile("Datumet har redan passerat"))
+
+
+def test_us2_s1_skicka_gar_att_klicka_igen_efter_ett_natverksfel(med_js: Page, epost: str) -> None:
+    med_js.route("**/api/forfragan", lambda anrop: anrop.abort())
+    _med_js_till_sista_steget(med_js, epost)
+    skicka = med_js.get_by_role("button", name="Skicka bokningsförfrågan")
+    skicka.click()
+    expect(med_js.locator("[data-formularfel]")).to_be_visible()
+    expect(skicka).to_be_enabled()
+
+
+def test_us2_s1_fakturafaltens_ord_raknar_inte_om_priset(med_js: Page, epost: str) -> None:
+    anrop: list[str] = []
+    med_js.on(
+        "request",
+        lambda a: anrop.append(a.url) if a.url.endswith("/api/prisforslag") else None,
+    )
+    _fyll_event(med_js)
+    expect(med_js.locator("[data-resultat] .dp-calc__amount")).to_be_visible()
+    _fortsatt(med_js)
+    antal_fore = len(anrop)
+    _fyll_kontakt(med_js, epost)
+    med_js.wait_for_timeout(600)  # längre än kalkylatorns fördröjning
+    assert len(anrop) == antal_fore
+
+
+def test_us2_s8_blanksteg_runt_organisationsnumret_ger_inget_fel(med_js: Page, epost: str) -> None:
+    _fyll_event(med_js)
+    _fortsatt(med_js)
+    _fyll_kontakt(med_js, epost)
+    _fyll_foretag(med_js, " 556677-8899 ")
+    med_js.get_by_label("Fakturaadress").focus()
+    expect(med_js.locator("#fel-organisationsnummer")).to_have_count(0)
