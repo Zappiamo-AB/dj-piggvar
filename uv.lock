@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.13"
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
@@ -176,8 +176,8 @@ wheels = [
 dynamodb = [
     { name = "mypy-boto3-dynamodb" },
 ]
-ses = [
-    { name = "mypy-boto3-ses" },
+sesv2 = [
+    { name = "mypy-boto3-sesv2" },
 ]
 
 [[package]]
@@ -230,7 +230,7 @@ name = "cffi"
 version = "2.1.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pycparser", marker = "implementation_name != 'PyPy'" },
+    { name = "pycparser", marker = "(python_full_version < '3.15' and implementation_name != 'PyPy') or (implementation_name != 'PyPy' and platform_python_implementation != 'PyPy')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/9e/ef/008a1939e372c06329a3fce4279c02f328488f3526744906eeec3da7ad5f/cffi-2.1.1.tar.gz", hash = "sha256:dd31f52ea1086513bb9df30f8fcee9b8918323ae067a3d5b78bc826a000712be", size = 530807, upload-time = "2026-08-03T21:21:18.939Z" }
 wheels = [
@@ -610,7 +610,6 @@ wheels = [
 name = "djpiggvar"
 version = "0.1.0"
 source = { editable = "." }
-default-groups = ["dev", "infra"]
 dependencies = [
     { name = "jinja2" },
     { name = "pydantic" },
@@ -620,7 +619,7 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "boto3" },
-    { name = "boto3-stubs", extra = ["dynamodb", "ses"] },
+    { name = "boto3-stubs", extra = ["dynamodb", "sesv2"] },
     { name = "hypothesis" },
     { name = "import-linter" },
     { name = "moto", extra = ["dynamodb"] },
@@ -646,7 +645,7 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "boto3", specifier = ">=1.35" },
-    { name = "boto3-stubs", extras = ["dynamodb", "ses"], specifier = ">=1.35" },
+    { name = "boto3-stubs", extras = ["dynamodb", "sesv2"], specifier = ">=1.35" },
     { name = "hypothesis", specifier = ">=6.112" },
     { name = "import-linter", specifier = ">=2.1" },
     { name = "moto", extras = ["dynamodb", "ses"], specifier = ">=5.0" },
@@ -946,7 +945,7 @@ name = "librt"
 version = "0.17.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "mypy-extensions" },
+    { name = "mypy-extensions", marker = "python_full_version < '3.15' or platform_python_implementation != 'PyPy'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/ed/82/9b31a8cd0fe33fde43132f43d2dab766976afc0d3d0763ea6082c4385b22/librt-0.17.0.tar.gz", hash = "sha256:fd18d1f708f78577556a7d76505048b9e3ad6ff61b8d9c91616a5a3f1e6c770b", size = 240190, upload-time = "2026-11-19T14:10:49.327Z" }
 wheels = [
@@ -1231,12 +1230,12 @@ wheels = [
 ]
 
 [[package]]
-name = "mypy-boto3-ses"
-version = "1.44.0"
+name = "mypy-boto3-sesv2"
+version = "1.44.22"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/1a/07/f15d6cd35ec74e01bf16bd69294d19dee497d4058429ce79350aa90646c0/mypy_boto3_ses-1.44.0.tar.gz", hash = "sha256:d852da364795ec6cd587d715fe4c21a5bebaf02c60e3d1a4e69aadd574f9960f", size = 31348, upload-time = "2026-11-10T21:58:19.414Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c1/5d/994f1af2d34b06a826da22d12fb68c0dd14ef70767206167b68d60141eda/mypy_boto3_sesv2-1.44.22.tar.gz", hash = "sha256:b949c553a5cf1ce592ca49edbfb135c58645fd5279e346c47cc962b427840e2e", size = 50286, upload-time = "2026-12-10T08:04:49.173Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/07/35/8e6f7ea1ca8b56eeb621635ac7a8d62878ee3c457ca4f029555b812ac57b/mypy_boto3_ses-1.44.0-py3-none-any.whl", hash = "sha256:002b6ccf75626effe87fca4dc70fcb2173f3869a7ef8c914fc6db65aacea5446", size = 39588, upload-time = "2026-11-10T21:58:16.44Z" },
+    { url = "https://files.pythonhosted.org/packages/af/b7/27d349ab5c9e1183a018509f5edc41fbd1247059572720babb3cdb071a12/mypy_boto3_sesv2-1.44.22-py3-none-any.whl", hash = "sha256:9b230916e90b7c3f244ea3890c96d5e759a8cc3e28d60fa6c0eecf743c9c46cb", size = 56406, upload-time = "2026-12-10T08:04:47.646Z" },
 ]
 
 [[package]]
