@@ -12,7 +12,8 @@ JavaScript skickas samma formulär som vanlig HTML-post och servern svarar med e
 - Postnummertabellen (cirka 19 000 rader) behöver inte skickas till webbläsaren.
 - Ägaren granskar en implementation och en testtabell, inte två.
 - SC-001 (under 1 s) klaras varmt: Lambdan svarar på under 10 ms. Kall start räknades först till
-  cirka 0,5–0,8 s, men mätningen i T057 gav 1,9 s. Se *Kall start* nedan (T186).
+  cirka 0,5–0,8 s, men mätningen i T057 gav 1,9 s. Efter T186 är den cirka 1,3–1,45 s i
+  produktion. Se *Kall start* nedan (T186, T249).
 
 **Alternativ som övervägdes**:
 - *Dubbel implementation (TypeScript i webbläsaren och Python på servern) med gemensam testtabell*:
@@ -52,12 +53,20 @@ varierade mer (0,79–1,05 s, fem kalla starter). botocore står själv för en 
 Ändringen krävde `importlib.import_module` för att komma förbi Ruffs regel mot importer inne i
 funktioner, och vinsten vägde inte upp den krångligare koden.
 
-**Avvikelse från SC-001** (ägaren 2026-12-16): kall start på cirka 1,1 s, med kalkylatorns
+**Avvikelse från SC-001** (ägaren 2026-12-16): kall start på cirka 1,1 s i teststacken, med kalkylatorns
 250 ms inräknade, godtas tills vidare. Varma anrop klaras med god marginal. Av de 0,82–0,88 s
 i klienten går cirka 0,6 s till uppstarten och första anropet i Lambdan. Resten, cirka 0,25 s,
 är nätet, CloudFront, API Gateway och Lambdas start av miljön före uppstarten. Det som går att
 påverka i koden är främst importen av Pydantic. Nästa steg, om det behövs, är förvärmning när
-besökaren fokuserar kalkylatorn (se nedan). Mätningen i produktion och uppföljningen är T249.
+besökaren fokuserar kalkylatorn (se nedan).
+
+I produktion (T249, 2026-12-16, tre kalla starter, `docs/drift.md` §5) tog Lambdan lika lång tid
+som i teststacken, cirka 0,63 s, men tiden utanför Lambdan var 0,44–0,57 s. Med kalkylatorns
+250 ms blir kall start cirka 1,3–1,45 s mätt med `curl`, som öppnar en ny anslutning för varje
+anrop. En besökare som redan har laddat sidan har en öppen anslutning och väntar troligen något
+kortare. **Ägarens beslut 2026-12-17**: prestandan godtas som den är, utan fler mätningar. Ägaren
+vill pröva den själv innan något nytt beslutas om förvärmning eller en anteckning om SC-001 i
+spec.md. Avvikelsen står kvar tills ägaren tar upp frågan igen.
 
 **Kostnad** (konstitutionen VII, SC-007): ett varmt anrop tar 6–9 ms, och en kall start cirka
 0,6 s. Även med 3,5 gånger så mycket minne ryms trafiken med god marginal i Lambdas gratisnivå
@@ -69,4 +78,4 @@ besökaren fokuserar kalkylatorn (se nedan). Mätningen i produktion och uppföl
 - *Schemalagt anrop som håller en instans varm*: hjälper inte när fler instanser startas.
 - *Förvärmning när besökaren fokuserar kalkylatorn*: döljer den kalla starten, men är ett nytt
   beteende i webbläsaren. Att ta bort onödiga importer räckte inte (se *Prövat och återställt*),
-  så förvärmning är nästa steg om avvikelsen inte ska stå kvar (T249).
+  så förvärmning är nästa steg om avvikelsen inte ska stå kvar.
