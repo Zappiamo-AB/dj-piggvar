@@ -128,6 +128,9 @@ MAT_LANKAR = """
         farg,
         bakgrund,
         kontrast: kontrast(farg, bakgrund),
+        // Medveten avgränsning: en länk med class räknas inte som löptext, så en länk i
+        // CMS-text som får en klass (till exempel sajt-…) prövas inte för understrykningen
+        // i FR-058. Kontrasten prövas ändå för alla länkar.
         lopande: !a.hasAttribute("class") && !a.closest("header, nav, footer"),
         understruken: getComputedStyle(a).textDecorationLine.includes("underline"),
       };
