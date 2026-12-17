@@ -8,11 +8,13 @@ tester i en senare session: omförsök utan dubbletter och `test_us2_s6_mejlfel_
 import dataclasses
 import html
 import re
+import shutil
 import tomllib
 from datetime import UTC, date, datetime, time
 from email.message import EmailMessage
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
@@ -216,10 +218,20 @@ def test_us2_s1_mejlen_ar_multipart_med_text_och_enkel_html(
     for meddelande in (mejl.till_dj(forfragan), mejl.till_besokare(forfragan)):
         assert meddelande.get_content_type() == "multipart/alternative"
         html = _html(meddelande)
-        assert "<img" not in html
         assert re.search(r"(src|href)=\"https?://(?!djpiggvar\.zappiamo\.se|www\.)", html) is None
         assert 'style="' in html
         assert "<link" not in html
+
+
+def test_us2_s1_mejlet_till_dj_har_ingen_bild(mejl: JinjaMejl, regler: Prisregler) -> None:
+    meddelande = mejl.till_dj(_forfragan(regler))
+
+    assert "<img" not in _html(meddelande)
+    assert [del_.get_content_type() for del_ in meddelande.walk()] == [
+        "multipart/alternative",
+        "text/plain",
+        "text/html",
+    ]
 
 
 def test_us2_s1_html_escapar_besokarens_text(mejl: JinjaMejl, regler: Prisregler) -> None:
@@ -545,3 +557,178 @@ def test_mejlens_css_ar_giltig_utan_font_utan_storlek(mejl: JinjaMejl, regler: P
     for meddelande in (mejl.till_dj(forfragan), mejl.till_besokare(forfragan)):
         for stil in re.findall(r'style="([^"]*)"', _html(meddelande)):
             assert not re.search(r"(^|;)\s*font:", stil), stil
+
+
+# --- US2-10: loggan och länken för att ändra förfrågan -----------------------------------------
+
+LANK_TEXT = "Ändra och skicka en ny förfrågan"
+LOGGA = PROJEKTROT / "templates" / "mejl" / "logga.png"
+LOGGA_MAX_BYTES = 20 * 1024
+LOGGA_BREDD_PX = 240
+PERSONUPPGIFTER = ("Testa", "testa@exempel.se", "070-123", "Storgatan", "Testbolaget")
+
+
+def _delar(meddelande: EmailMessage) -> list[str]:
+    return [del_.get_content_type() for del_ in meddelande.walk()]
+
+
+def _bild(meddelande: EmailMessage) -> EmailMessage:
+    bilder = [del_ for del_ in meddelande.walk() if del_.get_content_maintype() == "image"]
+    assert len(bilder) == 1
+    return bilder[0]
+
+
+def _lank_i_text(text: str) -> str:
+    traff = re.search(rf"{LANK_TEXT}: (\S+)", text)
+    assert traff is not None
+    return traff.group(1)
+
+
+def _lank_i_html(html_del: str) -> str:
+    traff = re.search(rf'<a href="([^"]+)"[^>]*>{LANK_TEXT}</a>', html_del)
+    assert traff is not None
+    return html.unescape(traff.group(1))
+
+
+def test_us2_s10_bekraftelsen_ar_text_och_html_med_inbaddad_logga(
+    mejl: JinjaMejl, regler: Prisregler
+) -> None:
+    meddelande = mejl.till_besokare(_forfragan(regler))
+
+    assert _delar(meddelande) == [
+        "multipart/alternative",
+        "text/plain",
+        "multipart/related",
+        "text/html",
+        "image/png",
+    ]
+
+
+def test_us2_s10_loggan_ar_inbaddad_med_content_id_och_inte_en_bilaga(
+    mejl: JinjaMejl, regler: Prisregler
+) -> None:
+    meddelande = mejl.till_besokare(_forfragan(regler))
+    bild = _bild(meddelande)
+    content_id = str(bild["Content-ID"]).strip("<>")
+
+    assert content_id
+    assert bild.get_content_disposition() == "inline"
+    assert f'src="cid:{content_id}"' in _html(meddelande)
+
+
+def test_us2_s10_loggan_har_alt_text_och_visas_120_px_bred(
+    mejl: JinjaMejl, regler: Prisregler
+) -> None:
+    img = re.search(r"<img[^>]*>", _html(mejl.till_besokare(_forfragan(regler))))
+
+    assert img is not None
+    assert 'alt="DJ Piggvar"' in img.group(0)
+    assert 'width="120"' in img.group(0)
+
+
+def test_us2_s10_loggan_ligger_overst_i_html_delen(mejl: JinjaMejl, regler: Prisregler) -> None:
+    html_del = _html(mejl.till_besokare(_forfragan(regler)))
+
+    assert html_del.index("<img") < html_del.index("Tack för din förfrågan")
+
+
+def test_us2_s10_loggan_ar_240_px_bred_och_hogst_20_kb() -> None:
+    bytes_ = LOGGA.read_bytes()
+    bredd = int.from_bytes(bytes_[16:20], "big")  # IHDR: bredden i PNG-huvudet
+
+    assert bytes_[:8] == b"\x89PNG\r\n\x1a\n"
+    assert bredd == LOGGA_BREDD_PX
+    assert len(bytes_) <= LOGGA_MAX_BYTES
+
+
+def test_us2_s10_loggan_laser_fran_mallkatalogen_och_inte_fran_designsystemet(
+    regler: Prisregler, foretag: Foretagsuppgifter, tmp_path: Path
+) -> None:
+    """Lambdan har bara `templates/`, inte `design-system/` (scripts/paketera_lambda.sh)."""
+    mallar = tmp_path / "templates"
+    shutil.copytree(PROJEKTROT / "templates", mallar)
+    egen = b"\x89PNG\r\n\x1a\negen logga"
+    (mallar / "mejl" / "logga.png").write_bytes(egen)
+    underlag = Mejlunderlag(
+        sprak=Sprakfil.las(PROJEKTROT / "content" / "sv" / "ui.toml"),
+        foretag=foretag,
+        regler=regler,
+        kommuner=KOMMUNER,
+        bas_url=BAS_URL,
+        villkor=FastVillkor(VILLKOR_FRAN),
+    )
+
+    meddelande = JinjaMejl(mallar, underlag).till_besokare(_forfragan(regler))
+
+    assert _bild(meddelande).get_payload(decode=True) == egen
+
+
+def test_us2_s10_loggan_i_mejlet_ar_filen_i_mallkatalogen(
+    mejl: JinjaMejl, regler: Prisregler
+) -> None:
+    meddelande = mejl.till_besokare(_forfragan(regler))
+
+    assert _bild(meddelande).get_payload(decode=True) == LOGGA.read_bytes()
+
+
+def test_us2_s10_ingenting_hamtas_utifran(mejl: JinjaMejl, regler: Prisregler) -> None:
+    html_del = _html(mejl.till_besokare(_forfragan(regler)))
+
+    assert re.search(r'src="(?!cid:)', html_del) is None
+    assert "url(" not in html_del
+
+
+def test_us2_s10_bada_delarna_har_lanken_till_pris_och_boka_med_eventets_uppgifter(
+    mejl: JinjaMejl, regler: Prisregler
+) -> None:
+    forfragan = _forfragan(regler, Variant(tillval=frozenset({"toppar", "discoljus"})))
+    meddelande = mejl.till_besokare(forfragan)
+
+    for lank in (_lank_i_text(_text(meddelande)), _lank_i_html(_html(meddelande))):
+        delar = urlsplit(lank)
+        assert f"{delar.scheme}://{delar.netloc}{delar.path}" == f"{BAS_URL}/pris-och-boka/"
+        assert parse_qs(delar.query) == {
+            "eventtyp": ["brollop"],
+            "datum": ["2027-06-14"],
+            "starttid": ["20:00"],
+            "timmar": ["3"],
+            "postnummer": ["58222"],
+            "tillval": ["discoljus", "toppar"],
+        }
+
+
+def test_us2_s11_lanken_har_postnumret_som_fem_siffror_aven_med_udda_blanksteg(
+    mejl: JinjaMejl, regler: Prisregler
+) -> None:
+    forfragan = _forfragan(regler, Variant(postnummer=" 582  22 "))
+    meddelande = mejl.till_besokare(forfragan)
+
+    for lank in (_lank_i_text(_text(meddelande)), _lank_i_html(_html(meddelande))):
+        assert parse_qs(urlsplit(lank).query)["postnummer"] == ["58222"]
+
+
+def test_us2_s10_lanken_utelamnar_tillval_nar_inga_ar_valda(
+    mejl: JinjaMejl, regler: Prisregler
+) -> None:
+    meddelande = mejl.till_besokare(_forfragan(regler))
+
+    assert "tillval" not in parse_qs(urlsplit(_lank_i_text(_text(meddelande))).query)
+    assert "tillval" not in parse_qs(urlsplit(_lank_i_html(_html(meddelande))).query)
+
+
+def test_us2_s10_lanken_har_inga_personuppgifter(mejl: JinjaMejl, regler: Prisregler) -> None:
+    forfragan = _forfragan(regler, Variant(kundtyp="foretag", tillval=frozenset({"toppar"})))
+    meddelande = mejl.till_besokare(forfragan)
+
+    for lank in (_lank_i_text(_text(meddelande)), _lank_i_html(_html(meddelande))):
+        for uppgift in PERSONUPPGIFTER:
+            assert uppgift not in lank
+
+
+def test_us2_s10_lanken_i_html_ar_en_riktig_lank_med_escapad_et_tecken(
+    mejl: JinjaMejl, regler: Prisregler
+) -> None:
+    html_del = _html(mejl.till_besokare(_forfragan(regler)))
+
+    assert f'href="{BAS_URL}/pris-och-boka/?' in html_del
+    assert "&amp;datum=" in html_del
