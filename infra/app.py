@@ -24,15 +24,24 @@ def _kontext(nyckel: str) -> str | None:
 
 
 lambda_paket = str(_kontext("lambda_paket"))
+ses_doman = str(_kontext("ses_doman"))
+tillatna_mottagare = [str(adress) for adress in app.node.try_get_context("test_tillatna_mottagare")]
 produktion = skapa_steg(
     app,
     steg_for_produktion(str(_kontext("doman")), _kontext("certifikat_arn"), lambda_paket),
     env=stockholm,
+    ses_doman=ses_doman,
 )
 test = skapa_steg(
     app,
-    steg_for_test(str(_kontext("test_doman")), _kontext("test_certifikat_arn"), lambda_paket),
+    steg_for_test(
+        str(_kontext("test_doman")),
+        _kontext("test_certifikat_arn"),
+        lambda_paket,
+        tillatna_mottagare,
+    ),
     env=stockholm,
+    ses_doman=ses_doman,
 )
 drift = DriftStack(
     app,
@@ -42,7 +51,7 @@ drift = DriftStack(
     sajter=[produktion.site, test.site],
     env=stockholm,
 )
-SesIdentitet(drift, "SesIdentitet", doman=str(app.node.try_get_context("ses_doman")))
+SesIdentitet(drift, "SesIdentitet", doman=ses_doman)
 
 cdk.Tags.of(app).add("projekt", "dj-piggvar")
 app.synth()

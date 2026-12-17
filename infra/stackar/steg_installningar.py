@@ -1,10 +1,16 @@
 """Inställningarna för ett steg: test eller produktion (research R29, T148).
 
 Båda stegen byggs av samma stackar, i samma AWS-projekt och region. Teststeget har prefixet
-DjPiggvarTest, en egen tabell, en egen adress och stänger ute sökmotorer.
+DjPiggvarTest, en egen tabell, en egen adress och stänger ute sökmotorer. Teststegets mejl-Lambda
+får bara skicka till SES-simulatorn och de tillåtna mottagarna (research R29, T189).
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
+
+# Larmämnet i DriftStack har ett fast namn, så att stegens stackar kan bygga ARN:et (T077).
+LARMAMNE = "djpiggvar-larm"
+SES_SIMULATORN = "*@simulator.amazonses.com"
 
 
 @dataclass(frozen=True)
@@ -15,6 +21,8 @@ class Steg:
     tabellnamn: str
     testmiljo: bool
     lambda_paket: str
+    # None: ingen begränsning av mottagare (produktionen).
+    mejlmottagare: tuple[str, ...] | None
 
 
 def steg_for_produktion(doman: str, certifikat_arn: str | None, lambda_paket: str) -> Steg:
@@ -25,10 +33,16 @@ def steg_for_produktion(doman: str, certifikat_arn: str | None, lambda_paket: st
         tabellnamn="djpiggvar",
         testmiljo=False,
         lambda_paket=lambda_paket,
+        mejlmottagare=None,
     )
 
 
-def steg_for_test(doman: str, certifikat_arn: str | None, lambda_paket: str) -> Steg:
+def steg_for_test(
+    doman: str,
+    certifikat_arn: str | None,
+    lambda_paket: str,
+    tillatna_mottagare: Sequence[str],
+) -> Steg:
     return Steg(
         prefix="DjPiggvarTest",
         doman=doman,
@@ -36,4 +50,5 @@ def steg_for_test(doman: str, certifikat_arn: str | None, lambda_paket: str) -> 
         tabellnamn="djpiggvar-test",
         testmiljo=True,
         lambda_paket=lambda_paket,
+        mejlmottagare=(SES_SIMULATORN, *tillatna_mottagare),
     )

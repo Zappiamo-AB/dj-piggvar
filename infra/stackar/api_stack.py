@@ -1,7 +1,8 @@
 """HTTP API, Lambda och DynamoDB för /api/* (research R3, R7, data-model §6).
 
-Tabellen (`djpiggvar`, i teststeget `djpiggvar-test`) har räknarna för begränsning av anrop.
-Streams och mejl läggs till i US2.
+Tabellen (`djpiggvar`, i teststeget `djpiggvar-test`) har förfrågningarna, dubblettnycklarna och
+räknarna för begränsning av anrop. Strömmen från tabellen startar mejlutskicket
+(stackar/mejlutskick.py, T077), som stackar/steg.py lägger i den här stacken.
 Lambdan svarar bara på anrop med den hemliga headern från CloudFront. Värdet läses från
 SSM Parameter Store vid driftsättningen (scripts/skapa_ursprungshemlighet.sh, T177).
 """
@@ -44,6 +45,7 @@ class ApiStack(Stack):
             partition_key=dynamodb.Attribute(name="pk", type=dynamodb.AttributeType.STRING),
             billing_mode=dynamodb.BillingMode.PAY_PER_REQUEST,
             time_to_live_attribute="radera_efter",
+            stream=dynamodb.StreamViewType.NEW_IMAGE,
             removal_policy=RemovalPolicy.RETAIN,
         )
         self.api_funktion = self._api_funktion(steg.lambda_paket)
