@@ -73,6 +73,5 @@ def test_wcag21aa_kalkylatorn_efter_berakning(
     page.get_by_label("Datum").fill((date.today() + timedelta(days=60)).isoformat())
     page.get_by_label("Postnummer").fill(postnummer)
     page.get_by_role("checkbox", name=re.compile("^Toppar")).check()
-    page.get_by_role("button", name="Räkna ut pris").last.click()
     expect(page.locator(".dp-calc__amount, [data-fel]").first).to_be_visible()
     assert brister(page, tema) == []

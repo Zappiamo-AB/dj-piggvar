@@ -15,6 +15,7 @@ from djpiggvar.forfragningar.doman.varden import (
     ADRESS_MAX,
     ANTAL_GASTER_MAX,
     ANTAL_GASTER_MIN,
+    EPOST_MAX,
     FAKTURAADRESS_MAX,
     FAKTURAREFERENS_MAX,
     FORETAGSNAMN_MAX,
@@ -30,6 +31,8 @@ from djpiggvar.forfragningar.doman.varden import (
 )
 from djpiggvar.forfragningar.tillampning.inskick import Inskick
 from djpiggvar.gemensamt.doman.organisationsnummer import (
+    ORGANISATIONSNUMMER_MONSTER,
+    FelKontrollsiffra,
     OgiltigtOrganisationsnummer,
     Organisationsnummer,
 )
@@ -57,7 +60,29 @@ FAKTURAFALTEN = frozenset(
 )
 """Fälten som bara gäller företag. För en privatperson ignoreras de (FR-045)."""
 
-FORFRAGAN_FELTEXTER = frozenset(f"fel.forfragan.{falt}" for falt in FALTEN)
+ORGANISATIONSNUMMER_KONTROLLSIFFRA = "fel.forfragan.organisationsnummer_kontrollsiffra"
+"""Texten när organisationsnumret har rätt format men fel kontrollsiffra (T250, R38 punkt 4)."""
+
+FORFRAGAN_FELTEXTER = frozenset(
+    {f"fel.forfragan.{falt}" for falt in FALTEN} | {ORGANISATIONSNUMMER_KONTROLLSIFFRA}
+)
+
+
+FALTREGLER: Mapping[str, Mapping[str, str | int]] = {
+    "namn": {"maxlength": NAMN_MAX},
+    "epost": {"maxlength": EPOST_MAX},
+    "telefon": {"pattern": TELEFON_MONSTER.removeprefix("^").removesuffix("$")},
+    "foretagsnamn": {"maxlength": FORETAGSNAMN_MAX},
+    "organisationsnummer": {"pattern": ORGANISATIONSNUMMER_MONSTER},
+    "fakturaadress": {"maxlength": FAKTURAADRESS_MAX},
+    "fakturareferens": {"maxlength": FAKTURAREFERENS_MAX},
+    "faktura_epost": {"maxlength": EPOST_MAX},
+    "adress": {"maxlength": ADRESS_MAX},
+    "antal_gaster": {"min": ANTAL_GASTER_MIN, "max": ANTAL_GASTER_MAX},
+    "fritext": {"maxlength": FRITEXT_MAX},
+}
+"""Reglerna som mallen skriver ut som HTML-attribut (research R38 punkt 5). Gränserna finns
+bara i domänen. Kontrollsiffran går inte att uttrycka som attribut och prövas bara av servern."""
 
 
 class OgiltigForfragan(ValueError):
@@ -142,7 +167,14 @@ def _fel_i_forfragan(data: Mapping[str, object]) -> tuple[Faltfel, ...]:
     felaktiga = _felaktiga_falt(data)
     if data.get("kundtyp") == "foretag":
         felaktiga |= _saknade_foretagsuppgifter(data)
-    return tuple(Faltfel(falt, f"fel.forfragan.{falt}") for falt in FALTEN if falt in felaktiga)
+    return tuple(Faltfel(falt, _text_id(falt, data)) for falt in FALTEN if falt in felaktiga)
+
+
+def _text_id(falt: str, data: Mapping[str, object]) -> str:
+    """Texten för fältets fel. Organisationsnumret har en egen text för kontrollsiffran."""
+    if falt == "organisationsnummer" and _fel_kontrollsiffra(data.get(falt)):
+        return ORGANISATIONSNUMMER_KONTROLLSIFFRA
+    return f"fel.forfragan.{falt}"
 
 
 def _felaktiga_falt(data: Mapping[str, object]) -> set[str]:
@@ -159,6 +191,19 @@ def _saknade_foretagsuppgifter(data: Mapping[str, object]) -> set[str]:
     if not _ar_giltigt_organisationsnummer(data.get("organisationsnummer")):
         saknade.add("organisationsnummer")
     return saknade
+
+
+def _fel_kontrollsiffra(text: object) -> bool:
+    """Sant när numret har rätt format men kontrollsiffran stämmer inte."""
+    if not isinstance(text, str):
+        return False
+    try:
+        Organisationsnummer.fran_text(text)
+    except FelKontrollsiffra:
+        return True
+    except OgiltigtOrganisationsnummer:
+        return False
+    return False
 
 
 def _ar_giltigt_organisationsnummer(text: object) -> bool:

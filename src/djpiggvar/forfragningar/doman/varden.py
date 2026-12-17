@@ -24,7 +24,7 @@ KUNDTYPER: tuple[Kundtyp, ...] = ("privat", "foretag")
 
 NAMN_MAX = 100
 EPOST_MAX = 254
-TELEFON_MONSTER = r"^[0-9 +()\-]{7,20}$"
+TELEFON_MONSTER = r"^[0-9 +\(\)\-]{7,20}$"
 FORETAGSNAMN_MAX = 100
 FAKTURAADRESS_MAX = 300
 FAKTURAREFERENS_MAX = 100

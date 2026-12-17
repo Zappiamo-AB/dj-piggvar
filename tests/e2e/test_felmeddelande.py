@@ -31,7 +31,6 @@ def _visa_datumfel(sida: Page) -> Locator:
     igar = (date.today() - timedelta(days=1)).isoformat()
     sida.get_by_label("Datum").fill(igar)
     sida.get_by_label("Postnummer").fill("582 22")
-    sida.get_by_role("button", name="Räkna ut pris").last.click()
     fel = sida.locator("#fel-datum")
     expect(fel).to_be_visible()
     return fel

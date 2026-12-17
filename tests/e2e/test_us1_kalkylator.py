@@ -41,10 +41,12 @@ def _fyll_i(sida: Page, val: Val) -> None:
     sida.get_by_label("Postnummer").fill(val.postnummer)
 
 
-def _rakna_ut(sida: Page, val: Val) -> Locator:
-    """Fyller i, trycker på knappen och returnerar sammanfattningen."""
+def _rakna_ut(sida: Page, val: Val, *, med_knapp: bool = False) -> Locator:
+    """Fyller i och returnerar sammanfattningen. Med JavaScript räknas priset ut direkt och
+    knappen "Räkna ut pris" visas inte (FR-055, T185). Utan JavaScript trycker testet på den."""
     _fyll_i(sida, val)
-    sida.get_by_role("button", name="Räkna ut pris").last.click()
+    if med_knapp:
+        sida.get_by_role("button", name="Räkna ut pris").click()
     return sida.locator("[data-resultat]")
 
 
@@ -164,14 +166,14 @@ def test_us1_s10_passerat_datum(sida: Page, bevis: Bevis) -> None:
 
 
 def test_us1_s1_utan_javascript(utan_js: Page, bevis: Bevis) -> None:
-    resultat = _rakna_ut(utan_js, Val())
+    resultat = _rakna_ut(utan_js, Val(), med_knapp=True)
     expect(resultat.locator(".dp-calc__amount")).to_have_text("4 000 kr")
     expect(utan_js.get_by_label("Postnummer")).to_have_value("582 22")
     bevis(utan_js, "us1_s1_utan_js")
 
 
 def test_us1_s9_utan_javascript(utan_js: Page, bevis: Bevis) -> None:
-    resultat = _rakna_ut(utan_js, Val(postnummer="123 45"))
+    resultat = _rakna_ut(utan_js, Val(postnummer="123 45"), med_knapp=True)
     expect(utan_js.locator("#fel-postnummer")).to_have_text(re.compile("Postnumret finns inte"))
     expect(resultat.locator(".dp-calc__amount")).to_have_count(0)
     bevis(utan_js, "us1_s9_utan_js")
@@ -246,3 +248,24 @@ def test_us3_s4_kalkylatorn_forvaljer_eventtypen(page: Page, bas_url: str, bevis
     page.goto(f"{bas_url}/pris-och-boka/?eventtyp=brollop")
     expect(page.get_by_label("Typ av event")).to_have_value("brollop")
     bevis(page, "us3_s4_forval")
+
+
+def test_t185_med_javascript_finns_ingen_knapp_rakna_ut_pris(sida: Page) -> None:
+    expect(sida.get_by_role("button", name="Räkna ut pris")).to_have_count(0)
+    sida.get_by_label("Datum").fill((date.today() + timedelta(days=60)).isoformat())
+    sida.get_by_label("Postnummer").fill("582 22")
+    sida.get_by_label("Eventets adress").fill("Storgatan 1, Linköping")
+    sida.get_by_role("button", name="Fortsätt").click()
+    sida.get_by_label("Namn", exact=True).fill("Testa Testsson")
+    sida.get_by_label("E-post", exact=True).fill("testa@example.com")
+    sida.get_by_label("Telefon").fill("070-123 45 67")
+    sida.get_by_role("button", name="Fortsätt").click()
+    expect(sida.get_by_role("button", name="Skicka bokningsförfrågan")).to_be_visible()
+    expect(sida.get_by_role("button", name="Räkna ut pris")).to_have_count(0)
+
+
+def test_t185_utan_javascript_finns_bada_knapparna(utan_js: Page) -> None:
+    expect(utan_js.get_by_role("button", name="Räkna ut pris")).to_have_attribute(
+        "formaction", "/api/prisforslag"
+    )
+    expect(utan_js.get_by_role("button", name="Skicka bokningsförfrågan")).to_be_visible()

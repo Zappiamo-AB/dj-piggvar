@@ -1,59 +1,159 @@
-{#- Kalkylatorn (designsystemets Calculator, FR-001–FR-010). Ett formulär som fungerar utan
-    JavaScript: knappen skickar det till API:t, som svarar med den här sidan. Skriptet räknar om
-    priset vid varje ändring (T052). `lage` har besökarens val, prisförslaget och felen. -#}
+{#- Kalkylatorn och bokningsförfrågan i ett formulär (designsystemets Calculator och BookingForm,
+    FR-001–FR-010, FR-012, research R38). Steg 1 är kalkylatorns fält. Utan JavaScript visas alla
+    steg på en sida, och "Räkna ut pris" skickar formuläret till /api/prisforslag, som svarar med
+    den här sidan. Skriptet räknar om priset vid varje ändring och visar ett steg i taget.
+    Serverns regler skrivs ut som HTML-attribut (`faltregler`) och feltexterna ligger vid fälten
+    för skriptet (data-fel-text). `lage` har besökarens val, prisförslaget och felen. -#}
 {% set varden = lage.varden %}
 {% macro felmeddelande(namn) %}{% if lage.fel.get(namn) %}<span class="dp-error" id="fel-{{ namn }}" data-fel="{{ namn }}">{{ lage.fel.get(namn) }}</span>{% endif %}{% endmacro %}
 {% macro faltklass(namn) %}dp-field{% if lage.fel.get(namn) %} dp-field--error{% endif %}{% endmacro %}
+{% macro regler(namn) %}{% for attribut, varde in faltregler.get(namn, {}).items() %} {{ attribut }}="{{ varde }}"{% endfor %}{% endmacro %}
 {% macro beskrivning(namn) %}{% if lage.fel.get(namn) %} aria-describedby="fel-{{ namn }}" aria-invalid="true"{% endif %}{% endmacro %}
-<form class="dp-calc sajt-kalkylator" method="post" action="/api/prisforslag" data-kalkylator novalidate>
-  <div class="dp-card dp-calc__inputs">
-    <div class="sajt-kalkylator__falt">
-      <div class="{{ faltklass('eventtyp') }}">
-        <label class="dp-label" for="eventtyp">{{ t("kalkylator.eventtyp") }}</label>
-        <select class="dp-select" id="eventtyp" name="eventtyp"{{ beskrivning('eventtyp') }}>
-          {% for id in eventtyper %}<option value="{{ id }}"{% if varden.get("eventtyp") == id %} selected{% endif %}>{{ t("eventtyper." ~ id) }}</option>{% endfor %}
-        </select>
-        {{ felmeddelande("eventtyp") }}
+{#- Ett textfält i förfrågan: etikett, kontroll med serverns regler och feltexten vid fältet. -#}
+{% macro textfalt(namn, typ="text", krav=false, valfritt=false, foretag=false, extra="", hjalp=none, rubrik=none) %}
+<div class="{{ faltklass(namn) }}">
+  <label class="dp-label" for="{{ namn }}">{{ t("forfragan." ~ (rubrik or namn)) }}{% if valfritt %} <span class="dp-muted">{{ t("forfragan.valfritt") }}</span>{% endif %}</label>
+  <input class="dp-input" id="{{ namn }}" name="{{ namn }}" type="{{ typ }}" value="{{ varden.get(namn, '') }}"{% if krav %} required{% endif %}{% if foretag %} data-kravs-foretag{% endif %}{{ regler(namn) }}{{ extra | safe }} data-fel-text="{{ t('fel.forfragan.' ~ namn) }}"{{ beskrivning(namn) }}>
+  {% if hjalp %}<span class="dp-hint">{{ hjalp }}</span>{% endif %}
+  {{ felmeddelande(namn) }}
+</div>
+{% endmacro %}
+<form class="dp-calc sajt-kalkylator" method="post" action="/api/forfragan" data-kalkylator data-forfragan data-prisforslag="/api/prisforslag" data-text-fel="{{ t('fel.allmant') }}" novalidate>
+  <div class="dp-card dp-form dp-calc__inputs" data-formulardel>
+    <ol class="dp-steps" aria-label="{{ t('forfragan.stegindikator') }}" data-stegindikator>
+      <li data-state="current" aria-current="step"><span>{{ t("forfragan.steg_event") }}</span></li>
+      <li><span>{{ t("forfragan.steg_kontakt") }}</span></li>
+      <li><span>{{ t("forfragan.steg_granska") }}</span></li>
+    </ol>
+
+    <section class="sajt-steg" data-steg="1" aria-labelledby="steg-1">
+      <h2 class="h3" id="steg-1" tabindex="-1">{{ t("forfragan.rubrik_event") }}</h2>
+      <div class="sajt-kalkylator__falt">
+        <div class="{{ faltklass('eventtyp') }}">
+          <label class="dp-label" for="eventtyp">{{ t("kalkylator.eventtyp") }}</label>
+          <select class="dp-select" id="eventtyp" name="eventtyp" data-fel-text="{{ t('fel.eventtyp_okand') }}"{{ beskrivning('eventtyp') }}>
+            {% for id in eventtyper %}<option value="{{ id }}"{% if varden.get("eventtyp") == id %} selected{% endif %}>{{ t("eventtyper." ~ id) }}</option>{% endfor %}
+          </select>
+          {{ felmeddelande("eventtyp") }}
+        </div>
+        <div class="{{ faltklass('datum') }}">
+          <label class="dp-label" for="datum">{{ t("kalkylator.datum") }}</label>
+          <input class="dp-input" id="datum" name="datum" type="date" value="{{ varden.get('datum', '') }}" required data-fel-text="{{ t('fel.datum_ogiltigt') }}"{{ beskrivning('datum') }}>
+          {{ felmeddelande("datum") }}
+        </div>
+        <div class="{{ faltklass('starttid') }}">
+          <label class="dp-label" for="starttid">{{ t("kalkylator.starttid") }}</label>
+          <input class="dp-input" id="starttid" name="starttid" type="time" value="{{ varden.get('starttid', '20:00') }}" required data-fel-text="{{ t('fel.starttid_ogiltig') }}"{{ beskrivning('starttid') }}>
+          {{ felmeddelande("starttid") }}
+        </div>
+        <div class="{{ faltklass('timmar') }}">
+          <label class="dp-label" for="timmar">{{ t("kalkylator.timmar") }}</label>
+          <input class="dp-input" id="timmar" name="timmar" type="number" inputmode="numeric" min="{{ timmar.min }}" max="{{ timmar.max }}" value="{{ varden.get('timmar', timmar.min) }}" required data-fel-text="{{ t('fel.timmar_utanfor', min=timmar.min, max=timmar.max) }}"{{ beskrivning('timmar') }}>
+          <span class="dp-hint">{{ t("kalkylator.timmar_hjalp") }}</span>
+          {{ felmeddelande("timmar") }}
+        </div>
+        <div class="{{ faltklass('postnummer') }}">
+          <label class="dp-label" for="postnummer">{{ t("kalkylator.postnummer") }}</label>
+          <input class="dp-input" id="postnummer" name="postnummer" inputmode="numeric" autocomplete="postal-code" value="{{ varden.get('postnummer', '') }}" required data-fel-text="{{ t('fel.postnummer_ogiltigt') }}"{{ beskrivning('postnummer') }}>
+          {{ felmeddelande("postnummer") }}
+        </div>
+        {{ textfalt("adress", krav=true, rubrik="adress", extra=' autocomplete="street-address"') }}
+        {{ textfalt("antal_gaster", typ="number", valfritt=true, extra=' inputmode="numeric"') }}
       </div>
-      <div class="{{ faltklass('datum') }}">
-        <label class="dp-label" for="datum">{{ t("kalkylator.datum") }}</label>
-        <input class="dp-input" id="datum" name="datum" type="date" value="{{ varden.get('datum', '') }}" required{{ beskrivning('datum') }}>
-        {{ felmeddelande("datum") }}
+      <fieldset class="{{ faltklass('tillval') }} sajt-kalkylator__tillval">
+        <legend class="dp-label">{{ t("kalkylator.tillval") }}</legend>
+        {% for val in tillval %}
+        <label class="dp-option">
+          <input type="checkbox" name="tillval" value="{{ val.id }}"{% if val.id in varden.get("tillval", []) %} checked{% endif %}{% if val.kraver %} data-kraver="{{ val.kraver }}"{% endif %}>
+          <span class="dp-option__text">{{ val.text }}{% if val.kraver_text %}<span class="dp-option__note">{{ val.kraver_text }}</span>{% endif %}</span>
+          <span class="dp-option__price">{{ val.pris }}</span>
+        </label>
+        {% endfor %}
+        {{ felmeddelande("tillval") }}
+      </fieldset>
+    </section>
+
+    <section class="sajt-steg" data-steg="2" aria-labelledby="steg-2">
+      <h2 class="h3" id="steg-2" tabindex="-1">{{ t("forfragan.rubrik_kontakt") }}</h2>
+      <div class="dp-form__grid">
+        {{ textfalt("namn", krav=true, extra=' autocomplete="name"') }}
+        {{ textfalt("epost", typ="email", krav=true, extra=' autocomplete="email"') }}
+        {{ textfalt("telefon", typ="tel", krav=true, extra=' autocomplete="tel"') }}
+        <div class="{{ faltklass('kundtyp') }}">
+          <label class="dp-label" for="kundtyp">{{ t("forfragan.kundtyp") }}</label>
+          <select class="dp-select" id="kundtyp" name="kundtyp" required data-fel-text="{{ t('fel.forfragan.kundtyp') }}"{{ beskrivning('kundtyp') }}>
+            <option value="privat"{% if varden.get("kundtyp") != "foretag" %} selected{% endif %}>{{ t("forfragan.kundtyp_privat") }}</option>
+            <option value="foretag"{% if varden.get("kundtyp") == "foretag" %} selected{% endif %}>{{ t("forfragan.kundtyp_foretag") }}</option>
+          </select>
+          {{ felmeddelande("kundtyp") }}
+        </div>
       </div>
-      <div class="{{ faltklass('starttid') }}">
-        <label class="dp-label" for="starttid">{{ t("kalkylator.starttid") }}</label>
-        <input class="dp-input" id="starttid" name="starttid" type="time" value="{{ varden.get('starttid', '20:00') }}" required{{ beskrivning('starttid') }}>
-        {{ felmeddelande("starttid") }}
+      <fieldset class="sajt-fakturering" data-fakturering>
+        <legend class="h3">{{ t("forfragan.fakturering") }}</legend>
+        <p class="dp-hint">{{ t("forfragan.fakturering_hjalp") }}</p>
+        <div class="dp-form__grid">
+          {{ textfalt("foretagsnamn", foretag=true, extra=' autocomplete="organization"') }}
+          {{ textfalt("organisationsnummer", foretag=true, extra=' inputmode="numeric"', hjalp=t("forfragan.organisationsnummer_hjalp")) }}
+          {{ textfalt("fakturaadress", foretag=true) }}
+          {{ textfalt("fakturareferens", valfritt=true) }}
+          {{ textfalt("faktura_epost", typ="email", valfritt=true) }}
+        </div>
+      </fieldset>
+      <div class="{{ faltklass('fritext') }}">
+        <label class="dp-label" for="fritext">{{ t("forfragan.fritext") }} <span class="dp-muted">{{ t("forfragan.valfritt") }}</span></label>
+        <textarea class="dp-textarea" id="fritext" name="fritext" rows="3"{{ regler("fritext") }} data-fel-text="{{ t('fel.forfragan.fritext') }}"{{ beskrivning('fritext') }}>{{ varden.get("fritext", "") }}</textarea>
+        <span class="dp-hint">{{ t("forfragan.fritext_hjalp") }}</span>
+        {{ felmeddelande("fritext") }}
       </div>
-      <div class="{{ faltklass('timmar') }}">
-        <label class="dp-label" for="timmar">{{ t("kalkylator.timmar") }}</label>
-        <input class="dp-input" id="timmar" name="timmar" type="number" inputmode="numeric" min="{{ timmar.min }}" max="{{ timmar.max }}" value="{{ varden.get('timmar', timmar.min) }}" required{{ beskrivning('timmar') }}>
-        <span class="dp-hint">{{ t("kalkylator.timmar_hjalp") }}</span>
-        {{ felmeddelande("timmar") }}
+    </section>
+
+    <section class="sajt-steg" data-steg="3" aria-labelledby="steg-3">
+      <h2 class="h3" id="steg-3" tabindex="-1">{{ t("forfragan.rubrik_granska") }}</h2>
+      <p class="dp-note">{{ t("forfragan.svarstid") }}</p>
+      <div class="{{ faltklass('samtycke') }}">
+        <label class="dp-option">
+          <input type="checkbox" name="samtycke" value="on" required data-fel-text="{{ t('fel.forfragan.samtycke') }}"{{ beskrivning('samtycke') }}>
+          <span class="dp-option__text">{{ t("forfragan.samtycke") }} <a href="/integritet/">{{ t("forfragan.integritet") }}</a></span>
+        </label>
+        {{ felmeddelande("samtycke") }}
       </div>
-      <div class="{{ faltklass('postnummer') }}">
-        <label class="dp-label" for="postnummer">{{ t("kalkylator.postnummer") }}</label>
-        <input class="dp-input" id="postnummer" name="postnummer" inputmode="numeric" autocomplete="postal-code" value="{{ varden.get('postnummer', '') }}" required{{ beskrivning('postnummer') }}>
-        {{ felmeddelande("postnummer") }}
-      </div>
-    </div>
-    <fieldset class="{{ faltklass('tillval') }} sajt-kalkylator__tillval">
-      <legend class="dp-label">{{ t("kalkylator.tillval") }}</legend>
-      {% for val in tillval %}
-      <label class="dp-option">
-        <input type="checkbox" name="tillval" value="{{ val.id }}"{% if val.id in varden.get("tillval", []) %} checked{% endif %}{% if val.kraver %} data-kraver="{{ val.kraver }}"{% endif %}>
-        <span class="dp-option__text">{{ val.text }}{% if val.kraver_text %}<span class="dp-option__note">{{ val.kraver_text }}</span>{% endif %}</span>
-        <span class="dp-option__price">{{ val.pris }}</span>
-      </label>
-      {% endfor %}
-      {{ felmeddelande("tillval") }}
-    </fieldset>
+      <p><a href="/bokningsvillkor/">{{ t("forfragan.bokningsvillkor") }}</a></p>
+      <div class="dp-hp" aria-hidden="true"><label for="webbplats">{{ t("forfragan.webbplats") }}</label><input id="webbplats" name="webbplats" tabindex="-1" autocomplete="off"></div>
+      <input type="hidden" name="visad_summa_inkl_moms" value="{% if lage.forslag %}{{ lage.forslag.summa_inkl_moms }}{% endif %}">
+      <input type="hidden" name="prisversion" value="">
+    </section>
+
     <div class="dp-form__actions">
-      <button class="dp-btn dp-btn--primary" type="submit">{{ t("kalkylator.skicka") }}</button>
+      <button class="dp-btn dp-btn--secondary" type="button" data-tillbaka hidden>{{ t("forfragan.tillbaka") }}</button>
+      <button class="dp-btn dp-btn--secondary" type="submit" formaction="/api/prisforslag" data-bara-utan-js>{{ t("kalkylator.rakna_ut") }}</button>
+      <button class="dp-btn dp-btn--secondary" type="button" data-fortsatt hidden>{{ t("forfragan.fortsatt") }}</button>
+      <button class="dp-btn dp-btn--primary" type="submit" data-skicka>{{ t("kalkylator.skicka") }}</button>
     </div>
+    <p class="dp-error" role="alert" data-formularfel hidden></p>
+    <p class="dp-note" role="status" data-forsta-galler data-mall="{{ t('mojlig_dubblett.galler', referens='{referens}') }}" hidden></p>
   </div>
+  {#- Bekräftelsen med JavaScript: en förfrågan som besvaras, inte en bokning (US2-1). -#}
+  <section class="dp-card sajt-kvitto-ruta" data-kvitto tabindex="-1" aria-labelledby="kvitto-rubrik" hidden>
+    <h2 class="h2" id="kvitto-rubrik">{{ t("tack.rubrik") }}<span class="dp-dot">.</span></h2>
+    <p>{{ t("tack.besked") }}</p>
+    <dl class="sajt-kvitto">
+      <dt class="dp-label">{{ t("tack.referens") }}</dt>
+      <dd class="meta" data-referens></dd>
+    </dl>
+    <a class="dp-btn dp-btn--secondary" href="/">{{ t("tack.till_start") }}</a>
+  </section>
+  {#- Frågan om möjlig dubblett med JavaScript (FR-056, US2-9). Fokus på första knappen. -#}
+  <dialog class="dp-card sajt-dialog" data-dubblett aria-labelledby="dubblett-rubrik">
+    <h2 class="h3" id="dubblett-rubrik">{{ t("mojlig_dubblett.rubrik") }}</h2>
+    <p data-dubblett-fraga></p>
+    <p>{{ t("mojlig_dubblett.besked") }}</p>
+    <div class="dp-form__actions">
+      <button class="dp-btn dp-btn--primary" type="button" data-dubblett-ja>{{ t("mojlig_dubblett.ja") }}</button>
+      <button class="dp-btn dp-btn--secondary" type="button" data-dubblett-nej>{{ t("mojlig_dubblett.nej") }}</button>
+    </div>
+  </dialog>
   {#- Texterna som skriptet behöver när det ritar prisförslaget (inga texter i TypeScript). -#}
-  <div class="dp-calc__summary" aria-live="polite" data-resultat
+  <div class="dp-calc__summary" aria-live="polite" data-resultat data-formulardel
        data-text-varav-moms="{{ t('pris.varav_moms') }}"
        data-text-exklusive-resa="{{ t('pris.exklusive_resa') }}"
        data-text-exklusive-silent-disco="{{ t('pris.exklusive_silent_disco') }}"
@@ -64,9 +164,6 @@
     {% if lage.allmant_fel %}
     <p class="dp-error">{{ lage.allmant_fel }}</p>
     {% endif %}
-    {% for meddelande in lage.ovriga_fel %}
-    <p class="dp-error">{{ meddelande }}</p>
-    {% endfor %}
     {% if lage.forslag %}
     {% include "delar/prisrader.html.j2" %}
     {% elif not lage.allmant_fel %}

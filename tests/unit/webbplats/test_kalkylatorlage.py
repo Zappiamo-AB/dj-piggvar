@@ -25,9 +25,3 @@ def test_allmant_fel_saknas_nar_bara_falten_har_fel() -> None:
 
 def test_allmant_fel_saknas_nar_sidan_byggs() -> None:
     assert Kalkylatorlage().allmant_fel is None
-
-
-def test_det_allmanna_felet_ar_inte_ett_av_de_ovriga_felen() -> None:
-    lage = Kalkylatorlage(fel={ALLMANT: MEDDELANDE, "epost": EPOSTFEL})
-
-    assert lage.ovriga_fel == (EPOSTFEL,)

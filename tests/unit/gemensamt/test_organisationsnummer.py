@@ -3,6 +3,7 @@
 import pytest
 
 from djpiggvar.gemensamt.doman.organisationsnummer import (
+    FelKontrollsiffra,
     OgiltigtOrganisationsnummer,
     Organisationsnummer,
 )
@@ -36,3 +37,12 @@ def test_momsregistreringsnummer_foljer_av_organisationsnumret() -> None:
 def test_ett_ogiltigt_objekt_gar_inte_att_skapa_direkt() -> None:
     with pytest.raises(OgiltigtOrganisationsnummer):
         Organisationsnummer("556677-8890")
+
+
+def test_fel_kontrollsiffra_skiljs_fran_fel_format() -> None:
+    """T250: servern ger olika feltexter, så att kontrollsiffran går att skilja ut."""
+    with pytest.raises(FelKontrollsiffra):
+        Organisationsnummer.fran_text("556677-8890")
+    with pytest.raises(OgiltigtOrganisationsnummer) as fangat:
+        Organisationsnummer.fran_text("55667788")
+    assert not isinstance(fangat.value, FelKontrollsiffra)

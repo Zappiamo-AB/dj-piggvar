@@ -248,9 +248,28 @@ def test_us2_s8_foretag_utan_organisationsnummer_och_fakturaadress(
     assert _felfalt(data) == ["foretagsnamn", "organisationsnummer", "fakturaadress"]
 
 
-@pytest.mark.parametrize("nummer", ["556677-8890", "55667788", "556677-88999", "abcdef-ghij"])
-def test_us2_s8_ogiltigt_organisationsnummer(foretag: dict[str, Any], nummer: str) -> None:
-    assert _felfalt({**foretag, "organisationsnummer": nummer}) == ["organisationsnummer"]
+def _text_id_for_organisationsnummer(data: dict[str, Any]) -> str:
+    with pytest.raises(OgiltigForfragan) as fangat:
+        las_bokningsforfragan(data)
+    (fel,) = [f for f in fangat.value.fel if f.falt == "organisationsnummer"]
+    return fel.text_id
+
+
+@pytest.mark.parametrize("nummer", ["55667788", "556677-88999", "abcdef-ghij"])
+def test_us2_s8_organisationsnummer_med_fel_format(foretag: dict[str, Any], nummer: str) -> None:
+    data = {**foretag, "organisationsnummer": nummer}
+
+    assert _felfalt(data) == ["organisationsnummer"]
+    assert _text_id_for_organisationsnummer(data) == "fel.forfragan.organisationsnummer"
+
+
+def test_us2_s8_organisationsnummer_med_fel_kontrollsiffra(foretag: dict[str, Any]) -> None:
+    data = {**foretag, "organisationsnummer": "556677-8890"}
+
+    assert _felfalt(data) == ["organisationsnummer"]
+    assert (
+        _text_id_for_organisationsnummer(data) == "fel.forfragan.organisationsnummer_kontrollsiffra"
+    )
 
 
 @pytest.mark.parametrize(
@@ -285,5 +304,6 @@ def test_felen_har_ett_text_id_per_falt() -> None:
         "samtycke",
     )
     vantade = {f"fel.forfragan.{falt}" for falt in falten}
+    vantade.add("fel.forfragan.organisationsnummer_kontrollsiffra")  # T250, US2-8
 
     assert vantade == FORFRAGAN_FELTEXTER

@@ -12,6 +12,7 @@ import subprocess
 from pathlib import Path
 
 from djpiggvar.foretaget import las_foretagsuppgifter
+from djpiggvar.forfragningar import FALTREGLER
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
 from djpiggvar.ingangar.sokvagar import BAS_URL, projektrot
 from djpiggvar.innehall import las_ogonblicksbild
@@ -34,6 +35,7 @@ def kor_bygget(
         designsystem=rot / "design-system",
         statiskt=rot / "static",
         bas_url=BAS_URL,
+        faltregler=FALTREGLER,
     )
     sidor = bygg_sajt(kallor, utkatalog)
     if kompilera_js:
