@@ -41,5 +41,6 @@ Chromium (Pixel 7) för SC-012.
 besökare använder den på datorn. Fel i CSS, formulär och skript som bara syns i Gecko fångas
 annars inte förrän en besökare hittar dem.
 
-**Kostnad**: e2e-steget i CI tar ungefär dubbelt så lång tid. Ingen ny tjänst och inget nytt
-beroende, bara en webbläsare till i Playwright, som redan är ett beroende.
+**Kostnad**: e2e-steget i CI tar ungefär dubbelt så lång tid. Ingen ny tjänst. Firefox är en
+webbläsare till i Playwright, som redan är ett beroende. Tidsgränsen kräver ett nytt
+utvecklingsberoende, pytest-timeout (R17), som inte följer med i Lambdan.
