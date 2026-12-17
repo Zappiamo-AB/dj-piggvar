@@ -5,7 +5,8 @@ Misslyckas ett anrop gör strömmen om det 10 gånger i högst 6 timmar och dela
 därefter läggs posten i kön för misslyckade utskick. Ett larm går till larmämnet så fort kön
 inte är tom.
 
-Mejl-Lambdan får bara skicka från SES-identiteten. I teststeget får den bara skicka till
+Mejl-Lambdan får bara skicka från företagets adress i config/foretag.toml, via alla identiteter
+i regionen (T256). I teststeget får den bara skicka till
 SES-simulatorn och de tillåtna mottagarna i infra/cdk.json (research R29, T189).
 
 Larmämnet har ett fast namn i DriftStack, och ARN:et byggs här av namnet. En referens till
