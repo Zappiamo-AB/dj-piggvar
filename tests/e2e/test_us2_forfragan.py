@@ -473,6 +473,24 @@ def test_us2_s12_obligatoriska_falt_ar_markerade_med_javascript(
     bevis(med_js, "us2_s12")
 
 
+def _foretagsfalten_kravs(sida: Page, *, kravs: bool) -> None:
+    for namn in FORETAGSFALT:
+        expect(sida.locator(f"#{namn}")).to_have_js_property("required", kravs)
+
+
+def test_us2_s12_foretagsfalten_kravs_bara_nar_foretag_ar_valt(med_js: Page, bevis: Bevis) -> None:
+    """FR-012, ägarens beslut 2026-12-17: med JavaScript får företagsfälten `required`."""
+    _fyll_event(med_js)
+    _fortsatt(med_js)
+    _foretagsfalten_kravs(med_js, kravs=False)
+    med_js.get_by_label("Jag bokar som").select_option("foretag")
+    _foretagsfalten_kravs(med_js, kravs=True)
+    med_js.get_by_label("Jag bokar som").select_option("privat")
+    _foretagsfalten_kravs(med_js, kravs=False)
+    _foretagsfalten_ar_markerade(med_js)
+    bevis(med_js, "us2_s12_foretag")
+
+
 def test_us2_s12_obligatoriska_falt_ar_markerade_utan_javascript(
     utan_js: Page, bevis: Bevis
 ) -> None:
