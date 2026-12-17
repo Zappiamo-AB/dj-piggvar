@@ -30,3 +30,7 @@ Spärren ligger i behörigheten och inte i koden, så den gäller även om ett t
 besökare anger en riktig adress. Ett nekat utskick hamnar i kön för misslyckade utskick och
 syns i larmet. Röktesterna i test använder simulatorns adresser. SES-simulatorn räknas inte
 mot sändkvoten.
+*Tillägg 2026-12-17 (#124):* utöver simulatorn får testmiljön skicka till adresserna i
+`test_tillatna_mottagare` i `infra/cdk.json`, enligt ägarens beslut i dag bara
+djpiggvar@zappiamo.se. Röktesterna skickar ännu ingen förfrågan, så mejlkedjan prövas inte i
+test före produktionen. Det röktestet är T251.
