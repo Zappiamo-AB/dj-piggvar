@@ -77,7 +77,10 @@ beslut 2026-12-15).
 - Länken i bekräftelsemejlet (`contracts/mejl.md` §2 punkt 4, FR-057, US2-11) fyller i
   eventets uppgifter med samma frågesträng: `eventtyp`, `datum`, `starttid`, `timmar`,
   `postnummer` och `tillval` (upprepad en gång per tillval). Ett värde som inte är giltigt
-  ignoreras, och de andra fylls i. Inga personuppgifter. Utan JavaScript ignoreras
+  ignoreras, och de andra fylls i. Förvalet kontrollerar bara formatet: ett postnummer med
+  fem siffror som inte finns fylls i, och servern visar felet vid fältet som när besökaren
+  skriver fel själv (ägarens beslut i #119). Länken innehåller ingen referens och ingen
+  nyckel, så den kan inte ändra en befintlig förfrågan, bara fylla i en ny. Inga personuppgifter. Utan JavaScript ignoreras
   frågesträngen, som `eventtyp` ovan. Länken är absolut och byggs från `bas_url`
   (`src/djpiggvar/ingangar/sokvagar.py`), som canonical. `bas_url` är i dag en konstant och
   densamma i alla miljöer, så en bekräftelse från testmiljön länkar också till produktionen.
