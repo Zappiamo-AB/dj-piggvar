@@ -37,6 +37,9 @@ US2 (T071, T072, T185, T079, T242, T243). Svaren står ordagrant i kursiv stil.
 6. *"Ja."* Den nedskalade loggan till bekräftelsen (T242) får skapas med macOS `sips` ur
    designsystemets logotyp. Filen `templates/mejl/logga.png` checkas in. `sips` blir inget
    beroende i bygget eller i CI.
+   *Tillägg 2026-12-17:* med bara `sips` blev filen 48 kB, över gränsen på 20 kB, så den
+   kvantiserades sedan med Pillow till 7 kB. Ägaren godkände det i #119. Pillow används bara
+   när filen skapas och blir inget beroende i bygget, i CI eller i Lambdan.
 
 **Motivering**: Ett formulär gör att eventets uppgifter bara finns på ett ställe, så att priset
 på skärmen och i förfrågan räknas från samma fält. Utan JavaScript ger två knappar samma väg som i
