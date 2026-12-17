@@ -1,9 +1,9 @@
 """Acceptanstesterna för US2 i webbläsaren (T079): bokningsförfrågan på Pris och boka.
 
-US2-1, US2-5, US2-8 och US2-9 med och utan JavaScript. Varje test får en egen IP-adress och en
-egen e-postadress, så att begränsningarna (5 förfrågningar per IP och timme, 3 per e-post och
-dygn) inte stoppar ett annat test. Varje acceptanstest sparar en skärmbild som bevis i PR:ens
-granskningsunderlag (research R30).
+US2-1, US2-5, US2-8, US2-9 och US2-12 med och utan JavaScript. Varje test får en egen
+IP-adress och en egen e-postadress, så att begränsningarna (5 förfrågningar per IP och timme,
+3 per e-post och dygn) inte stoppar ett annat test. Varje acceptanstest sparar en skärmbild som
+bevis i PR:ens granskningsunderlag (research R30).
 """
 
 import json
@@ -14,7 +14,7 @@ from datetime import date, timedelta
 from itertools import count
 
 import pytest
-from playwright.sync_api import Browser, BrowserContext, Page, Route, expect
+from playwright.sync_api import Browser, BrowserContext, Locator, Page, Route, expect
 
 pytestmark = pytest.mark.e2e
 
@@ -412,3 +412,73 @@ def test_us2_s8_blanksteg_runt_organisationsnumret_ger_inget_fel(med_js: Page, e
     _fyll_foretag(med_js, " 556677-8899 ")
     med_js.get_by_label("Fakturaadress").focus()
     expect(med_js.locator("#fel-organisationsnummer")).to_have_count(0)
+
+
+# --- US2-12: obligatoriska fält är markerade (FR-012, T252) ----------------------------------
+
+FORKLARING = "Fält med * måste fyllas i"
+OBLIGATORISKA_I_STEG_1 = ["eventtyp", "datum", "starttid", "timmar", "postnummer", "adress"]
+OBLIGATORISKA_I_STEG_2 = ["namn", "epost", "telefon", "kundtyp"]
+FORETAGSFALT = ["foretagsnamn", "organisationsnummer", "fakturaadress"]
+VALFRIA = ["antal_gaster", "fakturareferens", "faktura_epost", "fritext"]
+
+
+def _stjarnan_syns_men_lases_inte_upp(etikett: Locator) -> None:
+    stjarna = etikett.locator('[aria-hidden="true"]')
+    expect(stjarna).to_have_text("*")
+    expect(stjarna).to_be_visible()
+
+
+def _faltet_sager_att_det_kravs(falt: Locator) -> None:
+    expect(falt).to_have_js_property("required", True)
+    expect(falt).not_to_have_accessible_name(re.compile(r"\*"))
+
+
+def _obligatoriska_ar_markerade(sida: Page, falt: list[str]) -> None:
+    for namn in falt:
+        _stjarnan_syns_men_lases_inte_upp(sida.locator(f'label[for="{namn}"]'))
+        _faltet_sager_att_det_kravs(sida.locator(f"#{namn}"))
+
+
+def _foretagsfalten_ar_markerade(sida: Page) -> None:
+    for namn in FORETAGSFALT:
+        _stjarnan_syns_men_lases_inte_upp(sida.locator(f'label[for="{namn}"]'))
+
+
+def _valfria_ar_omarkerade(sida: Page, falt: list[str]) -> None:
+    for namn in falt:
+        expect(sida.locator(f'label[for="{namn}"]')).not_to_contain_text(re.compile(r"\*|valfritt"))
+
+
+def _godkannandet_ar_markerat(sida: Page) -> None:
+    ruta = sida.locator('[name="samtycke"]')
+    _stjarnan_syns_men_lases_inte_upp(sida.locator("label", has=ruta))
+    _faltet_sager_att_det_kravs(ruta)
+
+
+def test_us2_s12_obligatoriska_falt_ar_markerade_med_javascript(
+    med_js: Page, epost: str, bevis: Bevis
+) -> None:
+    expect(med_js.get_by_text(FORKLARING)).to_be_visible()
+    _obligatoriska_ar_markerade(med_js, OBLIGATORISKA_I_STEG_1)
+    _valfria_ar_omarkerade(med_js, VALFRIA[:1])
+    _fyll_event(med_js)
+    _fortsatt(med_js)
+    _obligatoriska_ar_markerade(med_js, OBLIGATORISKA_I_STEG_2)
+    _foretagsfalten_ar_markerade(med_js)
+    _valfria_ar_omarkerade(med_js, VALFRIA[1:])
+    _fyll_kontakt(med_js, epost)
+    _fortsatt(med_js)
+    _godkannandet_ar_markerat(med_js)
+    bevis(med_js, "us2_s12")
+
+
+def test_us2_s12_obligatoriska_falt_ar_markerade_utan_javascript(
+    utan_js: Page, bevis: Bevis
+) -> None:
+    expect(utan_js.get_by_text(FORKLARING)).to_be_visible()
+    _obligatoriska_ar_markerade(utan_js, OBLIGATORISKA_I_STEG_1 + OBLIGATORISKA_I_STEG_2)
+    _foretagsfalten_ar_markerade(utan_js)
+    _godkannandet_ar_markerat(utan_js)
+    _valfria_ar_omarkerade(utan_js, VALFRIA)
+    bevis(utan_js, "us2_s12_utan_js")
