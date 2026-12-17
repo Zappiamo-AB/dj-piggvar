@@ -23,6 +23,8 @@ Satser = Callable[[Template, str], list[dict[str, Any]]]
 API_HANTERARE = "djpiggvar.ingangar.lambda_api.hantera"
 MEJLHANTERARE = "djpiggvar.ingangar.lambda_utskick.hantera"
 STROMMENS_LASRATTIGHETER = ("dynamodb:GetRecords", "dynamodb:GetShardIterator")
+# Namnet på DriftStacks larmämne, som larmet når med ett ARN (test_grundstackar.py).
+LARMAMNE = "djpiggvar-larm"
 
 
 def _api_beteendets_origin(site: Template) -> dict[str, Any]:
@@ -209,6 +211,14 @@ def _strommens_filter(mall: Template) -> list[dict[str, Any]]:
     return [json.loads(f["Pattern"]) for f in filter_]
 
 
+def _arn_text(arn: Any) -> str:
+    """Ett ARN som text. CDK skriver det som en Fn::Join, där partitionen är en referens."""
+    if isinstance(arn, str):
+        return arn
+    delar = arn["Fn::Join"][1]
+    return "".join(del_ if isinstance(del_, str) else "<ref>" for del_ in delar)
+
+
 def _pk_villkoret(monster: dict[str, Any]) -> Any:
     """Villkoret på pk, som strömmen kan filtrera på i nyckeln eller i den nya posten."""
     post = monster["dynamodb"].get("Keys") or monster["dynamodb"].get("NewImage")
@@ -292,7 +302,7 @@ def test_t077_larmet_galler_nar_kon_inte_ar_tom(mallar: dict[str, Template], sta
 @STEGEN
 def test_t077_larmet_skickar_till_larmamnet(mallar: dict[str, Template], stack: str) -> None:
     (atgard,) = _larmet(mallar[stack])["AlarmActions"]
-    assert "larm" in json.dumps(atgard).lower()
+    assert _arn_text(atgard).endswith(f":sns:eu-north-1:111111111111:{LARMAMNE}")
 
 
 @STEGEN

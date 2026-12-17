@@ -3,6 +3,9 @@
 import pytest
 from aws_cdk.assertions import Match, Template
 
+# Namnet på larmämnet, som larmet i varje ApiStack pekar på (test_api_stack.py).
+LARMAMNE = "djpiggvar-larm"
+
 
 def test_certifikatet_fran_us_east_1_kopplas_till_domanen(mallar: dict[str, Template]) -> None:
     mallar["site"].has_resource_properties(
@@ -146,6 +149,11 @@ def test_ses_identiteten_har_easy_dkim_och_egen_mail_from(mallar: dict[str, Temp
             },
         },
     )
+
+
+def test_t077_larmamnet_har_namnet_som_larmet_pekar_pa(mallar: dict[str, Template]) -> None:
+    """Larmet för kön med misslyckade utskick når ämnet med ett ARN (test_api_stack.py)."""
+    mallar["drift"].has_resource_properties("AWS::SNS::Topic", {"TopicName": LARMAMNE})
 
 
 def test_ses_identiteten_skapas_bara_i_driftstacken(mallar: dict[str, Template]) -> None:
