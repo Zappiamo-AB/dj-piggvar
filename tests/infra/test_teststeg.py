@@ -1,4 +1,4 @@
-"""CDK assertions för teststeget (research R29, T148, T189).
+"""CDK assertions för teststeget (research R29, T148, T189, T256).
 
 Teststeget har egna stackar, en egen tabell och adressen test.djpiggvar.zappiamo.se, och
 stänger ute sökmotorer med X-Robots-Tag och robots.txt. Teststegets mejl-Lambda får bara
@@ -179,4 +179,14 @@ def test_t189_produktionens_mejl_lambda_har_ingen_begransning_av_mottagare(
     mallar: dict[str, Template], satser_for_funktion: Satser
 ) -> None:
     sats = _mejl_lambdans_ses_sats(mallar["api"], satser_for_funktion)
-    assert "Condition" not in sats
+    assert MOTTAGARE not in json.dumps(sats.get("Condition", {}))
+
+
+def test_t256_teststegets_ses_sats_har_avsandaren_och_mottagarna(
+    mallar: dict[str, Template], satser_for_funktion: Satser
+) -> None:
+    """T256 lägger till villkoret på avsändaren, och T189:s villkor ligger kvar i samma sats."""
+    sats = _mejl_lambdans_ses_sats(mallar["test_api"], satser_for_funktion)
+    assert set(sats["Condition"]) == {"StringEquals", "ForAllValues:StringLike", "Null"}
+    assert _tillatna_mottagare(sats) == TILLATNA_MOTTAGARE
+    assert _maste_ha_mottagare(sats)

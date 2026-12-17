@@ -6,10 +6,15 @@ API-Lambdan bara får de rättigheter på tabellen som data-model §6 anger.
 
 Kontrollerar T077: strömmen, mejl-Lambdan, omförsöken, kön för misslyckade utskick, larmet
 och mejl-Lambdans rättigheter enligt data-model §6 och research R6.
+
+Kontrollerar T256: mejl-Lambdan får `ses:SendEmail` på alla identiteter i regionen, men bara
+från företagets adress i config/foretag.toml.
 """
 
 import json
+import tomllib
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -25,6 +30,7 @@ MEJLHANTERARE = "djpiggvar.ingangar.lambda_utskick.hantera"
 STROMMENS_LASRATTIGHETER = ("dynamodb:GetRecords", "dynamodb:GetShardIterator")
 # Namnet på DriftStacks larmämne, som larmet når med ett ARN (test_grundstackar.py).
 LARMAMNE = "djpiggvar-larm"
+PROJEKTROT = Path(__file__).resolve().parents[2]
 
 
 def _api_beteendets_origin(site: Template) -> dict[str, Any]:
@@ -325,15 +331,34 @@ def test_t077_mejl_lambdan_far_lasa_strommen(
     assert set(STROMMENS_LASRATTIGHETER) <= set(_atgarder_pa(satser, strommen))
 
 
+def _mejl_lambdans_ses_sats(mall: Template, satser_for_funktion: Satser) -> dict[str, Any]:
+    (sats,) = _satser_med_tjanst(satser_for_funktion(mall, MEJLHANTERARE), "ses")
+    return sats
+
+
+def _foretagets_epost() -> str:
+    """Företagets adress i config/foretag.toml, som mejlen skickas från."""
+    foretag = PROJEKTROT / "config" / "foretag.toml"
+    return str(tomllib.loads(foretag.read_text(encoding="utf-8"))["epost"])
+
+
 @STEGEN
-def test_t077_mejl_lambdan_far_skicka_fran_ses_identiteten(
+def test_t256_mejl_lambdan_far_skicka_fran_alla_identiteter_i_regionen(
     mallar: dict[str, Template], stack: str, satser_for_funktion: Satser
 ) -> None:
-    ses = _satser_med_tjanst(satser_for_funktion(mallar[stack], MEJLHANTERARE), "ses")
-    (sats,) = ses
+    sats = _mejl_lambdans_ses_sats(mallar[stack], satser_for_funktion)
     assert _som_lista(sats["Action"]) == ["ses:SendEmail"]
     (resurs,) = _som_lista(sats["Resource"])
-    assert "identity/zappiamo.se" in json.dumps(resurs)
+    assert _arn_text(resurs).endswith(":ses:eu-north-1:111111111111:identity/*")
+
+
+@STEGEN
+def test_t256_mejl_lambdan_far_bara_skicka_fran_foretagets_adress(
+    mallar: dict[str, Template], stack: str, satser_for_funktion: Satser
+) -> None:
+    sats = _mejl_lambdans_ses_sats(mallar[stack], satser_for_funktion)
+    avsandare = sats["Condition"]["StringEquals"]["ses:FromAddress"]
+    assert _som_lista(avsandare) == [_foretagets_epost()]
 
 
 @STEGEN
