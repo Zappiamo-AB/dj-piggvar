@@ -6,7 +6,7 @@ huvuden, så att SES får samma adresser som mejlet visar. Lambdan har bara `ses
 """
 
 from email.utils import getaddresses, parseaddr
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import boto3
 from botocore.exceptions import BotoCoreError, ClientError
@@ -16,9 +16,11 @@ from djpiggvar.utskick.tillampning.portar import SandningMisslyckades
 if TYPE_CHECKING:
     from email.message import EmailMessage
 
+    from mypy_boto3_sesv2 import SESV2Client
+
 
 class SesMejlSandare:
-    def __init__(self, klient: Any | None = None) -> None:
+    def __init__(self, klient: "SESV2Client | None" = None) -> None:
         self._klient = klient or boto3.client("sesv2")
 
     def skicka(self, meddelande: "EmailMessage") -> str:

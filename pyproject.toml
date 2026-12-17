@@ -12,7 +12,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "boto3>=1.35",
-    "boto3-stubs[dynamodb,ses]>=1.35",
+    "boto3-stubs[dynamodb,sesv2]>=1.35",
     "hypothesis>=6.112",
     "import-linter>=2.1",
     "moto[dynamodb,ses]>=5.0",
