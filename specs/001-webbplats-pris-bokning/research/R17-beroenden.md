@@ -18,6 +18,7 @@ Del av [research för 001-webbplats-pris-bokning](../research.md).
 | uv | verktyg | Snabb och låst Python-miljö, paketerar Lambdan |
 | import-linter | utveckling | Arkitekturkontrollen i constitution VIII: lager och kontextgränser (R27) |
 | Pillow | utveckling | Jämför skärmbilder före och efter i den visuella granskningen (R30) |
+| pytest-timeout | utveckling | En tidsgräns per test, så att ett test som hänger fäller sig självt med namn och stackspår i stället för att låsa hela körningen (R39 punkt 5, ägarens beslut 2026-12-17). Playwrights egna gränser gäller inte `page.evaluate` eller att starta och stänga webbläsaren |
 | sanity (Sanity Studio, React) | `cms/` (Node, revision 2) | Redigeringsverktyget och innehållsmodellen som kod (R18). Körs inte på sajten |
 | @sanity/cli | CI (via npx) | Driftsätta Studio och exportera dataset (R24) |
 

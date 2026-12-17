@@ -54,7 +54,7 @@ Tekniskt angreppssätt (detaljer och alternativ i [research.md](./research.md)):
 kalkylatorn, formuläret och mixspelaren, samt för innehållsmodellen i Sanity Studio.
 
 **Primary Dependencies**: Jinja2, Pydantic v2, tzdata, boto3, aws-cdk-lib, Sanity Studio (bara i
-`cms/`). Utveckling: pytest, pytest-cov, Hypothesis, moto, pytest-playwright, ruff, mypy,
+`cms/`). Utveckling: pytest, pytest-cov, pytest-timeout, Hypothesis, moto, pytest-playwright, ruff, mypy,
 typescript, Biome, Lighthouse CI, uv. Motivering per beroende i
 [research R17](./research/R17-beroenden.md).
 

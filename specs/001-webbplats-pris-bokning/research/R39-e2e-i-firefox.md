@@ -1,4 +1,4 @@
-# R39. End-to-end-testerna i Firefox (beslut 2026-12-17)
+# R39. End-to-end-testerna i Firefox och tidsgränser för testerna (beslut 2026-12-17)
 
 Del av [research för 001-webbplats-pris-bokning](../research.md).
 
@@ -25,6 +25,17 @@ Chromium (Pixel 7) för SC-012.
 4. Skärmbilderna i granskningsunderlaget (`bevis`, research R30) tas bara i Chromium, så att
    underlaget har en bild per scenario som förut. Huvudagentens val, eftersom en andra bild av
    samma slutläge inte hjälper granskaren.
+5. *"Skapa också en övergripande time-out-mekanism för playwright-testerna"* (ägaren
+   2026-12-17, efter att `make e2e` med Firefox hade hängt i över två timmar utan att något
+   test föll). Playwrights egna gränser (30 s för klick, väntan och `expect`) gäller inte
+   `page.evaluate`, start och stängning av webbläsaren eller fixturerna, och CI-jobben hade
+   ingen gräns (GitHubs förval är 6 timmar). Mekanismen har två lager:
+   - en tidsgräns per test med pytest-timeout (nytt utvecklingsberoende, R17), satt i
+     pytests inställningar så att den gäller `make e2e`, `make check` och CI. Ett test som
+     når gränsen fäller sig självt med namn och stackspår, och körningen går vidare. Fixturer
+     som bygger sajten en gång per körning får räknas in, så gränsen sätts så att bygget ryms;
+   - `timeout-minutes` på varje jobb i `.github/workflows/` som kör tester, som ett yttre skydd
+     om pytest själv hänger.
 
 **Skäl**: Firefox har en egen motor (Gecko), skild från Chromium och WebKit, och en del
 besökare använder den på datorn. Fel i CSS, formulär och skript som bara syns i Gecko fångas
