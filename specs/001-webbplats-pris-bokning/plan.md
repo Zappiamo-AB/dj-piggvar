@@ -63,7 +63,8 @@ Content Lake (redaktionellt innehåll och bilder, EU). Prisregler i TOML och pos
 båda i repot. S3 för sajten, bildcache och säkerhetskopior av innehållet.
 
 **Testing**: pytest (enhet, egenskaper, integration med moto, innehållsmappning), pytest-playwright
-(end-to-end med och utan JavaScript, nätverkstest för tredje part), tester av den byggda sajten,
+(end-to-end med och utan JavaScript i Chromium och Firefox, mobillayouten i Chromium och WebKit
+(R39), nätverkstest för tredje part), tester av den byggda sajten,
 Lighthouse CI och CDK assertions. Kodtester bygger från en ögonblicksbild av innehållet, och
 publiceringsflödet testar det riktiga innehållet (R15). Tester mot Sanity körs mot ett eget
 testprojekt och testmiljön (R31).
