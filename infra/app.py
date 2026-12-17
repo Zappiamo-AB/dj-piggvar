@@ -23,9 +23,17 @@ def _kontext(nyckel: str) -> str | None:
     return str(varde) if varde else None
 
 
+def _lista(nyckel: str) -> list[str]:
+    """En lista i cdk.json. Saknas den stoppas syntesen med nyckelns namn i felet."""
+    varde = app.node.try_get_context(nyckel)
+    if not isinstance(varde, list):
+        raise ValueError(f"{nyckel} i cdk.json ska vara en lista med e-postadresser")
+    return [str(adress) for adress in varde]
+
+
 lambda_paket = str(_kontext("lambda_paket"))
 ses_doman = str(_kontext("ses_doman"))
-tillatna_mottagare = [str(adress) for adress in app.node.try_get_context("test_tillatna_mottagare")]
+tillatna_mottagare = _lista("test_tillatna_mottagare")
 produktion = skapa_steg(
     app,
     steg_for_produktion(str(_kontext("doman")), _kontext("certifikat_arn"), lambda_paket),
