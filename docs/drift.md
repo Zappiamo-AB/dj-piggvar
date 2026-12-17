@@ -297,7 +297,7 @@ står i research R1.
 ### Kall start i produktion (T249, 2026-12-16)
 
 Mätt mot https://djpiggvar.zappiamo.se efter driftsättningen av T186 (1769 MB med `.pyc`), med
-samma anrop och `curl` från utvecklarens dator. Tre omgångar med 21 minuters mellanrum, utan
+samma anrop och `curl` från utvecklarens dator. Tre omgångar med cirka 21 minuters mellanrum, utan
 andra anrop däremellan. Varje omgång var ett kallt anrop följt av tio varma.
 
 | Kall start (UTC) | Klienten | Uppstart | Första anropet | I Lambdan totalt |
@@ -310,7 +310,7 @@ Varmt (30 anrop): 0,14–0,32 s i klienten och 7–9 ms i Lambdan. Avvikaren fr�
 tillbaka.
 
 **Resultat mot SC-001**: i Lambdan blir det som i teststacken, cirka 0,63 s mot 1,16 s förut.
-Utanför Lambdan går 0,45–0,57 s, mot cirka 0,25 s i teststacken, ungefär som de 0,45 s i T057.
+Utanför Lambdan går 0,44–0,57 s, mot cirka 0,25 s i teststacken, ungefär som de 0,45 s i T057.
 Med kalkylatorns 250 ms blir kall start cirka 1,3–1,45 s, mot 1,9 s förut. `curl` öppnar en ny
 anslutning med DNS-uppslag och TLS för varje anrop, medan en besökare redan har en öppen
 anslutning till samma värd när sidan har laddats. Siffrorna är därför troligen något högre än
