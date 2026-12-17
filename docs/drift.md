@@ -294,8 +294,30 @@ anropet 160–173 ms.
 Det är cirka 0,1 s över SC-001. Ägaren godtar det tills vidare (2026-12-16). Vad som återstår
 står i research R1.
 
-Kall start mäts igen i produktion efter driftsättningen av T186 (T249: minst tre kalla starter
-och fler varma anrop), och efter US2, när mejl-Lambdan och fler beroenden kommer.
+### Kall start i produktion (T249, 2026-12-16)
+
+Mätt mot https://djpiggvar.zappiamo.se efter driftsättningen av T186 (1769 MB med `.pyc`), med
+samma anrop och `curl` från utvecklarens dator. Tre omgångar med 21 minuters mellanrum, utan
+andra anrop däremellan. Varje omgång var ett kallt anrop följt av tio varma.
+
+| Kall start (UTC) | Klienten | Uppstart | Första anropet | I Lambdan totalt |
+|------------------|----------|----------|----------------|------------------|
+| 21:43 | 1,19 s | 430 ms | 190 ms | 0,62 s |
+| 22:04 | 1,15 s | 469 ms | 191 ms | 0,66 s |
+| 22:26 | 1,07 s | 452 ms | 178 ms | 0,63 s |
+
+Varmt (30 anrop): 0,14–0,32 s i klienten och 7–9 ms i Lambdan. Avvikaren från T057 kom inte
+tillbaka.
+
+**Resultat mot SC-001**: i Lambdan blir det som i teststacken, cirka 0,63 s mot 1,16 s förut.
+Utanför Lambdan går 0,45–0,57 s, mot cirka 0,25 s i teststacken, ungefär som de 0,45 s i T057.
+Med kalkylatorns 250 ms blir kall start cirka 1,3–1,45 s, mot 1,9 s förut. `curl` öppnar en ny
+anslutning med DNS-uppslag och TLS för varje anrop, medan en besökare redan har en öppen
+anslutning till samma värd när sidan har laddats. Siffrorna är därför troligen något högre än
+vad en besökare upplever. Ägaren godtar prestandan tills vidare och vill pröva den själv innan
+nya beslut fattas (2026-12-17, research R1, *Avvikelse från SC-001*).
+
+Kall start mäts igen efter US2, när mejl-Lambdan och fler beroenden kommer.
 
 ## 6. Mejl via SES (T080, T188)
 
