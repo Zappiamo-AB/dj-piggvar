@@ -430,7 +430,9 @@ def _stjarnan_syns_men_lases_inte_upp(etikett: Locator) -> None:
 
 
 def _faltet_sager_att_det_kravs(falt: Locator) -> None:
-    expect(falt).to_have_js_property("required", True)
+    # Attributet, inte egenskapen: `to_have_js_property` kör sidans JavaScript och svarar
+    # aldrig i Firefox när JavaScript är avstängt (T255).
+    expect(falt).to_have_attribute("required", "")
     expect(falt).not_to_have_accessible_name(re.compile(r"\*"))
 
 

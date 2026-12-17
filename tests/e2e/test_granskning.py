@@ -32,9 +32,13 @@ def _sidor(dist: Path) -> dict[str, str]:
 
 
 @pytest.fixture
-def katalog(granskning: Path | None) -> Path:
+def katalog(granskning: Path | None, browser_name: str) -> Path:
+    """Underlaget tas bara i Chromium, så att Firefox inte skriver över bilderna och videon
+    (research R39 punkt 4)."""
     if granskning is None:
         pytest.skip("GRANSKNING_KATALOG är inte satt")
+    if browser_name != "chromium":
+        pytest.skip("granskningsunderlaget tas bara i Chromium")
     return granskning
 
 

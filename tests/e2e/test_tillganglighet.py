@@ -86,7 +86,7 @@ def test_wcag21aa_kalkylatorn_efter_berakning(
 # genomskinliga bakgrunder läggs ovanpå varandra upp till den första som täcker.
 
 MINSTA_KONTRAST = 4.5  # WCAG 2.1 AA, kriterium 1.4.3 (FR-058)
-WEBBLASARENS_LANKFARGER = [(0, 0, 238), (85, 26, 139)]  # blå och besökt i Chromium och WebKit
+WEBBLASARENS_LANKFARGER = [(0, 0, 238), (85, 26, 139)]  # blå och besökt i Chromium och Firefox
 BEVIS_PER_TEMA = {"klubb": "us3_s9", "dag": "us3_s9_dag"}
 
 MAT_LANKAR = """
