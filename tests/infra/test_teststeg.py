@@ -33,18 +33,31 @@ def _teststeg_utan_mottagare(doman: str, certifikat_arn: str | None, paket: str)
 
 
 @pytest.mark.parametrize(
-    ("skapa", "api", "site"),
+    ("skapa", "stacknamn"),
     [
-        (_teststeg_utan_mottagare, "DjPiggvarTestApi", "DjPiggvarTestSite"),
-        (steg_for_produktion, "DjPiggvarApi", "DjPiggvarSite"),
+        (_teststeg_utan_mottagare, ("DjPiggvarTestApi", "DjPiggvarTestSite")),
+        (steg_for_produktion, ("DjPiggvarApi", "DjPiggvarSite")),
     ],
 )
 def test_stegen_har_egna_stackar_och_produktionen_behaller_sina_namn(
-    lambdapaket: Path, skapa: Callable[[str, str | None, str], Steg], api: str, site: str
+    lambdapaket: Path,
+    ses_doman: str,
+    skapa: Callable[[str, str | None, str], Steg],
+    stacknamn: tuple[str, str],
 ) -> None:
     steg = skapa("exempel.se", None, str(lambdapaket))
-    stackar = skapa_steg(cdk.App(), steg, env=None, ses_doman="exempel.se")
-    assert (stackar.api.stack_name, stackar.site.stack_name) == (api, site)
+    stackar = skapa_steg(cdk.App(), steg, env=None, ses_doman=ses_doman)
+    assert (stackar.api.stack_name, stackar.site.stack_name) == stacknamn
+
+
+@pytest.mark.parametrize("skapa", [_teststeg_utan_mottagare, steg_for_produktion])
+def test_t256_syntesen_stoppas_nar_avsandaren_inte_ligger_i_ses_domanen(
+    lambdapaket: Path, skapa: Callable[[str, str | None, str], Steg]
+) -> None:
+    """Ett mejl från en adress utanför SES-identiteten skulle nekas vid varje utskick i drift."""
+    steg = skapa("exempel.se", None, str(lambdapaket))
+    with pytest.raises(ValueError, match="SES-domänen"):
+        skapa_steg(cdk.App(), steg, env=None, ses_doman="exempel.se")
 
 
 def test_teststeget_har_en_egen_tabell(mallar: dict[str, Template]) -> None:
