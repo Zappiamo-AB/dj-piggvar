@@ -1,6 +1,9 @@
 """Strukturerade JSON-loggar utan personuppgifter (constitution, Säkerhet och drift).
 
 Loggar innehåller referensnummer och tekniska id:n, aldrig namn, e-post, telefon eller adress.
+
+Loggaren har egen nivå INFO. Lambdas Python-runtime sätter rotloggaren på WARNING, och utan
+egen nivå skulle INFO-posterna inte nå CloudWatch (T257).
 """
 
 import json
@@ -8,6 +11,7 @@ import logging
 from typing import Any
 
 LOGGARE = logging.getLogger("djpiggvar")
+LOGGARE.setLevel(logging.INFO)
 PERSONUPPGIFTER = frozenset(
     {"namn", "epost", "telefon", "adress", "fritext", "fakturaadress", "foretagsnamn", "ip"}
 )

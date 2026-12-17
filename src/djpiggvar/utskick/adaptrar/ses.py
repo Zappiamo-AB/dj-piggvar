@@ -32,6 +32,17 @@ class SesMejlSandare:
                 Destination={"ToAddresses": mottagare},
                 Content={"Raw": {"Data": meddelande.as_bytes()}},
             )
-        except (ClientError, BotoCoreError) as fel:
+        except ClientError as fel:
+            raise SandningMisslyckades(_felkoden(fel)) from fel
+        except BotoCoreError as fel:
             raise SandningMisslyckades(type(fel).__name__) from fel
         return str(svar["MessageId"])
+
+
+def _felkoden(fel: ClientError) -> str:
+    """AWS felkod, till exempel `AccessDenied` (T257).
+
+    Bara koden, inte felmeddelandet, eftersom SES skriver e-postadresser i meddelandet
+    (contracts/mejl.md, Leverans).
+    """
+    return str(fel.response.get("Error", {}).get("Code", "ClientError"))
