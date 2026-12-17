@@ -21,6 +21,7 @@ from aws_cdk import aws_sns_subscriptions as prenumerationer
 from constructs import Construct
 
 from stackar.site_stack import SiteStack
+from stackar.steg_installningar import LARMAMNE
 
 GITHUB_OIDC = "token.actions.githubusercontent.com"
 
@@ -38,7 +39,7 @@ class DriftStack(Stack):
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)  # type: ignore[arg-type]
 
-        self.larm = sns.Topic(self, "Larm", display_name="DJ Piggvar larm")
+        self.larm = sns.Topic(self, "Larm", topic_name=LARMAMNE, display_name="DJ Piggvar larm")
         self.larm.add_subscription(prenumerationer.EmailSubscription(larm_epost))
 
         leverantor = iam.OpenIdConnectProvider(

@@ -1,12 +1,16 @@
 """Gemensamt för CDK assertions-testerna: bygger båda stegen mot ett fejkat Lambda-paket.
 
 Nycklarna utan prefix (`api`, `site`, `drift`) är produktionen, och `test_api` och `test_site`
-är teststeget (research R29, T148).
+är teststeget (research R29, T148). SES-domänen och testmiljöns tillåtna mottagare läses ur
+infra/cdk.json, så att testerna prövar de värden som driftsätts (T077, T189).
 """
 
+import json
 import sys
 import zipfile
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -25,20 +29,33 @@ TESTCERTIFIKAT = (
 )
 
 
+def cdk_kontext() -> dict[str, Any]:
+    """Kontexten i infra/cdk.json, samma värden som app.py läser."""
+    cdk_json = Path(__file__).resolve().parents[2] / "infra" / "cdk.json"
+    innehall = json.loads(cdk_json.read_text(encoding="utf-8"))
+    return dict(innehall["context"])
+
+
 def _bygg(paket: Path, certifikat_arn: str | None) -> dict[str, Template]:
     app = cdk.App()
+    kontext = cdk_kontext()
     stockholm = cdk.Environment(account="111111111111", region="eu-north-1")
     produktion = skapa_steg(
         app,
         steg_for_produktion("djpiggvar.zappiamo.se", certifikat_arn, str(paket)),
         env=stockholm,
+        ses_doman=kontext["ses_doman"],
     )
     test = skapa_steg(
         app,
         steg_for_test(
-            "test.djpiggvar.zappiamo.se", TESTCERTIFIKAT if certifikat_arn else None, str(paket)
+            "test.djpiggvar.zappiamo.se",
+            TESTCERTIFIKAT if certifikat_arn else None,
+            str(paket),
+            kontext.get("test_tillatna_mottagare", []),
         ),
         env=stockholm,
+        ses_doman=kontext["ses_doman"],
     )
     drift = DriftStack(
         app,
@@ -48,7 +65,7 @@ def _bygg(paket: Path, certifikat_arn: str | None) -> dict[str, Template]:
         sajter=[produktion.site, test.site],
         env=stockholm,
     )
-    SesIdentitet(drift, "SesIdentitet", doman="zappiamo.se")
+    SesIdentitet(drift, "SesIdentitet", doman=kontext["ses_doman"])
     return {
         "api": Template.from_stack(produktion.api),
         "site": Template.from_stack(produktion.site),
@@ -74,3 +91,34 @@ def mallar(lambdapaket: Path) -> dict[str, Template]:
 @pytest.fixture(scope="session")
 def mallar_utan_certifikat(lambdapaket: Path) -> dict[str, Template]:
     return _bygg(lambdapaket, None)
+
+
+Satser = Callable[[Template, str], list[dict[str, Any]]]
+
+
+def _funktionens_roll(mall: Template, hanterare: str) -> str:
+    """Det logiska id:t för rollen som Lambda-funktionen med hanteraren kör som."""
+    (funktion,) = mall.find_resources(
+        "AWS::Lambda::Function", {"Properties": {"Handler": hanterare}}
+    ).values()
+    return str(funktion["Properties"]["Role"]["Fn::GetAtt"][0])
+
+
+def _rollens_satser(mall: Template, roll: str) -> list[dict[str, Any]]:
+    policyer = mall.find_resources("AWS::IAM::Policy").values()
+    return [
+        sats
+        for policy in policyer
+        if {"Ref": roll} in policy["Properties"]["Roles"]
+        for sats in policy["Properties"]["PolicyDocument"]["Statement"]
+    ]
+
+
+def _satser_for_funktion(mall: Template, hanterare: str) -> list[dict[str, Any]]:
+    return _rollens_satser(mall, _funktionens_roll(mall, hanterare))
+
+
+@pytest.fixture
+def satser_for_funktion() -> Satser:
+    """Policysatserna för Lambda-funktionen med en viss hanterare (minsta behörighet, §6)."""
+    return _satser_for_funktion
