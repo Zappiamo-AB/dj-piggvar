@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-11
 
-**Status**: Approved, revision 6 (2026-12-17, godkänns med merge av PR:en för issue #125).
+**Status**: Approved, revision 6 (2026-12-17, godkänns med merge av PR #127).
 Revision 5 godkändes 2026-12-15 (PR #113), revision 4 2026-12-13 (PR #80), revision 3 2026-12-13, revision 2 2026-12-12 och
 revision 1 2026-12-11.
 
