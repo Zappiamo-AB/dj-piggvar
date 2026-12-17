@@ -1,11 +1,15 @@
-"""CDK assertions för teststeget (research R29, T148).
+"""CDK assertions för teststeget (research R29, T148, T189).
 
 Teststeget har egna stackar, en egen tabell och adressen test.djpiggvar.zappiamo.se, och
-stänger ute sökmotorer med X-Robots-Tag och robots.txt. Produktionen påverkas inte.
+stänger ute sökmotorer med X-Robots-Tag och robots.txt. Teststegets mejl-Lambda får bara
+skicka till SES-simulatorn och de tillåtna mottagarna i infra/cdk.json. Produktionen påverkas
+inte.
 """
 
+import json
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import aws_cdk as cdk
 import pytest
@@ -14,22 +18,32 @@ from aws_cdk.assertions import Match, Template
 from stackar.steg import skapa_steg
 from stackar.steg_installningar import Steg, steg_for_produktion, steg_for_test
 
+MEJLHANTERARE = "djpiggvar.ingangar.lambda_utskick.hantera"
+MOTTAGARE = "ses:Recipients"
+# SES-simulatorn (research R29) och ägarens beslut 2026-12-17 om test_tillatna_mottagare.
+TILLATNA_MOTTAGARE = ["*@simulator.amazonses.com", "djpiggvar@zappiamo.se"]
+
 
 def _robots_beteende() -> dict[str, object]:
     return Match.object_like({"PathPattern": "/robots.txt"})  # type: ignore[no-any-return]
 
 
+def _teststeg_utan_mottagare(doman: str, certifikat_arn: str | None, paket: str) -> Steg:
+    return steg_for_test(doman, certifikat_arn, paket, [])
+
+
 @pytest.mark.parametrize(
     ("skapa", "api", "site"),
     [
-        (steg_for_test, "DjPiggvarTestApi", "DjPiggvarTestSite"),
+        (_teststeg_utan_mottagare, "DjPiggvarTestApi", "DjPiggvarTestSite"),
         (steg_for_produktion, "DjPiggvarApi", "DjPiggvarSite"),
     ],
 )
 def test_stegen_har_egna_stackar_och_produktionen_behaller_sina_namn(
     lambdapaket: Path, skapa: Callable[[str, str | None, str], Steg], api: str, site: str
 ) -> None:
-    stackar = skapa_steg(cdk.App(), skapa("exempel.se", None, str(lambdapaket)), env=None)
+    steg = skapa("exempel.se", None, str(lambdapaket))
+    stackar = skapa_steg(cdk.App(), steg, env=None, ses_doman="exempel.se")
     assert (stackar.api.stack_name, stackar.site.stack_name) == (api, site)
 
 
@@ -102,3 +116,67 @@ def test_produktionen_har_ingen_egen_robots_txt_i_cloudfront(mallar: dict[str, T
 
 def test_teststeget_har_en_origin_access_control(mallar: dict[str, Template]) -> None:
     mallar["test_site"].resource_count_is("AWS::CloudFront::OriginAccessControl", 1)
+
+
+# T189: testmiljöns mejl-Lambda får bara skicka till tillåtna mottagare (research R29).
+
+Satser = Callable[[Template, str], list[dict[str, Any]]]
+
+
+def _ses_satser(satser: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [sats for sats in satser if "ses:" in json.dumps(sats["Action"])]
+
+
+def _alla_satser(mall: Template) -> list[dict[str, Any]]:
+    """Satserna i alla policyer i stacken, oavsett vilken roll de gäller."""
+    return [
+        sats
+        for policy in mall.find_resources("AWS::IAM::Policy").values()
+        for sats in policy["Properties"]["PolicyDocument"]["Statement"]
+    ]
+
+
+def _mejl_lambdans_ses_sats(mall: Template, satser_for_funktion: Satser) -> dict[str, Any]:
+    (sats,) = _ses_satser(satser_for_funktion(mall, MEJLHANTERARE))
+    return sats
+
+
+def _tillatna_mottagare(sats: dict[str, Any]) -> list[str]:
+    varden = sats["Condition"]["ForAllValues:StringLike"][MOTTAGARE]
+    return sorted(varden if isinstance(varden, list) else [varden])
+
+
+def _maste_ha_mottagare(sats: dict[str, Any]) -> bool:
+    """Null-kontrollen: med värdet false nekas ett anrop som saknar mottagare."""
+    return str(sats["Condition"]["Null"][MOTTAGARE]).lower() == "false"
+
+
+def test_t189_teststegets_mejl_lambda_skickar_bara_till_tillatna_mottagare(
+    mallar: dict[str, Template], satser_for_funktion: Satser
+) -> None:
+    sats = _mejl_lambdans_ses_sats(mallar["test_api"], satser_for_funktion)
+    assert sats["Action"] in ("ses:SendEmail", ["ses:SendEmail"])
+    assert _tillatna_mottagare(sats) == TILLATNA_MOTTAGARE
+
+
+def test_t189_teststegets_mejl_lambda_nekas_ett_anrop_utan_mottagare(
+    mallar: dict[str, Template], satser_for_funktion: Satser
+) -> None:
+    sats = _mejl_lambdans_ses_sats(mallar["test_api"], satser_for_funktion)
+    assert _maste_ha_mottagare(sats)
+
+
+def test_t189_ingen_annan_sats_i_teststeget_slapper_igenom_mejl(
+    mallar: dict[str, Template],
+) -> None:
+    ses = _ses_satser(_alla_satser(mallar["test_api"]))
+    assert ses
+    assert all(_tillatna_mottagare(sats) == TILLATNA_MOTTAGARE for sats in ses)
+    assert all(_maste_ha_mottagare(sats) for sats in ses)
+
+
+def test_t189_produktionens_mejl_lambda_har_ingen_begransning_av_mottagare(
+    mallar: dict[str, Template], satser_for_funktion: Satser
+) -> None:
+    sats = _mejl_lambdans_ses_sats(mallar["api"], satser_for_funktion)
+    assert "Condition" not in sats
