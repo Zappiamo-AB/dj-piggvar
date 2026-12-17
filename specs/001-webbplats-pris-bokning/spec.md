@@ -317,7 +317,9 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   en * efter etiketten på varje obligatoriskt fält, också kalkylatorns fält och godkännandet i
   FR-013, och texten "Fält med * måste fyllas i" överst i formuläret. Valfria fält får ingen
   markering. Stjärnan läses inte upp av en skärmläsare, som i stället får veta att fältet är
-  obligatoriskt från fältet självt. *(Ändrad i revision 6, issue #125.)*
+  obligatoriskt från fältet självt. Företagsfälten har alltid *, och med JavaScript blir de
+  obligatoriska för skärmläsaren när besökaren väljer Företag. Utan JavaScript står texten
+  "Fylls i om du bokar som företag" vid dem. *(Ändrad i revision 6, issue #125.)*
 - **FR-013**: Besökaren MÅSTE godkänna hanteringen av personuppgifter innan förfrågan skickas,
   med en länk till integritetsinformationen.
 - **FR-014**: Systemet MÅSTE räkna om priset vid inskick och använda det omräknade priset i
@@ -478,8 +480,9 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   tillval) när JavaScript är påslaget, och MÅSTE ignorera ett värde som inte är giltigt. Utan
   JavaScript visas formuläret som vanligt, utan ifyllda värden, som för `?eventtyp=` i US3-4.
 - **FR-058** *(ny 2026-12-17, revision 6, issue #125)*: Varje länk på sajten och i mejlen MÅSTE
-  ha minst 4,5:1 i kontrast mot bakgrunden den står på (WCAG 2.1 AA, kriterium 1.4.3), också
-  mot `surface-raised`, i båda temana. Ingen länk får visas med webbläsarens förvalda färger.
+  ha minst 4,5:1 i kontrast mot varje bakgrund den kan stå på (WCAG 2.1 AA, kriterium 1.4.3),
+  i båda temana. En länk i löptext kan stå på `bg`, `surface` och `surface-raised`. Menyn och
+  sidfoten står bara på `bg`. Ingen länk får visas med webbläsarens förvalda färger.
   En länk i löptext MÅSTE vara understruken, så att den inte skiljs ut bara med färg
   (kriterium 1.4.1). Länkar som ser ut som knappar, menyn och sidfoten följer sina komponenter i
   designsystemet men har samma krav på kontrast.
