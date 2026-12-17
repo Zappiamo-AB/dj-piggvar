@@ -4,8 +4,8 @@
 
 **Created**: 2026-12-11
 
-**Status**: Approved, revision 5 (2026-12-15, godkänns med merge av PR #113).
-Revision 4 godkändes 2026-12-13 (PR #80), revision 3 2026-12-13, revision 2 2026-12-12 och
+**Status**: Approved, revision 6 (2026-12-17, godkänns med merge av PR:en för issue #125).
+Revision 5 godkändes 2026-12-15 (PR #113), revision 4 2026-12-13 (PR #80), revision 3 2026-12-13, revision 2 2026-12-12 och
 revision 1 2026-12-11.
 
 **Input**: User description: "Webbplats för DJ Piggvar på djpiggvar.zappiamo.se där besökaren får ett
@@ -27,6 +27,7 @@ DJ-verksamhet."
 | 3 | 2026-12-13 | Ägarens beslut i issue #43: grundpaketet kostar 3 200 kr och extra timme 800 kr exkl. moms (ändrade FR-002, FR-003 och beloppen i US1-1–US1-7). Sidfoten länkar bara till områdessidorna för Östergötland och Göteborgsregionen (ändrad FR-046). Prismodellen listar inte tillvalen, eftersom kalkylatorn visar dem med pris (förtydligad FR-022). Knappen heter "Skicka bokningsförfrågan" när förfrågan finns (ny FR-055) |
 | 4 | 2026-12-13 | Ägarens beslut om omsändning: en förfrågan som skickas igen inom 10 minuter med samma e-post och samma event ger en fråga om besökaren vill skicka den också, i stället för att tyst registreras som en dubblett. En rättelse av till exempel telefon, kundtyp eller fakturering kunde annars försvinna (ny FR-056 och US2-9, ändrat kantfall om dubbletter) |
 | 5 | 2026-12-15 | Ägarens beslut om bekräftelsen: den har DJ Piggvars logotyp och en länk till Pris och boka med eventets uppgifter ifyllda, så att besökaren kan ändra och skicka en ny förfrågan. Pris och boka fyller i kalkylatorn från länken (ändrad FR-016, ny FR-057, US2-10 och US2-11, nytt kantfall om länken) |
+| 6 | 2026-12-17 | Ägarens beslut i issue #125: obligatoriska fält i formuläret på Pris och boka märks med * och en förklaring överst, och "(valfritt)" tas bort (ändrad FR-012, ny US2-12). Varje länk på sajten och i mejlen har minst 4,5:1 i kontrast mot sin bakgrund i båda temana (WCAG AA), och länkar i löptext är understrukna (ny FR-058 och US3-9) |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -125,6 +126,11 @@ fram med korrekt innehåll och att förfrågan finns sparad.
     med JavaScript påslaget, **Then** är kalkylatorn ifylld med eventets uppgifter och visar
     samma prisförslag som förfrågan, så länge prisreglerna inte har ändrats. Ett värde i länken
     som inte är giltigt lämnas tomt eller på sitt förval, och övriga värden fylls i.
+12. *(Ny i revision 6.)* **Given** formuläret på Pris och boka, **When** det visas, med eller
+    utan JavaScript, **Then** har varje obligatoriskt fält i kalkylatorn och i förfrågan, och
+    godkännandet av personuppgifter, en * efter etiketten, och överst i formuläret står "Fält
+    med * måste fyllas i". De valfria fälten har ingen markering. En skärmläsare säger att
+    fältet är obligatoriskt men läser inte upp stjärnan.
 
 ---
 
@@ -160,6 +166,9 @@ data och prestandamätning, och kontrollera att `llms.txt` och sitemap listar al
 7. **Given** sidan Vanliga frågor, **When** den läses, **Then** besvaras varje ämne i FR-047.
 8. **Given** en ny eller ändrad sida har publicerats, **When** publiceringen är klar, **Then**
    har sökmotorerna fått besked om ändringen, och sidan visar när den senast uppdaterades.
+9. *(Ny i revision 6.)* **Given** vilken sida som helst eller bekräftelsemejlet, **When** en
+   länk visas, **Then** har länktexten minst 4,5:1 i kontrast mot bakgrunden den står på, i
+   temat sidan eller mejlet visas i, och en länk i löptext är understruken.
 
 ---
 
@@ -304,7 +313,11 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   företag även företagsnamn*, organisationsnummer*, fakturaadress*, fakturareferens och
   e-postadress för faktura. Fält markerade med * är obligatoriska. Organisationsnumret MÅSTE
   kontrolleras så att det har rätt form och kontrollsiffra. *(Ändrad i revision 2:
-  faktureringsuppgifter för företag.)*
+  faktureringsuppgifter för företag.)* Formuläret MÅSTE visa samma markering för besökaren:
+  en * efter etiketten på varje obligatoriskt fält, också kalkylatorns fält och godkännandet i
+  FR-013, och texten "Fält med * måste fyllas i" överst i formuläret. Valfria fält får ingen
+  markering. Stjärnan läses inte upp av en skärmläsare, som i stället får veta att fältet är
+  obligatoriskt från fältet självt. *(Ändrad i revision 6, issue #125.)*
 - **FR-013**: Besökaren MÅSTE godkänna hanteringen av personuppgifter innan förfrågan skickas,
   med en länk till integritetsinformationen.
 - **FR-014**: Systemet MÅSTE räkna om priset vid inskick och använda det omräknade priset i
@@ -464,6 +477,12 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   frågesträngen i länken i bekräftelsemejlet (eventtyp, datum, starttid, timmar, postnummer och
   tillval) när JavaScript är påslaget, och MÅSTE ignorera ett värde som inte är giltigt. Utan
   JavaScript visas formuläret som vanligt, utan ifyllda värden, som för `?eventtyp=` i US3-4.
+- **FR-058** *(ny 2026-12-17, revision 6, issue #125)*: Varje länk på sajten och i mejlen MÅSTE
+  ha minst 4,5:1 i kontrast mot bakgrunden den står på (WCAG 2.1 AA, kriterium 1.4.3), också
+  mot `surface-raised`, i båda temana. Ingen länk får visas med webbläsarens förvalda färger.
+  En länk i löptext MÅSTE vara understruken, så att den inte skiljs ut bara med färg
+  (kriterium 1.4.1). Länkar som ser ut som knappar, menyn och sidfoten följer sina komponenter i
+  designsystemet men har samma krav på kontrast.
 
 ### Key Entities
 
