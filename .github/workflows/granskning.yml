@@ -53,6 +53,7 @@ jobs:
   underlag:
     if: github.event.action != 'closed'
     runs-on: ubuntu-latest
+    timeout-minutes: 45  # e2e i Chromium och Firefox före och efter; yttre gräns (T255)
     steps:
       - uses: actions/checkout@v4
         with:

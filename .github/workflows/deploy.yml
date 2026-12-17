@@ -23,6 +23,7 @@ concurrency:
 jobs:
   driftsatt:
     runs-on: ubuntu-latest
+    timeout-minutes: 45  # yttre gräns om ett steg hänger (T255, research R39 punkt 5)
     if: ${{ vars.AWS_ROLE_ARN != '' }}
     steps:
       - uses: actions/checkout@v4

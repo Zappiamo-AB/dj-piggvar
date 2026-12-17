@@ -39,6 +39,13 @@ besvaras manuellt. Därför gäller detta i version 1:
 - `danger` (Terrakotta) bara för fel i formulär: kant och prick. Feltexten skrivs i `danger-text`. Använd aldrig danger för "fullbokad", det är inget fel.
 - Inga gradienter, inga glödeffekter, inga skuggor. Djup skapas med `surface` mot `bg` och 1 px `border`.
 
+## Länkar
+
+- En länk i löptext är `green-text` och understruken, och blir `ink` vid hover. Det är `.dp-link`, och samma stil är grundregeln för varje `<a>` inuti `.dp` som inte har en egen komponent, så att länkar i CMS-text och formulär aldrig får webbläsarens färger. Grundregeln har specificiteten 0 (`:where()`), så knappar, menyn, sidfoten och andra komponenter går alltid före.
+- Varje länkfärg har minst 4,5:1 i kontrast (WCAG 2.1 AA) mot varje bakgrund den kan stå på, i båda temana. En länk i löptext kan stå på `bg`, `surface` och `surface-raised`. Menyn (`Header`) och sidfoten (`Footer`) står bara på `bg`, så deras `ink-muted` prövas bara där.
+- Understrykningen gör att en länk i löptext inte skiljs ut bara med färg. Länkar som ser ut som knappar, menyn och sidfoten följer sina komponenter.
+- Ändras en färg i `tokens.css` följer `tokens.json` och mejlens färger med.
+
 ## Typografi
 
 - Space Grotesk (`--font-display`) för rubriker, priser och ordmärket. IBM Plex Sans (`--font-sans`) för all löptext och formulär. IBM Plex Mono (`--font-mono`) för etiketter, taggar, datum och bokningsnummer.
