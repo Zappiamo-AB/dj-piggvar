@@ -7,8 +7,9 @@ API-Lambdan bara får de rättigheter på tabellen som data-model §6 anger.
 Kontrollerar T077: strömmen, mejl-Lambdan, omförsöken, kön för misslyckade utskick, larmet
 och mejl-Lambdans rättigheter enligt data-model §6 och research R6.
 
-Kontrollerar T256: mejl-Lambdan får `ses:SendEmail` på alla identiteter i regionen, men bara
-från företagets adress i config/foretag.toml.
+Kontrollerar T256 och T261: mejl-Lambdan får `ses:SendEmail` och `ses:SendRawEmail` på
+identiteten för SES-domänen i infra/cdk.json, men bara från företagets adress i
+config/foretag.toml.
 """
 
 import json
@@ -343,13 +344,22 @@ def _foretagets_epost() -> str:
 
 
 @STEGEN
-def test_t256_mejl_lambdan_far_skicka_fran_alla_identiteter_i_regionen(
+def test_t261_mejl_lambdan_far_skicka_raa_mejl(
     mallar: dict[str, Template], stack: str, satser_for_funktion: Satser
 ) -> None:
+    """SES v2 SendEmail med rått innehåll prövas också mot ses:SendRawEmail."""
     sats = _mejl_lambdans_ses_sats(mallar[stack], satser_for_funktion)
-    assert _som_lista(sats["Action"]) == ["ses:SendEmail"]
+    assert sorted(_som_lista(sats["Action"])) == ["ses:SendEmail", "ses:SendRawEmail"]
+
+
+@STEGEN
+def test_t261_mejl_lambdan_far_bara_skicka_fran_ses_domanens_identitet(
+    mallar: dict[str, Template], stack: str, satser_for_funktion: Satser, ses_doman: str
+) -> None:
+    """Identiteten för ses_doman i infra/cdk.json, inte identity/* som i T256."""
+    sats = _mejl_lambdans_ses_sats(mallar[stack], satser_for_funktion)
     (resurs,) = _som_lista(sats["Resource"])
-    assert _arn_text(resurs).endswith(":ses:eu-north-1:111111111111:identity/*")
+    assert _arn_text(resurs).endswith(f":ses:eu-north-1:111111111111:identity/{ses_doman}")
 
 
 @STEGEN

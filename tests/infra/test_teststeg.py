@@ -1,4 +1,4 @@
-"""CDK assertions för teststeget (research R29, T148, T189, T256).
+"""CDK assertions för teststeget (research R29, T148, T189, T256, T261).
 
 Teststeget har egna stackar, en egen tabell och adressen test.djpiggvar.zappiamo.se, och
 stänger ute sökmotorer med X-Robots-Tag och robots.txt. Teststegets mejl-Lambda får bara
@@ -154,6 +154,12 @@ def _mejl_lambdans_ses_sats(mall: Template, satser_for_funktion: Satser) -> dict
     return sats
 
 
+def _atgarder(sats: dict[str, Any]) -> list[str]:
+    """Satsens åtgärder i bokstavsordning. CDK skriver en ensam åtgärd som en sträng."""
+    atgarder = sats["Action"]
+    return sorted(atgarder if isinstance(atgarder, list) else [atgarder])
+
+
 def _tillatna_mottagare(sats: dict[str, Any]) -> list[str]:
     varden = sats["Condition"]["ForAllValues:StringLike"][MOTTAGARE]
     return sorted(varden if isinstance(varden, list) else [varden])
@@ -168,7 +174,7 @@ def test_t189_teststegets_mejl_lambda_skickar_bara_till_tillatna_mottagare(
     mallar: dict[str, Template], satser_for_funktion: Satser
 ) -> None:
     sats = _mejl_lambdans_ses_sats(mallar["test_api"], satser_for_funktion)
-    assert sats["Action"] in ("ses:SendEmail", ["ses:SendEmail"])
+    assert _atgarder(sats) == ["ses:SendEmail", "ses:SendRawEmail"]
     assert _tillatna_mottagare(sats) == TILLATNA_MOTTAGARE
 
 
