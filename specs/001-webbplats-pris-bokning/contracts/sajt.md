@@ -84,7 +84,7 @@ beslut 2026-12-15).
   frågesträngen, som `eventtyp` ovan. Länken är absolut och byggs från `bas_url`
   (`src/djpiggvar/ingangar/sokvagar.py`), som canonical. `bas_url` är i dag en konstant och
   densamma i alla miljöer, så en bekräftelse från testmiljön länkar också till produktionen.
-  Testmiljöns mejl går bara till SES-simulatorn och adresserna i `test_tillatna_mottagare` i `infra/cdk.json` (T189, i dag bara djpiggvar@zappiamo.se), så det skadar inget. Skickar besökaren en ny förfrågan via länken
+  Testmiljöns mejl går bara till SES-simulatorn, eftersom `test_tillatna_mottagare` i `infra/cdk.json` är tom (T189, T268), så det skadar inget. Skickar besökaren en ny förfrågan via länken
   inom 10 minuter med samma e-post får hen frågan om möjlig dubblett (FR-056), eftersom
   länken fyller i just de fält som frågan jämför.
 - Baslådan är `disabled` med texten "Kräver toppar" tills toppar är valt, och avmarkeras när
