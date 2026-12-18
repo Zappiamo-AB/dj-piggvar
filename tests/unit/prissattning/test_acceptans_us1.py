@@ -1,4 +1,5 @@
-"""Acceptansscenarierna i US1 genom användningsfallet (spec US1-1 till US1-10, T035).
+"""Acceptansscenarierna i US1 genom användningsfallet (spec US1-1 till US1-10, T035, och
+US1-13, T263).
 
 Beloppen kommer från tabellen i data-model §4. Kalkylatorn i webbläsaren prövas med samma
 scenarier i tests/e2e/test_us1_kalkylator.py.
@@ -144,3 +145,27 @@ def test_us1_s9_postnummer_som_inte_finns(berakning: Prisberakning, fraga: Fraga
 def test_us1_s10_passerat_datum(berakning: Prisberakning, fraga: Fraga, idag: date) -> None:
     fel = _fel(berakning, fraga(datum=idag - timedelta(days=1)))
     assert fel == (Faltfel("datum", "fel.datum_passerat"),)
+
+
+def test_us1_s13_rokmaskin_ar_ett_tillval_utan_pris(berakning: Prisberakning, fraga: Fraga) -> None:
+    forslag = berakning.rakna_ut(fraga(tillval=frozenset({"rokmaskin"})))
+    rad = forslag.rader[-1]
+    assert (rad.typ, rad.id, rad.text_id, rad.belopp_inkl_moms) == (
+        "tillval",
+        "rokmaskin",
+        "prisrader.rokmaskin",
+        None,
+    )
+    assert forslag.summa_inkl_moms == 4000
+    assert not forslag.exklusive_resa
+    assert forslag.kraver_kompletterande_offert
+
+
+def test_us1_s13_rokmaskin_och_silent_disco_saknar_bada_pris(
+    berakning: Prisberakning, fraga: Fraga
+) -> None:
+    forslag = berakning.rakna_ut(fraga(tillval=frozenset({"rokmaskin", "silent_disco"})))
+    utan_pris = {rad.id for rad in forslag.rader if rad.belopp_inkl_moms is None}
+    assert utan_pris == {"rokmaskin", "silent_disco"}
+    assert forslag.summa_inkl_moms == 4000
+    assert forslag.kraver_kompletterande_offert

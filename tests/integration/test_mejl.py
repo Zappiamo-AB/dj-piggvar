@@ -346,6 +346,33 @@ def test_us2_s4_bekraftelsen_har_markningarna_exklusive(
     assert MARKNING not in text
 
 
+# --- US1-13: rökmaskin, ett tillval utan pris (T263) -------------------------------------------
+
+ROKMASKIN_RAD = "Rökmaskin – pris lämnas i vårt svar"
+
+
+def test_us1_s13_mejl_till_dj_med_rokmaskin(mejl: JinjaMejl, regler: Prisregler) -> None:
+    meddelande = mejl.till_dj(_forfragan(regler, Variant(tillval=frozenset({"rokmaskin"}))))
+
+    assert meddelande["Subject"].startswith(f"[{MARKNING}] ")
+    for innehall in (_text(meddelande), _html(meddelande)):
+        assert ROKMASKIN_RAD in innehall
+        assert "exklusive rökmaskin" in innehall
+        assert "exklusive silent disco" not in innehall
+
+
+def test_us1_s13_bekraftelsen_med_rokmaskin_och_silent_disco_har_bada_markningarna(
+    mejl: JinjaMejl, regler: Prisregler
+) -> None:
+    tillval = frozenset({"rokmaskin", "silent_disco"})
+    meddelande = mejl.till_besokare(_forfragan(regler, Variant(tillval=tillval)))
+
+    for innehall in (_text(meddelande), _html(meddelande)):
+        assert ROKMASKIN_RAD in innehall
+        assert "exklusive rökmaskin" in innehall
+        assert "exklusive silent disco" in innehall
+
+
 # --- US2-8: fakturering för företag ------------------------------------------------------------
 
 

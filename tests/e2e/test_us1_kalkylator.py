@@ -1,6 +1,6 @@
 """Acceptanstesterna för US1 i webbläsaren (T056): kalkylatorn på Pris och boka.
 
-US1-1 till US1-10 med JavaScript, US1-1 och US1-9 utan JavaScript, och att prisförslaget
+US1-1 till US1-10 och US1-13 med JavaScript, US1-1 och US1-9 utan JavaScript, och att prisförslaget
 uppdateras inom en sekund efter en ändring (SC-001). Varje acceptanstest sparar en skärmbild
 som bevis i PR:ens granskningsunderlag (research R30).
 """
@@ -132,6 +132,18 @@ def test_us1_s7_silent_disco_ar_exklusive_silent_disco(sida: Page, bevis: Bevis)
     expect(_belopp(resultat, "Silent disco – pris lämnas i vårt svar")).to_have_text("")
     expect(resultat.locator(".dp-calc__total")).to_contain_text("exklusive silent disco")
     bevis(sida, "us1_s7")
+
+
+def test_us1_s13_rokmaskin_ar_exklusive_rokmaskin(sida: Page, bevis: Bevis) -> None:
+    resultat = _rakna_ut(sida, Val(tillval=("Rökmaskin",)))
+    totalsumma = resultat.locator(".dp-calc__total")
+    expect(_belopp(resultat, "Rökmaskin – pris lämnas i vårt svar")).to_have_text("")
+    expect(totalsumma).to_contain_text("exklusive rökmaskin")
+    expect(totalsumma).not_to_contain_text("exklusive silent disco")
+    _ruta(sida, "Silent disco").check()
+    expect(totalsumma).to_contain_text("exklusive silent disco")
+    expect(totalsumma).to_contain_text("exklusive rökmaskin")
+    bevis(sida, "us1_s13")
 
 
 def test_us1_s8_baslada_kraver_toppar(sida: Page, bevis: Bevis) -> None:

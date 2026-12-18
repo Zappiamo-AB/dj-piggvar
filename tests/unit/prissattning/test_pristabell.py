@@ -76,6 +76,7 @@ def test_regel_2_extra_timmar(rakna: Callable[..., Prisforslag], extra: int) -> 
         ({"mikrofon"}, [("mikrofon", 625)]),
         ({"mixer"}, [("mixer", 625)]),
         ({"silent_disco"}, [("silent_disco", None)]),
+        ({"rokmaskin"}, [("rokmaskin", None)]),
     ],
 )
 def test_regel_3_varje_tillval_far_en_rad(
@@ -122,6 +123,11 @@ def test_regel_3_alla_tillval_med_pris(rakna: Callable[..., Prisforslag]) -> Non
         (
             GOTEBORG,
             {"silent_disco"},
+            ("goteborgsregionen", "prisrader.frakt_goteborgsregionen", 2500),
+        ),
+        (
+            GOTEBORG,
+            {"rokmaskin"},
             ("goteborgsregionen", "prisrader.frakt_goteborgsregionen", 2500),
         ),
         (STOCKHOLM, set(), ("ovriga_sverige", "prisrader.resa_ovriga", None)),
