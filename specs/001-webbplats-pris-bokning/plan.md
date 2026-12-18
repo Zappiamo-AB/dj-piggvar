@@ -271,7 +271,7 @@ före bokningsflödet. Skiva 7 kräver då skiva 5.
    med kunskap om GDPR före lansering.
 8. **Innan lansering beslutar ägaren**: bokningsvillkor (FR-048, med juridisk
    granskning), svaren i vanliga frågor (FR-047), beskrivningar av utrustningen (FR-050) och
-   verkliga siffror (FR-051). Svarstiden är beslutad: 48 timmar (FR-049, 2026-12-12). Ägaren skapar också en Google-företagsprofil, som är
+   verkliga siffror (FR-051). Svarstiden är beslutad: oftast inom 1–3 dagar (FR-049, 2026-12-18, ersätter 48 timmar). Ägaren skapar också en Google-företagsprofil, som är
    viktigast för kartträffar på "DJ Linköping" (benchmark.md).
 9. **Affärsbeslut utanför specen**: ljud till vigsel och mingel, karaoke och musikquiz (benchmark.md).
 

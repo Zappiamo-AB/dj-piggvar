@@ -39,7 +39,7 @@ Innehåll, i den här ordningen:
 5. Event: eventtyp, datum med veckodag, starttid och sluttid (till exempel 20:00–01:00, även
    över midnatt), antal timmar, adress, postnummer, kommun och zon, antal gäster.
 6. Prisrader som på skärmen, moms och totalsumma inklusive moms, med märkningarna
-   "exklusive resa" eller "exklusive silent disco".
+   "exklusive resa" eller "exklusive silent disco" och "exklusive rökmaskin".
 7. Fritext.
 8. Prisreglernas version.
 
@@ -64,7 +64,7 @@ Innehåll:
    i Lambdan. Den mörka loggan kan bli svår att se i mejlprogram med mörkt läge. Det är en
    känd begränsning tills ägaren har bestämt något annat.
 1. Tack, och tydligt att det är en **förfrågan och inte en bokning**. DJ Piggvar återkommer
-   och bekräftar om de kan (US2-3), inom 48 timmar (FR-049, ägarens beslut 2026-12-12).
+   och bekräftar om de kan (US2-3), oftast inom 1–3 dagar (FR-049, ägarens beslut 2026-12-18).
 2. Referensnummer.
 3. Sammanfattning av eventet och prisraderna, med märkningarna "exklusive resa" eller
    "exklusive silent disco" och texten att prisförslaget blir bindande först när DJ Piggvar
