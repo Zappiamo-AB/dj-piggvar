@@ -60,16 +60,18 @@ def _namn_id(tillval: Tillval) -> str:
     return f"tillvalsnamn.{tillval.id}"
 
 
-def rendera(
-    miljo: Environment,
-    regler: Prisregler,
-    sprak: Sprakfil,
-    lage: Kalkylatorlage,
-    tillvalstexter: Mapping[str, Tillvalstext] | None = None,
-) -> str:
-    """`tillvalstexter` har bygget från innehållskällan. API:t har ingen innehållskälla och
-    renderar sidan utan dem (Lambdan når inte CMS:et, FR-031)."""
-    texter = tillvalstexter or {}
+@dataclass(frozen=True)
+class Sidunderlag:
+    """Det sidan byggs av. `tillvalstexter` har bygget från innehållskällan. API:t har ingen
+    innehållskälla och renderar sidan utan dem (Lambdan når inte CMS:et, FR-031)."""
+
+    regler: Prisregler
+    sprak: Sprakfil
+    tillvalstexter: Mapping[str, Tillvalstext] = field(default_factory=dict)
+
+
+def rendera(miljo: Environment, underlag: Sidunderlag, lage: Kalkylatorlage) -> str:
+    regler, sprak, texter = underlag.regler, underlag.sprak, underlag.tillvalstexter
     return miljo.get_template(MALL).render(
         meta=Meta(
             sprak.text("pris_och_boka.titel"), sprak.text("pris_och_boka.beskrivning"), SOKVAG

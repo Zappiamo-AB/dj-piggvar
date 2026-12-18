@@ -18,6 +18,7 @@ class Forfragan {
   private steg = 1;
   private pris: Pris | null = null;
   private skickar = false;
+  private readonly tidigareSteg: number[] = [];
   private readonly stegen: HTMLElement[];
 
   constructor(private readonly formular: HTMLFormElement) {
@@ -45,7 +46,7 @@ class Forfragan {
       void this.fortsattEllerSkicka();
     });
     this.knapp("[data-fortsatt]").addEventListener("click", () => void this.fortsattEllerSkicka());
-    this.knapp("[data-tillbaka]").addEventListener("click", () => this.gaTillSteg(this.steg - 1));
+    this.knapp("[data-tillbaka]").addEventListener("click", () => this.tillbaka());
     this.knapp("[data-dubblett-ja]").addEventListener("click", () => void this.skickaIgen());
     this.knapp("[data-dubblett-nej]").addEventListener("click", () => this.behallForsta());
   }
@@ -60,15 +61,25 @@ class Forfragan {
 
   // Varje steg läggs i webbläsarens historik, så att bakåt- och framåtknappen går mellan stegen
   // (US2-13). Fälten ligger kvar i formuläret, så de ifyllda värdena finns kvar. Knappen
-  // Tillbaka lägger också steget i historiken, och går alltså inte bakåt i den.
+  // Tillbaka gör samma sak som webbläsarens bakåtknapp när föregående steg kommer från formuläret.
   private gaTillSteg(nummer: number, flytta = true): void {
-    if (nummer !== this.steg) history.pushState({ steg: nummer }, "");
+    if (nummer !== this.steg) {
+      this.tidigareSteg.push(this.steg);
+      history.pushState({ steg: nummer }, "");
+    }
     this.visaSteg(nummer, flytta);
+  }
+
+  private tillbaka(): void {
+    if (this.tidigareSteg.at(-1) === this.steg - 1) history.back();
+    else this.gaTillSteg(this.steg - 1);
   }
 
   private motPopstate(handelse: PopStateEvent): void {
     const nummer = (handelse.state as { steg?: number } | null)?.steg;
     if (nummer === undefined || this.kvittoVisas()) return;
+    if (nummer < this.steg) this.tidigareSteg.pop();
+    else if (nummer > this.steg) this.tidigareSteg.push(this.steg);
     this.visaSteg(nummer, false);
   }
 

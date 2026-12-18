@@ -126,6 +126,7 @@ def test_us2_s11_postnummer_med_udda_blanksteg_i_lanken_fylls_i_utan_blanksteg(
     sida.goto(f"{bas_url}/pris-och-boka/?datum={DATUM}&postnummer={postnummer.replace(' ', '%20')}")
 
     expect(sida.get_by_label("Postnummer")).to_have_value("60222")
+    sida.get_by_label("Typ av event").select_option("privatfest")
     expect(sida.locator("[data-resultat] .dp-calc__amount")).to_be_visible()
 
 

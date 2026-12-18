@@ -113,7 +113,7 @@
 .dp-option input:checked { background: var(--green); border-color: var(--green); }
 .dp-option input:checked::after { content: ""; width: 5px; height: 10px; border: solid var(--on-green); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
 .dp-option:has(input:checked) { border-color: var(--green); }
-.dp-option__text { flex: 1; }
+.dp-option__text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .dp-option:has(input:disabled) { cursor: not-allowed; color: var(--ink-muted); }
 .dp-option:has(input:disabled):hover { background: none; }
 .dp-option__note { display: block; font-size: 13px; color: var(--ink-muted); }

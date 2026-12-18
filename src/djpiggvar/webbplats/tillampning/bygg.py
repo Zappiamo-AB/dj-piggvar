@@ -53,10 +53,8 @@ def bygg_sajt(kallor: Kallor, utkatalog: Path) -> list[Path]:
         _rendera(
             pris_och_boka.rendera(
                 miljo,
-                kallor.prisregler,
-                kallor.sprak,
+                pris_och_boka.Sidunderlag(kallor.prisregler, kallor.sprak, _tillvalstexter(kallor)),
                 pris_och_boka.Kalkylatorlage(),
-                _tillvalstexter(kallor),
             ),
             utkatalog / pris_och_boka.SOKVAG.strip("/") / "index.html",
         ),

@@ -564,6 +564,17 @@ def test_us2_s13_bakatknappen_ger_samma_steg_som_knappen_tillbaka(med_js: Page, 
     _steg_1_syns_med_ifyllda_varden(med_js)
 
 
+def test_us2_s13_tillbaka_lagger_inget_nytt_steg_i_historiken(med_js: Page, epost: str) -> None:
+    _till_steg_3(med_js, epost)
+    med_js.get_by_role("button", name="Tillbaka").click()
+    _steg_2_syns_med_ifyllda_varden(med_js, epost)
+
+    med_js.go_back()
+    _steg_1_syns_med_ifyllda_varden(med_js)
+    med_js.go_forward()
+    _steg_2_syns_med_ifyllda_varden(med_js, epost)
+
+
 def test_us2_s13_utan_javascript_ar_alla_steg_en_sida(utan_js: Page, epost: str) -> None:
     _utan_js_fyll_allt(utan_js, epost)
     expect(utan_js.get_by_role("heading", name="Om eventet")).to_be_visible()

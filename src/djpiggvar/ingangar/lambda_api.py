@@ -304,7 +304,8 @@ def _text(text_id: str) -> str:
 
 
 def _sida(lage: pris_och_boka.Kalkylatorlage) -> str:
-    return pris_och_boka.rendera(_sidmiljo(), _berakning().prisregler(), _sprak(), lage)
+    underlag = pris_och_boka.Sidunderlag(_berakning().prisregler(), _sprak())
+    return pris_och_boka.rendera(_sidmiljo(), underlag, lage)
 
 
 def _som_json(forslag: Prisforslag) -> dict[str, Any]:
