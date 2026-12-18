@@ -22,7 +22,8 @@ produktion).
 gäller hela kontot i regionen, och ansökan om att lämna den skickades 2026-12-13 för
 produktionens skull. När den godkänns kan även testmiljön mejla vilken adress som helst.
 Testmiljöns mejl-Lambda får därför bara skicka till tillåtna mottagare: IAM-villkoret
-`ses:Recipients` (`ForAllValues:StringLike`) begränsar `ses:SendEmail` till SES-simulatorn
+`ses:Recipients` (`ForAllValues:StringLike`) begränsar `ses:SendEmail` och `ses:SendRawEmail`
+(T261) till SES-simulatorn
 (`*@simulator.amazonses.com`) och adresserna i `test_tillatna_mottagare` i `infra/cdk.json`.
 En `Null`-kontroll på samma nyckel behövs, eftersom `ForAllValues` annars godkänner ett anrop
 som saknar nyckeln.

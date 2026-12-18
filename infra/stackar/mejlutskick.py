@@ -5,9 +5,9 @@ Misslyckas ett anrop gör strömmen om det 10 gånger i högst 6 timmar och dela
 därefter läggs posten i kön för misslyckade utskick. Ett larm går till larmämnet så fort kön
 inte är tom.
 
-Mejl-Lambdan får bara skicka från företagets adress i config/foretag.toml, via alla identiteter
-i regionen (T256). I teststeget får den bara skicka till
-SES-simulatorn och de tillåtna mottagarna i infra/cdk.json (research R29, T189).
+Mejl-Lambdan får bara skicka från företagets adress i config/foretag.toml, via SES-domänens
+identitet (T256, T261). I teststeget får den bara skicka till SES-simulatorn och de tillåtna
+mottagarna i infra/cdk.json (research R29, T189).
 
 Larmämnet har ett fast namn i DriftStack, och ARN:et byggs här av namnet. En referens till
 ämnet som objekt skulle ge en cykel mellan stackarna, eftersom DriftStack redan beror på
@@ -109,21 +109,25 @@ class Mejlutskick(Construct):
     ) -> iam.PolicyStatement:
         """Rätten att skicka från företagets adress, i teststeget bara till vissa mottagare.
 
-        SES prövar rätten mot fler identiteter än domänen, så resursen är alla identiteter i
-        regionen och villkoret på `ses:FromAddress` begränsar avsändaren (AWS exempel för
-        transaktionsmejl med SES v2, T256). Null-villkoret nekar ett anrop utan mottagare, som
-        `ForAllValues` annars släpper igenom (T189).
+        SES v2 `SendEmail` med rått innehåll prövas mot `ses:SendRawEmail` på identiteten
+        (SES felmeddelande 2026-12-18, T261), så satsen har båda åtgärderna. Villkoret på
+        `ses:FromAddress` begränsar avsändaren (T256). Verifieras adressen senare som en egen
+        identitet i SES kan rätten prövas mot den i stället, och då behöver den läggas till här.
+        Null-villkoret nekar ett anrop utan
+        mottagare, som `ForAllValues` annars släpper igenom (T189).
         """
         avsandare = foretagets_adress(ses_doman)
-        identiteter = Stack.of(self).format_arn(
-            service="ses", resource="identity", resource_name="*"
+        identitet = Stack.of(self).format_arn(
+            service="ses", resource="identity", resource_name=ses_doman
         )
         villkor: dict[str, dict[str, object]] = {"StringEquals": {AVSANDARE: avsandare}}
         if mejlmottagare is not None:
             villkor["ForAllValues:StringLike"] = {MOTTAGARE: list(mejlmottagare)}
             villkor["Null"] = {MOTTAGARE: "false"}
         return iam.PolicyStatement(
-            actions=["ses:SendEmail"], resources=[identiteter], conditions=villkor
+            actions=["ses:SendEmail", "ses:SendRawEmail"],
+            resources=[identitet],
+            conditions=villkor,
         )
 
     def _strommen(self, tabell: dynamodb.Table) -> handelsekallor.DynamoEventSource:
