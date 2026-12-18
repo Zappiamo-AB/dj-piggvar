@@ -49,6 +49,10 @@ på ett sätt som verktygen inte ser, eller om ett kantfall saknas.
    eller misslyckas, till exempel för att abonnemangets gränser är nådda (punkt 5), säger
    sessionen det till ägaren i stället för att vänta, och föreslår `/granska-pr <nummer>` i
    en ny session (punkt 7).
+   *(Tillagt 2026-12-18, ägarens beslut, #132.)* PR-beskrivningen får också avsnittet
+   *Agentgranskningen*, efter *Förgranskning*, med bedömningen, fynden och vad som rättades
+   eller avböjdes, och en hänvisning till kommentaren. Ägaren ser då hela granskningen i
+   beskrivningen, som för förgranskningen. Avsnittet finns bara när en agentgranskning är gjord.
 
 Granskningen motsvarar steget Review på projektboarden.
 
