@@ -10,6 +10,7 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | Grundpaket | `grundpaket` | Prissättning | Begrepp | DJ, DJ-bänk och 3 timmars spelning. Ingår alltid |
 | Extra timme | `extra_timmar` | Prissättning | Begrepp | Varje timme utöver de som ingår i grundpaketet |
 | Tillval | `Tillval` | Prissättning | Värdeobjekt | Utrustning som kunden kan välja till, med eller utan fast pris |
+| Tillvalstext | `Tillvalstext` | Innehåll | Värdeobjekt | Beskrivning och valfritt foto för ett tillval, redigeras i CMS:et (`tillval_text`, FR-050). Priset finns aldrig där |
 | Kräver | `kraver` | Prissättning | Regel | Att ett tillval bara kan väljas tillsammans med ett annat (baslåda kräver toppar) |
 | Utlöser frakt | `utloser_frakt` | Prissättning | Regel | Att ett tillval räknas som utrustning som ger fraktkostnad till Göteborgsregionen |
 | Resezon | `Zon` | Prissättning | Värdeobjekt | Ett område med samma resekostnad: Linköping, Östergötland, Göteborgsregionen, Övriga Sverige |
