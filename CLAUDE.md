@@ -154,8 +154,9 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   `granska`), läser den, rättar fynden, pushar och postar sedan en kommentar på PR:en med
   rubriken *Rättelser efter agentgranskningen av <sha>*. Kommentaren har en rad per fynd
   med commiten som rättade det, eller skälet att det avböjdes eller blev en uppgift. Den
-  postas också när inget behövde rättas. Först därefter säger sessionen till ägaren att
-  PR:en kan mergas. Hoppas `granska` över eller misslyckas säger sessionen det till ägaren
+  postas också när inget behövde rättas. PR-beskrivningen får samtidigt avsnittet
+  *Agentgranskningen*: bedömningen, fynden och vad som rättades, med hänvisning till
+  kommentaren. Först därefter säger sessionen till ägaren att PR:en kan mergas. Hoppas `granska` över eller misslyckas säger sessionen det till ägaren
   i stället för att vänta.
 - Autonoma sessioner (research R34, constitution 2.6.0): en session som körs utan att ägaren
   godkänner varje steg startas i sandlådan och arbetar som `dj-piggvar-agent[bot]`. Den får
