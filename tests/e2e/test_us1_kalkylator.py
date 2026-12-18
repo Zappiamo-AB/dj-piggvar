@@ -1,6 +1,6 @@
 """Acceptanstesterna för US1 i webbläsaren (T056): kalkylatorn på Pris och boka.
 
-US1-1 till US1-10 med JavaScript, US1-1 och US1-9 utan JavaScript, och att prisförslaget
+US1-1 till US1-10 och US1-13 med JavaScript, US1-1 och US1-9 utan JavaScript, och att prisförslaget
 uppdateras inom en sekund efter en ändring (SC-001). Varje acceptanstest sparar en skärmbild
 som bevis i PR:ens granskningsunderlag (research R30).
 """
@@ -21,8 +21,9 @@ DATUM = (date.today() + timedelta(days=60)).isoformat()
 
 @dataclass(frozen=True)
 class Val:
-    """Det besökaren fyller i. Eventtyp och starttid har standardvärden på sidan."""
+    """Det besökaren fyller i. Starttid har ett standardvärde, eventtyp har inget (US1-11)."""
 
+    eventtyp: str = "privatfest"
     postnummer: str = "582 22"
     timmar: int = 3
     tillval: tuple[str, ...] = field(default=())
@@ -34,6 +35,8 @@ def _ruta(sida: Page, namn: str) -> Locator:
 
 
 def _fyll_i(sida: Page, val: Val) -> None:
+    if val.eventtyp:
+        sida.get_by_label("Typ av event").select_option(val.eventtyp)
     sida.get_by_label("Datum").fill(val.datum)
     sida.get_by_label("Speltid (timmar)").fill(str(val.timmar))
     for namn in val.tillval:
@@ -134,6 +137,18 @@ def test_us1_s7_silent_disco_ar_exklusive_silent_disco(sida: Page, bevis: Bevis)
     bevis(sida, "us1_s7")
 
 
+def test_us1_s13_rokmaskin_ar_exklusive_rokmaskin(sida: Page, bevis: Bevis) -> None:
+    resultat = _rakna_ut(sida, Val(tillval=("Rökmaskin",)))
+    totalsumma = resultat.locator(".dp-calc__total")
+    expect(_belopp(resultat, "Rökmaskin – pris lämnas i vårt svar")).to_have_text("")
+    expect(totalsumma).to_contain_text("exklusive rökmaskin")
+    expect(totalsumma).not_to_contain_text("exklusive silent disco")
+    _ruta(sida, "Silent disco").check()
+    expect(totalsumma).to_contain_text("exklusive silent disco")
+    expect(totalsumma).to_contain_text("exklusive rökmaskin")
+    bevis(sida, "us1_s13")
+
+
 def test_us1_s8_baslada_kraver_toppar(sida: Page, bevis: Bevis) -> None:
     toppar, baslada = _ruta(sida, "Toppar"), _ruta(sida, "Baslåda")
     expect(baslada).to_be_disabled()
@@ -162,6 +177,27 @@ def test_us1_s10_passerat_datum(sida: Page, bevis: Bevis) -> None:
     bevis(sida, "us1_s10")
 
 
+def test_us1_s11_ingen_forvald_eventtyp_med_javascript(sida: Page, bevis: Bevis) -> None:
+    eventtyp = sida.get_by_label("Typ av event")
+    expect(eventtyp).to_have_value("")
+    expect(eventtyp.locator("option").first).to_have_text("")
+    resultat = _rakna_ut(sida, Val(eventtyp=""))
+    expect(sida.locator("#fel-eventtyp")).to_have_text("Välj typ av event.")
+    expect(eventtyp).to_have_attribute("aria-invalid", "true")
+    expect(resultat.locator(".dp-calc__amount")).to_have_count(0)
+    bevis(sida, "us1_s11")
+
+
+def test_us1_s12_tillvalen_visar_text(sida: Page, bevis: Bevis) -> None:
+    toppar = sida.locator("label.dp-option").filter(has=_ruta(sida, "Toppar"))
+    expect(toppar).to_contain_text("Toppar, högtalarna som ger ljudet i lokalen.")
+    expect(toppar.locator("img")).to_have_count(0)
+    rokmaskin = sida.locator("label.dp-option").filter(has=_ruta(sida, "Rökmaskin"))
+    expect(rokmaskin).to_contain_text("Rökmaskin. Den hyrs in och bekräftas i DJ Piggvars svar.")
+    expect(rokmaskin.locator("img")).to_have_count(0)
+    bevis(sida, "us1_s12")
+
+
 # --- Utan JavaScript (US3-1, constitution IV) --------------------------------------------------
 
 
@@ -170,6 +206,21 @@ def test_us1_s1_utan_javascript(utan_js: Page, bevis: Bevis) -> None:
     expect(resultat.locator(".dp-calc__amount")).to_have_text("4 000 kr")
     expect(utan_js.get_by_label("Postnummer")).to_have_value("582 22")
     bevis(utan_js, "us1_s1_utan_js")
+
+
+def test_us1_s11_ingen_forvald_eventtyp_utan_javascript(utan_js: Page, bevis: Bevis) -> None:
+    expect(utan_js.get_by_label("Typ av event")).to_have_value("")
+    resultat = _rakna_ut(utan_js, Val(eventtyp=""), med_knapp=True)
+    expect(utan_js.locator("#fel-eventtyp")).to_have_text("Välj typ av event.")
+    expect(resultat.locator(".dp-calc__amount")).to_have_count(0)
+    bevis(utan_js, "us1_s11_utan_js")
+
+
+def test_us1_s12_tillvalen_visar_text_utan_javascript(utan_js: Page, bevis: Bevis) -> None:
+    toppar = utan_js.locator("label.dp-option").filter(has=_ruta(utan_js, "Toppar"))
+    expect(toppar).to_contain_text("Toppar, högtalarna som ger ljudet i lokalen.")
+    expect(toppar.locator("img")).to_have_count(0)
+    bevis(utan_js, "us1_s12_utan_js")
 
 
 def test_us1_s9_utan_javascript(utan_js: Page, bevis: Bevis) -> None:
@@ -252,6 +303,7 @@ def test_us3_s4_kalkylatorn_forvaljer_eventtypen(page: Page, bas_url: str, bevis
 
 def test_t185_med_javascript_finns_ingen_knapp_rakna_ut_pris(sida: Page) -> None:
     expect(sida.get_by_role("button", name="Räkna ut pris")).to_have_count(0)
+    sida.get_by_label("Typ av event").select_option("privatfest")
     sida.get_by_label("Datum").fill((date.today() + timedelta(days=60)).isoformat())
     sida.get_by_label("Postnummer").fill("582 22")
     sida.get_by_label("Eventets adress").fill("Storgatan 1, Linköping")

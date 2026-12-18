@@ -63,6 +63,7 @@ def test_flode_prisforslag(browser: Browser, bas_url: str, katalog: Path) -> Non
     )
     sida = kontext.new_page()
     sida.goto(f"{bas_url}/pris-och-boka/")
+    sida.get_by_label("Typ av event").select_option("privatfest")
     sida.get_by_label("Datum").fill("2027-06-12")
     sida.get_by_label("Postnummer").press_sequentially("582 22", delay=80)
     expect(sida.locator("[data-resultat]")).to_contain_text(re.compile("4 000 kr"))

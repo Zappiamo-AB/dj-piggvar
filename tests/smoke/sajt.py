@@ -1,6 +1,7 @@
 """Den driftsatta sajten för röktesterna (T150). Bara standardbiblioteket, inga nya beroenden."""
 
 import json
+import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from email.message import Message
@@ -33,5 +34,8 @@ class Sajt:
 
     @staticmethod
     def _oppna(forfragan: urllib.request.Request) -> Svar:
-        with urllib.request.urlopen(forfragan, timeout=20) as svar:
-            return Svar(svar.status, svar.headers, svar.read().decode("utf-8"))
+        try:
+            with urllib.request.urlopen(forfragan, timeout=20) as svar:
+                return Svar(svar.status, svar.headers, svar.read().decode("utf-8"))
+        except urllib.error.HTTPError as fel:  # ett svar med felkod är också ett svar
+            return Svar(fel.code, fel.headers, fel.read().decode("utf-8"))

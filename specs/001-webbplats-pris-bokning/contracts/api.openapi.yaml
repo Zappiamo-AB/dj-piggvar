@@ -166,7 +166,7 @@ components:
       enum: [brollop, foretagsfest, fodelsedag, student, klubb, privatfest]
     TillvalId:
       type: string
-      description: Id från prisreglerna. I dag toppar, baslada, discoljus, stroboskop, mikrofon, mixer, silent_disco
+      description: Id från prisreglerna. I dag toppar, baslada, discoljus, stroboskop, mikrofon, mixer, silent_disco, rokmaskin
     Prisforfragan:
       type: object
       required: [eventtyp, datum, starttid, timmar, postnummer]
@@ -195,14 +195,17 @@ components:
           description: 'null betyder "lämnas i vårt svar"'
     Prisforslag:
       type: object
-      required: [rader, summa_exkl_moms, moms, summa_inkl_moms, exklusive_resa, exklusive_silent_disco, kraver_kompletterande_offert, prisversion]
+      required: [rader, summa_exkl_moms, moms, summa_inkl_moms, exklusive_resa, exklusive_tillval, kraver_kompletterande_offert, prisversion]
       properties:
         rader: { type: array, items: { $ref: '#/components/schemas/Prisrad' } }
         summa_exkl_moms: { type: integer }
         moms: { type: integer }
         summa_inkl_moms: { type: integer }
         exklusive_resa: { type: boolean }
-        exklusive_silent_disco: { type: boolean }
+        exklusive_tillval:
+          type: array
+          items: { $ref: '#/components/schemas/TillvalId' }
+          description: Valda tillval utan pris, i prisreglernas ordning. Varje ger märkningen "exklusive <tillval>" (US1-7, US1-13, ersätter exklusive_silent_disco i revision 8)
         kraver_kompletterande_offert: { type: boolean }
         prisversion: { type: string, description: De första 12 tecknen av SHA-256 av prisreglerna }
       example:
@@ -213,7 +216,7 @@ components:
         moms: 1050
         summa_inkl_moms: 5250
         exklusive_resa: false
-        exklusive_silent_disco: false
+        exklusive_tillval: []
         kraver_kompletterande_offert: false
         prisversion: 3f9a1c0b7d2e
     Bokningsforfragan:

@@ -142,6 +142,38 @@ def test_formulardata_ger_html_med_prisforslaget() -> None:
     assert 'value="toppar" checked' in svar["body"]
 
 
+def _prisforslag_som_html(tillval: list[str]) -> str:
+    data = {**GILTIG, "tillval": tillval}
+    svar = lambda_api.hantera(_handelse(_formular(data), "application/x-www-form-urlencoded"), None)
+    assert svar["statusCode"] == 200
+    return str(svar["body"])
+
+
+def test_us1_s13_json_har_raden_for_rokmaskin_utan_belopp() -> None:
+    status, kropp = _anropa_json({**GILTIG, "tillval": ["rokmaskin"]})
+    assert status == 200
+    rad = kropp["rader"][-1]
+    assert (rad["id"], rad["text"], rad["belopp_inkl_moms"]) == (
+        "rokmaskin",
+        "Rökmaskin – pris lämnas i vårt svar",
+        None,
+    )
+    assert kropp["kraver_kompletterande_offert"] is True
+
+
+def test_us1_s13_rokmaskin_ger_markningen_exklusive_rokmaskin_utan_javascript() -> None:
+    sida = _prisforslag_som_html(["rokmaskin"])
+    assert "Rökmaskin – pris lämnas i vårt svar" in sida
+    assert "exklusive rökmaskin" in sida
+    assert "exklusive silent disco" not in sida
+
+
+def test_us1_s13_rokmaskin_och_silent_disco_ger_bada_markningarna_utan_javascript() -> None:
+    sida = _prisforslag_som_html(["rokmaskin", "silent_disco"])
+    assert "exklusive rökmaskin" in sida
+    assert "exklusive silent disco" in sida
+
+
 def test_formulardata_i_base64_avkodas() -> None:
     kropp = base64.b64encode(_formular(GILTIG).encode()).decode()
     handelse = _handelse(kropp, "application/x-www-form-urlencoded")
@@ -191,6 +223,20 @@ def test_422_i_formular_ger_sidan_med_felen_och_valen_kvar() -> None:
     assert "Postnumret finns inte." in svar["body"]
     assert 'aria-describedby="fel-postnummer"' in svar["body"]
     assert 'value="000 00"' in svar["body"]
+
+
+def test_us1_s11_422_for_tom_eventtyp_med_felet_vid_faltet() -> None:
+    status, kropp = _anropa_json({**GILTIG, "eventtyp": ""})
+    assert status == 422
+    assert kropp["fel"] == {"eventtyp": "Välj typ av event."}
+
+
+def test_us1_s11_422_i_formular_med_tom_eventtyp_ger_felet_vid_faltet() -> None:
+    data = {**GILTIG, "eventtyp": ""}
+    svar = lambda_api.hantera(_handelse(_formular(data), "application/x-www-form-urlencoded"), None)
+    assert svar["statusCode"] == 422
+    assert "Välj typ av event." in svar["body"]
+    assert 'aria-describedby="fel-eventtyp"' in svar["body"]
 
 
 # --- 400, 404 och 429 -----------------------------------------------------------------------

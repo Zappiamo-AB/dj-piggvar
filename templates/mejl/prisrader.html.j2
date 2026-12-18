@@ -14,6 +14,6 @@
 {% if v.exklusive_resa %}
 <p style="margin:0;color:{{ s.dag['ink-muted'] }}">{{ t("pris.exklusive_resa") }}</p>
 {% endif %}
-{% if v.exklusive_silent_disco %}
-<p style="margin:0;color:{{ s.dag['ink-muted'] }}">{{ t("pris.exklusive_silent_disco") }}</p>
-{% endif %}
+{% for markning in v.exklusive_tillval %}
+<p style="margin:0;color:{{ s.dag['ink-muted'] }}">{{ markning }}</p>
+{% endfor %}

@@ -114,7 +114,7 @@ Varje sida visar "Senast uppdaterad <datum>" nära sidfoten. Datumet finns ocks�
 
 ## Pris och boka: svarstid och villkor (FR-049, FR-048)
 
-Vid formuläret står den utlovade svarstiden, 48 timmar (ägarens beslut 2026-12-12), och en länk
+Vid formuläret står svarstiden, oftast inom 1–3 dagar (ägarens beslut 2026-12-18, ersätter 48 timmar), och en länk
 till Bokningsvillkor. Texten ligger i `content/sv/ui.toml`.
 
 ## Kontakt och Integritet (FR-042, FR-043)

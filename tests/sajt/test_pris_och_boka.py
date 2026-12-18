@@ -1,6 +1,14 @@
 """Prismodellen och sidfotens områden (FR-022, FR-046, spec revision 3, issue #43)."""
 
+import json
 import re
+import shutil
+from pathlib import Path
+
+from djpiggvar.ingangar.bygg import kor_bygget
+
+ROT = Path(__file__).resolve().parents[2]
+INNEHALL = ROT / "tests" / "data" / "innehall"
 
 PRIS_OCH_BOKA = "pris-och-boka/index.html"
 
@@ -49,3 +57,54 @@ def test_prismodellen_visar_att_resan_ingar_i_linkoping(html_sidor: dict[str, st
     prismodell = _prismodell(html_sidor[PRIS_OCH_BOKA])
     assert "Linköpings kommun: resan ingår." in prismodell
     assert "Övriga Östergötland: resan kostar 1 250 kr." in prismodell
+
+
+def test_us1_s11_eventtypslistan_borjar_med_en_tom_rad_och_ingen_ar_vald(
+    html_sidor: dict[str, str],
+) -> None:
+    lista = _del(html_sidor[PRIS_OCH_BOKA], r'<select[^>]*id="eventtyp".*?</select>')
+    val = re.findall(r"<option([^>]*)>([^<]*)</option>", lista)
+    assert val[0] == (' value=""', "")
+    assert all("selected" not in attribut for attribut, _ in val)
+    assert len(val) > 1
+
+
+def _tillvalsruta(html: str, tillval_id: str) -> str:
+    return _del(
+        html, rf'<label class="dp-option">(?:(?!</label>).)*value="{tillval_id}".*?</label>'
+    )
+
+
+def test_us1_s12_varje_tillval_visar_sin_beskrivning_fr050(html_sidor: dict[str, str]) -> None:
+    html = html_sidor[PRIS_OCH_BOKA]
+    assert '<span class="dp-option__note">Baslåda.</span>' in _tillvalsruta(html, "baslada")
+    assert "Toppar, högtalarna som ger ljudet i lokalen." in _tillvalsruta(html, "toppar")
+    assert "Rökmaskin. Den hyrs in och bekräftas" in _tillvalsruta(html, "rokmaskin")
+    assert "Trådlös mikrofon och mygga (ett paket)." in _tillvalsruta(html, "mikrofon")
+
+
+def test_us1_s12_tillvalet_med_foto_visar_fotot_med_alternativtext(tmp_path: Path) -> None:
+    katalog = tmp_path / "innehall"
+    shutil.copytree(INNEHALL, katalog)
+    fil = katalog / "tillval_text.json"
+    texter = json.loads(fil.read_text(encoding="utf-8"))
+    for text in texter:
+        if text["tillval_id"] == "toppar":
+            text["foto"] = {"fil": "start-hero", "alt": {"sv": "Provfoto av toppar"}}
+    fil.write_text(json.dumps(texter), encoding="utf-8")
+    kor_bygget(
+        utkatalog=tmp_path / "dist",
+        innehall_katalog=katalog,
+        foretag_fil=ROT / "tests" / "data" / "foretag.toml",
+        kompilera_js=False,
+    )
+    html = (tmp_path / "dist" / PRIS_OCH_BOKA).read_text(encoding="utf-8")
+    ruta = _tillvalsruta(html, "toppar")
+    assert "<picture" in ruta
+    assert 'alt="Provfoto av toppar"' in ruta
+
+
+def test_us1_s12_tillvalet_utan_foto_visar_bara_texten(html_sidor: dict[str, str]) -> None:
+    ruta = _tillvalsruta(html_sidor[PRIS_OCH_BOKA], "rokmaskin")
+    assert "<picture" not in ruta
+    assert "<img" not in ruta

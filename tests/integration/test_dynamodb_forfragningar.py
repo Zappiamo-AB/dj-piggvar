@@ -371,6 +371,36 @@ def test_us2_s2_hela_det_omraknade_prisforslaget_sparas(dynamodb: Any) -> None:
     ]
 
 
+def _gor_om_till_post_fran_fore_revision_8(klient: Any, pk: str, silent_disco: bool) -> None:
+    """Före revision 8 sparades flaggan `exklusive_silent_disco` i stället för listan
+    `exklusive_tillval` (data-model §2)."""
+    klient.update_item(
+        TableName=TABELL,
+        Key={"pk": {"S": pk}},
+        UpdateExpression=(
+            "REMOVE prisforslag.exklusive_tillval SET prisforslag.exklusive_silent_disco = :flagga"
+        ),
+        ExpressionAttributeValues={":flagga": {"BOOL": silent_disco}},
+    )
+
+
+@pytest.mark.parametrize(
+    ("silent_disco", "exklusive_tillval"),
+    [(True, ("silent_disco",)), (False, ())],
+)
+def test_forfragan_sparad_fore_revision_8_gar_att_lasa(
+    dynamodb: Any, silent_disco: bool, exklusive_tillval: tuple[str, ...]
+) -> None:
+    arkiv = DynamoDbForfragningar(TABELL, dynamodb)
+    arkiv.spara(_forfragan(A), dubblettnyckel=NYCKEL, skicka_igen=None)
+    _gor_om_till_post_fran_fore_revision_8(dynamodb, "FORFRAGAN#DP-AAAAAA", silent_disco)
+
+    forfragan = arkiv.hamta(A)
+
+    assert forfragan is not None
+    assert forfragan.prisforslag.exklusive_tillval == exklusive_tillval
+
+
 def test_privatperson_sparas_utan_fakturering(dynamodb: Any) -> None:
     """FR-045: faktureringsuppgifter finns bara för företag."""
     DynamoDbForfragningar(TABELL, dynamodb).spara(

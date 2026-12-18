@@ -34,15 +34,15 @@ def berakna_prisforslag(
     summa_exkl_moms = sum(rad.belopp_exkl_moms or 0 for rad in rader)
     summa_inkl_moms = sum(rad.belopp_inkl_moms or 0 for rad in rader)
     exklusive_resa = resa.belopp_exkl_moms is None
-    exklusive_tillval = any(t.pris is None for t in valda)
+    exklusive_tillval = tuple(t.id for t in valda if t.pris is None)
     return Prisforslag(
         rader=rader,
         summa_exkl_moms=summa_exkl_moms,
         moms=summa_inkl_moms - summa_exkl_moms,
         summa_inkl_moms=summa_inkl_moms,
         exklusive_resa=exklusive_resa,
-        exklusive_silent_disco=exklusive_tillval,
-        kraver_kompletterande_offert=exklusive_resa or exklusive_tillval,
+        exklusive_tillval=exklusive_tillval,
+        kraver_kompletterande_offert=exklusive_resa or len(exklusive_tillval) > 0,
         zon=zon.id,
         kommunkod=kommunkod,
         prisversion=regler.prisversion,

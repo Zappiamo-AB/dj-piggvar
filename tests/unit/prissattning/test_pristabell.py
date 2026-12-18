@@ -76,6 +76,7 @@ def test_regel_2_extra_timmar(rakna: Callable[..., Prisforslag], extra: int) -> 
         ({"mikrofon"}, [("mikrofon", 625)]),
         ({"mixer"}, [("mixer", 625)]),
         ({"silent_disco"}, [("silent_disco", None)]),
+        ({"rokmaskin"}, [("rokmaskin", None)]),
     ],
 )
 def test_regel_3_varje_tillval_far_en_rad(
@@ -122,6 +123,11 @@ def test_regel_3_alla_tillval_med_pris(rakna: Callable[..., Prisforslag]) -> Non
         (
             GOTEBORG,
             {"silent_disco"},
+            ("goteborgsregionen", "prisrader.frakt_goteborgsregionen", 2500),
+        ),
+        (
+            GOTEBORG,
+            {"rokmaskin"},
             ("goteborgsregionen", "prisrader.frakt_goteborgsregionen", 2500),
         ),
         (STOCKHOLM, set(), ("ovriga_sverige", "prisrader.resa_ovriga", None)),
@@ -183,7 +189,7 @@ def test_regel_5_rader_utan_belopp_raknas_inte(rakna: Callable[..., Prisforslag]
     assert forslag.summa_exkl_moms == 4200
     assert forslag.summa_inkl_moms == 5250
     assert forslag.exklusive_resa
-    assert forslag.exklusive_silent_disco
+    assert forslag.exklusive_tillval == ("silent_disco",)
     assert forslag.kraver_kompletterande_offert
 
 
@@ -192,7 +198,7 @@ def test_regel_5_utan_luckor_behovs_ingen_kompletterande_offert(
 ) -> None:
     forslag = rakna(postnummer=NORRKOPING, tillval=frozenset({"toppar"}))
     assert not forslag.exklusive_resa
-    assert not forslag.exklusive_silent_disco
+    assert forslag.exklusive_tillval == ()
     assert not forslag.kraver_kompletterande_offert
 
 

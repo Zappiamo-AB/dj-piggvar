@@ -113,7 +113,7 @@ def test_godkannandet_ar_aldrig_forkryssat_med_lank_till_integritet_fr013(
 
 def test_lank_till_bokningsvillkor_och_svarstiden_fr048_fr049(formular: str) -> None:
     assert 'href="/bokningsvillkor/"' in formular
-    assert "Du får svar inom 48 timmar." in formular
+    assert "Du får svar oftast inom 1–3 dagar." in formular
 
 
 def test_tre_steg_med_namn(formular: str) -> None:

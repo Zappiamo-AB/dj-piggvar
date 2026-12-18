@@ -6,7 +6,7 @@
 {% if v.exklusive_resa %}
 {{ t("pris.exklusive_resa") }}
 {% endif %}
-{% if v.exklusive_silent_disco %}
-{{ t("pris.exklusive_silent_disco") }}
-{% endif %}
+{% for markning in v.exklusive_tillval %}
+{{ markning }}
+{% endfor %}
 {% endautoescape %}

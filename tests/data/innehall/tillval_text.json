@@ -1,0 +1,34 @@
+[
+  {
+    "tillval_id": "toppar",
+    "beskrivning": {"sv": "Toppar, högtalarna som ger ljudet i lokalen."}
+  },
+  {
+    "tillval_id": "baslada",
+    "beskrivning": {"sv": "Baslåda."}
+  },
+  {
+    "tillval_id": "discoljus",
+    "beskrivning": {"sv": "Discoljus."}
+  },
+  {
+    "tillval_id": "stroboskop",
+    "beskrivning": {"sv": "Stroboskop."}
+  },
+  {
+    "tillval_id": "mikrofon",
+    "beskrivning": {"sv": "Trådlös mikrofon och mygga (ett paket)."}
+  },
+  {
+    "tillval_id": "mixer",
+    "beskrivning": {"sv": "Fyrkanalsmixer."}
+  },
+  {
+    "tillval_id": "silent_disco",
+    "beskrivning": {"sv": "Silent disco. Priset anges i DJ Piggvars svar."}
+  },
+  {
+    "tillval_id": "rokmaskin",
+    "beskrivning": {"sv": "Rökmaskin. Den hyrs in och bekräftas i DJ Piggvars svar."}
+  }
+]

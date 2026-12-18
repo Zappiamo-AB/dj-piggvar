@@ -10,6 +10,7 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | Grundpaket | `grundpaket` | Prissättning | Begrepp | DJ, DJ-bänk och 3 timmars spelning. Ingår alltid |
 | Extra timme | `extra_timmar` | Prissättning | Begrepp | Varje timme utöver de som ingår i grundpaketet |
 | Tillval | `Tillval` | Prissättning | Värdeobjekt | Utrustning som kunden kan välja till, med eller utan fast pris |
+| Tillvalstext | `Tillvalstext` | Innehåll | Värdeobjekt | Beskrivning och valfritt foto för ett tillval, redigeras i CMS:et (`tillval_text`, FR-050). Priset finns aldrig där |
 | Kräver | `kraver` | Prissättning | Regel | Att ett tillval bara kan väljas tillsammans med ett annat (baslåda kräver toppar) |
 | Utlöser frakt | `utloser_frakt` | Prissättning | Regel | Att ett tillval räknas som utrustning som ger fraktkostnad till Göteborgsregionen |
 | Resezon | `Zon` | Prissättning | Värdeobjekt | Ett område med samma resekostnad: Linköping, Östergötland, Göteborgsregionen, Övriga Sverige |
@@ -19,6 +20,7 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | Prisförslag | `Prisforslag` | Prissättning | Värdeobjekt, publicerat språk | Uträknade prisrader, moms, totalsumma och märkningar. Aldrig bindande |
 | Prisrad | `Prisrad` | Prissättning | Värdeobjekt | En rad i prisförslaget: grundpaket, extra timmar, ett tillval eller resa |
 | Exklusive resa | `exklusive_resa` | Prissättning | Märkning | Resekostnaden lämnas i DJ Piggvars svar |
+| Exklusive tillval | `exklusive_tillval` | Prissättning | Märkning | De valda tillvalen utan pris, i prisreglernas ordning. Varje ger märkningen "exklusive <tillval>" med tillvalets namn i märkningen (`tillval_i_markning`), till exempel "exklusive rökmaskin" |
 | Kräver kompletterande offert | `kraver_kompletterande_offert` | Prissättning | Märkning | Prisförslaget saknar ett belopp (resa eller tillval) |
 | Visa rad | `visa_rad` | Prissättning | Regel | Om resezonen får en resarad i prisförslaget. Falskt för Linköping, där resan alltid ingår |
 | Fältfel | `Faltfel` | Prissättning | Värdeobjekt | Ett fel i ett fält i prisförfrågan, med id för felmeddelandet i språkfilen |

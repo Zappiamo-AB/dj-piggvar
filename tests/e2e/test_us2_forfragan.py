@@ -59,6 +59,7 @@ def utan_js(browser: Browser, bas_url: str) -> Iterator[Page]:
 
 
 def _fyll_event(sida: Page) -> None:
+    sida.get_by_label("Typ av event").select_option("privatfest")
     sida.get_by_label("Datum").fill(DATUM)
     sida.get_by_label("Postnummer").fill("582 22")
     sida.get_by_label("Eventets adress").fill("Storgatan 1, Linköping")
@@ -502,3 +503,135 @@ def test_us2_s12_obligatoriska_falt_ar_markerade_utan_javascript(
     _godkannandet_ar_markerat(utan_js)
     _valfria_ar_omarkerade(utan_js, VALFRIA)
     bevis(utan_js, "us2_s12_utan_js")
+
+
+# --- US2-13: webbläsarens bakåt- och framåtknapp i formulärets steg (T267) ------------------
+
+STEG_2 = "Hur når vi dig?"
+STEG_3 = "Granska och skicka"
+
+
+def _till_steg_3(sida: Page, epost: str) -> None:
+    _fyll_event(sida)
+    _fortsatt(sida)
+    _fyll_kontakt(sida, epost)
+    _fortsatt(sida)
+    expect(sida.get_by_role("heading", name=STEG_3)).to_be_visible()
+
+
+def _steg_1_syns_med_ifyllda_varden(sida: Page) -> None:
+    expect(sida.get_by_role("heading", name="Om eventet")).to_be_visible()
+    expect(sida.get_by_label("Typ av event")).to_have_value("privatfest")
+    expect(sida.get_by_label("Datum")).to_have_value(DATUM)
+    expect(sida.get_by_label("Postnummer")).to_have_value("582 22")
+
+
+def _steg_2_syns_med_ifyllda_varden(sida: Page, epost: str) -> None:
+    expect(sida.get_by_role("heading", name=STEG_2)).to_be_visible()
+    expect(sida.get_by_label("E-post", exact=True)).to_have_value(epost)
+
+
+def test_us2_s13_bakatknappen_gar_till_foregaende_steg_med_javascript(
+    med_js: Page, epost: str, bevis: Bevis
+) -> None:
+    _till_steg_3(med_js, epost)
+
+    med_js.go_back()
+    _steg_2_syns_med_ifyllda_varden(med_js, epost)
+    expect(med_js.get_by_role("heading", name=STEG_3)).to_be_hidden()
+    bevis(med_js, "us2_s13")
+
+    med_js.go_back()
+    _steg_1_syns_med_ifyllda_varden(med_js)
+
+
+def test_us2_s13_framatknappen_gar_till_steget_igen(med_js: Page, epost: str) -> None:
+    _till_steg_3(med_js, epost)
+    med_js.go_back()
+    med_js.go_back()
+
+    med_js.go_forward()
+    _steg_2_syns_med_ifyllda_varden(med_js, epost)
+    med_js.go_forward()
+    expect(med_js.get_by_role("heading", name=STEG_3)).to_be_visible()
+
+
+def test_us2_s13_bakatknappen_ger_samma_steg_som_knappen_tillbaka(med_js: Page, epost: str) -> None:
+    _till_steg_3(med_js, epost)
+    med_js.get_by_role("button", name="Tillbaka").click()
+    _steg_2_syns_med_ifyllda_varden(med_js, epost)
+    med_js.get_by_role("button", name="Tillbaka").click()
+    _steg_1_syns_med_ifyllda_varden(med_js)
+
+
+def test_us2_s13_tillbaka_lagger_inget_nytt_steg_i_historiken(med_js: Page, epost: str) -> None:
+    _till_steg_3(med_js, epost)
+    med_js.get_by_role("button", name="Tillbaka").click()
+    _steg_2_syns_med_ifyllda_varden(med_js, epost)
+
+    med_js.go_back()
+    _steg_1_syns_med_ifyllda_varden(med_js)
+    med_js.go_forward()
+    _steg_2_syns_med_ifyllda_varden(med_js, epost)
+
+
+def _fran_startsidan_till_pris_och_boka(sida: Page, bas_url: str) -> None:
+    """Besökaren kommer från startsidan, så att bakåtknappen har en sida att gå till."""
+    sida.goto(f"{bas_url}/")
+    sida.get_by_role("link", name="Pris och boka").first.click()
+    sida.wait_for_url(f"{bas_url}/pris-och-boka/")
+
+
+def test_us2_s13_ett_tryck_pa_bakatknappen_lamnar_sidan_efter_kvittot(
+    med_js: Page, bas_url: str, epost: str
+) -> None:
+    _fran_startsidan_till_pris_och_boka(med_js, bas_url)
+    _med_js_till_sista_steget(med_js, epost)
+    _skicka(med_js)
+    expect(med_js.locator("[data-kvitto]")).to_be_visible()
+
+    med_js.go_back()
+
+    med_js.wait_for_url(f"{bas_url}/")
+
+
+def _med_passerat_datum(anrop: Route) -> None:
+    """Skickar förfrågan med ett datum som har passerat, så att servern svarar 422 i steg 1."""
+    kropp = dict(anrop.request.post_data_json or {})
+    kropp["datum"] = "2000-01-01"
+    anrop.continue_(post_data=json.dumps(kropp))
+
+
+def _skicka_och_fa_fel_i_steg_1(sida: Page) -> None:
+    sida.route("**/api/forfragan", _med_passerat_datum, times=1)
+    _skicka(sida)
+    expect(sida.get_by_role("heading", name="Om eventet")).to_be_visible()
+
+
+def test_us2_s13_ett_tryck_pa_bakatknappen_lamnar_sidan_efter_fel_fran_servern_i_steg_1(
+    med_js: Page, bas_url: str, epost: str
+) -> None:
+    """Servern svarar 422 med ett fel i steg 1, besökaren trycker på bakåtknappen och skickar
+    igen från steg 3. Efter kvittot lämnar ett tryck på bakåtknappen sidan."""
+    _fran_startsidan_till_pris_och_boka(med_js, bas_url)
+    _med_js_till_sista_steget(med_js, epost)
+    _skicka_och_fa_fel_i_steg_1(med_js)
+
+    med_js.go_back()
+    expect(med_js.get_by_role("heading", name=STEG_3)).to_be_visible()
+    _skicka(med_js)
+    expect(med_js.locator("[data-kvitto]")).to_be_visible()
+
+    med_js.go_back()
+
+    med_js.wait_for_url(f"{bas_url}/")
+
+
+def test_us2_s13_utan_javascript_ar_alla_steg_en_sida(
+    utan_js: Page, epost: str, bevis: Bevis
+) -> None:
+    _utan_js_fyll_allt(utan_js, epost)
+    expect(utan_js.get_by_role("heading", name="Om eventet")).to_be_visible()
+    expect(utan_js.get_by_role("heading", name=STEG_2)).to_be_visible()
+    expect(utan_js.get_by_role("heading", name=STEG_3)).to_be_visible()
+    bevis(utan_js, "us2_s13_utan_js")

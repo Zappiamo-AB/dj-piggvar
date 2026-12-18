@@ -83,7 +83,7 @@ def test_postnummer_med_blanksteg_ar_giltigt(kontrollera: Kontroll, fraga: Fraga
 
 
 def test_okant_tillval(kontrollera: Kontroll, fraga: Fraga) -> None:
-    assert kontrollera(fraga(tillval=frozenset({"rokmaskin"}))) == (
+    assert kontrollera(fraga(tillval=frozenset({"konfettikanon"}))) == (
         Faltfel("tillval", "fel.tillval_okant"),
     )
 

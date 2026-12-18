@@ -126,6 +126,7 @@ def test_sc012_kalkylatorn_efter_berakning(mobil: Mobil, bas_url: str, postnumme
     kontext = mobil.ny_kontext(min(BREDDER))
     sida = kontext.new_page()
     sida.goto(f"{bas_url}/pris-och-boka/")
+    sida.get_by_label("Typ av event").select_option("privatfest")
     sida.get_by_label("Datum").fill((date.today() + timedelta(days=60)).isoformat())
     sida.get_by_label("Postnummer").fill(postnummer)
     sida.get_by_role("checkbox", name=re.compile("^Toppar")).check()

@@ -48,6 +48,8 @@ VILLKOR_NYCKEL_SKICKA_IGEN = VILLKOR_NYCKEL + " OR referens = :skicka_igen"
 VILLKORET_SLOG_FEL = "ConditionalCheckFailed"
 UPPDATERINGENS_VILLKOR_SLOG_FEL = "ConditionalCheckFailedException"
 STATUSFALT = {"dj": "mejl_dj", "besokare": "mejl_besokare"}
+GAMMAL_FLAGGA = "exklusive_silent_disco"
+"""Prisförslagets flagga före revision 8, ersatt av listan `exklusive_tillval`."""
 
 _TILL_DYNAMODB = TypeSerializer()
 _FRAN_DYNAMODB = TypeDeserializer()
@@ -245,13 +247,25 @@ def _event_fran_post(post: Mapping[str, Any]) -> Eventuppgifter:
 
 def _prisforslag_fran_post(post: Mapping[str, Any]) -> Prisforslag:
     heltal = ("summa_exkl_moms", "moms", "summa_inkl_moms")
+    falt = {nyckel: varde for nyckel, varde in post.items() if nyckel != GAMMAL_FLAGGA}
     return Prisforslag(
         **{
-            **post,
-            **{falt: int(post[falt]) for falt in heltal},
+            **falt,
+            **{namn: int(post[namn]) for namn in heltal},
             "rader": tuple(_prisrad_fran_post(rad) for rad in post["rader"]),
+            "exklusive_tillval": _exklusive_tillval_fran_post(post),
         }
     )
+
+
+def _exklusive_tillval_fran_post(post: Mapping[str, Any]) -> tuple[str, ...]:
+    """Listan, eller i en post från före revision 8 flaggan `exklusive_silent_disco`.
+
+    Då var silent disco det enda tillvalet utan pris (data-model §2).
+    """
+    if "exklusive_tillval" in post:
+        return tuple(post["exklusive_tillval"])
+    return ("silent_disco",) if post.get(GAMMAL_FLAGGA) else ()
 
 
 def _prisrad_fran_post(post: Mapping[str, Any]) -> Prisrad:
