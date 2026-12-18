@@ -5,7 +5,8 @@ Misslyckas ett anrop gör strömmen om det 10 gånger i högst 6 timmar och dela
 därefter läggs posten i kön för misslyckade utskick. Ett larm går till larmämnet så fort kön
 inte är tom.
 
-Mejl-Lambdan får bara skicka från SES-identiteten. I teststeget får den bara skicka till
+Mejl-Lambdan får bara skicka från företagets adress i config/foretag.toml, via alla identiteter
+i regionen (T256). I teststeget får den bara skicka till
 SES-simulatorn och de tillåtna mottagarna i infra/cdk.json (research R29, T189).
 
 Larmämnet har ett fast namn i DriftStack, och ARN:et byggs här av namnet. En referens till
@@ -13,7 +14,9 @@ Larmämnet har ett fast namn i DriftStack, och ARN:et byggs här av namnet. En r
 stegens stackar.
 """
 
+import tomllib
 from dataclasses import dataclass
+from pathlib import Path
 
 from aws_cdk import Duration, RemovalPolicy, Stack
 from aws_cdk import aws_cloudwatch as cloudwatch
@@ -35,6 +38,16 @@ MEJL_LAMBDANS_MINNE_MB = 512
 OMFORSOK = 10
 LANGSTA_ALDER = Duration.hours(6)
 MOTTAGARE = "ses:Recipients"
+AVSANDARE = "ses:FromAddress"
+FORETAG = Path(__file__).resolve().parents[2] / "config" / "foretag.toml"
+
+
+def foretagets_adress(ses_doman: str) -> str:
+    """Avsändaren i mejlen (config/foretag.toml). Den måste ligga i SES-identitetens domän."""
+    adress = str(tomllib.loads(FORETAG.read_text(encoding="utf-8"))["epost"])
+    if not adress.endswith(f"@{ses_doman}"):
+        raise ValueError(f"Avsändaren i {FORETAG.name} ligger inte i SES-domänen {ses_doman}")
+    return adress
 
 
 @dataclass(frozen=True)
@@ -94,21 +107,23 @@ class Mejlutskick(Construct):
     def _ses_sats(
         self, ses_doman: str, mejlmottagare: tuple[str, ...] | None
     ) -> iam.PolicyStatement:
-        """Rätten att skicka från SES-identiteten, i teststeget bara till vissa mottagare.
+        """Rätten att skicka från företagets adress, i teststeget bara till vissa mottagare.
 
-        Null-villkoret nekar ett anrop utan mottagare, som `ForAllValues` annars släpper igenom.
+        SES prövar rätten mot fler identiteter än domänen, så resursen är alla identiteter i
+        regionen och villkoret på `ses:FromAddress` begränsar avsändaren (AWS exempel för
+        transaktionsmejl med SES v2, T256). Null-villkoret nekar ett anrop utan mottagare, som
+        `ForAllValues` annars släpper igenom (T189).
         """
-        identitet = Stack.of(self).format_arn(
-            service="ses", resource="identity", resource_name=ses_doman
+        avsandare = foretagets_adress(ses_doman)
+        identiteter = Stack.of(self).format_arn(
+            service="ses", resource="identity", resource_name="*"
         )
-        villkor = None
+        villkor: dict[str, dict[str, object]] = {"StringEquals": {AVSANDARE: avsandare}}
         if mejlmottagare is not None:
-            villkor = {
-                "ForAllValues:StringLike": {MOTTAGARE: list(mejlmottagare)},
-                "Null": {MOTTAGARE: "false"},
-            }
+            villkor["ForAllValues:StringLike"] = {MOTTAGARE: list(mejlmottagare)}
+            villkor["Null"] = {MOTTAGARE: "false"}
         return iam.PolicyStatement(
-            actions=["ses:SendEmail"], resources=[identitet], conditions=villkor
+            actions=["ses:SendEmail"], resources=[identiteter], conditions=villkor
         )
 
     def _strommen(self, tabell: dynamodb.Table) -> handelsekallor.DynamoEventSource:

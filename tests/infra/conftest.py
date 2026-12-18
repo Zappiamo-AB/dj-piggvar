@@ -84,6 +84,12 @@ def lambdapaket(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 
 @pytest.fixture(scope="session")
+def ses_doman() -> str:
+    """SES-domänen i infra/cdk.json, som företagets adress måste ligga i (T256)."""
+    return str(cdk_kontext()["ses_doman"])
+
+
+@pytest.fixture(scope="session")
 def mallar(lambdapaket: Path) -> dict[str, Template]:
     return _bygg(lambdapaket, CERTIFIKAT)
 

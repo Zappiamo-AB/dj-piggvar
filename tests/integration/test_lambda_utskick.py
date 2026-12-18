@@ -10,7 +10,6 @@ Streams: `NEW_IMAGE` med typade värden.
 
 import email
 import email.message
-import logging
 from collections.abc import Iterator
 from datetime import UTC, date, datetime, time
 from pathlib import Path
@@ -271,14 +270,16 @@ def test_us2_s6_ett_senare_anrop_kastar_fel_for_ett_mejl_som_redan_ar_misslyckat
 
 
 def test_leverans_loggen_har_referens_och_ses_id_men_inga_personuppgifter(
-    aws: dict[str, Any], arkiv: DynamoDbForfragningar, caplog: pytest.LogCaptureFixture
+    aws: dict[str, Any],
+    arkiv: DynamoDbForfragningar,
+    djpiggvar_loggposter: pytest.LogCaptureFixture,
 ) -> None:
     _sparad_forfragan(arkiv)
 
-    with caplog.at_level(logging.INFO, logger="djpiggvar"):
-        lambda_utskick.hantera(_strom(aws), None)
+    lambda_utskick.hantera(_strom(aws), None)
 
-    loggat = " ".join(f"{rad.getMessage()} {getattr(rad, 'falt', {})}" for rad in caplog.records)
+    poster = djpiggvar_loggposter.records
+    loggat = " ".join(f"{rad.getMessage()} {getattr(rad, 'falt', {})}" for rad in poster)
     assert REFERENS.varde in loggat
     assert "ses_id" in loggat
     for personuppgift in (BESOKARE_EPOST, "Testa", "070-123", "Storgatan"):

@@ -1,4 +1,4 @@
-"""CDK assertions för teststeget (research R29, T148, T189).
+"""CDK assertions för teststeget (research R29, T148, T189, T256).
 
 Teststeget har egna stackar, en egen tabell och adressen test.djpiggvar.zappiamo.se, och
 stänger ute sökmotorer med X-Robots-Tag och robots.txt. Teststegets mejl-Lambda får bara
@@ -33,18 +33,31 @@ def _teststeg_utan_mottagare(doman: str, certifikat_arn: str | None, paket: str)
 
 
 @pytest.mark.parametrize(
-    ("skapa", "api", "site"),
+    ("skapa", "stacknamn"),
     [
-        (_teststeg_utan_mottagare, "DjPiggvarTestApi", "DjPiggvarTestSite"),
-        (steg_for_produktion, "DjPiggvarApi", "DjPiggvarSite"),
+        (_teststeg_utan_mottagare, ("DjPiggvarTestApi", "DjPiggvarTestSite")),
+        (steg_for_produktion, ("DjPiggvarApi", "DjPiggvarSite")),
     ],
 )
 def test_stegen_har_egna_stackar_och_produktionen_behaller_sina_namn(
-    lambdapaket: Path, skapa: Callable[[str, str | None, str], Steg], api: str, site: str
+    lambdapaket: Path,
+    ses_doman: str,
+    skapa: Callable[[str, str | None, str], Steg],
+    stacknamn: tuple[str, str],
 ) -> None:
     steg = skapa("exempel.se", None, str(lambdapaket))
-    stackar = skapa_steg(cdk.App(), steg, env=None, ses_doman="exempel.se")
-    assert (stackar.api.stack_name, stackar.site.stack_name) == (api, site)
+    stackar = skapa_steg(cdk.App(), steg, env=None, ses_doman=ses_doman)
+    assert (stackar.api.stack_name, stackar.site.stack_name) == stacknamn
+
+
+@pytest.mark.parametrize("skapa", [_teststeg_utan_mottagare, steg_for_produktion])
+def test_t256_syntesen_stoppas_nar_avsandaren_inte_ligger_i_ses_domanen(
+    lambdapaket: Path, skapa: Callable[[str, str | None, str], Steg]
+) -> None:
+    """Ett mejl från en adress utanför SES-identiteten skulle nekas vid varje utskick i drift."""
+    steg = skapa("exempel.se", None, str(lambdapaket))
+    with pytest.raises(ValueError, match="SES-domänen"):
+        skapa_steg(cdk.App(), steg, env=None, ses_doman="exempel.se")
 
 
 def test_teststeget_har_en_egen_tabell(mallar: dict[str, Template]) -> None:
@@ -179,4 +192,14 @@ def test_t189_produktionens_mejl_lambda_har_ingen_begransning_av_mottagare(
     mallar: dict[str, Template], satser_for_funktion: Satser
 ) -> None:
     sats = _mejl_lambdans_ses_sats(mallar["api"], satser_for_funktion)
-    assert "Condition" not in sats
+    assert MOTTAGARE not in json.dumps(sats.get("Condition", {}))
+
+
+def test_t256_teststegets_ses_sats_har_avsandaren_och_mottagarna(
+    mallar: dict[str, Template], satser_for_funktion: Satser
+) -> None:
+    """T256 lägger till villkoret på avsändaren, och T189:s villkor ligger kvar i samma sats."""
+    sats = _mejl_lambdans_ses_sats(mallar["test_api"], satser_for_funktion)
+    assert set(sats["Condition"]) == {"StringEquals", "ForAllValues:StringLike", "Null"}
+    assert _tillatna_mottagare(sats) == TILLATNA_MOTTAGARE
+    assert _maste_ha_mottagare(sats)

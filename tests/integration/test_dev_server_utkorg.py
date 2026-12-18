@@ -126,13 +126,13 @@ def test_saknas_villkorsfilen_far_besokaren_kvitto_men_inga_mejl(dist: Path, utk
 
 
 def test_sandningsfel_i_utkorgen_loggas_och_besokaren_far_kvitto(
-    dist: Path, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    dist: Path, tmp_path: Path, djpiggvar_loggposter: pytest.LogCaptureFixture
 ) -> None:
     fil_i_vagen = tmp_path / "ar-en-fil"
     fil_i_vagen.write_text("inte en katalog")
-    caplog.set_level("INFO", logger="djpiggvar")
 
     status = _skicka_forfragan(dist, fil_i_vagen / "utkorg")
 
     assert status == 201
-    assert "mejl_sandningsfel" in [post.getMessage() for post in caplog.records]
+    handelser = [post.getMessage() for post in djpiggvar_loggposter.records]
+    assert "mejl_sandningsfel" in handelser
