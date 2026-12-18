@@ -45,6 +45,7 @@ besvaras manuellt. Därför gäller detta i version 1:
 - Varje länkfärg har minst 4,5:1 i kontrast (WCAG 2.1 AA) mot varje bakgrund den kan stå på, i båda temana. En länk i löptext kan stå på `bg`, `surface` och `surface-raised`. Menyn (`Header`) och sidfoten (`Footer`) står bara på `bg`, så deras `ink-muted` prövas bara där.
 - Understrykningen gör att en länk i löptext inte skiljs ut bara med färg. Länkar som ser ut som knappar, menyn och sidfoten följer sina komponenter.
 - Ändras en färg i `tokens.css` följer `tokens.json` och mejlens färger med.
+- Hopplänken "Hoppa till innehållet" är första länken på varje sida och har `.dp-visually-hidden`. När den får fokus med tangentbordet syns den överst till vänster (`space-4` från kanterna) på `surface-raised`, med `space-3` och `space-4` i padding, `radius-sm` och fokusringen (WCAG 2.4.7). Samma läge gäller varje dold länk eller knapp som får fokus. Målet, `<main id="innehall">`, har `tabindex="-1"` så att Enter flyttar fokus dit. Ett element med `tabindex="-1"` får ingen fokusring, eftersom det inte går att tabba till.
 
 ## Typografi
 

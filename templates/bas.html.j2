@@ -26,7 +26,7 @@
 <body class="dp">
   <a class="dp-visually-hidden" href="#innehall">{{ t("webbplats.till_innehallet") }}</a>
   {% include "delar/sidhuvud.html.j2" %}
-  <main id="innehall" class="sajt-huvud">
+  <main id="innehall" class="sajt-huvud" tabindex="-1">
     {% block innehall %}{% endblock %}
   </main>
   {% include "delar/sidfot.html.j2" %}
