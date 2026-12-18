@@ -4,8 +4,8 @@
 
 **Created**: 2026-12-11
 
-**Status**: Approved, revision 6 (2026-12-17, godkänns med merge av PR #127).
-Revision 5 godkändes 2026-12-15 (PR #113), revision 4 2026-12-13 (PR #80), revision 3 2026-12-13, revision 2 2026-12-12 och
+**Status**: Approved, revision 7 (2026-12-18, godkänns med merge av PR:en som gör klart issue #125).
+Revision 6 godkändes 2026-12-17 (PR #127), revision 5 2026-12-15 (PR #113), revision 4 2026-12-13 (PR #80), revision 3 2026-12-13, revision 2 2026-12-12 och
 revision 1 2026-12-11.
 
 **Input**: User description: "Webbplats för DJ Piggvar på djpiggvar.zappiamo.se där besökaren får ett
@@ -28,6 +28,7 @@ DJ-verksamhet."
 | 4 | 2026-12-13 | Ägarens beslut om omsändning: en förfrågan som skickas igen inom 10 minuter med samma e-post och samma event ger en fråga om besökaren vill skicka den också, i stället för att tyst registreras som en dubblett. En rättelse av till exempel telefon, kundtyp eller fakturering kunde annars försvinna (ny FR-056 och US2-9, ändrat kantfall om dubbletter) |
 | 5 | 2026-12-15 | Ägarens beslut om bekräftelsen: den har DJ Piggvars logotyp och en länk till Pris och boka med eventets uppgifter ifyllda, så att besökaren kan ändra och skicka en ny förfrågan. Pris och boka fyller i kalkylatorn från länken (ändrad FR-016, ny FR-057, US2-10 och US2-11, nytt kantfall om länken) |
 | 6 | 2026-12-17 | Ägarens beslut i issue #125: obligatoriska fält i formuläret på Pris och boka märks med * och en förklaring överst, och "(valfritt)" tas bort (ändrad FR-012, ny US2-12). Varje länk på sajten och i mejlen har minst 4,5:1 i kontrast mot sin bakgrund i båda temana (WCAG AA), och länkar i löptext är understrukna. Hopplänken syns när den har fokus (ny FR-058, US3-9 och US3-10) |
+| 7 | 2026-12-18 | Ägarens beslut i issue #125: när skriptet flyttar fokus till rubriken i nästa steg eller till kvittot på Pris och boka syns fokusringen där, för en besökare som använder tangentbordet. Hopplänkens mål, sidans innehåll, får ingen ring (ändrad FR-058, ny US3-11) |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -172,6 +173,9 @@ data och prestandamätning, och kontrollera att `llms.txt` och sitemap listar al
 10. *(Ny i revision 6.)* **Given** en besökare som använder tangentbordet, **When** besökaren
    trycker Tab första gången på en sida, **Then** syns länken "Hoppa till innehållet" med
    fokusringen, och Enter flyttar fokus till sidans innehåll.
+11. *(Ny i revision 7.)* **Given** en besökare som använder tangentbordet på Pris och boka,
+   **When** besökaren går till nästa steg med Nästa eller skickar förfrågan, **Then** har
+   rubriken i det nya steget, eller kvittot, fokus och syns med fokusringen.
 
 ---
 
@@ -489,7 +493,9 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   En länk i löptext MÅSTE vara understruken, så att den inte skiljs ut bara med färg
   (kriterium 1.4.1). Länkar som ser ut som knappar, menyn och sidfoten följer sina komponenter i
   designsystemet men har samma krav på kontrast. Hopplänken MÅSTE synas när den har fokus
-  (WCAG 2.1 AA, kriterium 2.4.7).
+  (WCAG 2.1 AA, kriterium 2.4.7). Ett element som skriptet flyttar fokus till, som rubriken i
+  ett nytt steg och kvittot på Pris och boka, MÅSTE visa fokusringen när besökaren använder
+  tangentbordet *(revision 7)*. Sidans innehåll, hopplänkens mål, får ingen ring.
 
 ### Key Entities
 
