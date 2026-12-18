@@ -297,7 +297,7 @@ DynamoDB Streams med `NEW_IMAGE` och ett filter för `INSERT` där `pk` börjar 
 | Komponent | Rättigheter |
 |-----------|-------------|
 | API-Lambda | `PutItem`, `GetItem`, `UpdateItem` på tabellen |
-| Mejl-Lambda | `GetItem` och `UpdateItem` på tabellen, läsa strömmen, `ses:SendEmail` (SES v2 `SendEmail`, också för råa mejl) på alla identiteter i regionen, bara från företagets adress i `config/foretag.toml` (villkoret `ses:FromAddress`, T256), `sqs:SendMessage` till kön för misslyckade |
+| Mejl-Lambda | `GetItem` och `UpdateItem` på tabellen, läsa strömmen, `ses:SendEmail` och `ses:SendRawEmail` (SES v2 `SendEmail` med rått innehåll prövas mot `ses:SendRawEmail`) på identiteten `zappiamo.se`, bara från företagets adress i `config/foretag.toml` (villkoret `ses:FromAddress`, T256, T261), `sqs:SendMessage` till kön för misslyckade |
 
 ---
 
