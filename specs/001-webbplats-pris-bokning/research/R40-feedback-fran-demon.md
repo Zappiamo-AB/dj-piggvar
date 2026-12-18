@@ -21,6 +21,12 @@ revision 8.
   Med JavaScript läggs varje steg i webbläsarens historik. Utan JavaScript visas alla steg på
   samma sida.
 
+**Begränsningar som ägaren godtog 2026-12-18**:
+- Texterna och fotona för tillvalen kommer från ögonblicksbilden tills Sanity är kopplat (US4,
+  T107 och T110). Porten för innehållet har redan `tillvalstexter()`.
+- Sidan som API:t svarar med utan JavaScript, när något i kalkylatorn är fel, visar tillvalen
+  utan text och foto. Lambdan läser inte CMS:et (FR-031). Den byggda sidan har dem.
+
 **Vem som skriver vad**: arbetet görs i en autonom session (research R34), utom rökmaskinen.
 Den ändrar `config/prisregler.toml`, som en autonom session inte får skriva, så den görs först
 av `testskrivare` och `implementerare` i huvudagentens session (T263).
