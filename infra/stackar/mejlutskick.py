@@ -111,7 +111,9 @@ class Mejlutskick(Construct):
 
         SES v2 `SendEmail` med rått innehåll prövas mot `ses:SendRawEmail` på identiteten
         (SES felmeddelande 2026-12-18, T261), så satsen har båda åtgärderna. Villkoret på
-        `ses:FromAddress` begränsar avsändaren (T256). Null-villkoret nekar ett anrop utan
+        `ses:FromAddress` begränsar avsändaren (T256). Verifieras adressen senare som en egen
+        identitet i SES kan rätten prövas mot den i stället, och då behöver den läggas till här.
+        Null-villkoret nekar ett anrop utan
         mottagare, som `ForAllValues` annars släpper igenom (T189).
         """
         avsandare = foretagets_adress(ses_doman)
