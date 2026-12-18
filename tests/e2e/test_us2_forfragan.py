@@ -575,16 +575,24 @@ def test_us2_s13_tillbaka_lagger_inget_nytt_steg_i_historiken(med_js: Page, epos
     _steg_2_syns_med_ifyllda_varden(med_js, epost)
 
 
+def _fran_startsidan_till_pris_och_boka(sida: Page, bas_url: str) -> None:
+    """Besökaren kommer från startsidan, så att bakåtknappen har en sida att gå till."""
+    sida.goto(f"{bas_url}/")
+    sida.get_by_role("link", name="Pris och boka").first.click()
+    sida.wait_for_url(f"{bas_url}/pris-och-boka/")
+
+
 def test_us2_s13_ett_tryck_pa_bakatknappen_lamnar_sidan_efter_kvittot(
-    med_js: Page, epost: str
+    med_js: Page, bas_url: str, epost: str
 ) -> None:
+    _fran_startsidan_till_pris_och_boka(med_js, bas_url)
     _med_js_till_sista_steget(med_js, epost)
     _skicka(med_js)
     expect(med_js.locator("[data-kvitto]")).to_be_visible()
 
     med_js.go_back()
 
-    med_js.wait_for_url("about:blank")
+    med_js.wait_for_url(f"{bas_url}/")
 
 
 def test_us2_s13_utan_javascript_ar_alla_steg_en_sida(
