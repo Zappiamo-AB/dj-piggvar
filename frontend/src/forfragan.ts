@@ -18,6 +18,7 @@ class Forfragan {
   private steg = 1;
   private pris: Pris | null = null;
   private skickar = false;
+  private vantarPaSteg1 = false;
   private readonly tidigareSteg: number[] = [];
   private readonly stegen: HTMLElement[];
 
@@ -78,10 +79,12 @@ class Forfragan {
   private motPopstate(handelse: PopStateEvent): void {
     const nummer = (handelse.state as { steg?: number } | null)?.steg;
     if (nummer === undefined) return;
-    if (this.kvittoVisas()) {
-      history.go(-nummer); // kvittot har inga steg att gå tillbaka till: lämna sidan som före steg 1
+    if (this.vantarPaSteg1) {
+      this.vantarPaSteg1 = false;
+      history.replaceState({ kvitto: true }, ""); // posten för steg 1 blir kvittoläget
       return;
     }
+    if (this.kvittoVisas()) return; // kvittot har inga steg att gå till
     if (nummer < this.steg) this.tidigareSteg.pop();
     else if (nummer > this.steg) this.tidigareSteg.push(this.steg);
     this.visaSteg(nummer, false);
@@ -341,8 +344,20 @@ class Forfragan {
       del.hidden = true;
     }
     kvitto.hidden = false;
-    history.replaceState({ kvitto: true }, ""); // posten för steg 3 blir kvittoläget
     kvitto.focus();
+    this.gaTillbakaTillSteg1();
+  }
+
+  // Formuläret ska bara ha en post i historiken: går vi tillbaka till posten för steg 1 blir den
+  // kvittoläget (se motPopstate), så att ett tryck på bakåtknappen lämnar sidan (US2-13).
+  private gaTillbakaTillSteg1(): void {
+    if (this.tidigareSteg.length === 0) {
+      history.replaceState({ kvitto: true }, "");
+      return;
+    }
+    this.vantarPaSteg1 = true;
+    history.go(-this.tidigareSteg.length);
+    this.tidigareSteg.length = 0;
   }
 }
 
