@@ -11,6 +11,7 @@ from jinja2 import Environment
 
 from djpiggvar.gemensamt.adaptrar.mallar import kronor
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
+from djpiggvar.innehall import Bild, Tillvalstext
 from djpiggvar.prissattning import Prisregler, Tillval
 from djpiggvar.webbplats.tillampning.meta import Meta
 from djpiggvar.webbplats.tillampning.prisvisning import Prisvisning
@@ -44,6 +45,9 @@ class Tillvalsrad:
     kraver_text: str | None
     markningsnamn: str | None
     """Namnet i märkningen "exklusive <tillval>" när tillvalet saknar pris, för skriptet."""
+    beskrivning: str | None = None
+    foto: Bild | None = None
+    """Texten och fotot från redigeringsverktyget (FR-050). Saknas fotot visas bara texten."""
 
 
 def text_id_for_sidan(regler: Prisregler) -> frozenset[str]:
@@ -56,21 +60,35 @@ def _namn_id(tillval: Tillval) -> str:
     return f"tillvalsnamn.{tillval.id}"
 
 
-def rendera(miljo: Environment, regler: Prisregler, sprak: Sprakfil, lage: Kalkylatorlage) -> str:
+def rendera(
+    miljo: Environment,
+    regler: Prisregler,
+    sprak: Sprakfil,
+    lage: Kalkylatorlage,
+    tillvalstexter: Mapping[str, Tillvalstext] | None = None,
+) -> str:
+    """`tillvalstexter` har bygget från innehållskällan. API:t har ingen innehållskälla och
+    renderar sidan utan dem (Lambdan når inte CMS:et, FR-031)."""
+    texter = tillvalstexter or {}
     return miljo.get_template(MALL).render(
         meta=Meta(
             sprak.text("pris_och_boka.titel"), sprak.text("pris_och_boka.beskrivning"), SOKVAG
         ),
         eventtyper=regler.eventtyper,
         timmar=regler.timmar,
-        tillval=[_tillvalsrad(tillval, regler, sprak) for tillval in regler.tillval],
+        tillval=[
+            _tillvalsrad(tillval, regler, sprak, texter.get(tillval.id))
+            for tillval in regler.tillval
+        ],
         prismodell=_prismodell(regler, sprak),
         lage=lage,
         senast_uppdaterad=None,
     )
 
 
-def _tillvalsrad(tillval: Tillval, regler: Prisregler, sprak: Sprakfil) -> Tillvalsrad:
+def _tillvalsrad(
+    tillval: Tillval, regler: Prisregler, sprak: Sprakfil, text: Tillvalstext | None
+) -> Tillvalsrad:
     if tillval.pris is None:
         pris = sprak.text("pris.pa_forfragan")
         markningsnamn: str | None = sprak.text(tillval.markningsnamn_text_id)
@@ -84,6 +102,8 @@ def _tillvalsrad(tillval: Tillval, regler: Prisregler, sprak: Sprakfil) -> Tillv
         kraver=" ".join(tillval.kraver),
         kraver_text=sprak.text(tillval.kraver_text_id) if tillval.kraver else None,
         markningsnamn=markningsnamn,
+        beskrivning=text.beskrivning.sv if text else None,
+        foto=text.foto if text else None,
     )
 
 

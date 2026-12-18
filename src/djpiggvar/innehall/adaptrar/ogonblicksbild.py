@@ -16,6 +16,7 @@ from djpiggvar.innehall.doman.modeller import (
     Sida,
     SocialLank,
     Text,
+    Tillvalstext,
 )
 
 
@@ -58,6 +59,15 @@ def _sida(data: dict[str, Any]) -> Sida:
     )
 
 
+def _tillvalstext(data: dict[str, Any]) -> Tillvalstext:
+    dokument = f"Tillvalstexten '{data['tillval_id']}'"
+    return Tillvalstext(
+        tillval_id=data["tillval_id"],
+        beskrivning=_kravd_text(data.get("beskrivning"), dokument, "Beskrivning"),
+        foto=_bild(data.get("foto"), dokument),
+    )
+
+
 @dataclass(frozen=True)
 class Ogonblicksbild:
     katalog: Path
@@ -67,6 +77,16 @@ class Ogonblicksbild:
 
     def sidor(self) -> Mapping[str, Sida]:
         return {sida.id: sida for sida in map(_sida, self._las("sida"))}
+
+    def tillvalstexter(self) -> Mapping[str, Tillvalstext]:
+        texter: dict[str, Tillvalstext] = {}
+        for text in map(_tillvalstext, self._las("tillval_text")):
+            if text.tillval_id in texter:
+                raise FelIInnehall(
+                    f"Tillvalstexten '{text.tillval_id}': det finns flera texter för tillvalet."
+                )
+            texter[text.tillval_id] = text
+        return texter
 
     def installningar(self) -> Installningar:
         data = self._las("installningar")

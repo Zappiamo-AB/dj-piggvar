@@ -76,7 +76,16 @@
         {% for val in tillval %}
         <label class="dp-option">
           <input type="checkbox" name="tillval" value="{{ val.id }}"{% if val.id in varden.get("tillval", []) %} checked{% endif %}{% if val.kraver %} data-kraver="{{ val.kraver }}"{% endif %}{% if val.markningsnamn %} data-markningsnamn="{{ val.markningsnamn }}"{% endif %}>
-          <span class="dp-option__text">{{ val.text }}{% if val.kraver_text %}<span class="dp-option__note">{{ val.kraver_text }}</span>{% endif %}</span>
+          <span class="dp-option__text">{{ val.text }}{% if val.beskrivning %}<span class="dp-option__note">{{ val.beskrivning }}</span>{% endif %}{% if val.kraver_text %}<span class="dp-option__note">{{ val.kraver_text }}</span>{% endif %}</span>
+          {% if val.foto %}
+          {% set kallor = bildkallor(val.foto.fil) %}
+          <picture class="dp-option__media">
+            {% for typ in ("avif", "webp") if typ in kallor.srcset %}
+            <source type="image/{{ typ }}" srcset="{{ kallor.srcset[typ] }}" sizes="5rem">
+            {% endfor %}
+            <img src="{{ kallor.src }}" srcset="{{ kallor.srcset['jpg'] }}" sizes="5rem" alt="{{ val.foto.alt.sv }}" width="{{ kallor.bredd }}" height="{{ kallor.hojd }}" loading="lazy" decoding="async">
+          </picture>
+          {% endif %}
           <span class="dp-option__price">{{ val.pris }}</span>
         </label>
         {% endfor %}

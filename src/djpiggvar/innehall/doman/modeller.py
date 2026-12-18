@@ -48,13 +48,29 @@ class Sida:
     bild: Bild | None = None
 
     def __post_init__(self) -> None:
-        _langd(self.id, "Titel", self.titel, 1, 60)
-        _langd(self.id, "Beskrivning", self.beskrivning, 50, 155)
-        _langd(self.id, "Rubrik", self.rubrik, 1, 80)
+        _langd(f"Sidan '{self.id}'", "Titel", self.titel, 1, 60)
+        _langd(f"Sidan '{self.id}'", "Beskrivning", self.beskrivning, 50, 155)
+        _langd(f"Sidan '{self.id}'", "Rubrik", self.rubrik, 1, 80)
         if self.ingress is not None:
-            _langd(self.id, "Ingress", self.ingress, 0, 300)
+            _langd(f"Sidan '{self.id}'", "Ingress", self.ingress, 0, 300)
         if self.bild is not None:
-            _langd(self.id, "Alternativtext", self.bild.alt, 10, 160)
+            _langd(f"Sidan '{self.id}'", "Alternativtext", self.bild.alt, 10, 160)
+
+
+@dataclass(frozen=True)
+class Tillvalstext:
+    """Beskrivningen och det valfria fotot för ett tillval i prisreglerna (FR-050).
+    Priset finns aldrig här, det kommer från prisreglerna."""
+
+    tillval_id: str
+    beskrivning: Text
+    foto: Bild | None = None
+
+    def __post_init__(self) -> None:
+        dokument = f"Tillvalstexten '{self.tillval_id}'"
+        _langd(dokument, "Beskrivning", self.beskrivning, 1, 300)
+        if self.foto is not None:
+            _langd(dokument, "Alternativtext", self.foto.alt, 10, 160)
 
 
 @dataclass(frozen=True)
@@ -76,8 +92,7 @@ class Installningar:
 
 
 def _langd(dokument: str, etikett: str, text: Text, minst: int, hogst: int) -> None:
+    """`dokument` är dokumentets namn i felet, till exempel "Sidan 'start'"."""
     antal = len(text.sv.strip())
     if not minst <= antal <= hogst:
-        raise FelIInnehall(
-            f"Sidan '{dokument}': {etikett} ska vara {minst}–{hogst} tecken, är {antal}."
-        )
+        raise FelIInnehall(f"{dokument}: {etikett} ska vara {minst}–{hogst} tecken, är {antal}.")

@@ -13,7 +13,7 @@ from jinja2 import Environment
 
 from djpiggvar.foretaget import Foretagsuppgifter
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
-from djpiggvar.innehall import InnehallsKalla
+from djpiggvar.innehall import FelIInnehall, InnehallsKalla, Tillvalstext
 from djpiggvar.prissattning import Prisregler
 from djpiggvar.webbplats.tillampning import pris_och_boka
 from djpiggvar.webbplats.tillampning.bilder import bildkallor
@@ -52,12 +52,27 @@ def bygg_sajt(kallor: Kallor, utkatalog: Path) -> list[Path]:
         _rendera(_startsidan(kallor, miljo), utkatalog / "index.html"),
         _rendera(
             pris_och_boka.rendera(
-                miljo, kallor.prisregler, kallor.sprak, pris_och_boka.Kalkylatorlage()
+                miljo,
+                kallor.prisregler,
+                kallor.sprak,
+                pris_och_boka.Kalkylatorlage(),
+                _tillvalstexter(kallor),
             ),
             utkatalog / pris_och_boka.SOKVAG.strip("/") / "index.html",
         ),
         _rendera(_sidan_finns_inte(kallor, miljo), utkatalog / "404.html"),
     ]
+
+
+def _tillvalstexter(kallor: Kallor) -> Mapping[str, Tillvalstext]:
+    """Texten för varje tillval i prisreglerna. Saknas en stoppas bygget (FR-050)."""
+    texter = kallor.innehall.tillvalstexter()
+    for tillval in kallor.prisregler.tillval:
+        if tillval.id not in texter:
+            raise FelIInnehall(
+                f"Tillvalet '{tillval.id}' saknar text (dokumenttypen tillval_text)."
+            )
+    return texter
 
 
 def _skriv_villkorsdatum(kallor: Kallor, utkatalog: Path) -> None:

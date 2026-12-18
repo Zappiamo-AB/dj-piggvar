@@ -10,6 +10,7 @@ from djpiggvar.innehall.doman.modeller import (
     Sida,
     SocialLank,
     Text,
+    Tillvalstext,
 )
 from djpiggvar.innehall.tillampning.portar import InnehallsKalla
 
@@ -23,5 +24,6 @@ __all__ = [
     "Sida",
     "SocialLank",
     "Text",
+    "Tillvalstext",
     "las_ogonblicksbild",
 ]

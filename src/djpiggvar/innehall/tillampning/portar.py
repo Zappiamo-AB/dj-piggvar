@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 from typing import Protocol
 
-from djpiggvar.innehall.doman.modeller import Bokningsvillkor, Installningar, Sida
+from djpiggvar.innehall.doman.modeller import Bokningsvillkor, Installningar, Sida, Tillvalstext
 
 
 class InnehallsKalla(Protocol):
@@ -12,3 +12,7 @@ class InnehallsKalla(Protocol):
     def installningar(self) -> Installningar: ...
 
     def bokningsvillkor(self) -> Bokningsvillkor: ...
+
+    def tillvalstexter(self) -> Mapping[str, Tillvalstext]:
+        """Texten för varje tillval, med tillvalets id som nyckel."""
+        ...
