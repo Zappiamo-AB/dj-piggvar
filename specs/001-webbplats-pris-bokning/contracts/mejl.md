@@ -31,7 +31,7 @@ från webbläsaren (FR-014, US2-2).
 
 Innehåll, i den här ordningen:
 1. Märkningen **Kräver kompletterande offert** överst om resa eller tillval saknar pris
-   (US2-4), med orsaken ("Plats utanför prisområdena", "Silent disco").
+   (US2-4), med orsaken ("Plats utanför prisområdena", och namnet på varje tillval utan pris, till exempel "Silent disco" och "Rökmaskin").
 2. Referensnummer och när förfrågan skickades.
 3. Kontakt: namn, privat eller företag, e-post, telefon.
 4. Fakturering, bara för företag: företagsnamn, organisationsnummer, fakturaadress,
@@ -66,8 +66,8 @@ Innehåll:
 1. Tack, och tydligt att det är en **förfrågan och inte en bokning**. DJ Piggvar återkommer
    och bekräftar om de kan (US2-3), oftast inom 1–3 dagar (FR-049, ägarens beslut 2026-12-18).
 2. Referensnummer.
-3. Sammanfattning av eventet och prisraderna, med märkningarna "exklusive resa" eller
-   "exklusive silent disco" och texten att prisförslaget blir bindande först när DJ Piggvar
+3. Sammanfattning av eventet och prisraderna, med märkningarna "exklusive resa" och
+   "exklusive <tillval>" för varje tillval utan pris (till exempel "exklusive silent disco") och texten att prisförslaget blir bindande först när DJ Piggvar
    har bekräftat.
 4. Hur besökaren ändrar eller tar tillbaka förfrågan: svara på mejlet, eller följ länken
    "Ändra och skicka en ny förfrågan" till Pris och boka med eventets uppgifter ifyllda
