@@ -231,7 +231,7 @@ def test_us1_s11_422_for_tom_eventtyp_med_felet_vid_faltet() -> None:
     assert kropp["fel"] == {"eventtyp": "Välj typ av event."}
 
 
-def test_us1_s11_422_i_formular_med_tom_eventtyp_ger_felet_vid_fältet() -> None:
+def test_us1_s11_422_i_formular_med_tom_eventtyp_ger_felet_vid_faltet() -> None:
     data = {**GILTIG, "eventtyp": ""}
     svar = lambda_api.hantera(_handelse(_formular(data), "application/x-www-form-urlencoded"), None)
     assert svar["statusCode"] == 422
