@@ -35,3 +35,8 @@ mot sändkvoten.
 `test_tillatna_mottagare` i `infra/cdk.json`, enligt ägarens beslut i dag bara
 djpiggvar@zappiamo.se. Röktesterna skickar ännu ingen förfrågan, så mejlkedjan prövas inte i
 test före produktionen. Det röktestet är T251.
+*Ändrat 2026-12-18 (T268):* T251 skickar en förfrågan vid varje driftsättning, och DJ-mejlet
+från testmiljön hamnade i DJ Piggvars grupp. Ägaren beslutade att testmiljöns DJ-mejl går till
+`success@simulator.amazonses.com` (miljövariabeln `DJPIGGVAR_DJ_MOTTAGARE` i teststeget) och
+att `test_tillatna_mottagare` blir tom. Testmiljön kan då bara skicka till simulatorn. Ett
+misslyckat utskick hamnar fortfarande i kön och syns i larmet.
