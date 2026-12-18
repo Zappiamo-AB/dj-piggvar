@@ -28,7 +28,9 @@ class Forfragan {
     for (const knapp of this.formular.querySelectorAll<HTMLElement>("[data-bara-utan-js]")) {
       knapp.hidden = true; // priset räknas ut direkt med skriptet (FR-010, FR-055)
     }
+    history.replaceState({ steg: 1 }, "");
     this.visaSteg(1, false);
+    window.addEventListener("popstate", (handelse) => this.motPopstate(handelse));
     this.formular.addEventListener("pris", (handelse) => {
       this.pris = (handelse as CustomEvent<Pris | null>).detail;
       this.skrivPris();
@@ -43,7 +45,7 @@ class Forfragan {
       void this.fortsattEllerSkicka();
     });
     this.knapp("[data-fortsatt]").addEventListener("click", () => void this.fortsattEllerSkicka());
-    this.knapp("[data-tillbaka]").addEventListener("click", () => this.visaSteg(this.steg - 1));
+    this.knapp("[data-tillbaka]").addEventListener("click", () => this.gaTillSteg(this.steg - 1));
     this.knapp("[data-dubblett-ja]").addEventListener("click", () => void this.skickaIgen());
     this.knapp("[data-dubblett-nej]").addEventListener("click", () => this.behallForsta());
   }
@@ -55,6 +57,24 @@ class Forfragan {
   }
 
   // --- Steg ------------------------------------------------------------------------------------
+
+  // Varje steg läggs i webbläsarens historik, så att bakåt- och framåtknappen går mellan stegen
+  // (US2-13). Fälten ligger kvar i formuläret, så de ifyllda värdena finns kvar. Knappen
+  // Tillbaka lägger också steget i historiken, och går alltså inte bakåt i den.
+  private gaTillSteg(nummer: number, flytta = true): void {
+    if (nummer !== this.steg) history.pushState({ steg: nummer }, "");
+    this.visaSteg(nummer, flytta);
+  }
+
+  private motPopstate(handelse: PopStateEvent): void {
+    const nummer = (handelse.state as { steg?: number } | null)?.steg;
+    if (nummer === undefined || this.kvittoVisas()) return;
+    this.visaSteg(nummer, false);
+  }
+
+  private kvittoVisas(): boolean {
+    return this.formular.querySelector<HTMLElement>("[data-kvitto]")?.hidden === false;
+  }
 
   private visaSteg(nummer: number, flytta = true): void {
     this.steg = nummer;
@@ -78,7 +98,7 @@ class Forfragan {
   private async fortsattEllerSkicka(): Promise<void> {
     const fel = this.kontrolleraSteg(this.steg);
     if (Object.keys(fel).length > 0) return this.visaFel(fel);
-    if (this.steg < this.stegen.length) return this.visaSteg(this.steg + 1);
+    if (this.steg < this.stegen.length) return this.gaTillSteg(this.steg + 1);
     const allaFel = this.kontrolleraAlla();
     if (Object.keys(allaFel).length > 0) return this.visaFel(allaFel);
     await this.skicka(null);
@@ -166,7 +186,7 @@ class Forfragan {
       .map((sektion, index) => ({ index, kontroll: this.forstaFelet(sektion, fel) }))
       .find((traff) => traff.kontroll !== null);
     if (forsta === undefined) return;
-    this.visaSteg(forsta.index + 1, false);
+    this.gaTillSteg(forsta.index + 1, false);
     forsta.kontroll?.focus();
   }
 
@@ -268,7 +288,7 @@ class Forfragan {
     this.pris = forslag;
     this.skrivPris();
     this.formular.dispatchEvent(new CustomEvent("nyttpris", { detail: forslag }));
-    this.visaSteg(this.stegen.length, false);
+    this.gaTillSteg(this.stegen.length, false);
   }
 
   private dialog(): HTMLDialogElement {
