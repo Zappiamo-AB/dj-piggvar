@@ -10,6 +10,7 @@ Streams: `NEW_IMAGE` med typade värden.
 
 import email
 import email.message
+import email.utils
 from collections.abc import Iterator
 from datetime import UTC, date, datetime, time
 from pathlib import Path
@@ -49,6 +50,8 @@ REFERENS = Referens("DP-7K3M9Q")
 NYCKEL = "DUBBLETT#" + "a" * 64
 VILLKOR_FRAN = date(2026, 11, 2)  # en måndag
 SKAPAD = datetime(2027, 3, 1, 12, 30, tzinfo=UTC)
+DJ_MOTTAGARE = "DJPIGGVAR_DJ_MOTTAGARE"
+SES_SIMULATORN = "success@simulator.amazonses.com"  # teststegets värde (T268, research R29)
 
 
 class VillkorKalla:
@@ -295,3 +298,59 @@ def test_us2_s6_ett_omforsok_skickar_inte_om_det_som_redan_gick(
     lambda_utskick.hantera(_strom(aws), None)
 
     assert len(_skickade()) == 2
+
+
+# T268: testmiljöns DJ-mejl går till SES-simulatorn (research R29, ändrat 2026-12-18).
+
+
+def _adress(meddelande: email.message.Message, huvud: str) -> str:
+    """Bara adressen i ett huvud, utan namnet framför."""
+    return email.utils.parseaddr(str(meddelande[huvud]))[1]
+
+
+def _mejlet_till_dj() -> email.message.Message:
+    """Mejlet till DJ Piggvar är det som inte går till besökaren."""
+    (mejl,) = [m for m in _skickade() if _adress(m, "To") != BESOKARE_EPOST]
+    return mejl
+
+
+def _bekraftelsen() -> email.message.Message:
+    (mejl,) = [m for m in _skickade() if _adress(m, "To") == BESOKARE_EPOST]
+    return mejl
+
+
+@pytest.fixture
+def skickat_med_dj_mottagare(
+    aws: dict[str, Any], arkiv: DynamoDbForfragningar, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Mejlen för en förfrågan, skickade av en Lambda med teststegets DJ-mottagare."""
+    monkeypatch.setenv(DJ_MOTTAGARE, SES_SIMULATORN)
+    _sparad_forfragan(arkiv)
+    lambda_utskick.hantera(_strom(aws), None)
+
+
+@pytest.mark.usefixtures("skickat_med_dj_mottagare")
+def test_t268_dj_mejlet_gar_till_mottagaren_i_miljovariabeln() -> None:
+    assert _adress(_mejlet_till_dj(), "To") == SES_SIMULATORN
+
+
+@pytest.mark.usefixtures("skickat_med_dj_mottagare")
+def test_t268_dj_mejlet_har_foretagets_adress_som_avsandare_med_miljovariabeln() -> None:
+    assert _adress(_mejlet_till_dj(), "From") == DJ_EPOST
+
+
+@pytest.mark.usefixtures("skickat_med_dj_mottagare")
+@pytest.mark.parametrize("huvud", ["From", "Reply-To"])
+def test_t268_bekraftelsen_har_kvar_foretagets_adress_med_miljovariabeln(huvud: str) -> None:
+    assert _adress(_bekraftelsen(), huvud) == DJ_EPOST
+
+
+def test_t268_utan_miljovariabeln_gar_dj_mejlet_till_foretagets_adress(
+    aws: dict[str, Any], arkiv: DynamoDbForfragningar, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv(DJ_MOTTAGARE, raising=False)
+    _sparad_forfragan(arkiv)
+
+    lambda_utskick.hantera(_strom(aws), None)
+
+    assert _adress(_mejlet_till_dj(), "To") == DJ_EPOST

@@ -1,9 +1,9 @@
-"""CDK assertions för teststeget (research R29, T148, T189, T256, T261).
+"""CDK assertions för teststeget (research R29, T148, T189, T256, T261, T268).
 
 Teststeget har egna stackar, en egen tabell och adressen test.djpiggvar.zappiamo.se, och
 stänger ute sökmotorer med X-Robots-Tag och robots.txt. Teststegets mejl-Lambda får bara
-skicka till SES-simulatorn och de tillåtna mottagarna i infra/cdk.json. Produktionen påverkas
-inte.
+skicka till SES-simulatorn och de tillåtna mottagarna i infra/cdk.json, som är tom (T268),
+och skickar DJ-mejlet till simulatorn. Produktionen påverkas inte.
 """
 
 import json
@@ -20,8 +20,10 @@ from stackar.steg_installningar import Steg, steg_for_produktion, steg_for_test
 
 MEJLHANTERARE = "djpiggvar.ingangar.lambda_utskick.hantera"
 MOTTAGARE = "ses:Recipients"
-# SES-simulatorn (research R29) och ägarens beslut 2026-12-17 om test_tillatna_mottagare.
-TILLATNA_MOTTAGARE = ["*@simulator.amazonses.com", "djpiggvar@zappiamo.se"]
+# Bara SES-simulatorn: test_tillatna_mottagare i infra/cdk.json är tom (T268, research R29).
+TILLATNA_MOTTAGARE = ["*@simulator.amazonses.com"]
+DJ_MOTTAGARE = "DJPIGGVAR_DJ_MOTTAGARE"
+SES_SIMULATORN = "success@simulator.amazonses.com"
 
 
 def _robots_beteende() -> dict[str, object]:
@@ -209,3 +211,32 @@ def test_t256_teststegets_ses_sats_har_avsandaren_och_mottagarna(
     assert set(sats["Condition"]) == {"StringEquals", "ForAllValues:StringLike", "Null"}
     assert _tillatna_mottagare(sats) == TILLATNA_MOTTAGARE
     assert _maste_ha_mottagare(sats)
+
+
+# T268: teststegets DJ-mejl går till SES-simulatorn (research R29, ändrat 2026-12-18).
+
+
+def _mejl_lambdans_miljo(mall: Template) -> dict[str, Any]:
+    (funktion,) = mall.find_resources(
+        "AWS::Lambda::Function", {"Properties": {"Handler": MEJLHANTERARE}}
+    ).values()
+    return dict(funktion["Properties"]["Environment"]["Variables"])
+
+
+def test_t268_teststegets_mejl_lambda_skickar_dj_mejlet_till_simulatorn(
+    mallar: dict[str, Template],
+) -> None:
+    assert _mejl_lambdans_miljo(mallar["test_api"])[DJ_MOTTAGARE] == SES_SIMULATORN
+
+
+def test_t268_produktionens_mejl_lambda_har_ingen_egen_dj_mottagare(
+    mallar: dict[str, Template],
+) -> None:
+    assert DJ_MOTTAGARE not in _mejl_lambdans_miljo(mallar["api"])
+
+
+def test_t268_teststeget_far_inte_skicka_till_foretagets_adress(
+    mallar: dict[str, Template], satser_for_funktion: Satser
+) -> None:
+    sats = _mejl_lambdans_ses_sats(mallar["test_api"], satser_for_funktion)
+    assert "djpiggvar@zappiamo.se" not in _tillatna_mottagare(sats)
