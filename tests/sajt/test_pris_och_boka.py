@@ -77,7 +77,7 @@ def _tillvalsruta(html: str, tillval_id: str) -> str:
 
 def test_us1_s12_varje_tillval_visar_sin_beskrivning_fr050(html_sidor: dict[str, str]) -> None:
     html = html_sidor[PRIS_OCH_BOKA]
-    assert "Baslåda. Kräver toppar." in _tillvalsruta(html, "baslada")
+    assert '<span class="dp-option__note">Baslåda.</span>' in _tillvalsruta(html, "baslada")
     assert "Toppar, högtalarna som ger ljudet i lokalen." in _tillvalsruta(html, "toppar")
     assert "Rökmaskin. Den hyrs in och bekräftas" in _tillvalsruta(html, "rokmaskin")
     assert "Trådlös mikrofon och mygga (ett paket)." in _tillvalsruta(html, "mikrofon")
