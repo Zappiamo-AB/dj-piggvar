@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-11
 
-**Status**: Approved, revision 7 (2026-12-18, godkänns med merge av PR:en som gör klart issue #125).
+**Status**: Approved, revision 7 (2026-12-18, godkänns med merge av PR #132).
 Revision 6 godkändes 2026-12-17 (PR #127), revision 5 2026-12-15 (PR #113), revision 4 2026-12-13 (PR #80), revision 3 2026-12-13, revision 2 2026-12-12 och
 revision 1 2026-12-11.
 
@@ -174,7 +174,7 @@ data och prestandamätning, och kontrollera att `llms.txt` och sitemap listar al
    trycker Tab första gången på en sida, **Then** syns länken "Hoppa till innehållet" med
    fokusringen, och Enter flyttar fokus till sidans innehåll.
 11. *(Ny i revision 7.)* **Given** en besökare som använder tangentbordet på Pris och boka,
-   **When** besökaren går till nästa steg med Nästa eller skickar förfrågan, **Then** har
+   **When** besökaren går till nästa steg med Fortsätt eller skickar förfrågan, **Then** har
    rubriken i det nya steget, eller kvittot, fokus och syns med fokusringen.
 
 ---
