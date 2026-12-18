@@ -56,6 +56,8 @@ class Mejlinstallningar:
     ses_doman: str
     # None: ingen begränsning av mottagare (produktionen).
     mejlmottagare: tuple[str, ...] | None
+    # None: DJ-mejlet går till företagets adress i config/foretag.toml (produktionen).
+    dj_mottagare: str | None = None
 
 
 class Mejlutskick(Construct):
@@ -69,7 +71,7 @@ class Mejlutskick(Construct):
     ) -> None:
         super().__init__(scope, construct_id)
 
-        self.funktion = self._mejlfunktion(installningar.lambda_paket, tabell)
+        self.funktion = self._mejlfunktion(installningar, tabell)
         tabell.grant(self.funktion, *MEJL_LAMBDANS_RATTIGHETER)
         self.funktion.add_to_role_policy(
             self._ses_sats(installningar.ses_doman, installningar.mejlmottagare)
@@ -84,7 +86,9 @@ class Mejlutskick(Construct):
         self.funktion.add_event_source(self._strommen(tabell))
         self._larma_nar_kon_inte_ar_tom()
 
-    def _mejlfunktion(self, lambda_paket: str, tabell: dynamodb.Table) -> lambda_.Function:
+    def _mejlfunktion(
+        self, installningar: Mejlinstallningar, tabell: dynamodb.Table
+    ) -> lambda_.Function:
         loggar = logs.LogGroup(
             self,
             "MejlLoggar",
@@ -97,12 +101,20 @@ class Mejlutskick(Construct):
             runtime=lambda_.Runtime.PYTHON_3_13,
             architecture=lambda_.Architecture.ARM_64,
             handler=MEJLHANTERARE,
-            code=lambda_.Code.from_asset(lambda_paket),
+            code=lambda_.Code.from_asset(installningar.lambda_paket),
             memory_size=MEJL_LAMBDANS_MINNE_MB,
             timeout=Duration.seconds(30),
             log_group=loggar,
-            environment={"DJPIGGVAR_TABELL": tabell.table_name},
+            environment=self._miljo(installningar, tabell),
         )
+
+    @staticmethod
+    def _miljo(installningar: Mejlinstallningar, tabell: dynamodb.Table) -> dict[str, str]:
+        """Teststeget anger en egen mottagare för DJ-mejlet (T268)."""
+        miljo = {"DJPIGGVAR_TABELL": tabell.table_name}
+        if installningar.dj_mottagare is not None:
+            miljo["DJPIGGVAR_DJ_MOTTAGARE"] = installningar.dj_mottagare
+        return miljo
 
     def _ses_sats(
         self, ses_doman: str, mejlmottagare: tuple[str, ...] | None

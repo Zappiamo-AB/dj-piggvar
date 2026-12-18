@@ -11,6 +11,8 @@ from dataclasses import dataclass
 # Larmämnet i DriftStack har ett fast namn, så att stegens stackar kan bygga ARN:et (T077).
 LARMAMNE = "djpiggvar-larm"
 SES_SIMULATORN = "*@simulator.amazonses.com"
+# Teststegets DJ-mejl går till simulatorn, inte till DJ Piggvars grupp (T268, research R29).
+DJ_MOTTAGARE_I_TEST = "success@simulator.amazonses.com"
 
 
 @dataclass(frozen=True)
@@ -23,6 +25,8 @@ class Steg:
     lambda_paket: str
     # None: ingen begränsning av mottagare (produktionen).
     mejlmottagare: tuple[str, ...] | None
+    # None: DJ-mejlet går till företagets adress (produktionen).
+    dj_mottagare: str | None
 
 
 def steg_for_produktion(doman: str, certifikat_arn: str | None, lambda_paket: str) -> Steg:
@@ -34,6 +38,7 @@ def steg_for_produktion(doman: str, certifikat_arn: str | None, lambda_paket: st
         testmiljo=False,
         lambda_paket=lambda_paket,
         mejlmottagare=None,
+        dj_mottagare=None,
     )
 
 
@@ -51,4 +56,5 @@ def steg_for_test(
         testmiljo=True,
         lambda_paket=lambda_paket,
         mejlmottagare=(SES_SIMULATORN, *tillatna_mottagare),
+        dj_mottagare=DJ_MOTTAGARE_I_TEST,
     )

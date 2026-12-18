@@ -25,7 +25,7 @@ def skapa_steg(
     app: cdk.App, steg: Steg, *, env: cdk.Environment | None, ses_doman: str
 ) -> StegetsStackar:
     api = ApiStack(app, f"{steg.prefix}Api", steg=steg, env=env)
-    mejl = Mejlinstallningar(steg.lambda_paket, ses_doman, steg.mejlmottagare)
+    mejl = Mejlinstallningar(steg.lambda_paket, ses_doman, steg.mejlmottagare, steg.dj_mottagare)
     Mejlutskick(api, "Mejlutskick", installningar=mejl, tabell=api.tabell)
     site = SiteStack(app, f"{steg.prefix}Site", steg=steg, api_doman=api.api_doman, env=env)
     return StegetsStackar(api=api, site=site)
