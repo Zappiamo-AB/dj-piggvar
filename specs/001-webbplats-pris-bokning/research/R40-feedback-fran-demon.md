@@ -26,6 +26,8 @@ revision 8.
   T107 och T110). Porten för innehållet har redan `tillvalstexter()`.
 - Sidan som API:t svarar med utan JavaScript, när något i kalkylatorn är fel, visar tillvalen
   utan text och foto. Lambdan läser inte CMS:et (FR-031). Den byggda sidan har dem.
+- Texterna för tillvalen i ögonblicksbilden är neutrala och bygger bara på specen (FR-004,
+  R40), utan foton och utan påståenden om verksamheten. DJ Piggvar byter ut dem i CMS:et.
 
 **Vem som skriver vad**: arbetet görs i en autonom session (research R34), utom rökmaskinen.
 Den ändrar `config/prisregler.toml`, som en autonom session inte får skriva, så den görs först
