@@ -174,8 +174,9 @@
 .dp-visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 /* En dold länk som får fokus (hopplänken) syns överst till vänster med fokusringen (WCAG 2.4.7). */
 .dp-visually-hidden:focus { top: var(--space-4); left: var(--space-4); z-index: 1; width: auto; height: auto; padding: var(--space-3) var(--space-4); margin: 0; overflow: visible; clip: auto; border-radius: var(--radius-sm); background: var(--surface-raised); }
-/* Målet för hopplänken (tabindex="-1") får fokus utan att hela innehållet ringas in. */
-.dp [tabindex="-1"]:focus { outline: none; }
+/* Målet för hopplänken (#innehall) får fokus utan att hela innehållet ringas in. Andra element
+   som skriptet flyttar fokus till, som stegrubrikerna och kvittot, behåller fokusringen (FR-058). */
+.dp #innehall:focus { outline: none; }
 .dp-hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 .dp-link { color: var(--green-text); text-decoration: underline; text-underline-offset: 3px; }
 .dp-link:hover { color: var(--ink); }
