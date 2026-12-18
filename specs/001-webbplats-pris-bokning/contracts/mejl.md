@@ -88,3 +88,4 @@ Innehåll:
 - SES i eu-north-1, identiteten `zappiamo.se` med DKIM, MAIL FROM `bounce.zappiamo.se`.
 - Varje mejl har ett eget statusfält och skickas högst en gång (data-model avsnitt 5).
 - Loggar innehåller referensnummer och SES-meddelande-id, aldrig namn, e-post eller telefon.
+- Ett sändningsfel loggas som `mejl_sandningsfel` med AWS felkod (till exempel `AccessDenied`), aldrig SES felmeddelande, eftersom det kan innehålla adresser (T257).
