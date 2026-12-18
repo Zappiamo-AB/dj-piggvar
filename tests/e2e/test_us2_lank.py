@@ -42,6 +42,7 @@ def sida(browser: Browser) -> Iterator[Page]:
 def _skicka_forfragan(sida: Page, bas_url: str, epost: str) -> str:
     """Skickar en förfrågan med JavaScript och returnerar summan som kalkylatorn visade."""
     sida.goto(f"{bas_url}/pris-och-boka/")
+    sida.get_by_label("Typ av event").select_option("privatfest")
     sida.get_by_label("Datum").fill(DATUM)
     sida.get_by_label("Starttid").fill("21:30")
     sida.get_by_label(SPELTID).fill("5")
@@ -106,8 +107,7 @@ def test_us2_s11_ogiltiga_varden_i_lanken_ignoreras_och_de_andra_fylls_i(
         "&timmar=99&postnummer=abc&tillval=finns-inte&tillval=toppar"
     )
 
-    forsta_eventtyp = sida.locator("#eventtyp option").first.get_attribute("value")
-    expect(sida.get_by_label("Typ av event")).to_have_value(forsta_eventtyp or "")
+    expect(sida.get_by_label("Typ av event")).to_have_value("")  # ingen förvald eventtyp (US1-11)
     expect(sida.get_by_label("Datum")).to_have_value("")
     expect(sida.get_by_label("Starttid")).to_have_value("21:30")
     expect(sida.get_by_label(SPELTID)).to_have_value(

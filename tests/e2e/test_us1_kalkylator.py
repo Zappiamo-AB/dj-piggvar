@@ -21,8 +21,9 @@ DATUM = (date.today() + timedelta(days=60)).isoformat()
 
 @dataclass(frozen=True)
 class Val:
-    """Det besökaren fyller i. Eventtyp och starttid har standardvärden på sidan."""
+    """Det besökaren fyller i. Starttid har ett standardvärde, eventtyp har inget (US1-11)."""
 
+    eventtyp: str = "privatfest"
     postnummer: str = "582 22"
     timmar: int = 3
     tillval: tuple[str, ...] = field(default=())
@@ -34,6 +35,8 @@ def _ruta(sida: Page, namn: str) -> Locator:
 
 
 def _fyll_i(sida: Page, val: Val) -> None:
+    if val.eventtyp:
+        sida.get_by_label("Typ av event").select_option(val.eventtyp)
     sida.get_by_label("Datum").fill(val.datum)
     sida.get_by_label("Speltid (timmar)").fill(str(val.timmar))
     for namn in val.tillval:
@@ -174,6 +177,17 @@ def test_us1_s10_passerat_datum(sida: Page, bevis: Bevis) -> None:
     bevis(sida, "us1_s10")
 
 
+def test_us1_s11_ingen_forvald_eventtyp_med_javascript(sida: Page, bevis: Bevis) -> None:
+    eventtyp = sida.get_by_label("Typ av event")
+    expect(eventtyp).to_have_value("")
+    expect(eventtyp.locator("option").first).to_have_text("")
+    resultat = _rakna_ut(sida, Val(eventtyp=""))
+    expect(sida.locator("#fel-eventtyp")).to_have_text("Välj typ av event.")
+    expect(eventtyp).to_have_attribute("aria-invalid", "true")
+    expect(resultat.locator(".dp-calc__amount")).to_have_count(0)
+    bevis(sida, "us1_s11")
+
+
 # --- Utan JavaScript (US3-1, constitution IV) --------------------------------------------------
 
 
@@ -182,6 +196,14 @@ def test_us1_s1_utan_javascript(utan_js: Page, bevis: Bevis) -> None:
     expect(resultat.locator(".dp-calc__amount")).to_have_text("4 000 kr")
     expect(utan_js.get_by_label("Postnummer")).to_have_value("582 22")
     bevis(utan_js, "us1_s1_utan_js")
+
+
+def test_us1_s11_ingen_forvald_eventtyp_utan_javascript(utan_js: Page, bevis: Bevis) -> None:
+    expect(utan_js.get_by_label("Typ av event")).to_have_value("")
+    resultat = _rakna_ut(utan_js, Val(eventtyp=""), med_knapp=True)
+    expect(utan_js.locator("#fel-eventtyp")).to_have_text("Välj typ av event.")
+    expect(resultat.locator(".dp-calc__amount")).to_have_count(0)
+    bevis(utan_js, "us1_s11_utan_js")
 
 
 def test_us1_s9_utan_javascript(utan_js: Page, bevis: Bevis) -> None:
@@ -264,6 +286,7 @@ def test_us3_s4_kalkylatorn_forvaljer_eventtypen(page: Page, bas_url: str, bevis
 
 def test_t185_med_javascript_finns_ingen_knapp_rakna_ut_pris(sida: Page) -> None:
     expect(sida.get_by_role("button", name="Räkna ut pris")).to_have_count(0)
+    sida.get_by_label("Typ av event").select_option("privatfest")
     sida.get_by_label("Datum").fill((date.today() + timedelta(days=60)).isoformat())
     sida.get_by_label("Postnummer").fill("582 22")
     sida.get_by_label("Eventets adress").fill("Storgatan 1, Linköping")

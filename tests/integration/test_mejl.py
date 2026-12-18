@@ -418,7 +418,9 @@ def test_us2_s8_valfria_faktureringsfalt_utelamnas(mejl: JinjaMejl, regler: Pris
 # --- FR-048, FR-049: svarstid och bokningsvillkor ----------------------------------------------
 
 
-def test_fr_049_bekraftelsen_har_svarstiden_oftast_inom_1_3_dagar(mejl: JinjaMejl, regler: Prisregler) -> None:
+def test_fr_049_bekraftelsen_har_svarstiden_oftast_inom_1_3_dagar(
+    mejl: JinjaMejl, regler: Prisregler
+) -> None:
     meddelande = mejl.till_besokare(_forfragan(regler))
 
     assert SVARSTID in _text(meddelande)

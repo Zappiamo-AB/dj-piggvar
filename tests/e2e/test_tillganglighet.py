@@ -73,6 +73,7 @@ def test_wcag21aa_kalkylatorn_efter_berakning(
 ) -> None:
     """Prisförslaget och felet har egna färger per tema (`--green-text`, `--danger-text`)."""
     page.goto(f"{bas_url}/pris-och-boka/")
+    page.get_by_label("Typ av event").select_option("privatfest")
     page.get_by_label("Datum").fill((date.today() + timedelta(days=60)).isoformat())
     page.get_by_label("Postnummer").fill(postnummer)
     page.get_by_role("checkbox", name=re.compile("^Toppar")).check()
@@ -170,6 +171,7 @@ def test_us3_s9_lankarna_pa_varje_sida(
 
 
 def _till_steg_3(sida: Page) -> None:
+    sida.get_by_label("Typ av event").select_option("privatfest")
     sida.get_by_label("Datum").fill((date.today() + timedelta(days=60)).isoformat())
     sida.get_by_label("Postnummer").fill("582 22")
     sida.get_by_label("Eventets adress").fill("Storgatan 1, Linköping")
@@ -302,6 +304,7 @@ def _kontrollera_fokus_med_ring(sida: Page, selektor: str) -> None:
 
 
 def _fyll_steg_1(sida: Page) -> None:
+    sida.get_by_label("Typ av event").select_option("privatfest")
     sida.get_by_label("Datum").fill((date.today() + timedelta(days=60)).isoformat())
     sida.get_by_label("Postnummer").fill("582 22")
     sida.get_by_label("Eventets adress").fill("Storgatan 1, Linköping")

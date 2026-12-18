@@ -59,6 +59,7 @@ def utan_js(browser: Browser, bas_url: str) -> Iterator[Page]:
 
 
 def _fyll_event(sida: Page) -> None:
+    sida.get_by_label("Typ av event").select_option("privatfest")
     sida.get_by_label("Datum").fill(DATUM)
     sida.get_by_label("Postnummer").fill("582 22")
     sida.get_by_label("Eventets adress").fill("Storgatan 1, Linköping")

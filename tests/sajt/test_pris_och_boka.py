@@ -49,3 +49,13 @@ def test_prismodellen_visar_att_resan_ingar_i_linkoping(html_sidor: dict[str, st
     prismodell = _prismodell(html_sidor[PRIS_OCH_BOKA])
     assert "Linköpings kommun: resan ingår." in prismodell
     assert "Övriga Östergötland: resan kostar 1 250 kr." in prismodell
+
+
+def test_us1_s11_eventtypslistan_borjar_med_en_tom_rad_och_ingen_ar_vald(
+    html_sidor: dict[str, str],
+) -> None:
+    lista = _del(html_sidor[PRIS_OCH_BOKA], r'<select[^>]*id="eventtyp".*?</select>')
+    val = re.findall(r"<option([^>]*)>([^<]*)</option>", lista)
+    assert val[0] == (' value=""', "")
+    assert all("selected" not in attribut for attribut, _ in val)
+    assert len(val) > 1

@@ -29,6 +29,7 @@ FORSTA_RADEN = """element => {
 
 def _visa_datumfel(sida: Page) -> Locator:
     igar = (date.today() - timedelta(days=1)).isoformat()
+    sida.get_by_label("Typ av event").select_option("privatfest")
     sida.get_by_label("Datum").fill(igar)
     sida.get_by_label("Postnummer").fill("582 22")
     fel = sida.locator("#fel-datum")
