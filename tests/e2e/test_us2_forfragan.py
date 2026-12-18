@@ -587,8 +587,11 @@ def test_us2_s13_ett_tryck_pa_bakatknappen_lamnar_sidan_efter_kvittot(
     med_js.wait_for_url("about:blank")
 
 
-def test_us2_s13_utan_javascript_ar_alla_steg_en_sida(utan_js: Page, epost: str) -> None:
+def test_us2_s13_utan_javascript_ar_alla_steg_en_sida(
+    utan_js: Page, epost: str, bevis: Bevis
+) -> None:
     _utan_js_fyll_allt(utan_js, epost)
     expect(utan_js.get_by_role("heading", name="Om eventet")).to_be_visible()
     expect(utan_js.get_by_role("heading", name=STEG_2)).to_be_visible()
     expect(utan_js.get_by_role("heading", name=STEG_3)).to_be_visible()
+    bevis(utan_js, "us2_s13_utan_js")

@@ -77,7 +77,11 @@ class Forfragan {
 
   private motPopstate(handelse: PopStateEvent): void {
     const nummer = (handelse.state as { steg?: number } | null)?.steg;
-    if (nummer === undefined || this.kvittoVisas()) return;
+    if (nummer === undefined) return;
+    if (this.kvittoVisas()) {
+      history.go(-nummer); // kvittot har inga steg att gå tillbaka till: lämna sidan som före steg 1
+      return;
+    }
     if (nummer < this.steg) this.tidigareSteg.pop();
     else if (nummer > this.steg) this.tidigareSteg.push(this.steg);
     this.visaSteg(nummer, false);
@@ -337,6 +341,7 @@ class Forfragan {
       del.hidden = true;
     }
     kvitto.hidden = false;
+    history.replaceState({ kvitto: true }, ""); // posten för steg 3 blir kvittoläget
     kvitto.focus();
   }
 }

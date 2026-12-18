@@ -1,6 +1,14 @@
 """Prismodellen och sidfotens områden (FR-022, FR-046, spec revision 3, issue #43)."""
 
+import json
 import re
+import shutil
+from pathlib import Path
+
+from djpiggvar.ingangar.bygg import kor_bygget
+
+ROT = Path(__file__).resolve().parents[2]
+INNEHALL = ROT / "tests" / "data" / "innehall"
 
 PRIS_OCH_BOKA = "pris-och-boka/index.html"
 
@@ -69,18 +77,31 @@ def _tillvalsruta(html: str, tillval_id: str) -> str:
 
 def test_us1_s12_varje_tillval_visar_sin_beskrivning_fr050(html_sidor: dict[str, str]) -> None:
     html = html_sidor[PRIS_OCH_BOKA]
-    assert "En baslåda som ger dansgolvet extra tyngd" in _tillvalsruta(html, "baslada")
-    assert "Två kraftfulla högtalare på stativ" in _tillvalsruta(html, "toppar")
-    assert "En rökmaskin som ger ljuset något att lysa i." in _tillvalsruta(html, "rokmaskin")
-    assert "Trådlösa hörlurar där gästerna väljer kanal." in _tillvalsruta(html, "silent_disco")
+    assert "Baslåda. Kräver toppar." in _tillvalsruta(html, "baslada")
+    assert "Toppar, högtalarna som ger ljudet i lokalen." in _tillvalsruta(html, "toppar")
+    assert "Rökmaskin. Den hyrs in och bekräftas" in _tillvalsruta(html, "rokmaskin")
+    assert "Trådlös mikrofon och mygga (ett paket)." in _tillvalsruta(html, "mikrofon")
 
 
-def test_us1_s12_tillvalet_med_foto_visar_fotot_med_alternativtext(
-    html_sidor: dict[str, str],
-) -> None:
-    ruta = _tillvalsruta(html_sidor[PRIS_OCH_BOKA], "toppar")
+def test_us1_s12_tillvalet_med_foto_visar_fotot_med_alternativtext(tmp_path: Path) -> None:
+    katalog = tmp_path / "innehall"
+    shutil.copytree(INNEHALL, katalog)
+    fil = katalog / "tillval_text.json"
+    texter = json.loads(fil.read_text(encoding="utf-8"))
+    for text in texter:
+        if text["tillval_id"] == "toppar":
+            text["foto"] = {"fil": "start-hero", "alt": {"sv": "Provfoto av toppar"}}
+    fil.write_text(json.dumps(texter), encoding="utf-8")
+    kor_bygget(
+        utkatalog=tmp_path / "dist",
+        innehall_katalog=katalog,
+        foretag_fil=ROT / "tests" / "data" / "foretag.toml",
+        kompilera_js=False,
+    )
+    html = (tmp_path / "dist" / PRIS_OCH_BOKA).read_text(encoding="utf-8")
+    ruta = _tillvalsruta(html, "toppar")
     assert "<picture" in ruta
-    assert 'alt="Högtalare och mixerbord under en spelning"' in ruta
+    assert 'alt="Provfoto av toppar"' in ruta
 
 
 def test_us1_s12_tillvalet_utan_foto_visar_bara_texten(html_sidor: dict[str, str]) -> None:

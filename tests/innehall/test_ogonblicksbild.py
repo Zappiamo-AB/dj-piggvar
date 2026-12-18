@@ -68,13 +68,19 @@ def _text(tillval_id: str, **andring: object) -> dict[str, object]:
     return {"tillval_id": tillval_id, "beskrivning": {"sv": "En beskrivning."}, **andring}
 
 
-def test_us1_s12_tillvalens_text_och_foto_lases() -> None:
+def test_us1_s12_tillvalens_text_lases() -> None:
     texter = las_ogonblicksbild(DATA).tillvalstexter()
-    assert texter["toppar"].beskrivning.sv.startswith("Två kraftfulla högtalare")
-    foto = texter["toppar"].foto
-    assert foto is not None
-    assert foto.fil == "start-hero"
-    assert foto.alt.sv
+    assert texter["toppar"].beskrivning.sv.startswith("Toppar")
+    assert texter["toppar"].foto is None
+
+
+def test_us1_s12_tillvalens_foto_lases(tmp_path: Path) -> None:
+    foto = {"fil": "start-hero", "alt": {"sv": "Provfoto av toppar"}}
+    katalog = _skriv_tillvalstexter(tmp_path, [_text("toppar", foto=foto)])
+    lastfoto = las_ogonblicksbild(katalog).tillvalstexter()["toppar"].foto
+    assert lastfoto is not None
+    assert lastfoto.fil == "start-hero"
+    assert lastfoto.alt.sv == "Provfoto av toppar"
 
 
 def test_us1_s12_ett_tillval_utan_foto_har_bara_texten() -> None:

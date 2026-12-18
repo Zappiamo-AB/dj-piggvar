@@ -1,35 +1,34 @@
 [
   {
     "tillval_id": "toppar",
-    "beskrivning": {"sv": "Två kraftfulla högtalare på stativ som fyller lokalen med ljud, för upp till cirka 150 gäster."},
-    "foto": {"fil": "start-hero", "alt": {"sv": "Högtalare och mixerbord under en spelning"}}
+    "beskrivning": {"sv": "Toppar, högtalarna som ger ljudet i lokalen."}
   },
   {
     "tillval_id": "baslada",
-    "beskrivning": {"sv": "En baslåda som ger dansgolvet extra tyngd i basen."}
+    "beskrivning": {"sv": "Baslåda. Kräver toppar."}
   },
   {
     "tillval_id": "discoljus",
-    "beskrivning": {"sv": "Rörliga ljuseffekter som följer musiken och gör rummet till ett dansgolv."}
+    "beskrivning": {"sv": "Discoljus."}
   },
   {
     "tillval_id": "stroboskop",
-    "beskrivning": {"sv": "Blixtrande ljus för de stora ögonblicken. Stängs av på begäran."}
+    "beskrivning": {"sv": "Stroboskop."}
   },
   {
     "tillval_id": "mikrofon",
-    "beskrivning": {"sv": "En trådlös mikrofon för tal, tårtor och överraskningar."}
+    "beskrivning": {"sv": "Trådlös mikrofon och mygga (ett paket)."}
   },
   {
     "tillval_id": "mixer",
-    "beskrivning": {"sv": "En extra mixer för gästande DJ:s som vill koppla in sig."}
+    "beskrivning": {"sv": "Fyrkanalsmixer."}
   },
   {
     "tillval_id": "silent_disco",
-    "beskrivning": {"sv": "Trådlösa hörlurar där gästerna väljer kanal. Passar lokaler med ljudkrav."}
+    "beskrivning": {"sv": "Silent disco. Priset anges i DJ Piggvars svar."}
   },
   {
     "tillval_id": "rokmaskin",
-    "beskrivning": {"sv": "En rökmaskin som ger ljuset något att lysa i. Hyrs in och bekräftas i vårt svar."}
+    "beskrivning": {"sv": "Rökmaskin. Den hyrs in och bekräftas i DJ Piggvars svar."}
   }
 ]

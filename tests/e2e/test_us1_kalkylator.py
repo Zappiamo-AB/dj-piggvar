@@ -188,14 +188,12 @@ def test_us1_s11_ingen_forvald_eventtyp_med_javascript(sida: Page, bevis: Bevis)
     bevis(sida, "us1_s11")
 
 
-def test_us1_s12_tillvalen_visar_text_och_foto(sida: Page, bevis: Bevis) -> None:
+def test_us1_s12_tillvalen_visar_text(sida: Page, bevis: Bevis) -> None:
     toppar = sida.locator("label.dp-option").filter(has=_ruta(sida, "Toppar"))
-    expect(toppar).to_contain_text("Två kraftfulla högtalare på stativ")
-    expect(
-        toppar.get_by_role("img", name="Högtalare och mixerbord under en spelning")
-    ).to_be_visible()
+    expect(toppar).to_contain_text("Toppar, högtalarna som ger ljudet i lokalen.")
+    expect(toppar.locator("img")).to_have_count(0)
     rokmaskin = sida.locator("label.dp-option").filter(has=_ruta(sida, "Rökmaskin"))
-    expect(rokmaskin).to_contain_text("En rökmaskin som ger ljuset något att lysa i.")
+    expect(rokmaskin).to_contain_text("Rökmaskin. Den hyrs in och bekräftas i DJ Piggvars svar.")
     expect(rokmaskin.locator("img")).to_have_count(0)
     bevis(sida, "us1_s12")
 
@@ -218,10 +216,11 @@ def test_us1_s11_ingen_forvald_eventtyp_utan_javascript(utan_js: Page, bevis: Be
     bevis(utan_js, "us1_s11_utan_js")
 
 
-def test_us1_s12_tillvalen_visar_text_och_foto_utan_javascript(utan_js: Page) -> None:
+def test_us1_s12_tillvalen_visar_text_utan_javascript(utan_js: Page, bevis: Bevis) -> None:
     toppar = utan_js.locator("label.dp-option").filter(has=_ruta(utan_js, "Toppar"))
-    expect(toppar).to_contain_text("Två kraftfulla högtalare på stativ")
-    expect(toppar.locator("img")).to_have_count(1)
+    expect(toppar).to_contain_text("Toppar, högtalarna som ger ljudet i lokalen.")
+    expect(toppar.locator("img")).to_have_count(0)
+    bevis(utan_js, "us1_s12_utan_js")
 
 
 def test_us1_s9_utan_javascript(utan_js: Page, bevis: Bevis) -> None:
