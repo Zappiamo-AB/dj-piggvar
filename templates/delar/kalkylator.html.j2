@@ -74,7 +74,7 @@
         <legend class="dp-label">{{ t("kalkylator.tillval") }}</legend>
         {% for val in tillval %}
         <label class="dp-option">
-          <input type="checkbox" name="tillval" value="{{ val.id }}"{% if val.id in varden.get("tillval", []) %} checked{% endif %}{% if val.kraver %} data-kraver="{{ val.kraver }}"{% endif %}>
+          <input type="checkbox" name="tillval" value="{{ val.id }}"{% if val.id in varden.get("tillval", []) %} checked{% endif %}{% if val.kraver %} data-kraver="{{ val.kraver }}"{% endif %}{% if val.markningsnamn %} data-markningsnamn="{{ val.markningsnamn }}"{% endif %}>
           <span class="dp-option__text">{{ val.text }}{% if val.kraver_text %}<span class="dp-option__note">{{ val.kraver_text }}</span>{% endif %}</span>
           <span class="dp-option__price">{{ val.pris }}</span>
         </label>
@@ -166,7 +166,7 @@
   <div class="dp-calc__summary" aria-live="polite" data-resultat data-formulardel
        data-text-varav-moms="{{ t('pris.varav_moms') }}"
        data-text-exklusive-resa="{{ t('pris.exklusive_resa') }}"
-       data-text-exklusive-silent-disco="{{ t('pris.exklusive_silent_disco') }}"
+       data-text-exklusive-tillval="{{ t('pris.exklusive_tillval') }}"
        data-text-ej-bindande="{{ t('pris.ej_bindande') }}"
        data-text-fel="{{ t('fel.allmant') }}"
        data-text-tomt="{{ t('pris.tomt') }}">

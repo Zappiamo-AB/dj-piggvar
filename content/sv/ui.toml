@@ -34,7 +34,8 @@ inkl_moms = "inkl. moms"
 ej_bindande = "Prisförslaget blir bindande först när vi har bekräftat."
 varav_moms = "inkl. moms, varav moms {moms}"
 exklusive_resa = "exklusive resa"
-exklusive_silent_disco = "exklusive silent disco"
+# Märkningen för varje valt tillval utan pris (US1-7, US1-13). Namnet står i [tillval_i_markning].
+exklusive_tillval = "exklusive {tillval}"
 pa_forfragan = "Pris på förfrågan"
 tomt = "Fyll i uppgifterna så räknar vi ut priset."
 
@@ -52,6 +53,7 @@ stroboskop = "Stroboskop"
 mikrofon = "Mikrofon"
 mixer = "Mixer"
 silent_disco = "Silent disco – pris lämnas i vårt svar"
+rokmaskin = "Rökmaskin – pris lämnas i vårt svar"
 resa_linkoping = "Resa inom Linköping"
 resa_ostergotland = "Resa inom Östergötland"
 resa_goteborgsregionen = "Resa till Göteborgsregionen"
@@ -169,6 +171,13 @@ stroboskop = "Stroboskop"
 mikrofon = "Mikrofon"
 mixer = "Mixer"
 silent_disco = "Silent disco"
+rokmaskin = "Rökmaskin"
+
+# Namnet på ett tillval utan pris inne i märkningen "exklusive {tillval}" (pris.exklusive_tillval).
+# Nyckeln är tillvalets id. Varje tillval utan pris i config/prisregler.toml behöver en rad.
+[tillval_i_markning]
+silent_disco = "silent disco"
+rokmaskin = "rökmaskin"
 
 [eventtyper]
 brollop = "Bröllop"
@@ -214,7 +223,6 @@ till_start = "Till startsidan"
 avsandare_dj = "{varumarke} webbplats"
 markning = "Kräver kompletterande offert"
 orsak_plats = "Plats utanför prisområdena"
-orsak_silent_disco = "Silent disco"
 amne_dj = "Förfrågan {referens} – {eventtyp} {datum}, {kommun}"
 amne_besokare = "Vi har tagit emot din förfrågan ({referens})"
 referens = "Referensnummer"

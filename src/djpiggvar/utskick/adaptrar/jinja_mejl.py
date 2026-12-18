@@ -18,7 +18,7 @@ from djpiggvar.forfragningar import Bokningsforfragan, Eventuppgifter
 from djpiggvar.gemensamt.adaptrar.klocka import STOCKHOLM
 from djpiggvar.gemensamt.adaptrar.mallar import datum, klockslag, kronor, skapa_miljo, tidsintervall
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
-from djpiggvar.prissattning import Kommunkoppling, Prisrad, Prisregler
+from djpiggvar.prissattning import Kommunkoppling, Prisforslag, Prisrad, Prisregler, Tillval
 from djpiggvar.utskick.tillampning.portar import VillkorsKalla
 
 TEXTMALL = "mejl/{namn}.txt.j2"
@@ -27,6 +27,8 @@ STILAR = Path("mejl") / "tokens.toml"
 LOGGA = Path("mejl") / "logga.png"
 LOGGA_CID = "logga@djpiggvar.zappiamo.se"
 PRIS_OCH_BOKA = "/pris-och-boka/"
+MARKNING = "pris.exklusive_tillval"
+"""Märkningen "exklusive <tillval>" för ett tillval utan pris (US1-13)."""
 
 
 @dataclass(frozen=True)
@@ -181,9 +183,9 @@ class JinjaMejl:
             "summa": kronor(forslag.summa_inkl_moms),
             "moms": kronor(forslag.moms),
             "exklusive_resa": forslag.exklusive_resa,
-            "exklusive_silent_disco": forslag.exklusive_silent_disco,
+            "exklusive_tillval": self._markningar(forslag),
             "markning": forslag.kraver_kompletterande_offert,
-            "orsaker": self._orsaker(forslag.exklusive_resa, forslag.exklusive_silent_disco),
+            "orsaker": self._orsaker(forslag),
             "prisversion": forslag.prisversion,
             "villkor_datum": datum(self._villkor.galler_fran()),
             "andra_lank": andra_lank(self._bas_url, event),
@@ -196,10 +198,18 @@ class JinjaMejl:
         belopp = None if rad.belopp_inkl_moms is None else kronor(rad.belopp_inkl_moms)
         return Visningsrad(text, belopp)
 
-    def _orsaker(self, resa: bool, silent_disco: bool) -> tuple[str, ...]:
-        orsaker: list[str] = []
-        if resa:
-            orsaker.append(self._sprak.text("mejl.orsak_plats"))
-        if silent_disco:
-            orsaker.append(self._sprak.text("mejl.orsak_silent_disco"))
-        return tuple(orsaker)
+    def _orsaker(self, forslag: Prisforslag) -> tuple[str, ...]:
+        """Orsakerna till märkningen: platsen och namnet på varje tillval utan pris."""
+        plats = (self._sprak.text("mejl.orsak_plats"),) if forslag.exklusive_resa else ()
+        tillval = self._tillval_utan_pris(forslag)
+        return plats + tuple(self._sprak.text(f"tillvalsnamn.{t.id}") for t in tillval)
+
+    def _markningar(self, forslag: Prisforslag) -> tuple[str, ...]:
+        """Märkningen "exklusive <tillval>" för varje valt tillval utan pris (US1-13)."""
+        t = self._sprak.text
+        tillval = self._tillval_utan_pris(forslag)
+        return tuple(t(MARKNING, tillval=t(val.markningsnamn_text_id)) for val in tillval)
+
+    def _tillval_utan_pris(self, forslag: Prisforslag) -> tuple[Tillval, ...]:
+        """De valda tillvalen utan pris, i prisreglernas ordning."""
+        return tuple(t for t in self._regler.tillval if t.id in forslag.exklusive_tillval)

@@ -16,7 +16,7 @@ type Prisforslag = {
   summa_inkl_moms: number;
   prisversion: string;
   exklusive_resa: boolean;
-  exklusive_silent_disco: boolean;
+  exklusive_tillval: string[];
 };
 
 type Svar =
@@ -88,6 +88,16 @@ function rensaResultat(resultat: HTMLElement): void {
   for (const barn of [...resultat.children].slice(1)) barn.remove(); // rubriken står kvar
 }
 
+// Märkningen "exklusive <tillval>" för ett tillval utan pris (US1-7, US1-13). Namnet står på
+// tillvalets ruta (data-markningsnamn).
+function exklusiveText(resultat: HTMLElement, id: string): string {
+  const ruta = resultat
+    .closest("form")
+    ?.querySelector<HTMLInputElement>(`input[name=tillval][value="${CSS.escape(id)}"]`);
+  const mall = resultat.dataset.textExklusiveTillval ?? "";
+  return mall.replace("{tillval}", ruta?.dataset.markningsnamn ?? "");
+}
+
 function visaForslag(resultat: HTMLElement, forslag: Prisforslag): void {
   rensaResultat(resultat);
   const text = resultat.dataset;
@@ -105,8 +115,8 @@ function visaForslag(resultat: HTMLElement, forslag: Prisforslag): void {
     element("div", "dp-hint", (text.textVaravMoms ?? "").replace("{moms}", kronor(forslag.moms))),
   );
   if (forslag.exklusive_resa) summa.append(element("div", "dp-hint", text.textExklusiveResa));
-  if (forslag.exklusive_silent_disco) {
-    summa.append(element("div", "dp-hint", text.textExklusiveSilentDisco));
+  for (const id of forslag.exklusive_tillval) {
+    summa.append(element("div", "dp-hint", exklusiveText(resultat, id)));
   }
   summa.append(element("div", "dp-hint", text.textEjBindande));
   resultat.append(summa);

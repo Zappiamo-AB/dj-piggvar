@@ -43,6 +43,11 @@ class Tillval:
         return f"prisrader.{self.id}"
 
     @property
+    def markningsnamn_text_id(self) -> str:
+        """Tillvalets namn i märkningen "exklusive <tillval>" när det saknar pris (US1-13)."""
+        return f"tillval_i_markning.{self.id}"
+
+    @property
     def kraver_text_id(self) -> str:
         """Felmeddelandet när tillvalet väljs utan det som det kräver."""
         return f"fel.kraver.{self.id}"
@@ -97,6 +102,7 @@ class Prisregler:
         id_ = {GRUNDPAKET_TEXT_ID, EXTRA_TIMMAR_TEXT_ID, *self.grundpaket.ingar}
         id_.update(t.text_id for t in self.tillval)
         id_.update(t.kraver_text_id for t in self.tillval if t.kraver)
+        id_.update(t.markningsnamn_text_id for t in self.tillval if t.pris is None)
         id_.update(z.rad_text_id for z in self.zoner)
         id_.update(z.rad_text_id_med_utrustning for z in self.zoner if z.rad_text_id_med_utrustning)
         return frozenset(id_)

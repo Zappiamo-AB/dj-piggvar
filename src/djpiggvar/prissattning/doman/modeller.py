@@ -60,7 +60,8 @@ class Prisforslag:
     moms: int
     summa_inkl_moms: int
     exklusive_resa: bool
-    exklusive_silent_disco: bool
+    exklusive_tillval: tuple[str, ...]
+    """Valda tillval utan pris, i prisreglernas ordning. Varje ger "exklusive <tillval>"."""
     kraver_kompletterande_offert: bool
     zon: str
     kommunkod: str

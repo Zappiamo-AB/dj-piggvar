@@ -3,7 +3,9 @@
 from dataclasses import dataclass
 
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
-from djpiggvar.prissattning import Prisforslag, Prisrad, Prisregler
+from djpiggvar.prissattning import Prisforslag, Prisrad, Prisregler, Tillval
+
+MARKNING_TEXT_ID = "pris.exklusive_tillval"
 
 
 @dataclass(frozen=True)
@@ -18,7 +20,8 @@ class Prisvisning:
     moms: int
     summa_inkl_moms: int
     exklusive_resa: bool
-    exklusive_silent_disco: bool
+    exklusive_tillval: tuple[str, ...]
+    """Märkningarna för de valda tillvalen utan pris, till exempel "exklusive rökmaskin"."""
 
 
 def radtext(rad: Prisrad, regler: Prisregler, sprak: Sprakfil) -> str:
@@ -34,5 +37,19 @@ def prisvisning(forslag: Prisforslag, regler: Prisregler, sprak: Sprakfil) -> Pr
         moms=forslag.moms,
         summa_inkl_moms=forslag.summa_inkl_moms,
         exklusive_resa=forslag.exklusive_resa,
-        exklusive_silent_disco=forslag.exklusive_silent_disco,
+        exklusive_tillval=exklusive_tillval(forslag, regler, sprak),
     )
+
+
+def exklusive_tillval(forslag: Prisforslag, regler: Prisregler, sprak: Sprakfil) -> tuple[str, ...]:
+    """Märkningen "exklusive <tillval>" för varje valt tillval utan pris (US1-7, US1-13)."""
+    return tuple(
+        markning(tillval, sprak)
+        for tillval in regler.tillval
+        if tillval.id in forslag.exklusive_tillval
+    )
+
+
+def markning(tillval: Tillval, sprak: Sprakfil) -> str:
+    """Märkningen "exklusive <tillval>" för ett tillval utan pris."""
+    return sprak.text(MARKNING_TEXT_ID, tillval=sprak.text(tillval.markningsnamn_text_id))

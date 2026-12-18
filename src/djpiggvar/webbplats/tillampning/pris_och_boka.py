@@ -42,6 +42,8 @@ class Tillvalsrad:
     pris: str
     kraver: str
     kraver_text: str | None
+    markningsnamn: str | None
+    """Namnet i märkningen "exklusive <tillval>" när tillvalet saknar pris, för skriptet."""
 
 
 def text_id_for_sidan(regler: Prisregler) -> frozenset[str]:
@@ -69,17 +71,19 @@ def rendera(miljo: Environment, regler: Prisregler, sprak: Sprakfil, lage: Kalky
 
 
 def _tillvalsrad(tillval: Tillval, regler: Prisregler, sprak: Sprakfil) -> Tillvalsrad:
-    pris = (
-        sprak.text("pris.pa_forfragan")
-        if tillval.pris is None
-        else "+" + kronor(regler.inkl_moms(tillval.pris))
-    )
+    if tillval.pris is None:
+        pris = sprak.text("pris.pa_forfragan")
+        markningsnamn: str | None = sprak.text(tillval.markningsnamn_text_id)
+    else:
+        pris = "+" + kronor(regler.inkl_moms(tillval.pris))
+        markningsnamn = None
     return Tillvalsrad(
         id=tillval.id,
         text=sprak.text(_namn_id(tillval)),
         pris=pris,
         kraver=" ".join(tillval.kraver),
         kraver_text=sprak.text(tillval.kraver_text_id) if tillval.kraver else None,
+        markningsnamn=markningsnamn,
     )
 
 
