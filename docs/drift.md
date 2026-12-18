@@ -356,6 +356,37 @@ kan gå till alla adresser när identiteten är verifierad.
     --query "{sending: VerifiedForSendingStatus, dkim: DkimAttributes.Status, mailFrom: MailFromAttributes.MailFromDomainStatus}"
   ```
 
+## 7. Kontroll av bokningsförfrågan i produktion (T081)
+
+Kontrollen följer quickstart.md §9 och §10.
+
+- [x] Båda mejlen kommer fram inom 5 minuter (SC-004). Förfrågan DP-7B35JF skickades
+      2026-12-18 kl. 15.29, och DJ-mejlet har `Date` 14:29:54 UTC, alltså samma minut. Loggen
+      har `mejl_skickat` för `dj` och `besokare` med SES-id, och ägaren fick mejlen.
+- [ ] Posten har `radera_efter` satt. Kontrollerat för DP-JHBSG5 2026-12-17, men inte för
+      DP-7B35JF innan den raderades.
+- [ ] Ett svar på DJ-mejlet går till besökaren (Reply-To). 2026-12-18 gick Tures svar till
+      gruppen: Google-gruppen djpiggvar skrev om `Reply-To` till djpiggvar@zappiamo.com och lade
+      `[DJ Piggvar]` i ämnet. Ägaren ändrade *Publicera svar till* till *En mottagare som
+      avsändaren väljer*. Prövas med nästa testförfrågan.
+- [ ] Larmet når djpiggvar@zappiamo.se. Larmet `KonInteTom` gick till ALARM 2026-12-18 när två
+      misslyckade utskick låg i kön, men prenumerationen på larmämnet är obekräftad (§4) och SNS
+      spärrar adressen efter en studs 2026-12-17. Ett supportärende hos AWS är öppet.
+
+Så gick felsökningen, som stöd för nästa gång:
+
+1. DP-JHBSG5 (2026-12-17): båda mejlen `misslyckat` efter 10 försök, och loggen sade inte
+   varför. Loggposterna nådde inte CloudWatch och orsaken var bara `ClientError` (T257, #126).
+2. DP-R1VMM1 (2026-12-18): `AccessDeniedException`. Resursen `identity/*` (T256, #126) räckte
+   inte. IAM-simulatorn sade att rollen fick `ses:SendEmail` och förklarade inget.
+3. SES eget felmeddelande fick vi med en tillfällig IAM-roll med exakt Lambdans rätt, som
+   ägaren fick anta, och ett rått mejl till `success@simulator.amazonses.com`:
+   *not authorized to perform 'ses:SendRawEmail' on resource '…:identity/zappiamo.se'*.
+   SES v2 `SendEmail` med `Content.Raw` prövas alltså mot `ses:SendRawEmail` (T261, #131).
+   Rollen togs bort direkt efteråt.
+4. Kön för misslyckade utskick tömdes och de tre testförfrågningarna raderades ur tabellen
+   2026-12-18.
+
 ## Logg
 
 | Datum | Steg | Vem | Anteckning |
@@ -386,3 +417,9 @@ kan gå till alla adresser när identiteten är verifierad.
 | 2026-12-13 | CNAME för validering av `test.djpiggvar` hos GoDaddy | Jonas | T149. Certifikatet utfärdat efter någon minut |
 | 2026-12-13 | Första driftsättningen via teststeget | Claude | #72 (T148, T150, T151). 7 min 25 s, varav 5 min 26 s för teststegets nya distribution. Röktesterna 5 av 5 |
 | 2026-12-13 | CNAME `test.djpiggvar` hos GoDaddy | Jonas | T149. Kontrollerad mot ns71.domaincontrol.com. https://test.djpiggvar.zappiamo.se svarar med certifikatet från ACM, `noindex` och `robots.txt`. Röktesterna 5 av 5 mot adressen |
+| 2026-12-17 | Testförfrågan i produktion (T081) | Jonas | DP-JHBSG5: inga mejl, `misslyckat` efter 10 försök. Felet syntes inte i loggen (T257) |
+| 2026-12-18 | Testförfrågan i produktion (T081) | Jonas | DP-R1VMM1: `AccessDeniedException` trots `identity/*` (#126) |
+| 2026-12-18 | Tillfällig IAM-roll för diagnos | Claude | SES felmeddelande: rått mejl kräver `ses:SendRawEmail`. Rollen borttagen samma timme |
+| 2026-12-18 | Testförfrågan i produktion (T081) | Jonas | DP-7B35JF: båda mejlen skickade och mottagna efter #131 (T261) |
+| 2026-12-18 | Städning efter T081 | Claude | Kön för misslyckade utskick tömd, DP-JHBSG5, DP-R1VMM1 och DP-7B35JF raderade ur tabellen |
+| 2026-12-18 | Gruppens svarsinställning | Jonas | Svar på DJ-mejlet gick till gruppen, inte till besökaren. *Publicera svar till* ändrad till *En mottagare som avsändaren väljer*, ej prövad än |
