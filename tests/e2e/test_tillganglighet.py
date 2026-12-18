@@ -10,13 +10,14 @@ axe hittar ungefär hälften av alla brister. Resten, till exempel att ordningen
 """
 
 import re
-from collections.abc import Callable
+import uuid
+from collections.abc import Callable, Iterator
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Browser, Page, expect
 
 pytestmark = pytest.mark.e2e
 
@@ -261,3 +262,68 @@ def test_us3_s10_hopplanken_syns_vid_fokus(
     page.keyboard.press("Enter")
     assert page.evaluate(FOKUS_I_INNEHALLET), "fokus står inte på sidans innehåll"
     bevis(page, "us3_s10")
+
+
+def test_hopplankens_mal_far_ingen_fokusring(page: Page, bas_url: str) -> None:
+    """FR-058 (revision 7): sidans innehåll, hopplänkens mål, får ingen ring."""
+    page.goto(f"{bas_url}/")
+    page.keyboard.press("Tab")
+    page.keyboard.press("Enter")
+    expect(page.locator("#innehall")).to_be_focused()
+    assert page.evaluate(MAT_FOKUSRINGEN)["stil"] == "none"
+
+
+# --- US3-11: fokusringen där skriptet flyttar fokus på Pris och boka (FR-058, T262) ----------
+#
+# Formuläret flyttar fokus till rubriken i nästa steg och till kvittot (`frontend/src/
+# forfragan.ts`). Besökaren använder tangentbordet: knapparna trycks med Enter, inte med musen.
+# Testet skickar en förfrågan, så det får en egen IP-adress och e-postadress, som testerna för
+# US2, för att begränsningarna per IP och e-post inte ska stoppa ett annat test.
+
+
+@pytest.fixture
+def pris_och_boka(browser: Browser, bas_url: str) -> Iterator[Page]:
+    kontext = browser.new_context()
+    ip = f"198.51.100.{uuid.uuid4().int % 250 + 1}"
+    kontext.set_extra_http_headers({"cloudfront-viewer-address": f"{ip}:4711"})
+    sida = kontext.new_page()
+    sida.goto(f"{bas_url}/pris-och-boka/")
+    yield sida
+    kontext.close()
+
+
+def _tryck_enter_pa(sida: Page, knapp: str) -> None:
+    sida.get_by_role("button", name=knapp).press("Enter")
+
+
+def _kontrollera_fokus_med_ring(sida: Page, selektor: str) -> None:
+    expect(sida.locator(selektor)).to_be_focused()
+    _kontrollera_fokusringen(sida)
+
+
+def _fyll_steg_1(sida: Page) -> None:
+    sida.get_by_label("Datum").fill((date.today() + timedelta(days=60)).isoformat())
+    sida.get_by_label("Postnummer").fill("582 22")
+    sida.get_by_label("Eventets adress").fill("Storgatan 1, Linköping")
+
+
+def _fyll_steg_2(sida: Page) -> None:
+    sida.get_by_label("Namn", exact=True).fill("Testa Testsson")
+    sida.get_by_label("E-post", exact=True).fill(f"besokare-{uuid.uuid4().hex[:10]}@exempel.se")
+    sida.get_by_label("Telefon").fill("070-123 45 67")
+
+
+def test_us3_s11_fokusringen_pa_stegrubrikerna_och_kvittot(
+    pris_och_boka: Page, bevis: Callable[[Page, str], None]
+) -> None:
+    sida = pris_och_boka
+    _fyll_steg_1(sida)
+    _tryck_enter_pa(sida, "Fortsätt")
+    _kontrollera_fokus_med_ring(sida, "#steg-2")
+    _fyll_steg_2(sida)
+    _tryck_enter_pa(sida, "Fortsätt")
+    _kontrollera_fokus_med_ring(sida, "#steg-3")
+    sida.get_by_role("checkbox", name=re.compile("^Jag godkänner")).press("Space")
+    _tryck_enter_pa(sida, "Skicka bokningsförfrågan")
+    _kontrollera_fokus_med_ring(sida, "[data-kvitto]")
+    bevis(sida, "us3_s11")
