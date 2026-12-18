@@ -27,7 +27,7 @@ DJ-verksamhet."
 | 3 | 2026-12-13 | Ägarens beslut i issue #43: grundpaketet kostar 3 200 kr och extra timme 800 kr exkl. moms (ändrade FR-002, FR-003 och beloppen i US1-1–US1-7). Sidfoten länkar bara till områdessidorna för Östergötland och Göteborgsregionen (ändrad FR-046). Prismodellen listar inte tillvalen, eftersom kalkylatorn visar dem med pris (förtydligad FR-022). Knappen heter "Skicka bokningsförfrågan" när förfrågan finns (ny FR-055) |
 | 4 | 2026-12-13 | Ägarens beslut om omsändning: en förfrågan som skickas igen inom 10 minuter med samma e-post och samma event ger en fråga om besökaren vill skicka den också, i stället för att tyst registreras som en dubblett. En rättelse av till exempel telefon, kundtyp eller fakturering kunde annars försvinna (ny FR-056 och US2-9, ändrat kantfall om dubbletter) |
 | 5 | 2026-12-15 | Ägarens beslut om bekräftelsen: den har DJ Piggvars logotyp och en länk till Pris och boka med eventets uppgifter ifyllda, så att besökaren kan ändra och skicka en ny förfrågan. Pris och boka fyller i kalkylatorn från länken (ändrad FR-016, ny FR-057, US2-10 och US2-11, nytt kantfall om länken) |
-| 6 | 2026-12-17 | Ägarens beslut i issue #125: obligatoriska fält i formuläret på Pris och boka märks med * och en förklaring överst, och "(valfritt)" tas bort (ändrad FR-012, ny US2-12). Varje länk på sajten och i mejlen har minst 4,5:1 i kontrast mot sin bakgrund i båda temana (WCAG AA), och länkar i löptext är understrukna (ny FR-058 och US3-9) |
+| 6 | 2026-12-17 | Ägarens beslut i issue #125: obligatoriska fält i formuläret på Pris och boka märks med * och en förklaring överst, och "(valfritt)" tas bort (ändrad FR-012, ny US2-12). Varje länk på sajten och i mejlen har minst 4,5:1 i kontrast mot sin bakgrund i båda temana (WCAG AA), och länkar i löptext är understrukna. Hopplänken syns när den har fokus (ny FR-058, US3-9 och US3-10) |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -169,6 +169,9 @@ data och prestandamätning, och kontrollera att `llms.txt` och sitemap listar al
 9. *(Ny i revision 6.)* **Given** vilken sida som helst eller bekräftelsemejlet, **When** en
    länk visas, **Then** har länktexten minst 4,5:1 i kontrast mot bakgrunden den står på, i
    temat sidan eller mejlet visas i, och en länk i löptext är understruken.
+10. *(Ny i revision 6.)* **Given** en besökare som använder tangentbordet, **When** besökaren
+   trycker Tab första gången på en sida, **Then** syns länken "Hoppa till innehållet" med
+   fokusringen, och Enter flyttar fokus till sidans innehåll.
 
 ---
 
@@ -485,7 +488,8 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   sidfoten står bara på `bg`. Ingen länk får visas med webbläsarens förvalda färger.
   En länk i löptext MÅSTE vara understruken, så att den inte skiljs ut bara med färg
   (kriterium 1.4.1). Länkar som ser ut som knappar, menyn och sidfoten följer sina komponenter i
-  designsystemet men har samma krav på kontrast.
+  designsystemet men har samma krav på kontrast. Hopplänken MÅSTE synas när den har fokus
+  (WCAG 2.1 AA, kriterium 2.4.7).
 
 ### Key Entities
 
