@@ -119,3 +119,75 @@ def test_lank_till_bokningsvillkor_och_svarstiden_fr048_fr049(formular: str) -> 
 def test_tre_steg_med_namn(formular: str) -> None:
     steg = re.findall(r"<li[^>]*><span>([^<]*)</span></li>", formular)
     assert steg == ["Event", "Kontakt", "Granska och skicka"]
+
+
+# --- US2-12: obligatoriska fält är markerade (FR-012, T252) ----------------------------------
+
+FORKLARING = "Fält med * måste fyllas i"
+# Obligatoriska i FR-012 och godkännandet i FR-013. Företagsfälten krävs bara av företag.
+ALLTID_OBLIGATORISKA = [
+    "eventtyp",
+    "datum",
+    "starttid",
+    "timmar",
+    "postnummer",
+    "adress",
+    "namn",
+    "epost",
+    "telefon",
+    "kundtyp",
+    "samtycke",
+]
+FORETAGSFALT = ["foretagsnamn", "organisationsnummer", "fakturaadress"]
+VALFRIA = ["antal_gaster", "fakturareferens", "faktura_epost", "fritext"]
+STJARNA_DOLD_FOR_SKARMLASARE = re.compile(r'<(\w+)\b[^>]*aria-hidden="true"[^>]*>\s*\*\s*</\1>')
+
+
+def _etikett(formular: str, namn: str) -> str:
+    """Etiketten för fältet: `<label for="namn">` eller en `<label>` som omsluter fältet."""
+    for_attribut = re.search(rf'<label\b[^>]*for="{namn}"[^>]*>.*?</label>', formular, re.DOTALL)
+    omsluter = re.search(
+        rf'<label\b[^>]*>(?:(?!</label>).)*name="{namn}".*?</label>', formular, re.DOTALL
+    )
+    etikett = for_attribut or omsluter
+    assert etikett, f"ingen etikett för {namn}"
+    return etikett.group(0)
+
+
+def _synlig_text(html: str) -> str:
+    return " ".join(re.sub(r"<[^>]+>", " ", html).split())
+
+
+@pytest.mark.parametrize("falt", ALLTID_OBLIGATORISKA + FORETAGSFALT)
+def test_us2_s12_obligatoriskt_falt_har_stjarna_efter_etiketten(formular: str, falt: str) -> None:
+    etikett = _etikett(formular, falt)
+    assert STJARNA_DOLD_FOR_SKARMLASARE.search(etikett), etikett
+    assert _synlig_text(etikett).endswith("*"), _synlig_text(etikett)
+
+
+@pytest.mark.parametrize("falt", ALLTID_OBLIGATORISKA)
+def test_us2_s12_obligatoriskt_falt_sager_sjalvt_att_det_kravs(formular: str, falt: str) -> None:
+    assert re.search(r"\srequired\b", _falt(formular, falt)), _falt(formular, falt)
+
+
+@pytest.mark.parametrize("falt", VALFRIA)
+def test_us2_s12_valfritt_falt_har_ingen_markering(formular: str, falt: str) -> None:
+    text = _synlig_text(_etikett(formular, falt))
+    assert "*" not in text
+    assert "(valfritt)" not in text
+
+
+def test_us2_s12_tillvalen_har_ingen_markering(formular: str) -> None:
+    rubrik = re.search(r"<legend[^>]*>(.*?)</legend>", formular, re.DOTALL)
+    assert rubrik
+    assert "*" not in rubrik.group(1)
+
+
+def test_us2_s12_formularet_saknar_valfritt(formular: str) -> None:
+    assert "(valfritt)" not in formular
+
+
+def test_us2_s12_forklaringen_star_overst_i_formularet(formular: str) -> None:
+    forklaring = formular.find(FORKLARING)
+    assert forklaring != -1, f'"{FORKLARING}" saknas'
+    assert forklaring < formular.find("<label"), "förklaringen står efter det första fältet"

@@ -9,11 +9,20 @@
 {% macro faltklass(namn) %}dp-field{% if lage.fel.get(namn) %} dp-field--error{% endif %}{% endmacro %}
 {% macro regler(namn) %}{% for attribut, varde in faltregler.get(namn, {}).items() %} {{ attribut }}="{{ varde }}"{% endfor %}{% endmacro %}
 {% macro beskrivning(namn) %}{% if lage.fel.get(namn) %} aria-describedby="fel-{{ namn }}" aria-invalid="true"{% endif %}{% endmacro %}
-{#- Ett textfält i förfrågan: etikett, kontroll med serverns regler och feltexten vid fältet. -#}
-{% macro textfalt(namn, typ="text", krav=false, valfritt=false, foretag=false, extra="", hjalp=none, rubrik=none) %}
+{#- Stjärnan efter etiketten på ett obligatoriskt fält (FR-012). Skärmläsaren hör `required` på fältet i stället. -#}
+{% macro stjarna() %}<span class="dp-required" aria-hidden="true">*</span>{% endmacro %}
+{#- Etiketten med * för ett obligatoriskt fält. Fältet får sitt namn från texten utan stjärnan
+    (`aria-labelledby` på fältet, med `namnfran`), så att namnet är detsamma i alla webbläsare. -#}
+{% macro obligatorisk_etikett(namn, text) %}<label class="dp-label" for="{{ namn }}"><span id="etikett-{{ namn }}">{{ text }}</span>{{ stjarna() }}</label>{% endmacro %}
+{% macro namnfran(namn) %} aria-labelledby="etikett-{{ namn }}"{% endmacro %}
+{#- Ett textfält i förfrågan: etikett, kontroll med serverns regler och feltexten vid fältet.
+    Företagsfälten har alltid *, och skriptet sätter `required` på dem när Företag är valt. -#}
+{% macro textfalt(namn, typ="text", krav=false, foretag=false, extra="", hjalp=none, rubrik=none) %}
+{% set text = t("forfragan." ~ (rubrik or namn)) %}
+{% set markerat = krav or foretag %}
 <div class="{{ faltklass(namn) }}">
-  <label class="dp-label" for="{{ namn }}">{{ t("forfragan." ~ (rubrik or namn)) }}{% if valfritt %} <span class="dp-muted">{{ t("forfragan.valfritt") }}</span>{% endif %}</label>
-  <input class="dp-input" id="{{ namn }}" name="{{ namn }}" type="{{ typ }}" value="{{ varden.get(namn, '') }}"{% if krav %} required{% endif %}{% if foretag %} data-kravs-foretag{% endif %}{{ regler(namn) }}{{ extra | safe }} data-fel-text="{{ t('fel.forfragan.' ~ namn) }}"{{ beskrivning(namn) }}>
+  {% if markerat %}{{ obligatorisk_etikett(namn, text) }}{% else %}<label class="dp-label" for="{{ namn }}">{{ text }}</label>{% endif %}
+  <input class="dp-input" id="{{ namn }}" name="{{ namn }}" type="{{ typ }}" value="{{ varden.get(namn, '') }}"{% if markerat %}{{ namnfran(namn) }}{% endif %}{% if krav %} required{% endif %}{% if foretag %} data-kravs-foretag{% endif %}{{ regler(namn) }}{{ extra | safe }} data-fel-text="{{ t('fel.forfragan.' ~ namn) }}"{{ beskrivning(namn) }}>
   {% if hjalp %}<span class="dp-hint">{{ hjalp }}</span>{% endif %}
   {{ felmeddelande(namn) }}
 </div>
@@ -25,40 +34,41 @@
       <li><span>{{ t("forfragan.steg_kontakt") }}</span></li>
       <li><span>{{ t("forfragan.steg_granska") }}</span></li>
     </ol>
+    <p class="dp-form__required">{{ t("forfragan.obligatoriska") }}</p>
 
     <section class="sajt-steg" data-steg="1" aria-labelledby="steg-1">
       <h2 class="h3" id="steg-1" tabindex="-1">{{ t("forfragan.rubrik_event") }}</h2>
       <div class="sajt-kalkylator__falt">
         <div class="{{ faltklass('eventtyp') }}">
-          <label class="dp-label" for="eventtyp">{{ t("kalkylator.eventtyp") }}</label>
-          <select class="dp-select" id="eventtyp" name="eventtyp" data-fel-text="{{ t('fel.eventtyp_okand') }}"{{ beskrivning('eventtyp') }}>
+          {{ obligatorisk_etikett("eventtyp", t("kalkylator.eventtyp")) }}
+          <select class="dp-select" id="eventtyp" name="eventtyp"{{ namnfran('eventtyp') }} required data-fel-text="{{ t('fel.eventtyp_okand') }}"{{ beskrivning('eventtyp') }}>
             {% for id in eventtyper %}<option value="{{ id }}"{% if varden.get("eventtyp") == id %} selected{% endif %}>{{ t("eventtyper." ~ id) }}</option>{% endfor %}
           </select>
           {{ felmeddelande("eventtyp") }}
         </div>
         <div class="{{ faltklass('datum') }}">
-          <label class="dp-label" for="datum">{{ t("kalkylator.datum") }}</label>
-          <input class="dp-input" id="datum" name="datum" type="date" value="{{ varden.get('datum', '') }}" required data-fel-text="{{ t('fel.datum_ogiltigt') }}"{{ beskrivning('datum') }}>
+          {{ obligatorisk_etikett("datum", t("kalkylator.datum")) }}
+          <input class="dp-input" id="datum" name="datum"{{ namnfran('datum') }} type="date" value="{{ varden.get('datum', '') }}" required data-fel-text="{{ t('fel.datum_ogiltigt') }}"{{ beskrivning('datum') }}>
           {{ felmeddelande("datum") }}
         </div>
         <div class="{{ faltklass('starttid') }}">
-          <label class="dp-label" for="starttid">{{ t("kalkylator.starttid") }}</label>
-          <input class="dp-input" id="starttid" name="starttid" type="time" value="{{ varden.get('starttid', '20:00') }}" required data-fel-text="{{ t('fel.starttid_ogiltig') }}"{{ beskrivning('starttid') }}>
+          {{ obligatorisk_etikett("starttid", t("kalkylator.starttid")) }}
+          <input class="dp-input" id="starttid" name="starttid"{{ namnfran('starttid') }} type="time" value="{{ varden.get('starttid', '20:00') }}" required data-fel-text="{{ t('fel.starttid_ogiltig') }}"{{ beskrivning('starttid') }}>
           {{ felmeddelande("starttid") }}
         </div>
         <div class="{{ faltklass('timmar') }}">
-          <label class="dp-label" for="timmar">{{ t("kalkylator.timmar") }}</label>
-          <input class="dp-input" id="timmar" name="timmar" type="number" inputmode="numeric" min="{{ timmar.min }}" max="{{ timmar.max }}" value="{{ varden.get('timmar', timmar.min) }}" required data-fel-text="{{ t('fel.timmar_utanfor', min=timmar.min, max=timmar.max) }}"{{ beskrivning('timmar') }}>
+          {{ obligatorisk_etikett("timmar", t("kalkylator.timmar")) }}
+          <input class="dp-input" id="timmar" name="timmar"{{ namnfran('timmar') }} type="number" inputmode="numeric" min="{{ timmar.min }}" max="{{ timmar.max }}" value="{{ varden.get('timmar', timmar.min) }}" required data-fel-text="{{ t('fel.timmar_utanfor', min=timmar.min, max=timmar.max) }}"{{ beskrivning('timmar') }}>
           <span class="dp-hint">{{ t("kalkylator.timmar_hjalp") }}</span>
           {{ felmeddelande("timmar") }}
         </div>
         <div class="{{ faltklass('postnummer') }}">
-          <label class="dp-label" for="postnummer">{{ t("kalkylator.postnummer") }}</label>
-          <input class="dp-input" id="postnummer" name="postnummer" inputmode="numeric" autocomplete="postal-code" value="{{ varden.get('postnummer', '') }}" required data-fel-text="{{ t('fel.postnummer_ogiltigt') }}"{{ beskrivning('postnummer') }}>
+          {{ obligatorisk_etikett("postnummer", t("kalkylator.postnummer")) }}
+          <input class="dp-input" id="postnummer" name="postnummer"{{ namnfran('postnummer') }} inputmode="numeric" autocomplete="postal-code" value="{{ varden.get('postnummer', '') }}" required data-fel-text="{{ t('fel.postnummer_ogiltigt') }}"{{ beskrivning('postnummer') }}>
           {{ felmeddelande("postnummer") }}
         </div>
         {{ textfalt("adress", krav=true, rubrik="adress", extra=' autocomplete="street-address"') }}
-        {{ textfalt("antal_gaster", typ="number", valfritt=true, extra=' inputmode="numeric"') }}
+        {{ textfalt("antal_gaster", typ="number", extra=' inputmode="numeric"') }}
       </div>
       <fieldset class="{{ faltklass('tillval') }} sajt-kalkylator__tillval">
         <legend class="dp-label">{{ t("kalkylator.tillval") }}</legend>
@@ -80,8 +90,8 @@
         {{ textfalt("epost", typ="email", krav=true, extra=' autocomplete="email"') }}
         {{ textfalt("telefon", typ="tel", krav=true, extra=' autocomplete="tel"') }}
         <div class="{{ faltklass('kundtyp') }}">
-          <label class="dp-label" for="kundtyp">{{ t("forfragan.kundtyp") }}</label>
-          <select class="dp-select" id="kundtyp" name="kundtyp" required data-fel-text="{{ t('fel.forfragan.kundtyp') }}"{{ beskrivning('kundtyp') }}>
+          {{ obligatorisk_etikett("kundtyp", t("forfragan.kundtyp")) }}
+          <select class="dp-select" id="kundtyp" name="kundtyp"{{ namnfran('kundtyp') }} required data-fel-text="{{ t('fel.forfragan.kundtyp') }}"{{ beskrivning('kundtyp') }}>
             <option value="privat"{% if varden.get("kundtyp") != "foretag" %} selected{% endif %}>{{ t("forfragan.kundtyp_privat") }}</option>
             <option value="foretag"{% if varden.get("kundtyp") == "foretag" %} selected{% endif %}>{{ t("forfragan.kundtyp_foretag") }}</option>
           </select>
@@ -95,12 +105,12 @@
           {{ textfalt("foretagsnamn", foretag=true, extra=' autocomplete="organization"') }}
           {{ textfalt("organisationsnummer", foretag=true, extra=' inputmode="numeric"', hjalp=t("forfragan.organisationsnummer_hjalp")) }}
           {{ textfalt("fakturaadress", foretag=true) }}
-          {{ textfalt("fakturareferens", valfritt=true) }}
-          {{ textfalt("faktura_epost", typ="email", valfritt=true) }}
+          {{ textfalt("fakturareferens") }}
+          {{ textfalt("faktura_epost", typ="email") }}
         </div>
       </fieldset>
       <div class="{{ faltklass('fritext') }}">
-        <label class="dp-label" for="fritext">{{ t("forfragan.fritext") }} <span class="dp-muted">{{ t("forfragan.valfritt") }}</span></label>
+        <label class="dp-label" for="fritext">{{ t("forfragan.fritext") }}</label>
         <textarea class="dp-textarea" id="fritext" name="fritext" rows="3"{{ regler("fritext") }} data-fel-text="{{ t('fel.forfragan.fritext') }}"{{ beskrivning('fritext') }}>{{ varden.get("fritext", "") }}</textarea>
         <span class="dp-hint">{{ t("forfragan.fritext_hjalp") }}</span>
         {{ felmeddelande("fritext") }}
@@ -113,7 +123,7 @@
       <div class="{{ faltklass('samtycke') }}">
         <label class="dp-option">
           <input type="checkbox" name="samtycke" value="on" required data-fel-text="{{ t('fel.forfragan.samtycke') }}"{{ beskrivning('samtycke') }}>
-          <span class="dp-option__text">{{ t("forfragan.samtycke") }} <a href="/integritet/">{{ t("forfragan.integritet") }}</a></span>
+          <span class="dp-option__text">{{ t("forfragan.samtycke") }} <a href="/integritet/">{{ t("forfragan.integritet") }}</a>{{ stjarna() }}</span>
         </label>
         {{ felmeddelande("samtycke") }}
       </div>

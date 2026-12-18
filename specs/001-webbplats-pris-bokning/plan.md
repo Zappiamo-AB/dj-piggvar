@@ -54,7 +54,7 @@ Tekniskt angreppssätt (detaljer och alternativ i [research.md](./research.md)):
 kalkylatorn, formuläret och mixspelaren, samt för innehållsmodellen i Sanity Studio.
 
 **Primary Dependencies**: Jinja2, Pydantic v2, tzdata, boto3, aws-cdk-lib, Sanity Studio (bara i
-`cms/`). Utveckling: pytest, pytest-cov, Hypothesis, moto, pytest-playwright, ruff, mypy,
+`cms/`). Utveckling: pytest, pytest-cov, pytest-timeout, Hypothesis, moto, pytest-playwright, ruff, mypy,
 typescript, Biome, Lighthouse CI, uv. Motivering per beroende i
 [research R17](./research/R17-beroenden.md).
 
@@ -63,7 +63,8 @@ Content Lake (redaktionellt innehåll och bilder, EU). Prisregler i TOML och pos
 båda i repot. S3 för sajten, bildcache och säkerhetskopior av innehållet.
 
 **Testing**: pytest (enhet, egenskaper, integration med moto, innehållsmappning), pytest-playwright
-(end-to-end med och utan JavaScript, nätverkstest för tredje part), tester av den byggda sajten,
+(end-to-end med och utan JavaScript i Chromium och Firefox, mobillayouten i Chromium och WebKit
+(R39), nätverkstest för tredje part), tester av den byggda sajten,
 Lighthouse CI och CDK assertions. Kodtester bygger från en ögonblicksbild av innehållet, och
 publiceringsflödet testar det riktiga innehållet (R15). Tester mot Sanity körs mot ett eget
 testprojekt och testmiljön (R31).

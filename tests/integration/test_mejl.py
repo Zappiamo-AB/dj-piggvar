@@ -732,3 +732,42 @@ def test_us2_s10_lanken_i_html_ar_en_riktig_lank_med_escapad_et_tecken(
 
     assert f'href="{BAS_URL}/pris-och-boka/?' in html_del
     assert "&amp;datum=" in html_del
+
+
+# --- US3-9: länkarna i mejlen har kontrast och är understrukna (FR-058, T253) ------------------
+
+MINSTA_KONTRAST = 4.5  # WCAG 2.1 AA, kriterium 1.4.3 (FR-058)
+
+
+def _lankar_i(html_del: str) -> list[str]:
+    lankar = re.findall(r"<a\b[^>]*>", html_del)
+    assert lankar, "mejlet har inga länkar"
+    return lankar
+
+
+def _textfarg(lank: str) -> str:
+    """Länkens färg ur stilen. Utan den visar mejlklienten sin förvalda blå färg."""
+    farg = re.search(r'style="[^"]*(?<![\w-])color:\s*(#[0-9a-fA-F]{6})', lank)
+    assert farg, f"länken har ingen egen färg: {lank}"
+    return farg.group(1)
+
+
+def _mejlets_bakgrund() -> str:
+    """Länkarna står i mejlets ruta, som har bakgrunden `surface` i temat Dag (bas.html.j2)."""
+    spegel = tomllib.loads((PROJEKTROT / "templates" / "mejl" / "tokens.toml").read_text("utf-8"))
+    return str(spegel["dag"]["surface"])
+
+
+def test_us3_s9_mejlets_lankar_har_kontrast_mot_bakgrunden(
+    mejl: JinjaMejl, regler: Prisregler, kontrast: Any, hex_till_rgb: Any
+) -> None:
+    bakgrund = hex_till_rgb(_mejlets_bakgrund())
+    for lank in _lankar_i(_html(mejl.till_besokare(_forfragan(regler)))):
+        varde = kontrast(hex_till_rgb(_textfarg(lank)), bakgrund)
+        assert varde >= MINSTA_KONTRAST, f"{varde:.2f}:1 för {lank}"
+
+
+def test_us3_s9_mejlets_lankar_ar_understrukna(mejl: JinjaMejl, regler: Prisregler) -> None:
+    """Mejlklienterna stryker under länkar, så länge mallen inte tar bort det."""
+    for lank in _lankar_i(_html(mejl.till_besokare(_forfragan(regler)))):
+        assert not re.search(r"text-decoration(?:-line)?:\s*none", lank), lank

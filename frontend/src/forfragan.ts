@@ -33,6 +33,8 @@ class Forfragan {
       this.pris = (handelse as CustomEvent<Pris | null>).detail;
       this.skrivPris();
     });
+    this.kundtyp()?.addEventListener("change", () => this.markeraForetagsfalten());
+    this.markeraForetagsfalten();
     this.formular.addEventListener("focusout", (handelse) => {
       if (handelse.target instanceof HTMLElement) this.kontrolleraFalt(handelse.target);
     });
@@ -94,20 +96,27 @@ class Forfragan {
     return kontroll.closest("[data-fakturering]") !== null && !this.arForetag();
   }
 
+  private kundtyp(): HTMLSelectElement | null {
+    return this.formular.querySelector<HTMLSelectElement>("[name=kundtyp]");
+  }
+
   private arForetag(): boolean {
-    return this.formular.querySelector<HTMLSelectElement>("[name=kundtyp]")?.value === "foretag";
+    return this.kundtyp()?.value === "foretag";
+  }
+
+  // Företagsfälten är obligatoriska, också för skärmläsaren, bara när Företag är valt (FR-012).
+  private markeraForetagsfalten(): void {
+    const foretag = this.arForetag();
+    for (const falt of this.formular.querySelectorAll<HTMLInputElement>("[data-kravs-foretag]")) {
+      falt.required = foretag;
+    }
   }
 
   private arOgiltig(kontroll: HTMLInputElement): boolean {
-    const kravs = kontroll.required || this.kravsForForetag(kontroll);
-    if (kontroll.type === "checkbox") return kravs && !kontroll.checked;
+    if (kontroll.type === "checkbox") return kontroll.required && !kontroll.checked;
     const harVarde = kontroll.value.trim() !== "";
-    if (!harVarde) return kravs;
+    if (!harVarde) return kontroll.required;
     return !kontroll.validity.valid;
-  }
-
-  private kravsForForetag(kontroll: HTMLElement): boolean {
-    return this.arForetag() && kontroll.hasAttribute("data-kravs-foretag");
   }
 
   private felIn(kontroller: HTMLInputElement[]): Record<string, string> {

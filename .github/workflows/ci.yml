@@ -17,6 +17,7 @@ jobs:
   kvalitet:
     name: Lint, typkontroll, arkitektur och tester
     runs-on: ubuntu-latest
+    timeout-minutes: 20  # yttre gräns om pytest själv hänger (T255, research R39 punkt 5)
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
@@ -66,6 +67,7 @@ jobs:
   sajt:
     name: Bygge, sajttester och end-to-end
     runs-on: ubuntu-latest
+    timeout-minutes: 40  # e2e i Chromium och Firefox; yttre gräns om pytest hänger (T255)
     steps:
       # En PR som bara ändrar sådant som inte påverkar sajten (listan i granskning.yml) hoppar över
       # stegen. Jobbet blir ändå grönt, så att grenskyddet godtar PR:en (T191). Utcheckningen av en

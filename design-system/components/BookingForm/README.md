@@ -12,6 +12,7 @@ Bokningsförfrågan i tre steg: Event, Kontakt, Granska och skicka. Visar ett st
 - Sammanhangsrad i `.dp-eyebrow` (datum, tid och ort) och en `h2`-rubrik.
 - `.dp-form__grid`: fält två och två, en kolumn under 600 px. Fälten är `Field`.
 - `.dp-form__actions`: Tillbaka (sekundär) till vänster, Fortsätt/Skicka (primär) till höger.
+- `.dp-form__required`: förklaringen "Fält med * måste fyllas i" överst i formuläret, under stegindikatorn och före första fältet. Stjärnan efter etiketten (`.dp-required`) beskrivs i `Field`.
 
 ## Konsumenten tillhandahåller
 Stegens innehåll, validering och vad som händer vid skicka. Priset räknas om av servern vid skicka.
@@ -23,4 +24,6 @@ Stegens innehåll, validering och vad som händer vid skicka. Priset räknas om 
 - Organisationsnummer skrivs `NNNNNN-NNNN`. Ett fel i kontrollsiffran visas som "Kontrollera organisationsnumret".
 - Ett dolt fält mot spam ligger i `.dp-hp` med `tabindex="-1"`, `autocomplete="off"` och `aria-hidden="true"` på omslaget.
 - Godkännandet av personuppgifter är en `.dp-option` med kryssruta, aldrig förkryssad.
+- Varje obligatoriskt fält har `*` efter etiketten och `required`: eventtyp, datum, starttid, antal timmar, postnummer, eventadress, namn, e-post, telefon, privat eller företag och godkännandet. Antal gäster, fritext, fakturareferens och e-post för faktura är valfria och har ingen markering.
+- Företagsfälten (företagsnamn, organisationsnummer, fakturaadress) har alltid `*`. Med JavaScript får de `required` när Företag är valt och tappar det vid Privat. Utan JavaScript står "Fylls i om du bokar som företag" vid dem.
 - Inget steg för att välja DJ eller se lediga datum i version 1.

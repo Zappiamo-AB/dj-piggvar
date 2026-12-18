@@ -60,12 +60,14 @@ def granskning() -> Path | None:
 
 
 @pytest.fixture
-def bevis(granskning: Path | None) -> Callable[[Page, str], None]:
+def bevis(granskning: Path | None, browser_name: str) -> Callable[[Page, str], None]:
     """Sparar en skärmbild av slutläget som bevis för ett acceptansscenario, till exempel
-    `bevis(page, "us1_s3")`. Gör inget när GRANSKNING_KATALOG inte är satt."""
+    `bevis(page, "us1_s3")`. Gör inget när GRANSKNING_KATALOG inte är satt, och inget i
+    andra webbläsare än Chromium, så att underlaget har en bild per scenario (research R39
+    punkt 4)."""
 
     def spara(page: Page, scenario: str) -> None:
-        if granskning is None:
+        if granskning is None or browser_name != "chromium":
             return
         fil = granskning / "bevis" / f"{scenario}.png"
         fil.parent.mkdir(parents=True, exist_ok=True)

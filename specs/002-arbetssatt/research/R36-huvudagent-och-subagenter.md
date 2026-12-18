@@ -255,6 +255,16 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
       Den har aldrig skäl att göra det, så `.git` står bland de led som är stängda för den,
       både katalogen i huvudklonen och filen `.git` i en länkad worktree. Testskrivaren når
       redan bara `tests/`. Skrivningar med `Bash` spärras inte, som för de andra områdena.
+14. **Subagenterna får skriva med skalkommandon** (ägarens beslut 2026-12-17, issue #125:
+    "Vi kan bortse från [att] implementeraren använde skalkommandon, det är som sagt ingen
+    högre risk än att huvudagenten gör det"). Testskrivaren ändrade en testfil med `perl -pi`
+    och implementeraren `Makefile` med `sed -i`, och båda rapporterade det som en avvikelse
+    från regeln efter provet i T217 (*Rättat i agentdefinitionerna efter provet*). Regeln att
+    skriva med `Edit` och `Write` tas bort ur `.claude/agents/testskrivare.md` och
+    `implementerare.md`. Områdena i punkt 3 gäller fortfarande: en subagent skriver bara i
+    sitt eget område, med vilket verktyg som helst. Hooken prövar bara `Edit` och `Write`, och
+    en skrivning med `Bash` utanför området är ett fel i arbetet, inte något att gå runt.
+    Subagenten behöver inte rapportera ett skalkommando inom sitt område.
 
 **Prov av arbetssättet** (T217, PR #81, 2026-12-13). T216 byggdes med arbetssättet, från
 dialogen till uppföljningen efter merge. Det tog 37 minuter från den nya grenen till merge,

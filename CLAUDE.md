@@ -50,12 +50,12 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
 
 | Kommando | Vad |
 |----------|-----|
-| `make install` | Installera allt (uv, npm, Chromium och WebKit) |
+| `make install` | Installera allt (uv, npm, Chromium, Firefox och WebKit) |
 | `make check` | Lint, typkontroll, arkitektur, tester och sajttester |
 | `make test` | Enhets-, integrations- och arkitekturtester med täckning |
 | `make build` | Bygg `dist/` från ögonblicksbilden (`INNEHALL=sanity` för Sanity) |
 | `make dev` | Lokal server på http://localhost:8000 med API och mejlutkorg |
-| `make e2e` | Playwright mot den lokala servern |
+| `make e2e` | Playwright mot den lokala servern, i Chromium och Firefox |
 | `make synth` | `cdk synth` |
 
 ## Arbetsflöde
