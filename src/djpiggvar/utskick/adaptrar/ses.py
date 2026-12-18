@@ -1,8 +1,9 @@
 """Skickar mejl med Amazon SES v2 i eu-north-1 (T075, research R6, R29).
 
 Mejlet skickas som ett färdigbyggt `EmailMessage`. Avsändaren och mottagaren läses ur dess
-huvuden, så att SES får samma adresser som mejlet visar. Lambdan har bara `ses:SendEmail`
-(data-model §6), som `send_email` i SES v2 använder också för ett färdigbyggt mejl.
+huvuden, så att SES får samma adresser som mejlet visar. `send_email` i SES v2 med ett
+färdigbyggt mejl (`Content.Raw`) prövas mot `ses:SendRawEmail`, så Lambdan har både
+`ses:SendEmail` och `ses:SendRawEmail` på identiteten (data-model §6, T261).
 """
 
 from email.utils import getaddresses, parseaddr
