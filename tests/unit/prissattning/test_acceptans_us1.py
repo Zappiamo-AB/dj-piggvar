@@ -126,7 +126,7 @@ def test_us1_s7_silent_disco_ar_exklusive_silent_disco(
     rad = forslag.rader[-1]
     assert (rad.text_id, rad.belopp_inkl_moms) == ("prisrader.silent_disco", None)
     assert forslag.summa_inkl_moms == 4000
-    assert forslag.exklusive_silent_disco
+    assert forslag.exklusive_tillval == ("silent_disco",)
     assert not forslag.exklusive_resa
     assert forslag.kraver_kompletterande_offert
 
@@ -157,6 +157,7 @@ def test_us1_s13_rokmaskin_ar_ett_tillval_utan_pris(berakning: Prisberakning, fr
         None,
     )
     assert forslag.summa_inkl_moms == 4000
+    assert forslag.exklusive_tillval == ("rokmaskin",)
     assert not forslag.exklusive_resa
     assert forslag.kraver_kompletterande_offert
 
@@ -167,5 +168,6 @@ def test_us1_s13_rokmaskin_och_silent_disco_saknar_bada_pris(
     forslag = berakning.rakna_ut(fraga(tillval=frozenset({"rokmaskin", "silent_disco"})))
     utan_pris = {rad.id for rad in forslag.rader if rad.belopp_inkl_moms is None}
     assert utan_pris == {"rokmaskin", "silent_disco"}
+    assert forslag.exklusive_tillval == ("silent_disco", "rokmaskin")  # prisreglernas ordning
     assert forslag.summa_inkl_moms == 4000
     assert forslag.kraver_kompletterande_offert

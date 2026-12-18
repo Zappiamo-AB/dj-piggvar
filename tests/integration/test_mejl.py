@@ -355,6 +355,7 @@ def test_us1_s13_mejl_till_dj_med_rokmaskin(mejl: JinjaMejl, regler: Prisregler)
     meddelande = mejl.till_dj(_forfragan(regler, Variant(tillval=frozenset({"rokmaskin"}))))
 
     assert meddelande["Subject"].startswith(f"[{MARKNING}] ")
+    assert "Rökmaskin" in _text(meddelande).split("Event", 1)[0]  # orsaken vid märkningen
     for innehall in (_text(meddelande), _html(meddelande)):
         assert ROKMASKIN_RAD in innehall
         assert "exklusive rökmaskin" in innehall

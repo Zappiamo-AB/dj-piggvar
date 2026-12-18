@@ -189,7 +189,7 @@ def test_regel_5_rader_utan_belopp_raknas_inte(rakna: Callable[..., Prisforslag]
     assert forslag.summa_exkl_moms == 4200
     assert forslag.summa_inkl_moms == 5250
     assert forslag.exklusive_resa
-    assert forslag.exklusive_silent_disco
+    assert forslag.exklusive_tillval == ("silent_disco",)
     assert forslag.kraver_kompletterande_offert
 
 
@@ -198,7 +198,7 @@ def test_regel_5_utan_luckor_behovs_ingen_kompletterande_offert(
 ) -> None:
     forslag = rakna(postnummer=NORRKOPING, tillval=frozenset({"toppar"}))
     assert not forslag.exklusive_resa
-    assert not forslag.exklusive_silent_disco
+    assert forslag.exklusive_tillval == ()
     assert not forslag.kraver_kompletterande_offert
 
 
