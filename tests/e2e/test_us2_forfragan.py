@@ -575,6 +575,18 @@ def test_us2_s13_tillbaka_lagger_inget_nytt_steg_i_historiken(med_js: Page, epos
     _steg_2_syns_med_ifyllda_varden(med_js, epost)
 
 
+def test_us2_s13_ett_tryck_pa_bakatknappen_lamnar_sidan_efter_kvittot(
+    med_js: Page, epost: str
+) -> None:
+    _med_js_till_sista_steget(med_js, epost)
+    _skicka(med_js)
+    expect(med_js.locator("[data-kvitto]")).to_be_visible()
+
+    med_js.go_back()
+
+    med_js.wait_for_url("about:blank")
+
+
 def test_us2_s13_utan_javascript_ar_alla_steg_en_sida(utan_js: Page, epost: str) -> None:
     _utan_js_fyll_allt(utan_js, epost)
     expect(utan_js.get_by_role("heading", name="Om eventet")).to_be_visible()
