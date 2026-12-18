@@ -1,13 +1,15 @@
 <!--
 Sync Impact Report
-- Version change: 2.5.0 → 2.6.0 (MINOR: autonoma agentsessioner läggs till i arbetsflödet)
-- Ändrad sektion: Arbetsflöde och kvalitetsgrindar (fyra skydd som krävs för en autonom session,
-  när agenten stannar och frågar ägaren, att skydden gäller från `main`, tidsgräns)
+- Version change: 2.6.0 → 2.7.0 (MINOR: princip VII utökas med att beroenden installeras i
+  projektet när det går)
+- Ändrad sektion: VII. Enkelt, billigt och kodat (ny punkt om beroenden och motiveringen)
 - Tillagda sektioner: inga. Borttagna sektioner: inga
 - Mallar som påverkas: plan-template.md, spec-template.md, tasks-template.md ✅ ingen ändring krävs
-- Påverkade artefakter: CLAUDE.md ✅ (version och arbetsflöde), plan.md ✅ (version),
-  research.md R34 ✅ (beslutet som ändringen bygger på)
-- Tidigare: 2.4.0 → 2.5.0 (2026-12-12) princip III skärps till det som CodeScene-grinden kräver;
+- Påverkade artefakter: CLAUDE.md ✅ (version). Planerna i specs/001 och specs/002 ⚠ är
+  kontrollerade mot 2.6.0. Verktygen som installeras på datorn (nono, 1Password CLI, gh, AWS
+  CLI) prövas mot den nya punkten i #129 (nono) och #128 (uv)
+- Tidigare: 2.5.0 → 2.6.0 (2026-12-13) autonoma agentsessioner i arbetsflödet;
+  2.4.0 → 2.5.0 (2026-12-12) princip III skärps till det som CodeScene-grinden kräver;
   2.3.1 → 2.4.0 (2026-12-12, PR #24) agentgranskning med frisk kontext;
   2.3.0 → 2.3.1 (2026-12-12) när granskningsunderlaget behövs;
   2.2.0 → 2.3.0 (2026-12-12, PR #4) regler för AWS-regioner i princip VII;
@@ -123,9 +125,16 @@ varje rad. Testerna är det kontrakt som visar att specen är uppfylld.
 - Serverlösa tjänster som betalas per användning väljs före tjänster som alltid är igång.
 - Ett budgetlarm finns. Målet är en löpande kostnad under 50 kr i månaden, inklusive CMS och exklusive domän.
 - YAGNI: bygg inte för behov som inte finns i en godkänd spec.
+- Beroenden installeras i projektet när det går: Python-paket med uv, Node-paket med npm och
+  webbläsarna för testerna med Playwright, låsta i repot och installerade med `make install`.
+  Ett verktyg som måste installeras på datorn, till exempel ett program från Homebrew,
+  motiveras i planen med vilken version som krävs och varför det inte går att installera i
+  projektet. Instruktionen för den som vill bidra (`CONTRIBUTING.md`) ska bara behöva nämna
+  de verktygen och `make install`.
 
 **Motivering:** Låg kostnad och full spårbarhet. Projektet är också en övningsplattform inför
-AWS-certifiering.
+AWS-certifiering. Beroenden i projektet gör att alla, också CI och agenterna, kör samma
+versioner, och att det går snabbt att komma igång.
 
 ### VIII. Domändriven och pragmatisk design
 
@@ -226,4 +235,4 @@ Projektet visar också upp etablerade designprinciper.
   väsentligt, PATCH om formuleringar förtydligas.
 - Löpande vägledning för agenten finns i `CLAUDE.md`.
 
-**Version**: 2.6.0 | **Ratified**: 2026-12-11 | **Last Amended**: 2026-12-13
+**Version**: 2.7.0 | **Ratified**: 2026-12-11 | **Last Amended**: 2026-12-18
