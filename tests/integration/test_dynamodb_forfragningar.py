@@ -371,8 +371,8 @@ def test_us2_s2_hela_det_omraknade_prisforslaget_sparas(dynamodb: Any) -> None:
     ]
 
 
-def _gor_om_till_post_fran_fore_revision_7(klient: Any, pk: str, silent_disco: bool) -> None:
-    """Före revision 7 sparades flaggan `exklusive_silent_disco` i stället för listan
+def _gor_om_till_post_fran_fore_revision_8(klient: Any, pk: str, silent_disco: bool) -> None:
+    """Före revision 8 sparades flaggan `exklusive_silent_disco` i stället för listan
     `exklusive_tillval` (data-model §2)."""
     klient.update_item(
         TableName=TABELL,
@@ -388,12 +388,12 @@ def _gor_om_till_post_fran_fore_revision_7(klient: Any, pk: str, silent_disco: b
     ("silent_disco", "exklusive_tillval"),
     [(True, ("silent_disco",)), (False, ())],
 )
-def test_forfragan_sparad_fore_revision_7_gar_att_lasa(
+def test_forfragan_sparad_fore_revision_8_gar_att_lasa(
     dynamodb: Any, silent_disco: bool, exklusive_tillval: tuple[str, ...]
 ) -> None:
     arkiv = DynamoDbForfragningar(TABELL, dynamodb)
     arkiv.spara(_forfragan(A), dubblettnyckel=NYCKEL, skicka_igen=None)
-    _gor_om_till_post_fran_fore_revision_7(dynamodb, "FORFRAGAN#DP-AAAAAA", silent_disco)
+    _gor_om_till_post_fran_fore_revision_8(dynamodb, "FORFRAGAN#DP-AAAAAA", silent_disco)
 
     forfragan = arkiv.hamta(A)
 

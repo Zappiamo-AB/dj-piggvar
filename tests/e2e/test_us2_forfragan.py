@@ -595,6 +595,38 @@ def test_us2_s13_ett_tryck_pa_bakatknappen_lamnar_sidan_efter_kvittot(
     med_js.wait_for_url(f"{bas_url}/")
 
 
+def _med_passerat_datum(anrop: Route) -> None:
+    """Skickar förfrågan med ett datum som har passerat, så att servern svarar 422 i steg 1."""
+    kropp = dict(anrop.request.post_data_json or {})
+    kropp["datum"] = "2000-01-01"
+    anrop.continue_(post_data=json.dumps(kropp))
+
+
+def _skicka_och_fa_fel_i_steg_1(sida: Page) -> None:
+    sida.route("**/api/forfragan", _med_passerat_datum, times=1)
+    _skicka(sida)
+    expect(sida.get_by_role("heading", name="Om eventet")).to_be_visible()
+
+
+def test_us2_s13_ett_tryck_pa_bakatknappen_lamnar_sidan_efter_fel_fran_servern_i_steg_1(
+    med_js: Page, bas_url: str, epost: str
+) -> None:
+    """Servern svarar 422 med ett fel i steg 1, besökaren trycker på bakåtknappen och skickar
+    igen från steg 3. Efter kvittot lämnar ett tryck på bakåtknappen sidan."""
+    _fran_startsidan_till_pris_och_boka(med_js, bas_url)
+    _med_js_till_sista_steget(med_js, epost)
+    _skicka_och_fa_fel_i_steg_1(med_js)
+
+    med_js.go_back()
+    expect(med_js.get_by_role("heading", name=STEG_3)).to_be_visible()
+    _skicka(med_js)
+    expect(med_js.locator("[data-kvitto]")).to_be_visible()
+
+    med_js.go_back()
+
+    med_js.wait_for_url(f"{bas_url}/")
+
+
 def test_us2_s13_utan_javascript_ar_alla_steg_en_sida(
     utan_js: Page, epost: str, bevis: Bevis
 ) -> None:
