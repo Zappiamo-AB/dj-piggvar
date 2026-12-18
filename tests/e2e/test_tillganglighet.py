@@ -189,3 +189,75 @@ def test_us3_s9_lankarna_i_formularets_steg_3_med_javascript(
     expect(steg_3.get_by_role("link", name="Bokningsvillkor")).to_be_visible()
     assert lankbrister(page, tema, '[data-steg="3"]') == []
     bevis(page, BEVIS_PER_TEMA[tema])
+
+
+# --- US3-10: hopplänken syns när den har fokus (FR-058, kriterium 2.4.7, T258) ---------------
+#
+# Den dolda hjälpklassen klipper länken till 1 × 1 px. Med fokus ska den synas: större än så,
+# inom vyn, överst på sin plats (inte klippt eller täckt) och med designsystemets fokusring.
+
+HOPPLANKEN = "Hoppa till innehållet"  # webbplats.till_innehallet i content/sv/ui.toml
+
+# Länkens ruta och vad som syns i dess mitt. Ett klippt eller täckt element träffas inte där.
+MAT_HOPPLANKEN = """
+() => {
+  const lank = document.activeElement;
+  const ruta = lank.getBoundingClientRect();
+  const mitt = document.elementFromPoint(ruta.x + ruta.width / 2, ruta.y + ruta.height / 2);
+  return {
+    x: ruta.x, y: ruta.y, bredd: ruta.width, hojd: ruta.height,
+    vyBredd: window.innerWidth, vyHojd: window.innerHeight,
+    syns_i_mitten: mitt === lank || lank.contains(mitt),
+  };
+}
+"""
+
+# Fokusringen på elementet som har fokus, och tokenen --focus-ring omräknad till samma form.
+MAT_FOKUSRINGEN = """
+() => {
+  const stil = getComputedStyle(document.activeElement);
+  const prov = document.createElement("span");
+  prov.style.color = "var(--focus-ring)";
+  document.body.append(prov);
+  const token = getComputedStyle(prov).color;
+  prov.remove();
+  return { stil: stil.outlineStyle, bredd: stil.outlineWidth, farg: stil.outlineColor, token };
+}
+"""
+
+# Om fokus står på sidans innehåll (`<main id="innehall">`) eller på något inuti det.
+FOKUS_I_INNEHALLET = """
+() => document.getElementById("innehall").contains(document.activeElement)
+"""
+
+
+def _ar_inom_vyn(matt: dict[str, Any]) -> bool:
+    inom_bredden = matt["x"] >= 0 and matt["x"] + matt["bredd"] <= matt["vyBredd"]
+    inom_hojden = matt["y"] >= 0 and matt["y"] + matt["hojd"] <= matt["vyHojd"]
+    return inom_bredden and inom_hojden
+
+
+def _kontrollera_att_lanken_syns(sida: Page) -> None:
+    matt = sida.evaluate(MAT_HOPPLANKEN)
+    storlek = f"{matt['bredd']} × {matt['hojd']} px"
+    assert min(matt["bredd"], matt["hojd"]) > 1, f"klippt till {storlek}"
+    assert _ar_inom_vyn(matt), f"utanför vyn: {matt}"
+    assert matt["syns_i_mitten"], "länken är klippt eller täckt av något annat"
+
+
+def _kontrollera_fokusringen(sida: Page) -> None:
+    ring = sida.evaluate(MAT_FOKUSRINGEN)
+    assert (ring["stil"], ring["bredd"], ring["farg"]) == ("solid", "2px", ring["token"])
+
+
+def test_us3_s10_hopplanken_syns_vid_fokus(
+    page: Page, bas_url: str, bevis: Callable[[Page, str], None]
+) -> None:
+    page.goto(f"{bas_url}/")
+    page.keyboard.press("Tab")
+    expect(page.get_by_role("link", name=HOPPLANKEN)).to_be_focused()
+    _kontrollera_att_lanken_syns(page)
+    _kontrollera_fokusringen(page)
+    page.keyboard.press("Enter")
+    assert page.evaluate(FOKUS_I_INNEHALLET), "fokus står inte på sidans innehåll"
+    bevis(page, "us3_s10")
