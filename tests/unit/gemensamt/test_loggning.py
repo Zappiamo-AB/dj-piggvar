@@ -56,14 +56,34 @@ def test_t257_loggraden_ar_json_med_handelse_och_falt_nar_rotloggaren_har_niva_w
     ]
 
 
+class Postlista(logging.Handler):
+    """En hanterare som sparar posterna den får, i stället för att skriva ut dem."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.poster: list[logging.LogRecord] = []
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self.poster.append(record)
+
+
+@pytest.fixture
+def rotloggarens_hanterare() -> Iterator[Postlista]:
+    """En hanterare på rotloggaren, där Lambdas runtime har sin egen hanterare."""
+    hanterare = Postlista()
+    rot = logging.getLogger()
+    rot.addHandler(hanterare)
+    yield hanterare
+    rot.removeHandler(hanterare)
+
+
 def test_t257_loggraden_skrivs_inte_ocksa_via_rotloggaren(
-    utskrift: io.StringIO, caplog: pytest.LogCaptureFixture
+    utskrift: io.StringIO, rotloggarens_hanterare: Postlista
 ) -> None:
-    """caplog sitter på rotloggaren, som Lambdas egen hanterare gör."""
     logga("mejl_sandningsfel", referens="DP-7K3M9Q", orsak="AccessDenied")
 
     assert len(_utskrivna_rader(utskrift)) == 1
-    assert caplog.records == []
+    assert rotloggarens_hanterare.poster == []
 
 
 def test_loggrad_ar_json_med_handelse_och_falt(
