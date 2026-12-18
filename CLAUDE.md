@@ -6,7 +6,7 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
 
 ## Styrande dokument
 
-- `.specify/memory/constitution.md` (2.6.0) står över allt annat. Läs den före större ändringar.
+- `.specify/memory/constitution.md` (2.7.0) står över allt annat. Läs den före större ändringar.
 - Webbplatsen: `specs/001-webbplats-pris-bokning/` (spec, plan, research, data-model,
   contracts, quickstart, tasks).
 - Arbetssättet: `specs/002-arbetssatt/` (spec, plan, research, tasks): granskning, parallella
