@@ -360,9 +360,15 @@ kan gå till alla adresser när identiteten är verifierad.
 
 Kontrollen följer quickstart.md §9 och §10.
 
-- [x] Båda mejlen skickas (SC-004). Förfrågan DP-7B35JF 2026-12-18: loggen har `mejl_skickat`
-      för `dj` och `besokare` med SES-id, och ägaren fick mejlen.
-- [ ] Ett svar på DJ-mejlet går till besökaren (Reply-To).
+- [x] Båda mejlen kommer fram inom 5 minuter (SC-004). Förfrågan DP-7B35JF skickades
+      2026-12-18 kl. 15.29, och DJ-mejlet har `Date` 14:29:54 UTC, alltså samma minut. Loggen
+      har `mejl_skickat` för `dj` och `besokare` med SES-id, och ägaren fick mejlen.
+- [ ] Posten har `radera_efter` satt. Kontrollerat för DP-JHBSG5 2026-12-17, men inte för
+      DP-7B35JF innan den raderades.
+- [ ] Ett svar på DJ-mejlet går till besökaren (Reply-To). 2026-12-18 gick Tures svar till
+      gruppen: Google-gruppen djpiggvar skrev om `Reply-To` till djpiggvar@zappiamo.com och lade
+      `[DJ Piggvar]` i ämnet. Ägaren ändrade *Publicera svar till* till *En mottagare som
+      avsändaren väljer*. Prövas med nästa testförfrågan.
 - [ ] Larmet når djpiggvar@zappiamo.se. Larmet `KonInteTom` gick till ALARM 2026-12-18 när två
       misslyckade utskick låg i kön, men prenumerationen på larmämnet är obekräftad (§4) och SNS
       spärrar adressen efter en studs 2026-12-17. Ett supportärende hos AWS är öppet.
@@ -416,3 +422,4 @@ Så gick felsökningen, som stöd för nästa gång:
 | 2026-12-18 | Tillfällig IAM-roll för diagnos | Claude | SES felmeddelande: rått mejl kräver `ses:SendRawEmail`. Rollen borttagen samma timme |
 | 2026-12-18 | Testförfrågan i produktion (T081) | Jonas | DP-7B35JF: båda mejlen skickade och mottagna efter #131 (T261) |
 | 2026-12-18 | Städning efter T081 | Claude | Kön för misslyckade utskick tömd, DP-JHBSG5, DP-R1VMM1 och DP-7B35JF raderade ur tabellen |
+| 2026-12-18 | Gruppens svarsinställning | Jonas | Svar på DJ-mejlet gick till gruppen, inte till besökaren. *Publicera svar till* ändrad till *En mottagare som avsändaren väljer*, ej prövad än |
