@@ -63,7 +63,7 @@ KOMMUNER = Kommunkoppling(
 # Texterna ordagrant ur kontraktet och specen.
 MARKNING = "Kräver kompletterande offert"
 FORFRAGAN_INTE_BOKNING = "förfrågan och inte en bokning"
-SVARSTID = "48 timmar"
+SVARSTID = "oftast inom 1–3 dagar"
 
 
 @pytest.fixture(scope="module")
@@ -418,7 +418,7 @@ def test_us2_s8_valfria_faktureringsfalt_utelamnas(mejl: JinjaMejl, regler: Pris
 # --- FR-048, FR-049: svarstid och bokningsvillkor ----------------------------------------------
 
 
-def test_fr_049_bekraftelsen_har_svarstiden_48_timmar(mejl: JinjaMejl, regler: Prisregler) -> None:
+def test_fr_049_bekraftelsen_har_svarstiden_oftast_inom_1_3_dagar(mejl: JinjaMejl, regler: Prisregler) -> None:
     meddelande = mejl.till_besokare(_forfragan(regler))
 
     assert SVARSTID in _text(meddelande)
