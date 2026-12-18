@@ -49,7 +49,7 @@ VILLKORET_SLOG_FEL = "ConditionalCheckFailed"
 UPPDATERINGENS_VILLKOR_SLOG_FEL = "ConditionalCheckFailedException"
 STATUSFALT = {"dj": "mejl_dj", "besokare": "mejl_besokare"}
 GAMMAL_FLAGGA = "exklusive_silent_disco"
-"""Prisförslagets flagga före revision 7, ersatt av listan `exklusive_tillval`."""
+"""Prisförslagets flagga före revision 8, ersatt av listan `exklusive_tillval`."""
 
 _TILL_DYNAMODB = TypeSerializer()
 _FRAN_DYNAMODB = TypeDeserializer()
@@ -259,7 +259,7 @@ def _prisforslag_fran_post(post: Mapping[str, Any]) -> Prisforslag:
 
 
 def _exklusive_tillval_fran_post(post: Mapping[str, Any]) -> tuple[str, ...]:
-    """Listan, eller i en post från före revision 7 flaggan `exklusive_silent_disco`.
+    """Listan, eller i en post från före revision 8 flaggan `exklusive_silent_disco`.
 
     Då var silent disco det enda tillvalet utan pris (data-model §2).
     """

@@ -58,7 +58,7 @@ id = "silent_disco"
 utloser_frakt = true
 
 [[tillval]]
-id = "rokmaskin"  # spec revision 7, US1-13: pris lämnas i vårt svar
+id = "rokmaskin"  # spec revision 8, US1-13: pris lämnas i vårt svar
 utloser_frakt = true
 
 # Zonerna prövas i ordning och den första som har kommunen gäller. Den sista zonen har

@@ -14,12 +14,18 @@ type Pris = { summa_inkl_moms: number; prisversion: string };
 
 type Svar = { status: number; kropp: Record<string, unknown> };
 
+// En post i webbläsarens historik: vilket steg den visar och var i historiken den ligger.
+// Platsen räknas från formulärets första post, som har plats 0.
+type Post = { steg: number; plats: number };
+
 class Forfragan {
   private steg = 1;
   private pris: Pris | null = null;
   private skickar = false;
   private vantarPaSteg1 = false;
-  private readonly tidigareSteg: number[] = [];
+  private plats = 0;
+  // Steget som varje plats i historiken visar, så att historikensSteg[plats] är det aktuella.
+  private readonly historikensSteg: number[] = [1];
   private readonly stegen: HTMLElement[];
 
   constructor(private readonly formular: HTMLFormElement) {
@@ -30,7 +36,7 @@ class Forfragan {
     for (const knapp of this.formular.querySelectorAll<HTMLElement>("[data-bara-utan-js]")) {
       knapp.hidden = true; // priset räknas ut direkt med skriptet (FR-010, FR-055)
     }
-    history.replaceState({ steg: 1 }, "");
+    history.replaceState({ steg: 1, plats: 0 } satisfies Post, "");
     this.visaSteg(1, false);
     window.addEventListener("popstate", (handelse) => this.motPopstate(handelse));
     this.formular.addEventListener("pris", (handelse) => {
@@ -62,32 +68,35 @@ class Forfragan {
 
   // Varje steg läggs i webbläsarens historik, så att bakåt- och framåtknappen går mellan stegen
   // (US2-13). Fälten ligger kvar i formuläret, så de ifyllda värdena finns kvar. Knappen
-  // Tillbaka gör samma sak som webbläsarens bakåtknapp när föregående steg kommer från formuläret.
+  // Tillbaka gör samma sak som webbläsarens bakåtknapp när föregående post i historiken är
+  // föregående steg. Varje post vet sin plats i historiken, så skriptet behöver inte gissa
+  // riktningen från stegnumret (servern kan skicka besökaren till ett tidigare steg).
   private gaTillSteg(nummer: number, flytta = true): void {
     if (nummer !== this.steg) {
-      this.tidigareSteg.push(this.steg);
-      history.pushState({ steg: nummer }, "");
+      this.plats += 1;
+      this.historikensSteg.length = this.plats; // en ny post tar bort posterna framåt
+      this.historikensSteg.push(nummer);
+      history.pushState({ steg: nummer, plats: this.plats } satisfies Post, "");
     }
     this.visaSteg(nummer, flytta);
   }
 
   private tillbaka(): void {
-    if (this.tidigareSteg.at(-1) === this.steg - 1) history.back();
+    if (this.historikensSteg[this.plats - 1] === this.steg - 1) history.back();
     else this.gaTillSteg(this.steg - 1);
   }
 
   private motPopstate(handelse: PopStateEvent): void {
-    const nummer = (handelse.state as { steg?: number } | null)?.steg;
-    if (nummer === undefined) return;
+    const post = handelse.state as Partial<Post> | null;
+    if (post?.steg === undefined || post.plats === undefined) return;
     if (this.vantarPaSteg1) {
       this.vantarPaSteg1 = false;
       history.replaceState({ kvitto: true }, ""); // posten för steg 1 blir kvittoläget
       return;
     }
     if (this.kvittoVisas()) return; // kvittot har inga steg att gå till
-    if (nummer < this.steg) this.tidigareSteg.pop();
-    else if (nummer > this.steg) this.tidigareSteg.push(this.steg);
-    this.visaSteg(nummer, false);
+    this.plats = post.plats;
+    this.visaSteg(post.steg, false);
   }
 
   private kvittoVisas(): boolean {
@@ -351,13 +360,13 @@ class Forfragan {
   // Formuläret ska bara ha en post i historiken: går vi tillbaka till posten för steg 1 blir den
   // kvittoläget (se motPopstate), så att ett tryck på bakåtknappen lämnar sidan (US2-13).
   private gaTillbakaTillSteg1(): void {
-    if (this.tidigareSteg.length === 0) {
+    if (this.plats === 0) {
       history.replaceState({ kvitto: true }, "");
       return;
     }
     this.vantarPaSteg1 = true;
-    history.go(-this.tidigareSteg.length);
-    this.tidigareSteg.length = 0;
+    history.go(-this.plats);
+    this.plats = 0;
   }
 }
 
