@@ -59,3 +59,31 @@ def test_us1_s11_eventtypslistan_borjar_med_en_tom_rad_och_ingen_ar_vald(
     assert val[0] == (' value=""', "")
     assert all("selected" not in attribut for attribut, _ in val)
     assert len(val) > 1
+
+
+def _tillvalsruta(html: str, tillval_id: str) -> str:
+    return _del(
+        html, rf'<label class="dp-option">(?:(?!</label>).)*value="{tillval_id}".*?</label>'
+    )
+
+
+def test_us1_s12_varje_tillval_visar_sin_beskrivning_fr050(html_sidor: dict[str, str]) -> None:
+    html = html_sidor[PRIS_OCH_BOKA]
+    assert "En baslåda som ger dansgolvet extra tyngd" in _tillvalsruta(html, "baslada")
+    assert "Två kraftfulla högtalare på stativ" in _tillvalsruta(html, "toppar")
+    assert "En rökmaskin som ger ljuset något att lysa i." in _tillvalsruta(html, "rokmaskin")
+    assert "Trådlösa hörlurar där gästerna väljer kanal." in _tillvalsruta(html, "silent_disco")
+
+
+def test_us1_s12_tillvalet_med_foto_visar_fotot_med_alternativtext(
+    html_sidor: dict[str, str],
+) -> None:
+    ruta = _tillvalsruta(html_sidor[PRIS_OCH_BOKA], "toppar")
+    assert "<picture" in ruta
+    assert 'alt="Högtalare och mixerbord under en spelning"' in ruta
+
+
+def test_us1_s12_tillvalet_utan_foto_visar_bara_texten(html_sidor: dict[str, str]) -> None:
+    ruta = _tillvalsruta(html_sidor[PRIS_OCH_BOKA], "rokmaskin")
+    assert "<picture" not in ruta
+    assert "<img" not in ruta

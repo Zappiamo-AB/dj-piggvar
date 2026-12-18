@@ -188,6 +188,18 @@ def test_us1_s11_ingen_forvald_eventtyp_med_javascript(sida: Page, bevis: Bevis)
     bevis(sida, "us1_s11")
 
 
+def test_us1_s12_tillvalen_visar_text_och_foto(sida: Page, bevis: Bevis) -> None:
+    toppar = sida.locator("label.dp-option").filter(has=_ruta(sida, "Toppar"))
+    expect(toppar).to_contain_text("Två kraftfulla högtalare på stativ")
+    expect(
+        toppar.get_by_role("img", name="Högtalare och mixerbord under en spelning")
+    ).to_be_visible()
+    rokmaskin = sida.locator("label.dp-option").filter(has=_ruta(sida, "Rökmaskin"))
+    expect(rokmaskin).to_contain_text("En rökmaskin som ger ljuset något att lysa i.")
+    expect(rokmaskin.locator("img")).to_have_count(0)
+    bevis(sida, "us1_s12")
+
+
 # --- Utan JavaScript (US3-1, constitution IV) --------------------------------------------------
 
 
@@ -204,6 +216,12 @@ def test_us1_s11_ingen_forvald_eventtyp_utan_javascript(utan_js: Page, bevis: Be
     expect(utan_js.locator("#fel-eventtyp")).to_have_text("Välj typ av event.")
     expect(resultat.locator(".dp-calc__amount")).to_have_count(0)
     bevis(utan_js, "us1_s11_utan_js")
+
+
+def test_us1_s12_tillvalen_visar_text_och_foto_utan_javascript(utan_js: Page) -> None:
+    toppar = utan_js.locator("label.dp-option").filter(has=_ruta(utan_js, "Toppar"))
+    expect(toppar).to_contain_text("Två kraftfulla högtalare på stativ")
+    expect(toppar.locator("img")).to_have_count(1)
 
 
 def test_us1_s9_utan_javascript(utan_js: Page, bevis: Bevis) -> None:

@@ -54,3 +54,55 @@ def test_bild_utan_alternativtext_ger_fel_fr030(tmp_path: Path) -> None:
     katalog = _skriv_sida(tmp_path, bild={"fil": "start-hero", "alt": {"sv": " "}})
     with pytest.raises(FelIInnehall, match="Alternativtext"):
         las_ogonblicksbild(katalog).sidor()
+
+
+# --- tillval_text (T266, US1-12, FR-050) -------------------------------------------------------
+
+
+def _skriv_tillvalstexter(tmp_path: Path, texter: list[dict[str, object]]) -> Path:
+    (tmp_path / "tillval_text.json").write_text(json.dumps(texter), encoding="utf-8")
+    return tmp_path
+
+
+def _text(tillval_id: str, **andring: object) -> dict[str, object]:
+    return {"tillval_id": tillval_id, "beskrivning": {"sv": "En beskrivning."}, **andring}
+
+
+def test_us1_s12_tillvalens_text_och_foto_lases() -> None:
+    texter = las_ogonblicksbild(DATA).tillvalstexter()
+    assert texter["toppar"].beskrivning.sv.startswith("Två kraftfulla högtalare")
+    foto = texter["toppar"].foto
+    assert foto is not None
+    assert foto.fil == "start-hero"
+    assert foto.alt.sv
+
+
+def test_us1_s12_ett_tillval_utan_foto_har_bara_texten() -> None:
+    rokmaskin = las_ogonblicksbild(DATA).tillvalstexter()["rokmaskin"]
+    assert rokmaskin.beskrivning.sv
+    assert rokmaskin.foto is None
+
+
+def test_fr050_beskrivningen_far_inte_vara_tom(tmp_path: Path) -> None:
+    katalog = _skriv_tillvalstexter(tmp_path, [_text("mixer", beskrivning={"sv": " "})])
+    with pytest.raises(FelIInnehall, match=r"mixer.*Beskrivning"):
+        las_ogonblicksbild(katalog).tillvalstexter()
+
+
+def test_fr050_beskrivningen_far_hogst_vara_300_tecken(tmp_path: Path) -> None:
+    katalog = _skriv_tillvalstexter(tmp_path, [_text("mixer", beskrivning={"sv": "x" * 301})])
+    with pytest.raises(FelIInnehall, match=r"mixer.*Beskrivning"):
+        las_ogonblicksbild(katalog).tillvalstexter()
+
+
+def test_fr030_foto_utan_alternativtext_ger_fel(tmp_path: Path) -> None:
+    foto = {"fil": "start-hero", "alt": {"sv": " "}}
+    katalog = _skriv_tillvalstexter(tmp_path, [_text("mixer", foto=foto)])
+    with pytest.raises(FelIInnehall, match=r"mixer.*Alternativtext"):
+        las_ogonblicksbild(katalog).tillvalstexter()
+
+
+def test_ett_tillval_far_bara_en_text(tmp_path: Path) -> None:
+    katalog = _skriv_tillvalstexter(tmp_path, [_text("mixer"), _text("mixer")])
+    with pytest.raises(FelIInnehall, match=r"mixer.*flera"):
+        las_ogonblicksbild(katalog).tillvalstexter()
