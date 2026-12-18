@@ -4,8 +4,8 @@
 
 **Created**: 2026-12-11
 
-**Status**: Approved, revision 7 (2026-12-18, godkänns med merge av PR #132).
-Revision 6 godkändes 2026-12-17 (PR #127), revision 5 2026-12-15 (PR #113), revision 4 2026-12-13 (PR #80), revision 3 2026-12-13, revision 2 2026-12-12 och
+**Status**: Approved, revision 8 (2026-12-18, godkänns med merge av PR #135).
+Revision 7 godkändes 2026-12-18 (PR #132), revision 6 godkändes 2026-12-17 (PR #127), revision 5 2026-12-15 (PR #113), revision 4 2026-12-13 (PR #80), revision 3 2026-12-13, revision 2 2026-12-12 och
 revision 1 2026-12-11.
 
 **Input**: User description: "Webbplats för DJ Piggvar på djpiggvar.zappiamo.se där besökaren får ett
@@ -28,8 +28,8 @@ DJ-verksamhet."
 | 4 | 2026-12-13 | Ägarens beslut om omsändning: en förfrågan som skickas igen inom 10 minuter med samma e-post och samma event ger en fråga om besökaren vill skicka den också, i stället för att tyst registreras som en dubblett. En rättelse av till exempel telefon, kundtyp eller fakturering kunde annars försvinna (ny FR-056 och US2-9, ändrat kantfall om dubbletter) |
 | 5 | 2026-12-15 | Ägarens beslut om bekräftelsen: den har DJ Piggvars logotyp och en länk till Pris och boka med eventets uppgifter ifyllda, så att besökaren kan ändra och skicka en ny förfrågan. Pris och boka fyller i kalkylatorn från länken (ändrad FR-016, ny FR-057, US2-10 och US2-11, nytt kantfall om länken) |
 | 6 | 2026-12-17 | Ägarens beslut i issue #125: obligatoriska fält i formuläret på Pris och boka märks med * och en förklaring överst, och "(valfritt)" tas bort (ändrad FR-012, ny US2-12). Varje länk på sajten och i mejlen har minst 4,5:1 i kontrast mot sin bakgrund i båda temana (WCAG AA), och länkar i löptext är understrukna. Hopplänken syns när den har fokus (ny FR-058, US3-9 och US3-10) |
-| 7 | 2026-12-18 | Ägarens beslut efter demon av bokningen: tillvalet rökmaskin utan pris (ändrad FR-004, ny US1-13), svarstiden "oftast inom 1–3 dagar" (ändrad FR-049), ingen förvald eventtyp på Pris och boka (ny US1-11), text och foto för tillvalen i kalkylatorn (US1-12, FR-050) och webbläsarens bakåtknapp i formulärets steg (ny US2-13). Besluten står i research R40 |
 | 7 | 2026-12-18 | Ägarens beslut i issue #125: när skriptet flyttar fokus till rubriken i nästa steg eller till kvittot på Pris och boka syns fokusringen där, för en besökare som använder tangentbordet. Hopplänkens mål, sidans innehåll, får ingen ring (ändrad FR-058, ny US3-11) |
+| 8 | 2026-12-18 | Ägarens beslut efter demon av bokningen: tillvalet rökmaskin utan pris (ändrad FR-004, ny US1-13), svarstiden "oftast inom 1–3 dagar" (ändrad FR-049), ingen förvald eventtyp på Pris och boka (ny US1-11), text och foto för tillvalen i kalkylatorn (US1-12, FR-050) och webbläsarens bakåtknapp i formulärets steg (ny US2-13). Besluten står i research R40 |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -72,15 +72,15 @@ nedan och jämföra resultatet med förväntade belopp.
    tydligt felmeddelande och inget prisförslag.
 10. **Given** ett datum som har passerat, **When** besökaren anger det, **Then** visas ett
     felmeddelande och inget prisförslag.
-11. *(Ny i revision 7.)* **Given** besökaren öppnar Pris och boka direkt, utan en eventsida
+11. *(Ny i revision 8.)* **Given** besökaren öppnar Pris och boka direkt, utan en eventsida
     eller en länk med eventtyp, **When** kalkylatorn visas, med eller utan JavaScript, **Then**
     är ingen eventtyp vald och listan visar en tom rad. **When** besökaren begär ett prisförslag
     utan att välja eventtyp, **Then** visas ett felmeddelande vid fältet och inget prisförslag.
     Från en eventsida är eventtypen fortfarande förvald (US3).
-12. *(Ny i revision 7.)* **Given** ett tillval har en beskrivning och ett foto i
+12. *(Ny i revision 8.)* **Given** ett tillval har en beskrivning och ett foto i
     redigeringsverktyget, **When** kalkylatorn visas, **Then** visas beskrivningen och fotot vid
     tillvalet. Ett tillval utan foto visar bara beskrivningen (FR-050).
-13. *(Ny i revision 7.)* **Given** besökaren väljer rökmaskin, **When** prisförslaget visas,
+13. *(Ny i revision 8.)* **Given** besökaren väljer rökmaskin, **When** prisförslaget visas,
     **Then** raden visar "Rökmaskin – pris lämnas i vårt svar" och totalsumman är märkt
     "exklusive rökmaskin". Väljs också silent disco är totalsumman märkt med båda.
 
@@ -144,11 +144,11 @@ fram med korrekt innehåll och att förfrågan finns sparad.
     godkännandet av personuppgifter, en * efter etiketten, och överst i formuläret står "Fält
     med * måste fyllas i". De valfria fälten har ingen markering. En skärmläsare säger att
     fältet är obligatoriskt men läser inte upp stjärnan.
-13. *(Ny i revision 7.)* **Given** besökaren har gått vidare till ett senare steg i formuläret
+13. *(Ny i revision 8.)* **Given** besökaren har gått vidare till ett senare steg i formuläret
     på Pris och boka med JavaScript påslaget, **When** besökaren trycker på webbläsarens
     bakåtknapp, **Then** visas det föregående steget med de ifyllda värdena kvar, som när
     knappen *Tillbaka* används. Webbläsarens framåtknapp går till steget igen. Utan JavaScript
-    är varje steg en egen sida, och bakåtknappen fungerar redan.
+    visas alla steg på samma sida, så där finns inga steg att gå tillbaka mellan.
 
 ---
 
@@ -309,7 +309,7 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
 - **FR-004**: Följande tillval MÅSTE finnas, med pris exkl. moms: toppar 1 000 kr, baslåda 500 kr,
   discoljus 500 kr, stroboskop 500 kr, trådlös mikrofon och mygga (ett paket) 500 kr,
   fyrkanalsmixer 500 kr, samt silent disco och rökmaskin utan pris. Rökmaskinen hyrs in och
-  bekräftas i DJ Piggvars svar. *(Rökmaskin ny i revision 7.)*
+  bekräftas i DJ Piggvars svar. *(Rökmaskin ny i revision 8.)*
 - **FR-005**: Baslåda MÅSTE kräva toppar.
 - **FR-006**: Eventtyp, veckodag och datum MÅSTE inte påverka priset.
 - **FR-007**: Resekostnad MÅSTE bestämmas av vilken kommun postnumret tillhör:

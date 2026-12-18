@@ -3,7 +3,7 @@
 [Tillbaka till indexet](../research.md)
 
 Ägaren och DJ:arna provade bokningen i produktion 2026-12-18 (T081). Besluten gäller spec
-revision 7.
+revision 8.
 
 - **Rökmaskin** är ett tillval utan pris, som silent disco (FR-004). Den hyrs in och bekräftas i
   DJ Piggvars svar. Den räknas in i frakten (`utloser_frakt`). Totalsumman märks "exklusive
@@ -18,8 +18,8 @@ revision 7.
   kan byta text och bild utan en PR. Fotona finns inte än, och ett tillval utan foto visar bara
   texten (US1-12).
 - **Webbläsarens bakåtknapp** i formulärets steg (US2-13) gör samma sak som knappen *Tillbaka*.
-  Med JavaScript läggs varje steg i webbläsarens historik. Utan JavaScript är varje steg redan
-  en egen sida.
+  Med JavaScript läggs varje steg i webbläsarens historik. Utan JavaScript visas alla steg på
+  samma sida.
 
 **Vem som skriver vad**: arbetet görs i en autonom session (research R34), utom rökmaskinen.
 Den ändrar `config/prisregler.toml`, som en autonom session inte får skriva, så den görs först

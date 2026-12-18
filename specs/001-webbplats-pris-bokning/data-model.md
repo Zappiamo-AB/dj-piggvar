@@ -151,7 +151,7 @@ Python: `@dataclass(frozen=True) class Prisforslag`. Skapas bara av den rena fun
 | `moms` | heltal | `summa_inkl_moms − summa_exkl_moms` |
 | `summa_inkl_moms` | heltal | Summan av radernas `belopp_inkl_moms` |
 | `exklusive_resa` | sant/falskt | Zonen saknar pris (US1-6) |
-| `exklusive_tillval` | lista av tillvals-id | Valda tillval utan pris, i prisreglernas ordning (US1-7, US1-13). Varje ger märkningen "exklusive <tillval>". Ersätter `exklusive_silent_disco` (revision 7) |
+| `exklusive_tillval` | lista av tillvals-id | Valda tillval utan pris, i prisreglernas ordning (US1-7, US1-13). Varje ger märkningen "exklusive <tillval>". Ersätter `exklusive_silent_disco` (revision 8) |
 | `kraver_kompletterande_offert` | sant/falskt | `exklusive_resa` eller ett valt tillval saknar pris (US2-4) |
 | `zon` | zon-id | För mejlet till DJ Piggvar |
 | `kommunkod` | text | För mejlet till DJ Piggvar |

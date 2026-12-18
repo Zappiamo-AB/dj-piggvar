@@ -205,7 +205,7 @@ components:
         exklusive_tillval:
           type: array
           items: { $ref: '#/components/schemas/TillvalId' }
-          description: Valda tillval utan pris, i prisreglernas ordning. Varje ger märkningen "exklusive <tillval>" (US1-7, US1-13, ersätter exklusive_silent_disco i revision 7)
+          description: Valda tillval utan pris, i prisreglernas ordning. Varje ger märkningen "exklusive <tillval>" (US1-7, US1-13, ersätter exklusive_silent_disco i revision 8)
         kraver_kompletterande_offert: { type: boolean }
         prisversion: { type: string, description: De första 12 tecknen av SHA-256 av prisreglerna }
       example:
