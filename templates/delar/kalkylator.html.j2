@@ -42,6 +42,7 @@
         <div class="{{ faltklass('eventtyp') }}">
           {{ obligatorisk_etikett("eventtyp", t("kalkylator.eventtyp")) }}
           <select class="dp-select" id="eventtyp" name="eventtyp"{{ namnfran('eventtyp') }} required data-fel-text="{{ t('fel.eventtyp_okand') }}"{{ beskrivning('eventtyp') }}>
+            <option value=""></option>
             {% for id in eventtyper %}<option value="{{ id }}"{% if varden.get("eventtyp") == id %} selected{% endif %}>{{ t("eventtyper." ~ id) }}</option>{% endfor %}
           </select>
           {{ felmeddelande("eventtyp") }}

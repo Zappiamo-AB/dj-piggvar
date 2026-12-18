@@ -225,6 +225,20 @@ def test_422_i_formular_ger_sidan_med_felen_och_valen_kvar() -> None:
     assert 'value="000 00"' in svar["body"]
 
 
+def test_us1_s11_422_for_tom_eventtyp_med_felet_vid_faltet() -> None:
+    status, kropp = _anropa_json({**GILTIG, "eventtyp": ""})
+    assert status == 422
+    assert kropp["fel"] == {"eventtyp": "Välj typ av event."}
+
+
+def test_us1_s11_422_i_formular_med_tom_eventtyp_ger_felet_vid_fältet() -> None:
+    data = {**GILTIG, "eventtyp": ""}
+    svar = lambda_api.hantera(_handelse(_formular(data), "application/x-www-form-urlencoded"), None)
+    assert svar["statusCode"] == 422
+    assert "Välj typ av event." in svar["body"]
+    assert 'aria-describedby="fel-eventtyp"' in svar["body"]
+
+
 # --- 400, 404 och 429 -----------------------------------------------------------------------
 
 
