@@ -53,11 +53,13 @@ huvudagenten*. Uppdatera inte baslinjen själv.
 ## Förgranskaren och granskningen
 
 Du kör inte grinden. Läs utfallet i CI: steget *Arkitekturgrind* i jobbet *Lint, typkontroll,
-arkitektur och tester* (`gh run view <id> --log`, sök på `Arkitekturgrinden`).
+arkitektur och tester*. Lokalt läses loggen med `gh run view <id> --log` (sök på
+`Arkitekturgrinden`). Granskningen i CI får inte läsa loggarna och ser bara om jobbet är grönt
+eller rött (`gh pr checks`).
 
 - Ett fynd i CI är *Blockerande*.
 - Ändrar PR:en `config/arkitektur-baslinje.json` ska PR-beskrivningen säga varför (R42 punkt
   3). En försämring utan motivering är *Blockerande*.
 - Raden `Bättre:` utan uppdaterad baslinje är ett *Förslag*: uppdatera baslinjen i samma PR.
 - En ny `jscpd:ignore`, en ny import under `if TYPE_CHECKING:` som går runt en kontextgräns
-  eller ett nytt mål som skriver baslinjen är *Blockerande*, även om grinden är grön.
+  eller ett nytt sätt att skriva baslinjen utöver `make arkitekturbaslinje` är *Blockerande*, även om grinden är grön.

@@ -34,7 +34,7 @@ koden i `src/` Python, och grimp, som import-linter bygger på, ger samma grafer
      En testfil som ändras i många commits bär troligen för många krav och kan delas. Läses
      med `git log --numstat` från ett eget skript, utan code-maat (som kräver Java).
    - *Spårningen under testerna*: en pytest-plugin räknar anropen till kontexternas publicerade
-     moduler medan testerna körs, per test. `make spar <scenario>` kör testerna för ett
+     moduler medan testerna körs, summerat per scenario. `make spar <scenario>` kör testerna för ett
      acceptansscenario (`us2_s1`) och skriver ut anropen mellan kontexterna med antal, som
      text. Det är agentens motsvarighet till Johanssons runtime spy: den visar vad ett
      scenario faktiskt anropar, vilket grimp inte kan.
