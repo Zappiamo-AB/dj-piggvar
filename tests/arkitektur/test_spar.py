@@ -5,13 +5,16 @@
 `<rot>/src` först i `sys.path` som `arkitekturmatt.py`. En pytest-plugin räknar anropen till
 kontexternas publicerade moduler (`<paket>.<kontext>`), och skriptet skriver en rad per anrop
 mellan kontexterna med anroparens kontext (eller `ingangar`), den anropade funktionen med
-den publicerade modulens namn (`matpaket.kassa.summa`) och antalet anrop. Anrop direkt från
-ett test skrivs inte ut. `make spar <scenario>` kör skriptet för repot.
+den publicerade modulens namn (`matpaket.kassa.summa`) och antalet anrop. En metod i en
+publicerad klass räknas också, med klassens namn (`matpaket.lager.Lagret.reservera`), för
+vanliga metoder, `staticmethod` och `classmethod`. Anrop direkt från ett test skrivs inte ut.
+`make spar <scenario>` kör skriptet för repot.
 
 Paketfixturen får en funktion i kompositionsroten och tester för tre scenarier:
 
 - `us9_s1` anropar `hantera` i `ingangar` tre gånger (ingangar -> frakt.boka -> kassa.summa
-  -> lager.saldo) och `frakt.boka` direkt två gånger,
+  -> lager.saldo) och `frakt.boka` direkt två gånger. `kassa.summa` anropar också
+  `Lagret.oppna` (classmethod), `Lagret.hylla` (staticmethod) och `reservera` en gång var,
 - `us9_s12` och Playwright-testet för `us9_s1` anropar `hantera` sju och elva gånger, och
   hör inte till scenariot `us9_s1`,
 - `us9_s2` anropar lagret direkt och ger inga anrop mellan kontexterna.
@@ -89,6 +92,9 @@ ANROPEN = [
     ("ingangar", "matpaket.frakt.boka", 3),
     ("frakt", "matpaket.kassa.summa", 5),
     ("kassa", "matpaket.lager.saldo", 5),
+    ("kassa", "matpaket.lager.Lagret.oppna", 5),
+    ("kassa", "matpaket.lager.Lagret.hylla", 5),
+    ("kassa", "matpaket.lager.Lagret.reservera", 5),
 ]
 
 INGA_ANROP = "Inga anrop mellan kontexterna"

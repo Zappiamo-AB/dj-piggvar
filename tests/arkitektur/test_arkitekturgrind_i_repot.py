@@ -156,8 +156,17 @@ def test_baslinjen_har_historikens_trosklar(nyckel: str, varde: int) -> None:
     assert baslinjen["historik"][nyckel] == varde
 
 
-def test_us4_s5_make_spar_skriver_anropen_fran_ingangar_till_forfragningar() -> None:
-    resultat = subprocess.run(
+# Anrop som `make spar us2_s1` ska skriva: (anroparen, den anropade funktionen eller metoden).
+ANROPEN_I_US2_S1 = [
+    ("ingangar", "djpiggvar.forfragningar.ta_emot_forfragan"),
+    ("forfragningar", "djpiggvar.prissattning.Prisberakning.rakna_ut"),
+]
+
+
+@pytest.fixture(scope="module")
+def make_spar() -> subprocess.CompletedProcess[str]:
+    """Spåret för us2_s1 i repot, kört en gång för alla anropen."""
+    return subprocess.run(
         ["make", "spar", "us2_s1"],
         cwd=ROT,
         capture_output=True,
@@ -166,11 +175,18 @@ def test_us4_s5_make_spar_skriver_anropen_fran_ingangar_till_forfragningar() -> 
         check=False,
     )
 
-    assert resultat.returncode == 0, resultat.stdout + resultat.stderr
+
+@pytest.mark.parametrize(("anroparen", "funktionen"), ANROPEN_I_US2_S1)
+def test_us4_s5_make_spar_skriver_anropen_mellan_kontexterna(
+    anroparen: str, funktionen: str, make_spar: subprocess.CompletedProcess[str]
+) -> None:
+    assert make_spar.returncode == 0, make_spar.stdout + make_spar.stderr
     rader = [
         rad
-        for rad in resultat.stdout.splitlines()
-        if re.search(r"djpiggvar\.forfragningar\.ta_emot_forfragan\b", rad)
+        for rad in make_spar.stdout.splitlines()
+        if re.search(re.escape(funktionen) + r"\b", rad)
     ]
-    assert rader, resultat.stdout
-    assert any(re.search(r"\bingangar\b", rad) and re.search(r"\b\d+\b", rad) for rad in rader)
+    assert rader, make_spar.stdout
+    assert any(
+        re.search(rf"\b{anroparen}\b", rad) and re.search(r"\b\d+\b", rad) for rad in rader
+    ), make_spar.stdout
