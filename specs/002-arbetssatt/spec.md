@@ -12,6 +12,7 @@ arbetsflödet kring en PR. Spec 001 beskriver webbplatsen och dess drift.
 - **Revision 1** (2026-12-14, issue #103): specen skapas. Uppgifter och beslut om arbetssättet
   flyttas hit från spec 001 med sina id och nummer (research R37 punkt 3). User story 1 och 2
   beskriver i efterhand det som redan är byggt. User story 3 är ny.
+- **Revision 2** (2026-12-19, issue #105): user story 4, arkitekturgrinden (research R42).
 
 ## Gränsen mot spec 001
 
@@ -93,11 +94,52 @@ kontrolleras på nästa PR som stänger en issue.
    spärrlistan i research R37 punkt 6, också som led i en kedja eller en pipe, **When** hooken
    prövar anropet, **Then** nekas det med ett skäl som namnger kommandot.
 
+### User Story 4 - Deterministisk återkoppling om arkitekturen (Priority: P2)
+
+En agent som ändrar koden får fakta om hur arkitekturen påverkas, på samma sätt som CodeScene
+ger fakta om kodhälsan: hur kontexterna beror på varandra, vilka filer som ändras ihop, vad
+ett acceptansscenario faktiskt anropar och var kod är dubblerad. Blir arkitekturen sämre än
+baslinjen fallerar grinden med ett fynd som säger vad som ska rättas.
+
+**Why this priority**: Autonoma sessioner (user story 2) arbetar utan att ägaren godkänner
+varje steg, och loopar utan tillsyn gör arkitekturen rörig (research R42). `make arkitektur`
+ser bara brutna kontrakt, inte en långsam försämring inom dem.
+
+**Independent Test**: Skripten testas med enhetstester mot en liten paketfixtur och ett
+temporärt git-repo, och grinden körs på `main` mot baslinjen.
+
+**Acceptance Scenarios**:
+
+1. **Given** att en modul i en kontext importerar en annan kontexts publicerade modul, och den
+   kontexten redan importerar den första, **When** `make arkitekturgrind` körs, **Then**
+   fallerar den och namnger cykeln mellan kontexterna.
+2. **Given** att en kontext har fått en ny importerande kontext som inte finns i baslinjen,
+   **When** `make arkitekturgrind` körs, **Then** fallerar den och namnger kontexten, den nya
+   importerande kontexten, fan-in och baslinjens fan-in.
+3. **Given** att två filer i olika kontexter har ändrats i samma commit så ofta som tröskeln
+   i baslinjen anger, och paret inte finns i baslinjen, **When** `make arkitekturgrind` körs,
+   **Then** fallerar den och namnger filerna och antalet gemensamma commits.
+4. **Given** att en testfil har ändrats i fler commits än tröskeln i baslinjen, **When**
+   `make arkitekturmatt` körs, **Then** listar rapporten testfilen med antalet commits.
+5. **Given** att acceptansscenariot `us1_s3` har ett test, **When** `make spar us1_s3` körs,
+   **Then** skrivs varje anrop mellan kontexternas publicerade moduler ut som text, med
+   anroparens kontext, den anropade funktionen och antalet anrop.
+6. **Given** att samma block finns i två filer och är längre än tröskeln för jscpd, **When**
+   `make arkitekturgrind` körs, **Then** fallerar den och namnger båda filerna och raderna.
+7. **Given** att måtten är bättre än baslinjen, **When** `make arkitekturgrind` körs, **Then**
+   lyckas den, skriver vilka mått som blev bättre och lämnar baslinjen oförändrad.
+8. **Given** samma commit, **When** `make arkitekturmatt` körs två gånger, **Then** är
+   rapporterna lika byte för byte.
+
 ### Edge Cases
 
 - En uppgift som bara formuleras om, eller som står ordagrant likadant på `main`, är ingen krock
   (research R33 punkt 6, gäller oförändrat mellan specar).
 - En `tasks.md` som saknas i en worktree hoppas över med en varning, som förut (T230).
+- En grund klon utan hela gitloggen ger ett tydligt fel från historiken i stället för mått på
+  för få commits (research R42 punkt 5).
+- En ny kontext som inte finns i baslinjen räknas som en försämring tills baslinjen har
+  uppdaterats med motivering (research R42 punkt 3).
 
 ## Requirements *(mandatory)*
 
@@ -116,6 +158,14 @@ kontrolleras på nästa PR som stänger en issue.
   så att Spec Kit hittar filen (research R37 punkt 3).
 - **FR-006**: Hookarna för de läsande rollerna MÅSTE neka det som står på spärrlistan i
   research R37 punkt 6 och tillåta övriga läsande kommandon.
+- **FR-007**: `make arkitekturmatt` MÅSTE ge en deterministisk rapport med strukturen,
+  historiken och dubbletterna i research R42 punkt 1, utan anrop till andra värdar.
+- **FR-008**: `make arkitekturgrind` MÅSTE fallera när ett mått är sämre än baslinjen i
+  `config/arkitektur-baslinje.json`, med ett fynd per försämring som namnger var den finns,
+  värdet och baslinjens värde (research R42 punkt 2).
+- **FR-009**: Baslinjen MÅSTE vara en skyddad fil för autonoma sessioner (research R42 punkt 3).
+- **FR-010**: `make spar <scenario>` MÅSTE skriva ut anropen mellan kontexternas publicerade
+  moduler under scenariots tester (research R42 punkt 1).
 
 ## Success Criteria *(mandatory)*
 
@@ -124,6 +174,8 @@ kontrolleras på nästa PR som stänger en issue.
 - **SC-002**: Ägaren skriver inte "PR #X är mergad" i någon session.
 - **SC-003**: Antalet PR:er som får etiketten `konflikt` för en textkonflikt i `tasks.md` eller
   `research/` minskar jämfört med de tio PR:erna före #103.
+- **SC-004**: Efter tio PR:er med arkitekturgrinden har ingen PR mergats med en försämring av
+  baslinjen utan motivering i beskrivningen.
 
 ## Assumptions
 

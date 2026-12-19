@@ -19,3 +19,4 @@ Historiken före flytten finns i `git log -- specs/001-webbplats-pris-bokning/re
 - [R35. Subagenter i arbetet med en PR (beslut 2026-12-13)](./research/R35-subagenter.md)
 - [R36. Huvudagent och subagenter för en issue (beslut 2026-12-13)](./research/R36-huvudagent-och-subagenter.md)
 - [R37. Större PR:er, efterarbete utan meddelande och färre krockar (beslut 2026-12-14)](./research/R37-arbetsflodet.md)
+- [R42. Arkitekturgrind med deterministisk återkoppling (beslut 2026-12-19)](./research/R42-arkitekturgrind.md)
