@@ -27,21 +27,29 @@ från webbläsaren (FR-014, US2-2).
 | From | `DJ Piggvar webbplats <djpiggvar@zappiamo.se>` |
 | To | `djpiggvar@zappiamo.se` (konfiguration, inte hårdkodat). I teststeget `success@simulator.amazonses.com` via `DJPIGGVAR_DJ_MOTTAGARE` (T268, research R29) |
 | Reply-To | Besökarens namn och e-post. Ett svar går direkt till besökaren |
-| Subject | `[Kräver kompletterande offert] ` (om flaggan är satt) + `Förfrågan DP-7K3M9Q – Bröllop lör 12 jun 2027, Norrköping`. Är kommunen okänd står postnumret i stället: `…, 590 10` (ägarens beslut 2026-12-15) |
+| Subject | `[Pris kompletteras i svaret] ` (om flaggan är satt, US2-4, ändrat 2026-12-19) + `Förfrågan DP-7K3M9Q – Bröllop lör 12 jun 2027, Norrköping`. Är kommunen okänd står postnumret i stället: `…, 590 10` (ägarens beslut 2026-12-15) |
+
+Mejlet är skrivet så att kunden kan läsa det, eftersom DJ:ns svar citerar det (US2-14,
+research R41). Inget i texten är bara för DJ:n.
 
 Innehåll, i den här ordningen:
-1. Märkningen **Kräver kompletterande offert** överst om resa eller tillval saknar pris
-   (US2-4), med orsaken ("Plats utanför prisområdena", och namnet på varje tillval utan pris, till exempel "Silent disco" och "Rökmaskin").
+0. Rubriken `Förfrågan DP-7K3M9Q som den skickades via djpiggvar.zappiamo.se` (US2-14), i
+   HTML-delen och i textdelen.
+1. Märkningen **Priset är inte komplett. DJ Piggvar sätter pris på det här i svaret:** om resa
+   eller tillval saknar pris (US2-4), med en rad per del som saknar pris: "Resa (platsen ligger
+   utanför prisområdena)" och namnet på varje tillval utan pris, till exempel "Silent disco"
+   och "Rökmaskin".
 2. Referensnummer och när förfrågan skickades.
 3. Kontakt: namn, privat eller företag, e-post, telefon.
 4. Fakturering, bara för företag: företagsnamn, organisationsnummer, fakturaadress,
    fakturareferens och e-post för faktura (US2-8).
 5. Event: eventtyp, datum med veckodag, starttid och sluttid (till exempel 20:00–01:00, även
-   över midnatt), antal timmar, adress, postnummer, kommun och zon, antal gäster.
+   över midnatt), antal timmar, adress, postnummer, kommun, resezonen med etiketten
+   "Prisområde" (US2-14), antal gäster.
 6. Prisrader som på skärmen, moms och totalsumma inklusive moms, med märkningarna
    "exklusive resa" eller "exklusive silent disco" och "exklusive rökmaskin".
-7. Fritext.
-8. Prisreglernas version.
+7. Fritext under rubriken "Meddelande" (US2-14).
+8. Prisreglernas version, som "Priset räknat enligt prisreglerna version {version}" (US2-14).
 
 ## 2. Bekräftelse till besökaren
 

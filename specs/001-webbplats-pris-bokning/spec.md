@@ -30,6 +30,7 @@ DJ-verksamhet."
 | 6 | 2026-12-17 | Ägarens beslut i issue #125: obligatoriska fält i formuläret på Pris och boka märks med * och en förklaring överst, och "(valfritt)" tas bort (ändrad FR-012, ny US2-12). Varje länk på sajten och i mejlen har minst 4,5:1 i kontrast mot sin bakgrund i båda temana (WCAG AA), och länkar i löptext är understrukna. Hopplänken syns när den har fokus (ny FR-058, US3-9 och US3-10) |
 | 7 | 2026-12-18 | Ägarens beslut i issue #125: när skriptet flyttar fokus till rubriken i nästa steg eller till kvittot på Pris och boka syns fokusringen där, för en besökare som använder tangentbordet. Hopplänkens mål, sidans innehåll, får ingen ring (ändrad FR-058, ny US3-11) |
 | 8 | 2026-12-18 | Ägarens beslut efter demon av bokningen: tillvalet rökmaskin utan pris (ändrad FR-004, ny US1-13), svarstiden "oftast inom 1–3 dagar" (ändrad FR-049), ingen förvald eventtyp på Pris och boka (ny US1-11), text och foto för tillvalen i kalkylatorn (US1-12, FR-050) och webbläsarens bakåtknapp i formulärets steg (ny US2-13). Besluten står i research R40 |
+| 9 | 2026-12-19 | Ägarens beslut efter testbokningen i produktion: DJ:ns svar citerar DJ-mejlet, så kunden läser det. Märkningen för pris som saknas skrivs för kunden, i rutan och i ämnet (ändrad US2-4 och FR-015), och DJ-mejlet är ett original att citera, med en rubrik och utan ord som bara är för DJ:n (ny US2-14, ändrad FR-015). Besluten står i research R41 |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -109,8 +110,12 @@ fram med korrekt innehåll och att förfrågan finns sparad.
    webbläsaren.
 3. **Given** bekräftelsemejlet till besökaren, **When** det läses, **Then** framgår det att det
    är en förfrågan och inte en bekräftad bokning, och att DJ Piggvar återkommer.
-4. **Given** förfrågan innehåller silent disco eller en plats utanför prisområdena, **When** DJ
-   Piggvar får mejlet, **Then** är förfrågan tydligt märkt "Kräver kompletterande offert".
+4. **Given** förfrågan innehåller ett tillval utan pris (silent disco eller rökmaskin) eller en
+   plats utanför prisområdena, **When** DJ Piggvar får mejlet, **Then** står det överst i
+   mejlet "Priset är inte komplett. DJ Piggvar sätter pris på det här i svaret:" med en rad
+   för varje del som saknar pris ("Resa (platsen ligger utanför prisområdena)", "Silent disco",
+   "Rökmaskin"), och ämnet börjar med "[Pris kompletteras i svaret]". Texten är skriven så att
+   kunden förstår den när DJ:ns svar citerar mejlet. *(Ändrad i revision 9.)*
 5. **Given** ett obligatoriskt fält saknas eller e-postadressen är ogiltig, **When** besökaren
    skickar, **Then** markeras felet vid fältet och inget skickas.
 6. **Given** mejlutskicket misslyckas tillfälligt, **When** förfrågan skickas, **Then** är förfrågan
@@ -149,6 +154,12 @@ fram med korrekt innehåll och att förfrågan finns sparad.
     bakåtknapp, **Then** visas det föregående steget med de ifyllda värdena kvar, som när
     knappen *Tillbaka* används. Webbläsarens framåtknapp går till steget igen. Utan JavaScript
     visas alla steg på samma sida, så där finns inga steg att gå tillbaka mellan.
+14. *(Ny i revision 9.)* **Given** DJ Piggvar svarar på DJ-mejlet och svaret citerar det,
+    **When** kunden läser svaret, **Then** börjar det citerade mejlet med rubriken "Förfrågan
+    DP-7K3M9Q som den skickades via djpiggvar.zappiamo.se", och texten har inga ord som bara är
+    för DJ:n: resezonen står som "Prisområde", besökarens meddelande står under "Meddelande"
+    och prisreglernas version står som "Priset räknat enligt prisreglerna version X". Rubriken
+    visar var förfrågan slutar och dialogen börjar i tråden.
 
 ---
 
@@ -350,8 +361,10 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
 - **FR-014**: Systemet MÅSTE räkna om priset vid inskick och använda det omräknade priset i
   mejlen och i lagringen.
 - **FR-015**: Systemet MÅSTE skicka ett mejl till djpiggvar@zappiamo.se med alla uppgifter,
-  prisrader, referensnummer och, där det gäller, märkningen "Kräver kompletterande offert".
-  Mejlet ska gå att besvara direkt till besökaren.
+  prisrader, referensnummer och, där det gäller, märkningen för pris som saknas (US2-4).
+  Mejlet ska gå att besvara direkt till besökaren. Eftersom svaret citerar mejlet MÅSTE det
+  vara skrivet för kunden också: en rubrik som säger att det är förfrågan som den skickades,
+  och inga ord som bara är för DJ:n (US2-14). *(Ändrad i revision 9.)*
 - **FR-016**: Systemet MÅSTE skicka ett bekräftelsemejl till besökaren från
   djpiggvar@zappiamo.se med sammanfattning, referensnummer och tydlig information om att det är
   en förfrågan. Mejlet MÅSTE avslutas med företagsuppgifterna enligt FR-041. *(Ändrad i
