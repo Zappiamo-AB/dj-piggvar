@@ -13,7 +13,7 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | Tillvalstext | `Tillvalstext` | Innehåll | Värdeobjekt | Beskrivning och valfritt foto för ett tillval, redigeras i CMS:et (`tillval_text`, FR-050). Priset finns aldrig där |
 | Kräver | `kraver` | Prissättning | Regel | Att ett tillval bara kan väljas tillsammans med ett annat (baslåda kräver toppar) |
 | Utlöser frakt | `utloser_frakt` | Prissättning | Regel | Att ett tillval räknas som utrustning som ger fraktkostnad till Göteborgsregionen |
-| Resezon | `Zon` | Prissättning | Värdeobjekt | Ett område med samma resekostnad: Linköping, Östergötland, Göteborgsregionen, Övriga Sverige |
+| Resezon | `Zon` | Prissättning | Värdeobjekt | Ett område med samma resekostnad: Linköping, Östergötland, Göteborgsregionen, Övriga Sverige. Heter "Prisområde" i DJ-mejlet, som kunden läser (US2-14) |
 | Kommunkoppling | `Kommunkoppling` | Prissättning | Värdeobjekt | Uppslag från postnummer till kommunkod, och från kommunkod till kommunens namn (T241) |
 | Kommunkod | `kommunkod` | Prissättning | Värde | SCB:s fyrsiffriga kod, eller `okänd` |
 | Prisförfrågan | `Prisforfragan` | Prissättning | Värdeobjekt | Besökarens val: eventtyp, datum, starttid, timmar, postnummer och tillval |
