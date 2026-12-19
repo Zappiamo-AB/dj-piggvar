@@ -14,6 +14,10 @@ rapportens del `historik`, med samma form i baslinjen:
 
 Avbockningarna (meddelanden som börjar med `chore(tasks)`) räknas inte, och inte heller
 kompositionsroten `ingangar` i paren. Grinden fallerar bara på ett nytt par.
+
+Grenens commits som inte finns på `main` (`origin/main..HEAD`) räknas som en enda commit,
+som efter squash-mergen. Fixturens repo saknar `origin/main`, så där räknas varje commit för
+sig. Testerna för grenen sätter `origin/main` själva (R42 punkt 13, ägarens beslut 2026-12-20).
 """
 
 import json
@@ -62,6 +66,10 @@ class Repot:
             _lagg_till_rad(self.katalog / fil, f"# {meddelande}\n")
         self.kor_git(self.katalog, "add", "--all")
         self.kor_git(self.katalog, "commit", "--quiet", "--message", meddelande)
+
+    def satt_main_hit(self) -> None:
+        """Pekar `origin/main` på HEAD, så att commitarna hittills finns på `main`."""
+        self.kor_git(self.katalog, "update-ref", "refs/remotes/origin/main", "HEAD")
 
     def historiken(self) -> dict[str, Any]:
         resultat = self.kor_skript("arkitekturmatt", self.katalog)
@@ -256,6 +264,60 @@ def test_farre_commits_an_fonstret_ger_matt_pa_de_commits_som_finns(repot: Repot
 
     assert historiken["fonster"] == 200
     assert historiken["andringsfrekvens"][befintlig] == 3
+
+
+# --- Grenens commits mot origin/main --------------------------------------------
+
+
+def test_grenens_commits_ar_en_commit_och_ger_inget_par(repot: Repot) -> None:
+    repot.satt_main_hit()
+    repot.andra([KASSA, LAGER], PAR_OVER_TROSKELN)
+
+    resultat = repot.grinden()
+
+    assert resultat.returncode == 0, _utskriften(resultat)
+    assert repot.historiken()["par"] == []
+
+
+def test_commits_som_finns_pa_main_raknas_var_for_sig(repot: Repot) -> None:
+    repot.andra([KASSA, LAGER], PAR_OVER_TROSKELN)
+    repot.satt_main_hit()
+
+    resultat = repot.grinden()
+
+    assert resultat.returncode != 0, _utskriften(resultat)
+    assert repot.historiken()["par"] == [_par([KASSA, LAGER], PAR_OVER_TROSKELN)]
+
+
+def test_grenens_commits_laggs_till_main_som_en_commit(repot: Repot) -> None:
+    repot.andra([KASSA, LAGER], PAR_UNDER_TROSKELN)
+    repot.satt_main_hit()
+    repot.andra([KASSA, LAGER], PAR_OVER_TROSKELN)
+
+    historiken = repot.historiken()
+
+    assert historiken["par"] == [_par([KASSA, LAGER], PAR_UNDER_TROSKELN + 1)]
+    assert historiken["andringsfrekvens"][KASSA] == PAR_UNDER_TROSKELN + 1
+
+
+def test_grenens_commits_ar_en_commit_i_andringsfrekvensen(repot: Repot) -> None:
+    repot.satt_main_hit()
+    repot.andra([KASSA], 3)
+
+    assert repot.historiken()["andringsfrekvens"][KASSA] == 1
+
+
+def test_en_avbockning_pa_grenen_raknas_inte_i_grenens_commit(repot: Repot) -> None:
+    repot.andra([KASSA, LAGER], PAR_UNDER_TROSKELN)
+    repot.satt_main_hit()
+    repot.andra([KASSA], 2)
+    repot.andra([LAGER], 1, meddelande="chore(tasks): bocka av T999")
+
+    historiken = repot.historiken()
+
+    assert historiken["par"] == []
+    assert historiken["andringsfrekvens"][KASSA] == PAR_UNDER_TROSKELN + 1
+    assert historiken["andringsfrekvens"][LAGER] == PAR_UNDER_TROSKELN
 
 
 @pytest.mark.parametrize("skript", ["arkitekturmatt", "arkitekturgrind"])
