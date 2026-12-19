@@ -354,7 +354,8 @@ stegen, den rollen.
    förgranskningen är gjord, och sessionen behöver inte `gh pr ready`, som går genom
    GraphQL och är stängt i sandlådan.
 
-Hur huvudagenten gör steg för steg skrivs i en skill (T233). Det är inte prövat ännu.
+Hur huvudagenten gör steg för steg står i skillen `.claude/skills/autonom-session/SKILL.md`
+(T233). Den prövas på nästa autonoma session.
 
 **Alternativ som övervägdes**: ett maskinkonto i stället för en GitHub App (enklare, med en fast
 token, men ett konto till att sköta, en token som gäller tills den dras in, och kontot
