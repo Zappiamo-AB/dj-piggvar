@@ -102,7 +102,7 @@ class JinjaMejl:
 
         Mejlet är skrivet så att kunden kan läsa det, eftersom DJ:ns svar citerar det (US2-14).
         """
-        vy = self._vy(forfragan) | {"rubrik": self._rubrik_dj(str(forfragan.referens))}
+        vy = self._vy(forfragan) | {"rubrik_dj": self._rubrik_dj(str(forfragan.referens))}
         markning = f"[{self._sprak.text('mejl.markning_amne')}] " if vy["markning"] else ""
         amne = self._sprak.text(
             "mejl.amne_dj",
