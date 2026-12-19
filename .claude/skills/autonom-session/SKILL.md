@@ -12,9 +12,8 @@ skillen säger i vilken ordning du gör saker. Den upprepar inte reglerna.
 
 ## 1. Före starten
 
-- Kontrollera att uppgiften får göras autonomt. Startar uppgiften `testskrivare`,
-  `implementerare` eller `efterarbetare` krävs att T279 är klar (`CLAUDE.md`, sista
-  meningen om subagenter). `utforskare` och `forgranskare` får sessionen starta.
+- Kontrollera att uppgiften får göras autonomt (stoppreglerna i `CLAUDE.md`). Alla roller
+  får startas i sessionen sedan T279.
 - Skapa worktreen själv, eller ta över en som ingen annan session använder. En staplad gren
   skapas med `git worktree add -b <ny> <worktree> origin/<bas>`, och sedan pekas
   uppströmsgrenen om till `origin/<ny>` (`git branch -u origin/<ny>` efter första pushen),

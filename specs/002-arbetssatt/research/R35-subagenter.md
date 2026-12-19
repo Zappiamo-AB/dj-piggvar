@@ -277,6 +277,11 @@ där rollernas hook först skrev en rad i en loggfil):
   `git rev-parse --git-common-dir` (T279). Det som Claude Code läser in från huvudklonen är
   agentdefinitionerna, eftersom inställningarna styrs av `--setting-sources project` och
   `--settings`.
+- *Provet efter rättelsen 2026-12-19* (session `djp-170139-78090`, rättelsen kopierad till
+  klonen och startad med `DJPIGGVAR_AGENT_FRAN_KLONEN=1`, en worktree från `main`):
+  debugloggen visade "Registered 1 frontmatter hook(s) from agent 'testskrivare'". `Write`
+  till `src/` nekades av rollens hook ("testskrivaren skriver bara under tests/"), och `Write`
+  till `tests/` gick igenom. En autonom session får därför starta alla roller.
 
 **Källa**: transkripten för Orcas arbetsytor i `~/.claude/projects/`, `.github/workflows/agentgranskning.yml`
 (utkast hoppas över) och `.claude/skills/granska-pr/SKILL.md`, lästa 2026-12-13. Claude Codes
