@@ -123,8 +123,8 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   `disable-model-invocation`. En ändring i `.claude/agents/` gäller från nästa session.
   Subagenternas svar börjar med `Status:`. Ett svar med
   `Status: kunde inte …`, eller utan statusrad, visas för ägaren och används inte. En autonom
-  session startar inte `testskrivare`, `implementerare` eller `efterarbetare` förrän T229 är
-  klar (research R35, *Prov av subagenter i sandlådan*).
+  session startar inte `testskrivare`, `implementerare` eller `efterarbetare` förrän T279 är
+  klar och prövad i sandlådan (research R35, *Orsaken till att rollens hook inte körde*).
 - Lärdomar som gäller Zappiamo utöver det här repot (arbetssätt, verktyg, misstag att undvika)
   hör hemma i företagets kunskapsbank på Google Drive. Huvudagenten föreslår ägaren att spara
   dem med skillen `zappiamo-bibliotekarie`, om sessionen har den, och sparar först efter ett ja.

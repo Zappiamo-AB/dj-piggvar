@@ -300,8 +300,11 @@ ombaserar utanför sandlådan.
 - **Bara utforskaren och förgranskaren.** `utforskare` och `forgranskare` får startas: de hålls av
   sandlådan och sessionens hook, och det räcker (ägarens beslut 2026-12-14). Rollernas egna
   hookar körde däremot inte i sandlådan: `testskrivare` fick skriva i `src/`
-  (T203, research R35, *Prov av subagenter i sandlådan*). En session startar därför inte
-  `testskrivare`, `implementerare` eller `efterarbetare` förrän T229 är löst.
+  (T203, research R35, *Prov av subagenter i sandlådan*). Orsaken är att Claude Code räknar
+  rollernas definitioner som komna från huvudklonen och hoppar över deras hooks när den
+  mappen inte är betrodd (T229, research R35, *Orsaken till att rollens hook inte körde*).
+  Starten betror nu huvudklonen (T279). En session startar ändå inte `testskrivare`,
+  `implementerare` eller `efterarbetare` förrän T279 är prövad i sandlådan.
 - **Auto-lägets nekningar syns inte i revisionsspåret.** Klassificeraren i Claude Code
   bedömer anropet efter hooken. Det den nekar står bara i sessionens transkript, under
   `claude/projects/` i sessionens katalog.
