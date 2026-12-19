@@ -125,7 +125,8 @@ spärrhake (research R42)
 
 **Ordning** (ägarens beslut 2026-12-19): första PR:en är T272, T273 och T276, så att grinden
 stoppar försämringar så snart som möjligt. Den går före annan funktionalitet. T274, T275 och
-T277 kommer i nästa PR.
+T277 kommer i nästa PR. T280, T281, T282 och T283 från granskningarna av #143 följer med i den
+(ägarens beslut 2026-12-19). T278 flyttas till fas 5.
 
 - [X] T272 [US4] Strukturen (research R42 punkt 1, spec 002 US4 scenario 1, 2, 7 och 8): `scripts/arkitekturmatt.py` läser importgrafen för `src/djpiggvar/` med grimp och räknar per kontext fan-in, fan-out, instabilitet och cykler mellan kontexter, och per publicerad modul vilka kontexter som använder den direkt och indirekt. Rapporten är JSON med sorterade nycklar. `make arkitekturmatt` skriver den. Tester i `tests/arkitektur/` mot en egen paketfixtur skrivs först. `grimp` blir ett direkt utvecklingsberoende i `pyproject.toml`
 - [X] T273 [US4] Grinden och baslinjen (research R42 punkt 2 och 3, spec 002 US4 scenario 1, 2 och 7, FR-008, FR-009): `make arkitekturgrind` jämför rapporten med `config/arkitektur-baslinje.json` och ger ett fynd per försämring, och skriver vilka mått som blev bättre utan att ändra baslinjen. Baslinjen skapas från `main` och läggs bland de skyddade filerna i `scripts/agentprofil.py` och `scripts/agentskydd.py` och i `docs/autonomt.md`. Grinden körs i `make check` och i `ci.yml`. Förutsätter T272. Ägaren godkänner ändringen i `ci.yml`
@@ -137,7 +138,18 @@ T277 kommer i nästa PR.
 - [ ] T281 [US4] Att uppdatera baslinjen behåller tröskeln för jscpd: `make arkitekturmatt > config/arkitektur-baslinje.json` tömmer filen innan skriptet läser den, så tröskeln faller tillbaka till 50. Uppdateringen får ett eget mål, eller rapporten skrivs till en temporär fil först (förgranskningen av #143). Förutsätter T273
 - [ ] T282 [US4] En cykel som växer med en kontext ger ett fynd om den nya kontexten i cykeln, i stället för en ny cykel och raden "Bättre" om den gamla (förgranskningen av #143). Förutsätter T273
 - [ ] T283 [US4] Kontrollera om jscpd 5.4.4 hoppar över stora filer utan att säga något (`--max-lines`, `--max-size`), och ange i så fall gränserna uttryckligen i `scripts/arkitekturmatt.py`, så att en dubblett i en stor fil märks (agentgranskningen av #143). Förutsätter T276
-- [ ] T278 Telemetri i drift (research R42 punkt 6): pröva spårning med X-Ray per adapter i Lambda när trafiken växer eller felsökningen behöver det. Rör AWS och ett nytt beroende, så ägaren godkänner först. *(Senare. Fas 4 kan stängas utan den, om ägaren flyttar den.)*
+
+## Fas 5: Verktyg, skydd och drift
+
+**Purpose**: Rester som inte hör till en user story: kända hål kring autonoma sessioner,
+typkontroll och versioner av verktygen, och telemetri i drift. Samlade i ett kort (ägarens
+beslut 2026-12-19), från issue #85, #87, #128 och #129 och fas 4.
+
+- [ ] T278 Telemetri i drift (research R42 punkt 6): pröva spårning med X-Ray per adapter i Lambda när trafiken växer eller felsökningen behöver det. Rör AWS och ett nytt beroende, så ägaren godkänner först. *(Senare.)* *(Flyttad från fas 4 2026-12-19, ägarens beslut.)*
+- [ ] T284 Kända hål och rester kring autonoma sessioner (research R34, issue #85): gå igenom listan i #85 och gör en uppgift av varje hål som ska rättas. Acceptansnivån gäller: ett hål rättas före annat arbete bara om en session utan att försöka ta sig förbi skydden kan nå produktionen eller få ut en hemlighet
+- [ ] T285 mypy i `make check` täcker `scripts/` (issue #87): lägg `scripts` bland `files` under mypy i `pyproject.toml` och rätta det mypy varnar för, så att regel 8 i `CLAUDE.md` gäller skripten också. Skripten som körs med datorns `/usr/bin/python3` (3.9) ska fortsätta fungera där
+- [ ] T286 Versionen av uv (issue #128): avgör om uv uppgraderas lokalt så att `required-version` kan sättas under `[tool.uv]`, eller om låsfilen låses om från `main` när en för gammal uv har skrivit om den. Ägaren beslutar
+- [ ] T287 Versionerna av verktygen på datorn (issue #129): nono, Node.js, cs-mcp med flera. Avgör om planen anger en lägsta eller exakt version och om `agent/start.sh` stannar när `nono --version` inte stämmer. Ägaren beslutar
 
 ---
 
