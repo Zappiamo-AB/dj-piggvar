@@ -6,6 +6,7 @@
 <h2 style="margin:{{ s.rot['space-5'] }} 0 {{ s.rot['space-2'] }};font-family:{{ s.rot['font-sans'] }};font-size:{{ s.text['body-strong'].size }};font-weight:{{ s.text['body-strong'].weight }};line-height:{{ s.text['body-strong']['line-height'] }};color:{{ s.dag['green-text'] }}">{{ text }}</h2>
 {% endmacro %}
 {% block innehall %}
+<h1 style="margin:0 0 {{ s.rot['space-4'] }};font-family:{{ s.rot['font-display'] }};font-size:{{ s.text['h3'].size }};font-weight:{{ s.text['h3'].weight }};line-height:{{ s.text['h3']['line-height'] }}">{{ v.rubrik }}</h1>
 {% if v.markning %}
 <div style="padding:{{ s.rot['space-3'] }} {{ s.rot['space-4'] }};border:{{ s.rot['border-width'] }} solid {{ s.dag['gold-text'] }};border-radius:{{ s.rot['radius-md'] }};color:{{ s.dag['gold-text'] }}">
   <strong>{{ t("mejl.markning") }}</strong>

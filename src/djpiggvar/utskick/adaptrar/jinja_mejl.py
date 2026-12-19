@@ -11,7 +11,7 @@ from email.headerregistry import Address
 from email.message import EmailMessage
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 from djpiggvar.foretaget import Foretagsuppgifter
 from djpiggvar.forfragningar import Bokningsforfragan, Eventuppgifter
@@ -98,9 +98,12 @@ class JinjaMejl:
         )
 
     def till_dj(self, forfragan: Bokningsforfragan) -> EmailMessage:
-        """Mejlet till DJ Piggvar. Ett svar går direkt till besökaren."""
-        vy = self._vy(forfragan)
-        markning = f"[{self._sprak.text('mejl.markning')}] " if vy["markning"] else ""
+        """Mejlet till DJ Piggvar. Ett svar går direkt till besökaren.
+
+        Mejlet är skrivet så att kunden kan läsa det, eftersom DJ:ns svar citerar det (US2-14).
+        """
+        vy = self._vy(forfragan) | {"rubrik": self._rubrik_dj(str(forfragan.referens))}
+        markning = f"[{self._sprak.text('mejl.markning_amne')}] " if vy["markning"] else ""
         amne = self._sprak.text(
             "mejl.amne_dj",
             referens=vy["referens"],
@@ -118,6 +121,11 @@ class JinjaMejl:
             svara_till=Address(_en_rad(forfragan.kontakt.namn), addr_spec=forfragan.kontakt.epost),
         )
         return self._mejl("till_dj", vy, huvud)
+
+    def _rubrik_dj(self, referens: str) -> str:
+        """Rubriken som visar var förfrågan slutar och dialogen börjar i tråden (US2-14)."""
+        webbplats = urlsplit(self._bas_url).netloc
+        return self._sprak.text("mejl.rubrik_dj", referens=referens, webbplats=webbplats)
 
     def till_besokare(self, forfragan: Bokningsforfragan) -> EmailMessage:
         """Bekräftelsen till besökaren: en förfrågan och inte en bokning."""
