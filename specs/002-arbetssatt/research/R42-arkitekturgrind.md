@@ -97,6 +97,10 @@ koden i `src/` Python, och grimp, som import-linter bygger på, ger samma grafer
     (`git rev-parse --is-shallow-repository`) ger ett tydligt fel. Historikens trösklar står
     i baslinjen och behålls när baslinjen uppdateras, liksom tröskeln för jscpd (T281). I CI
     hämtar jobbet med grinden hela gitloggen (`fetch-depth: 0`), godkänt av ägaren.
+    Grenens commits som inte finns på `main` (`origin/main..HEAD`) räknas som en enda commit,
+    som de blir efter squash-mergen, så att grinden mäter samma historik i CI, lokalt och på
+    `main` (ägarens beslut 2026-12-20). Saknas `origin/main`, som i ett temporärt repo, räknas
+    varje commit för sig.
 14. **Spårningen.** `make spar <scenario>` kör de tester som pytest kör i samma process, inte
     Playwright-testerna i `tests/e2e/`. Bara anrop där anroparen ligger i en kontext eller i
     `ingangar` skrivs ut, inte anrop direkt från ett test. Exemplet i spec 002 US4 scenario 5
