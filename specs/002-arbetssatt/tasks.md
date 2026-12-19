@@ -117,6 +117,21 @@ huvudagenten (research R34, R35, R36)
 
 ---
 
+## Fas 4: Arkitekturgrinden
+
+**Purpose**: User story 4. Deterministisk återkoppling om arkitekturen, med en baslinje som
+spärrhake (research R42)
+
+- [ ] T272 [US4] Strukturen (research R42 punkt 1, spec 002 US4 scenario 1, 2, 7 och 8): `scripts/arkitekturmatt.py` läser importgrafen för `src/djpiggvar/` med grimp och räknar per kontext fan-in, fan-out, instabilitet och cykler mellan kontexter, och per publicerad modul vilka kontexter som använder den direkt och indirekt. Rapporten är JSON med sorterade nycklar. `make arkitekturmatt` skriver den. Tester i `tests/arkitektur/` mot en egen paketfixtur skrivs först. `grimp` blir ett direkt utvecklingsberoende i `pyproject.toml`
+- [ ] T273 [US4] Grinden och baslinjen (research R42 punkt 2 och 3, spec 002 US4 scenario 1, 2 och 7, FR-008, FR-009): `make arkitekturgrind` jämför rapporten med `config/arkitektur-baslinje.json` och ger ett fynd per försämring, och skriver vilka mått som blev bättre utan att ändra baslinjen. Baslinjen skapas från `main` och läggs bland de skyddade filerna i `scripts/agentprofil.py`. Grinden körs i `make check` och i `ci.yml`. Förutsätter T272. Ägaren godkänner ändringen i `ci.yml`
+- [ ] T274 [US4] Historiken (research R42 punkt 1 och 4, spec 002 US4 scenario 3 och 4): rapporten får ändringsfrekvens per fil, par av filer i olika kontexter som ändras i samma commit och testfiler som ändras ofta, ur `git log --numstat` utan avbockningarna. Trösklarna står i baslinjen. En grund klon ger ett tydligt fel (spec 002 US4, *Edge Cases*), och jobbet i CI hämtar hela gitloggen. Tester mot ett temporärt git-repo skrivs först. Förutsätter T273
+- [ ] T275 [US4] Spårningen under testerna (research R42 punkt 1, spec 002 US4 scenario 5, FR-010): en pytest-plugin räknar anropen till kontexternas publicerade moduler per test, och `make spar <scenario>` kör scenariots tester och skriver ut anropen mellan kontexterna som text. Pluginen är avstängd om den inte begärs, så att `make test` inte blir långsammare. Förutsätter T272
+- [ ] T276 [US4] Dubbletter (research R42 punkt 1, spec 002 US4 scenario 6): `jscpd` som utvecklingsberoende i `package.json`, körs med `npx --no-install` över `src/` och TypeScript-filerna, med tröskeln i baslinjen. Grinden fallerar på en ny dubblett. Förutsätter T273 och T228
+- [ ] T277 [US4] Agenterna använder grinden (research R42 punkt 5): `CLAUDE.md` (regler och kommandon), skillen `kodhalsa` eller en ny skill för arkitekturgrinden, `.claude/agents/implementerare.md` (kör `make arkitekturgrind` före svaret) och `.claude/skills/granska-pr/SKILL.md` (granskningen läser grindens fynd). Huvudagenten skriver dem. Förutsätter T273
+- [ ] T278 Telemetri i drift (research R42 punkt 6): pröva spårning med X-Ray per adapter i Lambda när trafiken växer eller felsökningen behöver det. Rör AWS och ett nytt beroende, så ägaren godkänner först. *(Senare. Fas 4 kan stängas utan den, om ägaren flyttar den.)*
+
+---
+
 ## Notes
 
 - Manuella uppgifter (T164, T172, T193, T195, T211) kräver ägaren eller ett konto och görs inte av en agent ensam
