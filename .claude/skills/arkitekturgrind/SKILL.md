@@ -43,7 +43,9 @@ uppdateras med motivering. Huvudagenten tar det till ägaren. En autonom session
 baslinjen, och stannar och frågar.
 
 Historiken räknar grenens commits som inte finns på `main` som en enda commit, som efter
-squash-mergen (R42 punkt 13). Hur du delar upp commitarna påverkar alltså inte grinden.
+squash-mergen (R42 punkt 13). Hur du delar upp commitarna påverkar alltså inte grinden. Lokalt
+mäts grenen mot den `origin/main` som senast hämtades, så kör `git fetch origin main` om
+siffrorna ser konstiga ut.
 
 Skriver grinden `Bättre:` och föreslår `make arkitekturbaslinje`, säg det under *Till
 huvudagenten*. Uppdatera inte baslinjen själv.

@@ -11,6 +11,10 @@ Historiken läses med `git log --numstat` i projektets rot (research R42 punkt 1
 - en testfil (`tests/**/test_*`) är ofta ändrad när den har ändrats i minst så många commits
   som tröskeln anger.
 
+Grenens commits som inte finns på `main` (`origin/main..HEAD`) räknas som en enda commit, som
+de blir efter squash-mergen. Saknas `origin/main`, som i ett temporärt repo, räknas varje
+commit för sig.
+
 En grund klon saknar historiken, och då stannar skriptet med ett fel som säger det.
 """
 
@@ -25,6 +29,7 @@ from typing import Any
 
 KOMPOSITIONSROTEN = "ingangar"
 AVBOCKNING = "chore(tasks)"
+MAIN = "refs/remotes/origin/main"
 COMMITENS_BORJAN = "\x1e"  # står före ämnesraden i varje commit i loggen
 
 # Filerna som en commit ändrade, med sökvägarna relativt projektets rot.
@@ -80,8 +85,19 @@ def _commiten(text: str) -> tuple[str, Commit]:
     return amne, [kolumn[2] for kolumn in kolumner if len(kolumn) == 3]
 
 
-def commitarna_i_fonstret(rot: Path, fonster: int) -> list[Commit]:
-    """Filerna i varje commit i fönstret, den nyaste först, utan avbockningarna."""
+def _main_finns(rot: Path) -> bool:
+    """Om `origin/main` finns, som i en klon av repot men inte i ett temporärt repo."""
+    resultat = subprocess.run(
+        ["git", "rev-parse", "--verify", "--quiet", f"{MAIN}^{{commit}}"],
+        cwd=rot,
+        capture_output=True,
+        check=False,
+    )
+    return resultat.returncode == 0
+
+
+def _commitarna_utan_avbockningar(rot: Path, *urval: str) -> list[Commit]:
+    """Filerna i varje commit i urvalet, den nyaste först, utan avbockningarna."""
     loggen = _git(
         rot,
         "log",
@@ -90,10 +106,34 @@ def commitarna_i_fonstret(rot: Path, fonster: int) -> list[Commit]:
         "--relative",
         "--numstat",
         f"--format={COMMITENS_BORJAN}%s",
+        *urval,
+        "--",
     )
     commitarna = [_commiten(text) for text in loggen.split(COMMITENS_BORJAN)[1:]]
-    utan_avbockningar = [filer for amne, filer in commitarna if not amne.startswith(AVBOCKNING)]
-    return utan_avbockningar[:fonster]
+    return [filer for amne, filer in commitarna if not amne.startswith(AVBOCKNING)]
+
+
+def _grenens_commit(rot: Path) -> list[Commit]:
+    """Grenens commits som inte finns på `main` som en enda commit, som efter squash-mergen.
+
+    Commiten har alla filer som grenens commits ändrar. En gren utan egna ändringar ger
+    ingen commit.
+    """
+    grenens_commits = _commitarna_utan_avbockningar(rot, f"{MAIN}..HEAD")
+    filerna = sorted({fil for filer in grenens_commits for fil in filer})
+    return [filerna] if filerna else []
+
+
+def commitarna_i_fonstret(rot: Path, fonster: int) -> list[Commit]:
+    """Filerna i varje commit i fönstret, den nyaste först, utan avbockningarna.
+
+    Finns `origin/main` står grenens commits först som en enda commit, och sedan commitarna
+    på `main` (research R42 punkt 13). Annars räknas varje commit för sig.
+    """
+    if not _main_finns(rot):
+        return _commitarna_utan_avbockningar(rot)[:fonster]
+    commitarna = _grenens_commit(rot) + _commitarna_utan_avbockningar(rot, MAIN)
+    return commitarna[:fonster]
 
 
 # --- Måtten ------------------------------------------------------------------
