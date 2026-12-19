@@ -53,6 +53,7 @@ SKYDDADE_FILER = (
     "scripts/agentstopp.py",
     "scripts/subagentskydd.py",
     "scripts/omradesskydd.py",
+    "config/arkitektur-baslinje.json",  # spärrhaken för arkitekturgrinden (research R42)
 )
 VARDAR = (
     "api.anthropic.com",

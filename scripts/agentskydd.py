@@ -95,6 +95,7 @@ SKYDDADE_FILER = (
     ".mcp.json",
     ".specify/memory/constitution.md",
     "config/prisregler.toml",
+    "config/arkitektur-baslinje.json",  # spärrhaken för arkitekturgrinden (research R42)
     "docs/doman/ordlista.md",
     "scripts/agentskydd.py",
     "scripts/agentbetrodda.py",

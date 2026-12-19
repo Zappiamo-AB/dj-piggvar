@@ -1,0 +1,295 @@
+"""Arkitekturmåtten: kontexternas beroenden, cykler och dubbletter (T272, T276, research R42).
+
+Skriptet läser importgrafen för `src/<paket>` med grimp och räknar per kontext fan-in
+(kontexterna som importerar den), fan-out (kontexterna den importerar) och instabiliteten
+I = fan-out / (fan-in + fan-out), och vilka cykler som finns mellan kontexterna. För varje
+publicerad modul (`<paket>.<kontext>`) listas kontexterna som använder den direkt och indirekt.
+Kompositionsroten `ingangar` är ingen kontext, men rapporten listar vilka kontexter den
+importerar. Importer under `TYPE_CHECKING` räknas inte, som i import-linter.
+
+Dubbletterna hittas med jscpd över `src/` och `frontend/src/`, med tröskeln (antal tokens) ur
+baslinjen. Rapporten är JSON med sorterade nycklar på stdout och har samma form som baslinjen,
+så att baslinjen kan skapas med `make arkitekturmatt > config/arkitektur-baslinje.json`.
+
+    uv run python scripts/arkitekturmatt.py [--rot KATALOG] [--paket NAMN]
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+import tempfile
+from collections import Counter
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import grimp
+
+REPOTS_ROT = Path(__file__).resolve().parents[1]
+BASLINJEN = Path("config") / "arkitektur-baslinje.json"
+KOMPOSITIONSROTEN = "ingangar"
+STANDARD_MIN_TOKENS = 50  # jscpd:s standard (research R42 punkt 8)
+KATALOGER_FOR_DUBBLETTER = ("src", "frontend/src")
+
+Beroenden = dict[str, set[str]]
+
+
+@dataclass(frozen=True)
+class Dubblettblock:
+    """Ett block som finns i två filer, med raderna i varje fil."""
+
+    filer: tuple[str, str]
+    rader: tuple[str, str]
+
+
+@dataclass(frozen=True)
+class Matningen:
+    """Rapporten som JSON-data och dubbletternas block med rader, som grinden namnger."""
+
+    rapport: dict[str, Any]
+    dubblettblock: list[Dubblettblock]
+
+
+# --- Strukturen (grimp) ------------------------------------------------------
+
+
+def las_importgrafen(rot: Path, paket: str) -> grimp.ImportGraph:
+    """Importgrafen för `<rot>/src/<paket>`, utan importer under TYPE_CHECKING och utan cache."""
+    sys.path.insert(0, str(rot / "src"))
+    return grimp.build_graph(paket, exclude_type_checking_imports=True, cache_dir=None)
+
+
+def _kontexten_for(modul: str, paket: str) -> str | None:
+    """Kontexten som modulen ligger i, eller None för rotpaketet."""
+    delar = modul.split(".")
+    if len(delar) < 2 or delar[0] != paket:
+        return None
+    return delar[1]
+
+
+def _andra_kontexter_som_modulen_importerar(
+    graf: grimp.ImportGraph, modul: str, paket: str
+) -> set[str]:
+    kontext = _kontexten_for(modul, paket)
+    importerade = {
+        _kontexten_for(importerad, paket)
+        for importerad in graf.find_modules_directly_imported_by(modul)
+    }
+    return {annan for annan in importerade if annan is not None and annan != kontext}
+
+
+def kontexternas_beroenden(graf: grimp.ImportGraph, paket: str) -> Beroenden:
+    """Per kontext (och kompositionsroten): de andra kontexterna som den importerar."""
+    beroenden: Beroenden = {
+        kontext: set()
+        for barn in graf.find_children(paket)
+        if (kontext := _kontexten_for(barn, paket)) is not None
+    }
+    for modul in graf.modules:
+        kontext = _kontexten_for(modul, paket)
+        if kontext is not None:
+            beroenden[kontext] |= _andra_kontexter_som_modulen_importerar(graf, modul, paket)
+    return beroenden
+
+
+def _utan_kompositionsroten(beroenden: Beroenden) -> Beroenden:
+    return {
+        kontext: importerade - {KOMPOSITIONSROTEN}
+        for kontext, importerade in beroenden.items()
+        if kontext != KOMPOSITIONSROTEN
+    }
+
+
+def _importerande(beroenden: Beroenden, kontext: str) -> set[str]:
+    return {annan for annan, importerade in beroenden.items() if kontext in importerade}
+
+
+def _instabilitet(fan_in: int, fan_out: int) -> float:
+    """I = fan-out / (fan-in + fan-out), och 0.0 för en kontext utan beroenden."""
+    if fan_in + fan_out == 0:
+        return 0.0
+    return round(fan_out / (fan_in + fan_out), 2)
+
+
+def _kontexternas_matt(beroenden: Beroenden) -> dict[str, Any]:
+    matten = {}
+    for kontext, importerade in beroenden.items():
+        importerande = _importerande(beroenden, kontext)
+        matten[kontext] = {
+            "fan_in": sorted(importerande),
+            "fan_out": sorted(importerade),
+            "instabilitet": _instabilitet(len(importerande), len(importerade)),
+        }
+    return matten
+
+
+def _nar(beroenden: Beroenden, start: str) -> set[str]:
+    """Kontexterna som `start` importerar direkt eller genom andra kontexter."""
+    nadda: set[str] = set()
+    att_besoka = list(beroenden[start])
+    while att_besoka:
+        kontext = att_besoka.pop()
+        if kontext in nadda:
+            continue
+        nadda.add(kontext)
+        att_besoka.extend(beroenden.get(kontext, set()))
+    return nadda
+
+
+def _cykler(beroenden: Beroenden) -> list[list[str]]:
+    """Grupperna av kontexter som når varandra, sorterade. En grupp är en cykel."""
+    nar = {kontext: _nar(beroenden, kontext) for kontext in beroenden}
+    grupper = set()
+    for kontext, nadda in nar.items():
+        grupp = {kontext} | {annan for annan in nadda if kontext in nar[annan]}
+        if len(grupp) > 1:
+            grupper.add(tuple(sorted(grupp)))
+    return [list(grupp) for grupp in sorted(grupper)]
+
+
+def _publicerade_moduler(beroenden: Beroenden, paket: str) -> dict[str, Any]:
+    """Per publicerad modul: kontexterna som importerar den direkt och genom andra kontexter."""
+    nar = {kontext: _nar(beroenden, kontext) for kontext in beroenden}
+    moduler = {}
+    for kontext in beroenden:
+        direkt = _importerande(beroenden, kontext)
+        alla = {annan for annan, nadda in nar.items() if kontext in nadda}
+        moduler[f"{paket}.{kontext}"] = {
+            "direkt": sorted(direkt),
+            "indirekt": sorted(alla - direkt - {kontext}),
+        }
+    return moduler
+
+
+def strukturen(beroenden: Beroenden, paket: str) -> dict[str, Any]:
+    """Rapportens del om strukturen: kontexterna, cyklerna, modulerna och kompositionsroten."""
+    kontexterna = _utan_kompositionsroten(beroenden)
+    return {
+        "cykler": _cykler(kontexterna),
+        "ingangar": {"importerar": sorted(beroenden.get(KOMPOSITIONSROTEN, set()))},
+        "kontexter": _kontexternas_matt(kontexterna),
+        "publicerade_moduler": _publicerade_moduler(kontexterna, paket),
+    }
+
+
+# --- Dubbletterna (jscpd) ----------------------------------------------------
+
+
+def min_tokens_ur_baslinjen(rot: Path) -> int:
+    """Tröskeln för jscpd ur baslinjen, eller standardvärdet när baslinjen saknas eller är tom.
+
+    Baslinjen är tom när den skapas med `make arkitekturmatt > config/arkitektur-baslinje.json`,
+    eftersom skalet tömmer filen innan skriptet läser den.
+    """
+    fil = rot / BASLINJEN
+    if not fil.exists() or not fil.read_text(encoding="utf-8").strip():
+        return STANDARD_MIN_TOKENS
+    return int(json.loads(fil.read_text(encoding="utf-8"))["dubbletter"]["min_tokens"])
+
+
+def _kor_jscpd(kataloger: list[Path], min_tokens: int, utkatalog: Path) -> dict[str, Any]:
+    """Kör jscpd från repots node_modules, utan att hämta paket (T228), och läser JSON-rapporten."""
+    kommando = [
+        "npx",
+        "--no-install",
+        "jscpd",
+        "--silent",
+        "--absolute",
+        "--format",
+        "python,typescript",
+        "--min-tokens",
+        str(min_tokens),
+        "--reporters",
+        "json",
+        "--output",
+        str(utkatalog),
+        *(str(katalog) for katalog in kataloger),
+    ]
+    resultat = subprocess.run(kommando, cwd=REPOTS_ROT, capture_output=True, text=True, check=False)
+    if resultat.returncode != 0:
+        raise SystemExit(f"jscpd misslyckades:\n{resultat.stdout}{resultat.stderr}")
+    rapport: dict[str, Any] = json.loads(
+        (utkatalog / "jscpd-report.json").read_text(encoding="utf-8")
+    )
+    return rapport
+
+
+def _relativ(sokvag: str, rot: Path) -> str:
+    return Path(sokvag).resolve().relative_to(rot.resolve()).as_posix()
+
+
+def _blocket(dubblett: dict[str, Any], rot: Path) -> Dubblettblock:
+    """Ett block ur jscpd:s rapport, med filerna i bokstavsordning."""
+    sidor = sorted(
+        (
+            _relativ(fil["name"], rot),
+            f"{fil['startLoc']['line']}-{fil['endLoc']['line']}",
+        )
+        for fil in (dubblett["firstFile"], dubblett["secondFile"])
+    )
+    return Dubblettblock(
+        filer=(sidor[0][0], sidor[1][0]),
+        rader=(f"{sidor[0][0]}:{sidor[0][1]}", f"{sidor[1][0]}:{sidor[1][1]}"),
+    )
+
+
+def dubblettblocken(rot: Path, min_tokens: int) -> list[Dubblettblock]:
+    """Blocken som finns i två olika filer. Dubbletter inom en fil ser CodeScene redan."""
+    kataloger = [rot / namn for namn in KATALOGER_FOR_DUBBLETTER if (rot / namn).is_dir()]
+    if not kataloger:
+        return []
+    with tempfile.TemporaryDirectory() as utkatalog:
+        rapport = _kor_jscpd(kataloger, min_tokens, Path(utkatalog))
+    blocken = [_blocket(dubblett, rot) for dubblett in rapport.get("duplicates", [])]
+    return sorted(
+        (block for block in blocken if block.filer[0] != block.filer[1]),
+        key=lambda block: block.rader,
+    )
+
+
+def dubbletterna(blocken: list[Dubblettblock], min_tokens: int) -> dict[str, Any]:
+    """Rapportens del om dubbletterna: tröskeln och antalet block per filpar."""
+    per_par = Counter(block.filer for block in blocken)
+    return {
+        "min_tokens": min_tokens,
+        "par": [
+            {"filer": list(filer), "antal_block": antal} for filer, antal in sorted(per_par.items())
+        ],
+    }
+
+
+# --- Rapporten ---------------------------------------------------------------
+
+
+def mat(rot: Path, paket: str) -> Matningen:
+    """Räknar fram rapporten för paketet under `<rot>/src` och dubbletterna under roten."""
+    beroenden = kontexternas_beroenden(las_importgrafen(rot, paket), paket)
+    min_tokens = min_tokens_ur_baslinjen(rot)
+    blocken = dubblettblocken(rot, min_tokens)
+    rapport = strukturen(beroenden, paket) | {"dubbletter": dubbletterna(blocken, min_tokens)}
+    return Matningen(rapport=rapport, dubblettblock=blocken)
+
+
+def som_json(rapport: dict[str, Any]) -> str:
+    """Rapporten som JSON med sorterade nycklar, så att samma kod ger samma text."""
+    return json.dumps(rapport, sort_keys=True, indent=2, ensure_ascii=False) + "\n"
+
+
+def argumenten(beskrivning: str) -> argparse.Namespace:
+    """Argumenten som både måtten och grinden tar."""
+    tolk = argparse.ArgumentParser(description=beskrivning)
+    tolk.add_argument("--rot", type=Path, default=REPOTS_ROT, help="projektets rot")
+    tolk.add_argument("--paket", default="djpiggvar", help="paketet under <rot>/src")
+    return tolk.parse_args()
+
+
+def main() -> None:
+    args = argumenten("Skriver arkitekturmåtten som JSON (research R42).")
+    sys.stdout.write(som_json(mat(args.rot, args.paket).rapport))
+
+
+if __name__ == "__main__":
+    main()
