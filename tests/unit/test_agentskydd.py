@@ -301,6 +301,7 @@ SKYDDADE = [
     ".mcp.json",
     "agent/start.sh",
     "scripts/agentskydd.py",
+    "scripts/agentbetrodda.py",
     "scripts/agentsession.py",
     "scripts/agentstopp.py",
     "scripts/agenttoken.py",
