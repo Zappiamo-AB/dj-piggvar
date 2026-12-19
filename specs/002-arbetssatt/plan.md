@@ -79,5 +79,5 @@ webbplatsen, och `make arkitektur` gäller den inte.
 2. **Fas 2** (pågår): autonoma sessioner och subagenter.
 3. **Fas 3** (issue #103): uppdelningen av specen och besluten, vertikala PR:er, efterarbete
    utan meddelande och unika id i hela repot. En PR.
-4. **Fas 4** (issue #105 tills den får ett eget kort): arkitekturgrinden (R42). Strukturen och
+4. **Fas 4** (issue #142): arkitekturgrinden (R42). Strukturen och
    grinden först, sedan historiken, spårningen och dubbletterna.

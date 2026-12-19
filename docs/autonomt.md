@@ -181,8 +181,8 @@ slutet av utskriften, och fortsätter.
 **För agenten**: kör `uv sync` och `npm ci` innan du kör `make check` första gången. En ny
 worktree har ingen `node_modules`, och då blir `make check` röd av en orsak som inte har med
 din ändring att göra: målen `lint` och `typecheck` stannar med "node_modules saknas: kör npm
-ci". `npx` körs med `--no-install`, så npm hämtar inget paket från registret (research R34,
-*Provkörningen*, fynd 1, T228). Kör inte `make install`: det
+ci". `npx` körs med `--no-install` för biome och tsc, så npm hämtar inte dem från
+registret (research R34, *Provkörningen*, fynd 1, T228). Kör inte `make install`: det
 hämtar webbläsare, som sandlådan nekar.
 
 **För agenten**: när du inte kommer vidare utan ägaren (en skyddad fil, en otydlig spec, ett

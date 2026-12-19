@@ -173,10 +173,10 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   huvudagenten har startat en autonom session svarar den själv på sessionens frågor, utom
   frågor om säkerhet, krav, arbetssättet och avvikelser från konstitutionen, som går till
   ägaren. Stegen står i skillen `autonom-session` (T233). Stoppreglerna ovan går också
-  alltid till ägaren, och är huvudagenten osäker går frågan till ägaren. Svaret ges i en ny start på samma gren. Varje start godkänns för hand i 1Password,
-  utom när en människa uttryckligen ber om en start utan 1Password (`docs/autonomt.md`,
-  *Utan Touch ID*). Varje fråga och svar, och vem som svarade,
-  står i PR:ens avsnitt *Dialog med den autonoma sessionen*. När sessionen är grön och
+  alltid till ägaren, och är huvudagenten osäker går frågan till ägaren. Svaret ges i en
+  ny start på samma gren. Varje start godkänns för hand i 1Password, utom när en människa
+  uttryckligen ber om en start utan 1Password (`docs/autonomt.md`, *Utan Touch ID*).
+  Varje fråga och svar, och vem som svarade, står i PR:ens avsnitt *Dialog med den autonoma sessionen*. När sessionen är grön och
   utkastets kontroller i CI är klara startar huvudagenten `forgranskare` utan att fråga
   ägaren först.
 - Ändringar i `design-system/` publiceras också till designsystemet i Claude, artefakten
