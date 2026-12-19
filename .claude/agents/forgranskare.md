@@ -5,6 +5,8 @@ tools: Read, Grep, Glob, Bash
 model: inherit
 maxTurns: 40
 color: purple
+skills:
+  - arkitekturgrind
 hooks:
   PreToolUse:
     - matcher: "*"

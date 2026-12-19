@@ -8,6 +8,7 @@ color: green
 skills:
   - kodhalsa
   - lager-och-kontexter
+  - arkitekturgrind
 hooks:
   PreToolUse:
     - matcher: "*"
@@ -35,7 +36,10 @@ förgranskningen eller CodeScene). Uppdraget pekar bara. Läs själv uppgifterna
    `CLAUDE.md`, som du har i kontexten. Skillen `lager-och-kontexter` säger var koden hör
    hemma.
 3. Kör `make check` och rätta tills den är grön, utan varningar från ruff, mypy, tsc, Biome
-   eller import-linter. Är uppgiften synlig på sajten kör du också `make e2e`.
+   eller import-linter. Är uppgiften synlig på sajten kör du också `make e2e`. `make check`
+   kör arkitekturgrinden (`make arkitekturgrind`). Rätta dess fynd som skillen
+   `arkitekturgrind` säger, och kör `make spar <scenario>` när du ändrar flödet i ett
+   acceptansscenario.
 4. Kör kodhälsogranskningen på varje kodfil du har skapat eller ändrat, som skillen
    `kodhalsa` säger, och rätta fynden. Går verktyget inte att nå skriver du det under
    *Kodhälsa*, så kör huvudagenten granskningen.
@@ -96,6 +100,7 @@ Status: klar
 
 ## Kodhälsa
 - `src/djpiggvar/.../fil.py`: <betyg>, <kvarvarande fynd eller "inga fynd">
+- Arkitekturgrinden: <"inga försämringar", eller fynden och raderna med "Bättre:">
 
 ## Val jag gjorde
 - <det som specen inte avgjorde och som du valde, med skälet>
