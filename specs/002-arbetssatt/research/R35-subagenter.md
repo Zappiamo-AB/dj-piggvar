@@ -257,6 +257,32 @@ och lät dem göra bestämda anrop.
   `utforskare`. T229 gäller alltså bara `testskrivare`, `implementerare` och
   `efterarbetare`, och en autonom session får starta de två läsande rollerna.
 
+**Orsaken till att rollens hook inte körde 2026-12-19** (T229, Claude Code 2.1.352,
+sessionerna `djp-111201-37792` och `djp-161411-57696`, en tillfällig worktree från `main`
+där rollernas hook först skrev en rad i en loggfil):
+
+- *Hooken startade aldrig.* Loggraden skrevs inte, varken för ett anrop i taget eller för tre i
+  samma omgång. `testskrivare` fick skriva i `src/` i båda fallen. Antalet anrop per omgång
+  spelar alltså ingen roll. `efterarbetare` stoppades bara av att rollen saknar `Write`.
+- *Utanför sandlådan startade den*, med `-p`, samma flaggor och exakt de inställningar som
+  `agentskydd.py installningar` ger. `python3` och `CLAUDE_PROJECT_DIR` fanns i hookens miljö.
+- *Debugloggen (`--debug-file`) i sandlådan sade varför*: "Skipping frontmatter hooks for
+  agent 'testskrivare': the folder its definition file came from is not trusted (source:
+  projectSettings)", med huvudklonens sökväg. Claude Code räknar en agentdefinition i en
+  länkad worktree som om den kom från huvudklonen, och kör rollens `hooks` bara när den
+  mappen är betrodd. `agent/i_sandladan.sh` betrodde bara worktreen (`$PWD`) i sessionens nya
+  `.claude.json`. Utanför sandlådan är huvudklonen redan betrodd i ägarens konfiguration.
+  `tools` och `skills` i definitionen gällde ändå. Felet syns bara i debugloggen.
+- *Ägarens beslut 2026-12-19*: starten betror också huvudklonen, som den hittar med
+  `git rev-parse --git-common-dir` (T279). Det som Claude Code läser in från huvudklonen är
+  agentdefinitionerna, eftersom inställningarna styrs av `--setting-sources project` och
+  `--settings`.
+- *Provet efter rättelsen 2026-12-19* (session `djp-170139-78090`, rättelsen kopierad till
+  klonen och startad med `DJPIGGVAR_AGENT_FRAN_KLONEN=1`, en worktree från `main`):
+  debugloggen visade "Registered 1 frontmatter hook(s) from agent 'testskrivare'". `Write`
+  till `src/` nekades av rollens hook ("testskrivaren skriver bara under tests/"), och `Write`
+  till `tests/` gick igenom. En autonom session får därför starta alla roller.
+
 **Källa**: transkripten för Orcas arbetsytor i `~/.claude/projects/`, `.github/workflows/agentgranskning.yml`
 (utkast hoppas över) och `.claude/skills/granska-pr/SKILL.md`, lästa 2026-12-13. Claude Codes
 dokumentation om [subagenter](https://code.claude.com/docs/en/sub-agents) och

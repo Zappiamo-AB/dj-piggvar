@@ -18,7 +18,7 @@ rättade ett fynd från CodeScene i samma PR och slutade grön efter drygt två 
 | | |
 |---|---|
 | Skriva | sin worktree, sessionens egen katalog (ny för varje session) och gits data: `objects/`, `refs/`, `logs/` och den egna worktreens gitdata (inte andra worktrees) |
-| Läsa men inte skriva | `.claude/`, `.github/`, `agent/`, `.mcp.json`, `scripts/agenttoken.py`, `scripts/agentprofil.py`, `scripts/agentskydd.py`, `scripts/agentsession.py`, `scripts/agentstopp.py`, `scripts/subagentskydd.py`, `scripts/omradesskydd.py` och allt annat i huvudrepots `.git`: `config`, `hooks`, `commondir`, worktreens `.git` och pekarfilerna för alla worktrees |
+| Läsa men inte skriva | `.claude/`, `.github/`, `agent/`, `.mcp.json`, `scripts/agenttoken.py`, `scripts/agentprofil.py`, `scripts/agentskydd.py`, `scripts/agentbetrodda.py`, `scripts/agentsession.py`, `scripts/agentstopp.py`, `scripts/subagentskydd.py`, `scripts/omradesskydd.py` och allt annat i huvudrepots `.git`: `config`, `hooks`, `commondir`, worktreens `.git` och pekarfilerna för alla worktrees |
 | Inte skapa | ett eget repo (`.git`) någonstans under worktreen |
 | Inte nå | `~/.aws`, `~/.ssh`, ägarens `~/.claude`, nyckelringen, 1Password, Orca, inställningsfilen och sessionens profil |
 | Nätverk | Anthropic, GitHub, PyPI och npm. Allt annat nekas |
@@ -124,7 +124,8 @@ Starten gör det här, i ordning:
    `OP_SESSION_*`) tas bort redan innan sessionens katalog skapas, före första läsningen.
 5. Startar en vakt som stoppar sessionen efter 35 minuter.
 6. Kör `agent/i_sandladan.sh` i sandlådan. Det svarar i förväg på Claude Codes
-   välkomstdialog och på frågan om mappen är betrodd, och startar Claude Code i auto-läget
+   välkomstdialog och på frågan om mappen är betrodd, för både worktreen och huvudklonen
+   (`scripts/agentskydd.py betrodda`), och startar Claude Code i auto-läget
    utan MCP-servrar. Det kopplar också in hookarna från klonen med `--settings`:
    `scripts/agentskydd.py` prövar varje verktygsanrop, och `scripts/agentstopp.py` körs när
    sessionen vill sluta. Sessionens egna användarinställningar läses inte
@@ -179,7 +180,9 @@ slutet av utskriften, och fortsätter.
 
 **För agenten**: kör `uv sync` och `npm ci` innan du kör `make check` första gången. En ny
 worktree har ingen `node_modules`, och då blir `make check` röd av en orsak som inte har med
-din ändring att göra (research R34, *Provkörningen*, fynd 1). Kör inte `make install`: det
+din ändring att göra: målen `lint` och `typecheck` stannar med "node_modules saknas: kör npm
+ci". `npx` körs med `--no-install` för biome och tsc, så npm hämtar inte dem från
+registret (research R34, *Provkörningen*, fynd 1, T228). Kör inte `make install`: det
 hämtar webbläsare, som sandlådan nekar.
 
 **För agenten**: när du inte kommer vidare utan ägaren (en skyddad fil, en otydlig spec, ett
@@ -294,11 +297,13 @@ ombaserar utanför sandlådan.
 - **CodeScene-MCP:n går inte i sandlådan.** Dess verktyg kontrollerar licensen utan att
   använda proxyn (T208). En session kan inte köra `code_health_review` före commit och
   rättar kodhälsan efter kontrollen i CI.
-- **Bara utforskaren och förgranskaren.** `utforskare` och `forgranskare` får startas: de hålls av
-  sandlådan och sessionens hook, och det räcker (ägarens beslut 2026-12-14). Rollernas egna
-  hookar körde däremot inte i sandlådan: `testskrivare` fick skriva i `src/`
-  (T203, research R35, *Prov av subagenter i sandlådan*). En session startar därför inte
-  `testskrivare`, `implementerare` eller `efterarbetare` förrän T229 är löst.
+- **Rollernas hooks kräver att huvudklonen är betrodd.** Claude Code räknar rollernas
+  definitioner som komna från huvudklonen och hoppar över deras hooks, utan annat besked än
+  i debugloggen, när den mappen inte är betrodd (T229, research R35, *Orsaken till att
+  rollens hook inte körde*). Starten betror därför huvudklonen (T279). Provet 2026-12-19
+  visade att `testskrivare` nekas att skriva i `src/` av sin egen hook. Ändras hur Claude
+  Code avgör var en definition kommer ifrån, slutar hookarna tyst att gälla. Pröva med
+  `--debug-file` och raden *Registered … frontmatter hook(s)* efter en uppgradering.
 - **Auto-lägets nekningar syns inte i revisionsspåret.** Klassificeraren i Claude Code
   bedömer anropet efter hooken. Det den nekar står bara i sessionens transkript, under
   `claude/projects/` i sessionens katalog.

@@ -34,6 +34,9 @@ Stop-hooken `scripts/agentstopp.py` (T198), med
 `claude --setting-sources project --settings "$(agentskydd.py installningar <worktree> <logg>)"`.
 Skriptet körs alltså aldrig från worktreen, och sessionens egna användarinställningar läses
 inte. Det använder bara standardbiblioteket och körs med datorns egen `python3`.
+
+Starten skriver också sessionens `.claude.json` med `agentskydd.py betrodda <worktree>`
+(`scripts/agentbetrodda.py`, T279).
 """
 
 # Datorns egen `python3` på macOS är 3.9.
@@ -51,6 +54,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from agentbetrodda import skriver_betrodda
 from agentsession import (
     GRANS_MINUTER,
     NEKA,
@@ -93,6 +97,7 @@ SKYDDADE_FILER = (
     "config/prisregler.toml",
     "docs/doman/ordlista.md",
     "scripts/agentskydd.py",
+    "scripts/agentbetrodda.py",
     "scripts/agentsession.py",
     "scripts/agentstopp.py",
     "scripts/agenttoken.py",
@@ -876,23 +881,38 @@ def visar_fragan(delar: list[str]) -> int:
 
 
 ANVANDNING = (
-    "agentskydd: installningar <worktree> <logg> | hook <worktree> <start> <logg> | fraga <frågan>"
+    "agentskydd: installningar <worktree> <logg> | betrodda <worktree>"
+    " | hook <worktree> <start> <logg> | fraga <frågan>"
 )
 
 
+# Antalet argument efter varje kommando. `fraga` tar ett eller flera.
+ANTAL_ARGUMENT = {"hook": 3, "installningar": 2, "betrodda": 1}
+
+
+def har_ratt_argument(kommando: str, rest: list[str]) -> bool:
+    """Om kommandot finns och har rätt antal argument."""
+    if kommando == "fraga":
+        return bool(rest)
+    return len(rest) == ANTAL_ARGUMENT.get(kommando)
+
+
 def main(argument: list[str]) -> int:
-    """`installningar` skriver inställningarna, `hook` prövar ett anrop och `fraga` visar en
-    fråga till ägaren. Allt annat nekas, så att en felskriven hook inte släpper igenom något."""
+    """`installningar` skriver inställningarna, `betrodda` sessionens `.claude.json`, `hook`
+    prövar ett anrop och `fraga` visar en fråga till ägaren. Allt annat nekas, så att en
+    felskriven hook inte släpper igenom något."""
     kommando = argument[0] if argument else ""
     rest = argument[1:]
-    if kommando == "hook" and len(rest) == 3:
+    if not har_ratt_argument(kommando, rest):
+        print(ANVANDNING, file=sys.stderr)
+        return NEKA
+    if kommando == "hook":
         return provar_anropet(Plats(*rest))
-    if kommando == "installningar" and len(rest) == 2:
+    if kommando == "installningar":
         return skriver_installningarna(*rest)
-    if kommando == "fraga" and rest:
-        return visar_fragan(rest)
-    print(ANVANDNING, file=sys.stderr)
-    return NEKA
+    if kommando == "betrodda":
+        return skriver_betrodda(rest[0])
+    return visar_fragan(rest)
 
 
 if __name__ == "__main__":

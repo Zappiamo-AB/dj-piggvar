@@ -123,8 +123,8 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   `disable-model-invocation`. En ändring i `.claude/agents/` gäller från nästa session.
   Subagenternas svar börjar med `Status:`. Ett svar med
   `Status: kunde inte …`, eller utan statusrad, visas för ägaren och används inte. En autonom
-  session startar inte `testskrivare`, `implementerare` eller `efterarbetare` förrän T229 är
-  klar (research R35, *Prov av subagenter i sandlådan*).
+  session får starta alla roller. Rollernas egna hooks gäller i sandlådan sedan T279, prövat
+  2026-12-19 (research R35, *Orsaken till att rollens hook inte körde*).
 - Lärdomar som gäller Zappiamo utöver det här repot (arbetssätt, verktyg, misstag att undvika)
   hör hemma i företagets kunskapsbank på Google Drive. Huvudagenten föreslår ägaren att spara
   dem med skillen `zappiamo-bibliotekarie`, om sessionen har den, och sparar först efter ett ja.
@@ -172,11 +172,11 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
 - Huvudagenten och en autonom session (research R34, *Huvudagenten som motpart*): när
   huvudagenten har startat en autonom session svarar den själv på sessionens frågor, utom
   frågor om säkerhet, krav, arbetssättet och avvikelser från konstitutionen, som går till
-  ägaren. Stoppreglerna ovan går också alltid till ägaren, och är huvudagenten osäker går
-  frågan till ägaren. Svaret ges i en ny start på samma gren. Varje start godkänns för hand i 1Password,
-  utom när en människa uttryckligen ber om en start utan 1Password (`docs/autonomt.md`,
-  *Utan Touch ID*). Varje fråga och svar, och vem som svarade,
-  står i PR:ens avsnitt *Dialog med den autonoma sessionen*. När sessionen är grön och
+  ägaren. Stegen står i skillen `autonom-session` (T233). Stoppreglerna ovan går också
+  alltid till ägaren, och är huvudagenten osäker går frågan till ägaren. Svaret ges i en
+  ny start på samma gren. Varje start godkänns för hand i 1Password, utom när en människa
+  uttryckligen ber om en start utan 1Password (`docs/autonomt.md`, *Utan Touch ID*).
+  Varje fråga och svar, och vem som svarade, står i PR:ens avsnitt *Dialog med den autonoma sessionen*. När sessionen är grön och
   utkastets kontroller i CI är klara startar huvudagenten `forgranskare` utan att fråga
   ägaren först.
 - Ändringar i `design-system/` publiceras också till designsystemet i Claude, artefakten
