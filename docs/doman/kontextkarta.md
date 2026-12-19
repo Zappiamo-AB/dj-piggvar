@@ -17,8 +17,8 @@ paket under `src/djpiggvar/` med lagren `doman`, `tillampning` och `adaptrar`. B
 | Företaget | `foretaget` | Stöddomän | Zappiamo AB:s uppgifter som ska visas på sajten och i mejlen |
 
 Utöver kontexterna finns:
-- `gemensamt`: en liten delad kärna med värdeobjekten `Organisationsnummer` och `Belopp`, och
-  teknik som alla delar: språkfiler, Jinja2-miljön, loggning och begränsning av anrop.
+- `gemensamt`: en liten delad kärna med värdeobjektet `Organisationsnummer` och teknik som
+  alla delar: språkfiler, Jinja2-miljön, loggning och begränsning av anrop.
 - `ingangar`: kompositionsroten. Lambda-hanterare, kommandon och den lokala servern kopplar
   ihop användningsfall med adaptrar. Ingen affärslogik ligger här.
 

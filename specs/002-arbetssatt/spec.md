@@ -121,9 +121,12 @@ temporärt git-repo, och grinden körs på `main` mot baslinjen.
    **Then** fallerar den och namnger filerna och antalet gemensamma commits.
 4. **Given** att en testfil har ändrats i fler commits än tröskeln i baslinjen, **When**
    `make arkitekturmatt` körs, **Then** listar rapporten testfilen med antalet commits.
-5. **Given** att acceptansscenariot `us1_s3` har ett test, **When** `make spar us1_s3` körs,
-   **Then** skrivs varje anrop mellan kontexternas publicerade moduler ut som text, med
-   anroparens kontext, den anropade funktionen och antalet anrop.
+5. **Given** att acceptansscenariot `us2_s1` har tester som går genom `ingangar` till
+   kontexterna, **When** `make spar us2_s1` körs, **Then** skrivs varje anrop mellan
+   kontexternas publicerade moduler ut som text, med anroparens kontext, den anropade
+   funktionen och antalet anrop. Anrop direkt från ett test skrivs inte ut, och ett scenario
+   utan anrop mellan kontexterna ger raden "Inga anrop mellan kontexterna" (research R42
+   punkt 14).
 6. **Given** att samma block finns i två filer och är längre än tröskeln för jscpd, **When**
    `make arkitekturgrind` körs, **Then** fallerar den och namnger båda filerna och raderna.
 7. **Given** att måtten är bättre än baslinjen, **When** `make arkitekturgrind` körs, **Then**
@@ -138,6 +141,8 @@ temporärt git-repo, och grinden körs på `main` mot baslinjen.
 - En `tasks.md` som saknas i en worktree hoppas över med en varning, som förut (T230).
 - En grund klon utan hela gitloggen ger ett tydligt fel från historiken i stället för mått på
   för få commits (research R42 punkt 5).
+- En historik med färre commits än fönstret i baslinjen ger mått på de commits som finns
+  (research R42 punkt 13).
 - En ny kontext som inte finns i baslinjen räknas som en försämring tills baslinjen har
   uppdaterats med motivering (research R42 punkt 3).
 
