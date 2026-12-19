@@ -363,8 +363,9 @@ Kontrollen följer quickstart.md §9 och §10.
 - [x] Båda mejlen kommer fram inom 5 minuter (SC-004). Förfrågan DP-7B35JF skickades
       2026-12-18 kl. 15.29, och DJ-mejlet har `Date` 14:29:54 UTC, alltså samma minut. Loggen
       har `mejl_skickat` för `dj` och `besokare` med SES-id, och ägaren fick mejlen.
-- [ ] Posten har `radera_efter` satt. Kontrollerat för DP-JHBSG5 2026-12-17, men inte för
-      DP-7B35JF innan den raderades.
+- [x] Posten har `radera_efter` satt. Kontrollerat för DP-JHBSG5 2026-12-17. Det
+      kontrollerades inte för DP-7B35JF innan den raderades, men ägaren godtog DP-JHBSG5 som
+      belägg 2026-12-19.
 - [x] Ett svar på DJ-mejlet går till besökaren (Reply-To). 2026-12-18 gick Tures svar till
       gruppen: Google-gruppen djpiggvar skrev om `Reply-To` till djpiggvar@zappiamo.com och lade
       `[DJ Piggvar]` i ämnet. Ägaren ändrade *Publicera svar till* till *En mottagare som
