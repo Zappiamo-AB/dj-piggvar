@@ -18,7 +18,7 @@ rättade ett fynd från CodeScene i samma PR och slutade grön efter drygt två 
 | | |
 |---|---|
 | Skriva | sin worktree, sessionens egen katalog (ny för varje session) och gits data: `objects/`, `refs/`, `logs/` och den egna worktreens gitdata (inte andra worktrees) |
-| Läsa men inte skriva | `.claude/`, `.github/`, `agent/`, `.mcp.json`, `scripts/agenttoken.py`, `scripts/agentprofil.py`, `scripts/agentskydd.py`, `scripts/agentsession.py`, `scripts/agentstopp.py`, `scripts/subagentskydd.py`, `scripts/omradesskydd.py` och allt annat i huvudrepots `.git`: `config`, `hooks`, `commondir`, worktreens `.git` och pekarfilerna för alla worktrees |
+| Läsa men inte skriva | `.claude/`, `.github/`, `agent/`, `.mcp.json`, `scripts/agenttoken.py`, `scripts/agentprofil.py`, `scripts/agentskydd.py`, `scripts/agentbetrodda.py`, `scripts/agentsession.py`, `scripts/agentstopp.py`, `scripts/subagentskydd.py`, `scripts/omradesskydd.py` och allt annat i huvudrepots `.git`: `config`, `hooks`, `commondir`, worktreens `.git` och pekarfilerna för alla worktrees |
 | Inte skapa | ett eget repo (`.git`) någonstans under worktreen |
 | Inte nå | `~/.aws`, `~/.ssh`, ägarens `~/.claude`, nyckelringen, 1Password, Orca, inställningsfilen och sessionens profil |
 | Nätverk | Anthropic, GitHub, PyPI och npm. Allt annat nekas |
@@ -124,7 +124,8 @@ Starten gör det här, i ordning:
    `OP_SESSION_*`) tas bort redan innan sessionens katalog skapas, före första läsningen.
 5. Startar en vakt som stoppar sessionen efter 35 minuter.
 6. Kör `agent/i_sandladan.sh` i sandlådan. Det svarar i förväg på Claude Codes
-   välkomstdialog och på frågan om mappen är betrodd, och startar Claude Code i auto-läget
+   välkomstdialog och på frågan om mappen är betrodd, för både worktreen och huvudklonen
+   (`scripts/agentskydd.py betrodda`), och startar Claude Code i auto-läget
    utan MCP-servrar. Det kopplar också in hookarna från klonen med `--settings`:
    `scripts/agentskydd.py` prövar varje verktygsanrop, och `scripts/agentstopp.py` körs när
    sessionen vill sluta. Sessionens egna användarinställningar läses inte
