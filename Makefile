@@ -1,5 +1,5 @@
 # DJ Piggvar – vanliga kommandon (quickstart.md). Kör `make help` för en lista.
-.PHONY: help install check lint typecheck arkitektur test sajttest build dev e2e lighthouse synth validera
+.PHONY: help install check lint typecheck arkitektur arkitekturmatt arkitekturgrind test sajttest build dev e2e lighthouse synth validera
 
 INNEHALL ?= ogonblicksbild
 
@@ -9,7 +9,7 @@ INNEHALL ?= ogonblicksbild
 KRAV_NODE_MODULES = @test -d node_modules || { echo 'node_modules saknas: kör npm ci' >&2; exit 1; }
 
 help:  ## Visa kommandona
-	@grep -E '^[a-z]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
+	@grep -E '^[a-z]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
 
 install:  ## Installera Python- och Node-beroenden och Chromium, Firefox och WebKit för Playwright
 	uv sync
@@ -30,6 +30,16 @@ typecheck:  ## mypy --strict och tsc
 arkitektur:  ## Arkitekturkontrollen (constitution VIII)
 	uv run lint-imports
 
+# Rapporten skrivs till stdout, så att baslinjen kan skapas med
+# `make arkitekturmatt > config/arkitektur-baslinje.json` (research R42 punkt 9).
+arkitekturmatt:  ## Arkitekturmåtten som JSON: kontexternas beroenden, cykler och dubbletter
+	$(KRAV_NODE_MODULES)
+	@uv run python scripts/arkitekturmatt.py
+
+arkitekturgrind:  ## Jämför arkitekturmåtten med config/arkitektur-baslinje.json (research R42)
+	$(KRAV_NODE_MODULES)
+	uv run python scripts/arkitekturgrind.py
+
 validera:  ## Validera konfigurationen (prisregler, företagsuppgifter, text-id)
 	uv run python -m djpiggvar.ingangar.validera
 
@@ -43,7 +53,7 @@ build:  ## Bygg dist/ (INNEHALL=ogonblicksbild|sanity)
 sajttest: build  ## Tester av den byggda sajten
 	uv run pytest tests/sajt
 
-check: lint typecheck arkitektur validera test sajttest  ## Allt som CI kör, utom e2e och Lighthouse
+check: lint typecheck arkitektur arkitekturgrind validera test sajttest  ## Allt som CI kör, utom e2e och Lighthouse
 
 dev: build  ## Lokal server på http://localhost:8000 med API och utkorg för mejl
 	uv run python -m djpiggvar.ingangar.dev_server

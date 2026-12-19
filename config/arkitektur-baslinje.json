@@ -1,0 +1,132 @@
+{
+  "cykler": [],
+  "dubbletter": {
+    "min_tokens": 50,
+    "par": []
+  },
+  "ingangar": {
+    "importerar": [
+      "foretaget",
+      "forfragningar",
+      "gemensamt",
+      "innehall",
+      "prissattning",
+      "utskick",
+      "webbplats"
+    ]
+  },
+  "kontexter": {
+    "foretaget": {
+      "fan_in": [
+        "utskick",
+        "webbplats"
+      ],
+      "fan_out": [
+        "gemensamt"
+      ],
+      "instabilitet": 0.33
+    },
+    "forfragningar": {
+      "fan_in": [
+        "utskick"
+      ],
+      "fan_out": [
+        "gemensamt",
+        "prissattning"
+      ],
+      "instabilitet": 0.67
+    },
+    "gemensamt": {
+      "fan_in": [
+        "foretaget",
+        "forfragningar",
+        "utskick",
+        "webbplats"
+      ],
+      "fan_out": [],
+      "instabilitet": 0.0
+    },
+    "innehall": {
+      "fan_in": [
+        "webbplats"
+      ],
+      "fan_out": [],
+      "instabilitet": 0.0
+    },
+    "prissattning": {
+      "fan_in": [
+        "forfragningar",
+        "utskick",
+        "webbplats"
+      ],
+      "fan_out": [],
+      "instabilitet": 0.0
+    },
+    "utskick": {
+      "fan_in": [],
+      "fan_out": [
+        "foretaget",
+        "forfragningar",
+        "gemensamt",
+        "prissattning"
+      ],
+      "instabilitet": 1.0
+    },
+    "webbplats": {
+      "fan_in": [],
+      "fan_out": [
+        "foretaget",
+        "gemensamt",
+        "innehall",
+        "prissattning"
+      ],
+      "instabilitet": 1.0
+    }
+  },
+  "publicerade_moduler": {
+    "djpiggvar.foretaget": {
+      "direkt": [
+        "utskick",
+        "webbplats"
+      ],
+      "indirekt": []
+    },
+    "djpiggvar.forfragningar": {
+      "direkt": [
+        "utskick"
+      ],
+      "indirekt": []
+    },
+    "djpiggvar.gemensamt": {
+      "direkt": [
+        "foretaget",
+        "forfragningar",
+        "utskick",
+        "webbplats"
+      ],
+      "indirekt": []
+    },
+    "djpiggvar.innehall": {
+      "direkt": [
+        "webbplats"
+      ],
+      "indirekt": []
+    },
+    "djpiggvar.prissattning": {
+      "direkt": [
+        "forfragningar",
+        "utskick",
+        "webbplats"
+      ],
+      "indirekt": []
+    },
+    "djpiggvar.utskick": {
+      "direkt": [],
+      "indirekt": []
+    },
+    "djpiggvar.webbplats": {
+      "direkt": [],
+      "indirekt": []
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "cykler": [],
+  "dubbletter": {
+    "min_tokens": 50,
+    "par": []
+  },
+  "ingangar": {
+    "importerar": ["frakt", "kassa"]
+  },
+  "kontexter": {
+    "frakt": {"fan_in": [], "fan_out": ["kassa"], "instabilitet": 1.0},
+    "kassa": {"fan_in": ["frakt"], "fan_out": ["lager"], "instabilitet": 0.5},
+    "lager": {"fan_in": ["kassa"], "fan_out": [], "instabilitet": 0.0}
+  },
+  "publicerade_moduler": {
+    "matpaket.frakt": {"direkt": [], "indirekt": []},
+    "matpaket.kassa": {"direkt": ["frakt"], "indirekt": []},
+    "matpaket.lager": {"direkt": ["kassa"], "indirekt": ["frakt"]}
+  }
+}

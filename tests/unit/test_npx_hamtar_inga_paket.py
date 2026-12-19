@@ -2,7 +2,8 @@
 
 I en worktree utan `node_modules` hämtade `npx biome` npm-paketet `biome`, som är ett annat
 paket än `@biomejs/biome`, och körde det. Målen `lint` och `typecheck` ska i stället fallera
-med ett fel som säger att `npm ci` saknas.
+med ett fel som säger att `npm ci` saknas, och likaså `arkitekturmatt` och `arkitekturgrind`,
+som kör jscpd (T276).
 
 Testerna kör målen i en kopia av repots Makefile, `scripts/` och `frontend/` i `tmp_path`,
 utan `node_modules`. `uv` byts mot ett skript som lyckas, så att bara Node-stegen prövas.
@@ -21,7 +22,7 @@ ROT = Path(__file__).resolve().parents[2]
 MAKEFILE = ROT / "Makefile"
 CI = ROT / ".github" / "workflows" / "ci.yml"
 REGISTER_SOM_INTE_SVARAR = "http://127.0.0.1:9/"
-MALEN = ["lint", "typecheck"]
+MALEN = ["lint", "typecheck", "arkitekturmatt", "arkitekturgrind"]  # jscpd (T276)
 ANROPEN = [
     (MAKEFILE, "biome"),
     (MAKEFILE, "tsc"),

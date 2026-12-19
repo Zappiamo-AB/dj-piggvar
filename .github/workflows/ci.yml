@@ -57,6 +57,8 @@ jobs:
           npx --no-install biome check frontend/src
       - name: Arkitekturkontroll (import-linter)
         run: uv run lint-imports
+      - name: Arkitekturgrind
+        run: make arkitekturgrind
       - name: Validera prisregler, företagsuppgifter och text-id (T047)
         run: uv run python -m djpiggvar.ingangar.validera
       - name: Tester med grentäckning

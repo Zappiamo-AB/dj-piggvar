@@ -63,6 +63,26 @@ koden i `src/` Python, och grimp, som import-linter bygger på, ger samma grafer
    ett nytt beroende. Det blir en senare uppgift, och prövas först när trafiken växer eller
    felsökningen behöver det.
 
+**Preciseringar för första PR:en** (ägarens beslut 2026-12-19, issue #142, T272, T273, T276):
+
+7. **Fan-in och fan-out som mängder.** Baslinjen lagrar vilka kontexter som importerar och
+   importeras per kontext, inte bara antalet. En ny kontext i någon av mängderna ger ett fynd.
+   Instabiliteten och de indirekta användarna av publicerade moduler står bara i rapporten och
+   styr inte grinden.
+8. **Dubbletter per filpar.** Baslinjen lagrar jscpd:s tröskel (standard 50 tokens) och antalet
+   dubblerade block per filpar, eftersom radnummer flyttar sig. Ett nytt filpar, eller fler
+   block i ett befintligt par, ger ett fynd som namnger båda filerna och raderna. jscpd körs
+   över `src/` och `frontend/src/`.
+9. **En rapport på stdout.** `make arkitekturmatt` skriver JSON till stdout, med dubbletterna
+   som en egen del. `make arkitekturgrind` räknar fram rapporten själv. Bara baslinjen checkas
+   in.
+10. **Kompositionsroten och typimporter.** `djpiggvar.ingangar` räknas inte som kontext i
+    fan-in, fan-out och cykler, men rapporten listar separat vilka kontexter den importerar.
+    Importer under `TYPE_CHECKING` räknas inte, som i import-linter, så att `make arkitektur`
+    och `make arkitekturgrind` räknar med samma graf.
+11. **I CI** körs grinden som ett eget steg direkt efter import-linter i jobbet för lint och
+    tester. Hela gitloggen behövs först med historiken (T274).
+
 **Beroenden**: grimp finns redan i `uv.lock` genom import-linter och blir ett direkt
 utvecklingsberoende, eftersom skriptet använder det själv. jscpd är nytt, ett
 utvecklingsberoende från npm, och körs med `npx --no-install` (T228). Inget av dem körs i
