@@ -2,6 +2,7 @@
 
 import io
 import json
+import os
 import shlex
 import subprocess
 import sys
@@ -935,3 +936,74 @@ def test_kommandot_installningar_kraver_en_logg_utanfor_worktreen(
 ) -> None:
     assert skript.main(["installningar", "/w/gren", logg]) == 2
     assert capsys.readouterr().out == ""
+
+
+# --- Sessionens .claude.json betror worktreen och huvudklonen (research R35, T279) -----------
+
+
+def _kor_git(katalog: Path, *argument: str) -> None:
+    """Kör git i katalogen utan användarens egen git-konfiguration."""
+    miljo = {
+        **os.environ,
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_AUTHOR_NAME": "Test",
+        "GIT_AUTHOR_EMAIL": "test@example.com",
+        "GIT_COMMITTER_NAME": "Test",
+        "GIT_COMMITTER_EMAIL": "test@example.com",
+    }
+    subprocess.run(["git", *argument], cwd=katalog, env=miljo, check=True, capture_output=True)
+
+
+@pytest.fixture
+def huvudklon(tmp_path: Path) -> Path:
+    """Ett git-repo med en första commit, så att det går att lägga till en worktree."""
+    huvud = tmp_path.resolve() / "huvud"
+    huvud.mkdir()
+    _kor_git(huvud, "init", "-q")
+    _kor_git(huvud, "commit", "-q", "--allow-empty", "-m", "start")
+    return huvud
+
+
+@pytest.fixture
+def lankad_worktree(huvudklon: Path) -> Path:
+    """En länkad worktree bredvid huvudklonen, som sandlådans worktrees."""
+    annan = huvudklon.parent / "annan"
+    _kor_git(huvudklon, "worktree", "add", "-q", "-b", "annan", str(annan))
+    return annan
+
+
+def _betrodda_mappar(*mappar: Path) -> dict[str, Any]:
+    projekt = {str(mapp): {"hasTrustDialogAccepted": True} for mapp in mappar}
+    return {"hasCompletedOnboarding": True, "projects": projekt}
+
+
+def _claude_json(worktree: Path, capsys: pytest.CaptureFixture[str]) -> dict[str, Any]:
+    assert skript.main(["betrodda", str(worktree)]) == 0
+    return dict(json.loads(capsys.readouterr().out))
+
+
+def test_en_lankad_worktree_betror_worktreen_och_huvudklonen(
+    huvudklon: Path, lankad_worktree: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Claude Code kör rollens hooks bara när huvudklonen, där definitionen räknas komma
+    ifrån, är betrodd (research R35, *Orsaken till att rollens hook inte körde*)."""
+    forvantat = _betrodda_mappar(lankad_worktree, huvudklon)
+    assert _claude_json(lankad_worktree, capsys) == forvantat
+
+
+def test_huvudklonen_sjalv_betror_en_mapp(
+    huvudklon: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _claude_json(huvudklon, capsys) == _betrodda_mappar(huvudklon)
+
+
+def test_en_katalog_som_inte_ar_ett_git_repo_ger_ett_fel_och_ingen_fil(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    katalog = tmp_path.resolve() / "inget-repo"
+    katalog.mkdir()
+    assert skript.main(["betrodda", str(katalog)]) == 2
+    utskrift = capsys.readouterr()
+    assert utskrift.out == ""
+    assert skript.ANVANDNING not in utskrift.err, "felet ska gälla git-repot, inte argumenten"
