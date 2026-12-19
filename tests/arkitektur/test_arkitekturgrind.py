@@ -1,4 +1,4 @@
-"""Arkitekturgrinden: måtten jämförs med baslinjen (T273, T276, spec 002 US4, research R42).
+"""Arkitekturgrinden: måtten jämförs med baslinjen (T273, T276, T282, spec 002 US4, R42).
 
 Skriptet `scripts/arkitekturgrind.py` körs mot paketfixturen i `conftest.py` med
 `--rot <projektet> --paket matpaket`. Det räknar fram rapporten själv och jämför den med
@@ -145,6 +145,29 @@ def test_kompositionsroten_far_importera_fler_kontexter(
     resultat = kor_skript("arkitekturgrind", matprojekt)
 
     assert resultat.returncode == 0, _utskriften(resultat)
+
+
+def _baslinje_med_cykeln_utan_frakt(projekt: Path) -> dict[str, Any]:
+    """Baslinjen när lager importerar frakt, men med cykeln som den var före frakt (T282)."""
+    data = _baslinje(projekt)
+    data["kontexter"]["lager"]["fan_out"] = ["frakt"]
+    data["kontexter"]["frakt"]["fan_in"] = ["lager"]
+    data["cykler"] = [["kassa", "lager"]]
+    return data
+
+
+def test_us4_s1_en_cykel_som_vaxer_namnger_den_nya_kontexten_i_cykeln(
+    kor_skript: KorSkript, matprojekt: Path
+) -> None:
+    _skriv(matprojekt, "src/matpaket/lager/fraktkoll.py", "from matpaket.frakt import boka\n")
+    _skriv_baslinje(matprojekt, _baslinje_med_cykeln_utan_frakt(matprojekt))
+
+    resultat = kor_skript("arkitekturgrind", matprojekt)
+
+    assert resultat.returncode != 0
+    assert _rader_med(resultat, "cykel", "frakt"), _utskriften(resultat)
+    assert not _rader_med(resultat, "ny cykel"), _utskriften(resultat)
+    assert not _rader_med(resultat, "bättre", "cykel"), _utskriften(resultat)
 
 
 @pytest.mark.parametrize("sprak", ["python", "typescript"])
