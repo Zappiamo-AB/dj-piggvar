@@ -136,6 +136,7 @@ T277 kommer i nästa PR.
 - [ ] T280 [US4] Kommentarerna `jscpd:ignore-start` och `jscpd:ignore-end` under `src/` och `frontend/src/` ger ett fynd i `make arkitekturgrind`, så att en dubblett inte kan döljas i koden (förgranskningen av #143). Förutsätter T276
 - [ ] T281 [US4] Att uppdatera baslinjen behåller tröskeln för jscpd: `make arkitekturmatt > config/arkitektur-baslinje.json` tömmer filen innan skriptet läser den, så tröskeln faller tillbaka till 50. Uppdateringen får ett eget mål, eller rapporten skrivs till en temporär fil först (förgranskningen av #143). Förutsätter T273
 - [ ] T282 [US4] En cykel som växer med en kontext ger ett fynd om den nya kontexten i cykeln, i stället för en ny cykel och raden "Bättre" om den gamla (förgranskningen av #143). Förutsätter T273
+- [ ] T283 [US4] Kontrollera om jscpd 5.4.4 hoppar över stora filer utan att säga något (`--max-lines`, `--max-size`), och ange i så fall gränserna uttryckligen i `scripts/arkitekturmatt.py`, så att en dubblett i en stor fil märks (agentgranskningen av #143). Förutsätter T276
 - [ ] T278 Telemetri i drift (research R42 punkt 6): pröva spårning med X-Ray per adapter i Lambda när trafiken växer eller felsökningen behöver det. Rör AWS och ett nytt beroende, så ägaren godkänner först. *(Senare. Fas 4 kan stängas utan den, om ägaren flyttar den.)*
 
 ---
