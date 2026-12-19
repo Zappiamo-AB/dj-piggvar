@@ -119,7 +119,7 @@ temporärt git-repo, och grinden körs på `main` mot baslinjen.
 3. **Given** att två filer i olika kontexter har ändrats i samma commit så ofta som tröskeln
    i baslinjen anger, och paret inte finns i baslinjen, **When** `make arkitekturgrind` körs,
    **Then** fallerar den och namnger filerna och antalet gemensamma commits.
-4. **Given** att en testfil har ändrats i fler commits än tröskeln i baslinjen, **When**
+4. **Given** att en testfil har ändrats i minst så många commits som tröskeln i baslinjen, **When**
    `make arkitekturmatt` körs, **Then** listar rapporten testfilen med antalet commits.
 5. **Given** att acceptansscenariot `us2_s1` har tester som går genom `ingangar` till
    kontexterna, **When** `make spar us2_s1` körs, **Then** skrivs varje anrop mellan
