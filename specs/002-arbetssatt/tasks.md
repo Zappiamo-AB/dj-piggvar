@@ -123,6 +123,10 @@ huvudagenten (research R34, R35, R36)
 **Purpose**: User story 4. Deterministisk återkoppling om arkitekturen, med en baslinje som
 spärrhake (research R42)
 
+**Ordning** (ägarens beslut 2026-12-19): första PR:en är T272, T273 och T276, så att grinden
+stoppar försämringar så snart som möjligt. Den går före annan funktionalitet. T274, T275 och
+T277 kommer i nästa PR.
+
 - [ ] T272 [US4] Strukturen (research R42 punkt 1, spec 002 US4 scenario 1, 2, 7 och 8): `scripts/arkitekturmatt.py` läser importgrafen för `src/djpiggvar/` med grimp och räknar per kontext fan-in, fan-out, instabilitet och cykler mellan kontexter, och per publicerad modul vilka kontexter som använder den direkt och indirekt. Rapporten är JSON med sorterade nycklar. `make arkitekturmatt` skriver den. Tester i `tests/arkitektur/` mot en egen paketfixtur skrivs först. `grimp` blir ett direkt utvecklingsberoende i `pyproject.toml`
 - [ ] T273 [US4] Grinden och baslinjen (research R42 punkt 2 och 3, spec 002 US4 scenario 1, 2 och 7, FR-008, FR-009): `make arkitekturgrind` jämför rapporten med `config/arkitektur-baslinje.json` och ger ett fynd per försämring, och skriver vilka mått som blev bättre utan att ändra baslinjen. Baslinjen skapas från `main` och läggs bland de skyddade filerna i `scripts/agentprofil.py` och `scripts/agentskydd.py` och i `docs/autonomt.md`. Grinden körs i `make check` och i `ci.yml`. Förutsätter T272. Ägaren godkänner ändringen i `ci.yml`
 - [ ] T274 [US4] Historiken (research R42 punkt 1 och 4, spec 002 US4 scenario 3 och 4): rapporten får ändringsfrekvens per fil, par av filer i olika kontexter som ändras i samma commit och testfiler som ändras ofta, ur `git log --numstat` utan avbockningarna. Trösklarna står i baslinjen. En grund klon ger ett tydligt fel (spec 002 US4, *Edge Cases*), och jobbet i CI hämtar hela gitloggen. Tester mot ett temporärt git-repo skrivs först. Förutsätter T273
