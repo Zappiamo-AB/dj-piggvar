@@ -170,6 +170,30 @@ def test_us4_s1_en_cykel_som_vaxer_namnger_den_nya_kontexten_i_cykeln(
     assert not _rader_med(resultat, "bättre", "cykel"), _utskriften(resultat)
 
 
+def _baslinje_med_frakt_i_cykeln(projekt: Path) -> dict[str, Any]:
+    """Baslinjen när lager importerar kassa, men med frakt kvar i cykeln (T282)."""
+    data = _baslinje(projekt)
+    data["kontexter"]["lager"]["fan_out"] = ["frakt", "kassa"]
+    data["kontexter"]["frakt"]["fan_in"] = ["lager"]
+    data["kontexter"]["kassa"]["fan_in"] = ["frakt", "lager"]
+    data["publicerade_moduler"]["matpaket.kassa"]["direkt"] = ["frakt", "lager"]
+    data["cykler"] = [["frakt", "kassa", "lager"]]
+    return data
+
+
+def test_us4_s1_en_cykel_som_krymper_ger_battre_om_kontexten_som_lamnade_cykeln(
+    kor_skript: KorSkript, matprojekt: Path
+) -> None:
+    _skriv(matprojekt, "src/matpaket/lager/pris.py", "from matpaket.kassa import summa\n")
+    _skriv_baslinje(matprojekt, _baslinje_med_frakt_i_cykeln(matprojekt))
+
+    resultat = kor_skript("arkitekturgrind", matprojekt)
+
+    assert resultat.returncode == 0, _utskriften(resultat)
+    assert not _rader_med(resultat, "ny cykel"), _utskriften(resultat)
+    assert _rader_med(resultat, "bättre", "cykel", "frakt"), _utskriften(resultat)
+
+
 @pytest.mark.parametrize("sprak", ["python", "typescript"])
 def test_us4_s6_ny_dubblett_fallerar_och_namnger_bada_filerna_och_raderna(
     sprak: str, kor_skript: KorSkript, lagg_till_dubblett: LaggTillDubblett, matprojekt: Path
