@@ -3,6 +3,10 @@
 
 INNEHALL ?= ogonblicksbild
 
+# npx hämtar aldrig paket (T228): utan node_modules stannar målet med ett tydligt fel,
+# i stället för att npm hämtar ett paket med samma namn från registret.
+KRAV_NODE_MODULES = @test -d node_modules || { echo 'node_modules saknas: kör npm ci' >&2; exit 1; }
+
 help:  ## Visa kommandona
 	@grep -E '^[a-z]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
 
@@ -14,11 +18,13 @@ install:  ## Installera Python- och Node-beroenden och Chromium, Firefox och Web
 lint:  ## ruff och Biome
 	uv run ruff check .
 	uv run ruff format --check .
-	npx biome check frontend/src
+	$(KRAV_NODE_MODULES)
+	npx --no-install biome check frontend/src
 
 typecheck:  ## mypy --strict och tsc
 	uv run mypy
-	npx tsc -p frontend/tsconfig.json --noEmit
+	$(KRAV_NODE_MODULES)
+	npx --no-install tsc -p frontend/tsconfig.json --noEmit
 
 arkitektur:  ## Arkitekturkontrollen (constitution VIII)
 	uv run lint-imports
