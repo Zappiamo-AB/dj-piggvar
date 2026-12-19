@@ -21,7 +21,7 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | Prisrad | `Prisrad` | Prissättning | Värdeobjekt | En rad i prisförslaget: grundpaket, extra timmar, ett tillval eller resa |
 | Exklusive resa | `exklusive_resa` | Prissättning | Märkning | Resekostnaden lämnas i DJ Piggvars svar |
 | Exklusive tillval | `exklusive_tillval` | Prissättning | Märkning | De valda tillvalen utan pris, i prisreglernas ordning. Varje ger märkningen "exklusive <tillval>" med tillvalets namn i märkningen (`tillval_i_markning`), till exempel "exklusive rökmaskin" |
-| Kräver kompletterande offert | `kraver_kompletterande_offert` | Prissättning | Märkning | Prisförslaget saknar ett belopp (resa eller tillval) |
+| Kräver kompletterande offert | `kraver_kompletterande_offert` | Prissättning | Märkning | Prisförslaget saknar ett belopp (resa eller tillval). I DJ-mejlet står det för kunden som "Priset är inte komplett …" och i ämnet "[Pris kompletteras i svaret]" (US2-4) |
 | Visa rad | `visa_rad` | Prissättning | Regel | Om resezonen får en resarad i prisförslaget. Falskt för Linköping, där resan alltid ingår |
 | Fältfel | `Faltfel` | Prissättning | Värdeobjekt | Ett fel i ett fält i prisförfrågan, med id för felmeddelandet i språkfilen |
 | Ogiltig prisförfrågan | `OgiltigPrisforfragan` | Prissättning | Undantag | Prisförfrågan bryter mot en eller flera regler, med alla fältfel. Inget prisförslag räknas ut |
