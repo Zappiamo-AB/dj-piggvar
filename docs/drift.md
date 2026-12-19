@@ -365,11 +365,11 @@ Kontrollen följer quickstart.md §9 och §10.
       har `mejl_skickat` för `dj` och `besokare` med SES-id, och ägaren fick mejlen.
 - [ ] Posten har `radera_efter` satt. Kontrollerat för DP-JHBSG5 2026-12-17, men inte för
       DP-7B35JF innan den raderades.
-- [ ] Ett svar på DJ-mejlet går till besökaren (Reply-To). 2026-12-18 gick Tures svar till
+- [x] Ett svar på DJ-mejlet går till besökaren (Reply-To). 2026-12-18 gick Tures svar till
       gruppen: Google-gruppen djpiggvar skrev om `Reply-To` till djpiggvar@zappiamo.com och lade
       `[DJ Piggvar]` i ämnet. Ägaren ändrade *Publicera svar till* till *En mottagare som
-      avsändaren väljer*. Prövas med nästa testförfrågan.
-- [ ] Larmet når djpiggvar@zappiamo.se. Larmet `KonInteTom` gick till ALARM 2026-12-18 när två
+      avsändaren väljer*. 2026-12-19 kom svaret på DJ-mejlet för DP-2MSGKF fram till besökaren.
+- [ ] Larmet når djpiggvar@zappiamo.se (flyttat till T271, ägarens beslut 2026-12-19). Larmet `KonInteTom` gick till ALARM 2026-12-18 när två
       misslyckade utskick låg i kön, men prenumerationen på larmämnet är obekräftad (§4) och SNS
       spärrar adressen efter en studs 2026-12-17. Ett supportärende hos AWS är öppet.
 
@@ -423,3 +423,4 @@ Så gick felsökningen, som stöd för nästa gång:
 | 2026-12-18 | Testförfrågan i produktion (T081) | Jonas | DP-7B35JF: båda mejlen skickade och mottagna efter #131 (T261) |
 | 2026-12-18 | Städning efter T081 | Claude | Kön för misslyckade utskick tömd, DP-JHBSG5, DP-R1VMM1 och DP-7B35JF raderade ur tabellen |
 | 2026-12-18 | Gruppens svarsinställning | Jonas | Svar på DJ-mejlet gick till gruppen, inte till besökaren. *Publicera svar till* ändrad till *En mottagare som avsändaren väljer*, ej prövad än |
+| 2026-12-19 | Testförfrågan i produktion (T081) | Jonas | DP-2MSGKF: svaret på DJ-mejlet kom fram till besökaren. Testbokningarna raderade efteråt |
