@@ -191,12 +191,19 @@ def min_tokens_ur_baslinjen(rot: Path) -> int:
 
 
 def _kor_jscpd(kataloger: list[Path], min_tokens: int, utkatalog: Path) -> dict[str, Any]:
-    """Kör jscpd från repots node_modules, utan att hämta paket (T228), och läser JSON-rapporten."""
+    """Kör jscpd från repots node_modules, utan att hämta paket (T228), och läser JSON-rapporten.
+
+    jscpd läser själv en konfigfil i arbetskatalogen och följer `.gitignore`. Ingen av dem
+    får gömma dubbletter (T276), så jscpd körs i den tomma utkatalogen med `--no-gitignore`.
+    """
     kommando = [
         "npx",
+        "--prefix",
+        str(REPOTS_ROT),
         "--no-install",
         "jscpd",
         "--silent",
+        "--no-gitignore",
         "--absolute",
         "--format",
         "python,typescript",
@@ -208,7 +215,7 @@ def _kor_jscpd(kataloger: list[Path], min_tokens: int, utkatalog: Path) -> dict[
         str(utkatalog),
         *(str(katalog) for katalog in kataloger),
     ]
-    resultat = subprocess.run(kommando, cwd=REPOTS_ROT, capture_output=True, text=True, check=False)
+    resultat = subprocess.run(kommando, cwd=utkatalog, capture_output=True, text=True, check=False)
     if resultat.returncode != 0:
         raise SystemExit(f"jscpd misslyckades:\n{resultat.stdout}{resultat.stderr}")
     rapport: dict[str, Any] = json.loads(
