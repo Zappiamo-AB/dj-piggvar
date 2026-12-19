@@ -151,6 +151,7 @@ beslut 2026-12-19), från issue #85, #87, #128 och #129 och fas 4.
 - [ ] T286 Versionen av uv (issue #128): avgör om uv uppgraderas lokalt så att `required-version` kan sättas under `[tool.uv]`, eller om låsfilen låses om från `main` när en för gammal uv har skrivit om den. Ägaren beslutar
 - [ ] T287 Versionerna av verktygen på datorn (issue #129): nono, Node.js, cs-mcp med flera. Avgör om planen anger en lägsta eller exakt version och om `agent/start.sh` stannar när `nono --version` inte stämmer. Ägaren beslutar
 
+- [ ] T288 Testtäckning för fler nivåer (ägarens beslut 2026-12-20): i dag mäter `make test` bara Python i `src/djpiggvar/` (91 % totalt den 2026-12-20), med 100 % som gräns bara för prislogiken (T165). `tests/sajt` kör byggsteget i en egen process, så `webbplats/tillampning/bygg.py`, `bilder.py` och `ingangar/bygg.py` står på 0 %. Mät `tests/sajt` med täckning för underprocesser, lägg till `scripts/` som egen källa i rapporten, och inför en spärrhake: totalen får inte sjunka under en baslinje i repot, som arkitekturgrinden. TypeScript i `frontend/src/` saknar enhetstester och mäts inte; avgör om det behövs. Börjar med ett tillägg i spec 002 och ett beslut i research
 ---
 
 ## Notes
