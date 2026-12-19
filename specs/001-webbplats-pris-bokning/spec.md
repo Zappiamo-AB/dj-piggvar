@@ -112,9 +112,9 @@ fram med korrekt innehåll och att förfrågan finns sparad.
    är en förfrågan och inte en bekräftad bokning, och att DJ Piggvar återkommer.
 4. **Given** förfrågan innehåller ett tillval utan pris (silent disco eller rökmaskin) eller en
    plats utanför prisområdena, **When** DJ Piggvar får mejlet, **Then** står det överst i
-   mejlet "Priset är inte komplett. DJ Piggvar sätter pris på det här i svaret:" med en rad
-   för varje del som saknar pris ("Resa (platsen ligger utanför prisområdena)", "Silent disco",
-   "Rökmaskin"), och ämnet börjar med "[Pris kompletteras i svaret]". Texten är skriven så att
+   mejlet, under rubriken (US2-14), "Priset är inte komplett. DJ Piggvar sätter pris på det här
+   i svaret:" med en rad för varje del som saknar pris ("Resa (platsen ligger utanför
+   prisområdena)", "Silent disco", "Rökmaskin"), och ämnet börjar med "[Pris kompletteras i svaret]". Texten är skriven så att
    kunden förstår den när DJ:ns svar citerar mejlet. *(Ändrad i revision 9.)*
 5. **Given** ett obligatoriskt fält saknas eller e-postadressen är ogiltig, **When** besökaren
    skickar, **Then** markeras felet vid fältet och inget skickas.
