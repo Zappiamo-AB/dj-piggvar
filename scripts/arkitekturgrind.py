@@ -1,4 +1,4 @@
-"""Arkitekturgrinden: måtten jämförs med baslinjen (T273, T276, research R42 punkt 2 och 3).
+"""Arkitekturgrinden: måtten jämförs med baslinjen (T273, T274, T276, T280, T282, R42).
 
 Grinden räknar fram rapporten med `arkitekturmatt.py` och jämför den med
 `config/arkitektur-baslinje.json`. Varje försämring blir ett fynd som namnger kontexten,
@@ -6,12 +6,15 @@ cykeln eller filerna, värdet och baslinjens värde:
 
 - en kontext som inte finns i baslinjen,
 - en ny kontext bland dem som importerar en kontext (fan-in) eller som den importerar (fan-out),
-- en ny cykel mellan kontexter,
-- ett nytt filpar med dubbletter, eller fler block i ett par än i baslinjen.
+- en ny cykel mellan kontexter, eller en ny kontext i en cykel som finns i baslinjen,
+- ett nytt filpar med dubbletter, eller fler block i ett par än i baslinjen,
+- en kommentar `jscpd:ignore-start` eller `jscpd:ignore-end`, som gömmer dubbletter för jscpd,
+- ett nytt par filer i olika kontexter som ändras ihop minst så ofta som tröskeln anger.
 
-Instabiliteten, de publicerade modulernas användare och kompositionsroten styr inte grinden
-(research R42 punkt 7 och 10). Det som blev bättre skrivs ut med ett förslag att uppdatera
-baslinjen, men grinden ändrar den aldrig själv. Returkoden är 1 när något blev sämre.
+Instabiliteten, de publicerade modulernas användare, kompositionsroten, ändringsfrekvensen och
+de ofta ändrade testfilerna styr inte grinden (research R42 punkt 7, 10 och 13). Det som blev
+bättre skrivs ut med ett förslag att uppdatera baslinjen, men grinden ändrar den aldrig själv.
+Returkoden är 1 när något blev sämre.
 
     uv run python scripts/arkitekturgrind.py [--rot KATALOG] [--paket NAMN]
 """
@@ -25,12 +28,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from arkitekturmatt import BASLINJEN, Dubblettblock, argumenten, mat
+from arkitekturmatt import BASLINJEN, Dubblettblock, Matningen, argumenten, mat
 
-UPPDATERA = (
-    "Uppdatera baslinjen med `make arkitekturmatt > config/arkitektur-baslinje.json` och "
-    "motivera ändringen i PR:en."
-)
+UPPDATERA = "Uppdatera baslinjen med `make arkitekturbaslinje` och motivera ändringen i PR:en."
 
 
 @dataclass
@@ -94,15 +94,48 @@ def jamfor_kontexterna(nu: dict[str, Any], bas: dict[str, Any], fynd: Jamforelse
 # --- Cyklerna ----------------------------------------------------------------
 
 
-def jamfor_cyklerna(nu: list[list[str]], bas: list[list[str]], fynd: Jamforelsen) -> None:
-    cykler_nu = {tuple(sorted(cykel)) for cykel in nu}
-    cykler_bas = {tuple(sorted(cykel)) for cykel in bas}
-    for cykel in sorted(cykler_nu - cykler_bas):
-        fynd.samre.append(f"Försämring: ny cykel mellan kontexterna {', '.join(cykel)}")
-    for cykel in sorted(cykler_bas - cykler_nu):
+Cykel = frozenset[str]
+
+
+def _namnen(cykel: Cykel) -> str:
+    return ", ".join(sorted(cykel))
+
+
+def _jamfor_ny_cykel(cykel: Cykel, cykler_bas: set[Cykel], fynd: Jamforelsen) -> None:
+    """En cykel som inte finns i baslinjen: helt ny, större eller mindre än en i baslinjen."""
+    mindre = [gammal for gammal in cykler_bas if gammal < cykel]
+    storre = [gammal for gammal in cykler_bas if cykel < gammal]
+    if storre:
         fynd.battre.append(
-            f"Bättre: cykeln mellan kontexterna {', '.join(cykel)} finns inte längre"
+            f"Bättre: cykeln mellan kontexterna {_namnen(storre[0])} har krympt till "
+            f"{_namnen(cykel)}"
         )
+    elif mindre:
+        nya = cykel - frozenset().union(*mindre)
+        fynd.samre.append(
+            f"Försämring: cykeln mellan kontexterna {'; '.join(sorted(map(_namnen, mindre)))} "
+            f"har vuxit till {_namnen(cykel)}, nya kontexter i cykeln: {_namnen(nya) or 'inga'}"
+        )
+    else:
+        fynd.samre.append(f"Försämring: ny cykel mellan kontexterna {_namnen(cykel)}")
+
+
+def _finns_kvar_i_nagon(cykel: Cykel, cykler: set[Cykel]) -> bool:
+    """Om cykeln, eller en större eller mindre cykel med samma kontexter, finns bland cyklerna."""
+    return any(cykel <= annan or annan <= cykel for annan in cykler)
+
+
+def jamfor_cyklerna(nu: list[list[str]], bas: list[list[str]], fynd: Jamforelsen) -> None:
+    """Jämför cyklerna. En cykel som har vuxit eller krympt jämförs med den gamla (T282)."""
+    cykler_nu = {frozenset(cykel) for cykel in nu}
+    cykler_bas = {frozenset(cykel) for cykel in bas}
+    for cykel in sorted(cykler_nu - cykler_bas, key=_namnen):
+        _jamfor_ny_cykel(cykel, cykler_bas, fynd)
+    for cykel in sorted(cykler_bas - cykler_nu, key=_namnen):
+        if not _finns_kvar_i_nagon(cykel, cykler_nu):
+            fynd.battre.append(
+                f"Bättre: cykeln mellan kontexterna {_namnen(cykel)} finns inte längre"
+            )
 
 
 # --- Dubbletterna ------------------------------------------------------------
@@ -140,23 +173,61 @@ def jamfor_dubbletterna(
             fynd.battre.append(f"Bättre: {varden}")
 
 
+def jamfor_ignore(ignorerade: list[str], fynd: Jamforelsen) -> None:
+    """Varje kommentar som gömmer dubbletter för jscpd är en försämring (T280)."""
+    for rad in ignorerade:
+        fynd.samre.append(
+            f"Försämring: {rad} har jscpd:ignore, som gömmer dubbletter för grinden. "
+            "Ta bort kommentaren och rätta dubbletten."
+        )
+
+
+# --- Historiken --------------------------------------------------------------
+
+
+def _antal_commits_per_par(par: list[dict[str, Any]]) -> dict[tuple[str, ...], int]:
+    return {tuple(sorted(rad["filer"])): int(rad["antal_commits"]) for rad in par}
+
+
+def jamfor_historiken(
+    nu: list[dict[str, Any]], bas: list[dict[str, Any]], fynd: Jamforelsen
+) -> None:
+    """Ett nytt par filer i olika kontexter över tröskeln är en försämring (R42 punkt 13)."""
+    antal_nu = _antal_commits_per_par(nu)
+    antal_bas = _antal_commits_per_par(bas)
+    for par in sorted(set(antal_nu) - set(antal_bas)):
+        fynd.samre.append(
+            f"Försämring: {' och '.join(par)} ligger i olika kontexter och har ändrats i samma "
+            f"commit {antal_nu[par]} gånger (baslinjen 0)"
+        )
+    for par in sorted(set(antal_bas) - set(antal_nu)):
+        fynd.battre.append(
+            f"Bättre: {' och '.join(par)} ändras inte längre ihop så ofta som tröskeln anger"
+        )
+
+
 # --- Grinden -----------------------------------------------------------------
 
 
 def las_baslinjen(rot: Path) -> dict[str, Any]:
     fil = rot / BASLINJEN
     if not fil.exists():
-        raise SystemExit(f"Baslinjen {fil} saknas. Skapa den med `make arkitekturmatt`.")
+        raise SystemExit(f"Baslinjen {fil} saknas. Skapa den med `make arkitekturbaslinje`.")
     baslinjen: dict[str, Any] = json.loads(fil.read_text(encoding="utf-8"))
     return baslinjen
 
 
-def jamfor(nu: dict[str, Any], bas: dict[str, Any], blocken: list[Dubblettblock]) -> Jamforelsen:
-    """Jämför rapporten med baslinjen, mått för mått."""
+def jamfor(matningen: Matningen, bas: dict[str, Any]) -> Jamforelsen:
+    """Jämför mätningen med baslinjen, mått för mått."""
+    nu = matningen.rapport
     fynd = Jamforelsen()
     jamfor_kontexterna(nu["kontexter"], bas["kontexter"], fynd)
     jamfor_cyklerna(nu["cykler"], bas["cykler"], fynd)
-    jamfor_dubbletterna(nu["dubbletter"]["par"], bas["dubbletter"]["par"], blocken, fynd)
+    jamfor_dubbletterna(
+        nu["dubbletter"]["par"], bas["dubbletter"]["par"], matningen.dubblettblock, fynd
+    )
+    jamfor_ignore(matningen.ignorerade, fynd)
+    jamfor_historiken(nu["historik"]["par"], bas.get("historik", {}).get("par", []), fynd)
     return fynd
 
 
@@ -175,7 +246,7 @@ def main() -> None:
     args = argumenten("Jämför arkitekturmåtten med baslinjen (research R42).")
     baslinjen = las_baslinjen(args.rot)
     matningen = mat(args.rot, args.paket)
-    fynd = jamfor(matningen.rapport, baslinjen, matningen.dubblettblock)
+    fynd = jamfor(matningen, baslinjen)
     skriv_ut(fynd)
     sys.exit(1 if fynd.samre else 0)
 

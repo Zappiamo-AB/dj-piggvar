@@ -1,4 +1,4 @@
-"""Arkitekturmåtten: kontexternas beroenden, cykler och dubbletter (T272, T276, research R42).
+"""Arkitekturmåtten: beroenden, cykler, dubbletter och historik (T272, T274, T276, R42).
 
 Skriptet läser importgrafen för `src/<paket>` med grimp och räknar per kontext fan-in
 (kontexterna som importerar den), fan-out (kontexterna den importerar) och instabiliteten
@@ -8,16 +8,22 @@ Kompositionsroten `ingangar` är ingen kontext, men rapporten listar vilka konte
 importerar. Importer under `TYPE_CHECKING` räknas inte, som i import-linter.
 
 Dubbletterna hittas med jscpd över `src/` och `frontend/src/`, med tröskeln (antal tokens) ur
-baslinjen. Rapporten är JSON med sorterade nycklar på stdout och har samma form som baslinjen,
-så att baslinjen kan skapas med `make arkitekturmatt > config/arkitektur-baslinje.json`.
+baslinjen och utan jscpd:s gränser för stora filer (T283). Kommentarerna `jscpd:ignore-start`
+och `jscpd:ignore-end` listas, så att grinden kan säga till om dem (T280). Historiken ur
+gitloggen räknas i `arkitekturhistorik.py`, med trösklarna ur baslinjen (T274).
 
-    uv run python scripts/arkitekturmatt.py [--rot KATALOG] [--paket NAMN]
+Rapporten är JSON med sorterade nycklar på stdout. Med `--skriv-baslinjen` skrivs den i stället
+till baslinjen, utan historikens ändringsfrekvens och ofta ändrade testfiler, som bara står i
+rapporten. Trösklarna läses innan baslinjen skrivs, så de behålls (T281).
+
+    uv run python scripts/arkitekturmatt.py [--rot KATALOG] [--paket NAMN] [--skriv-baslinjen]
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -28,11 +34,20 @@ from typing import Any
 
 import grimp
 
+from arkitekturhistorik import KOMPOSITIONSROTEN, Trosklarna, historiken
+
 REPOTS_ROT = Path(__file__).resolve().parents[1]
 BASLINJEN = Path("config") / "arkitektur-baslinje.json"
-KOMPOSITIONSROTEN = "ingangar"
 STANDARD_MIN_TOKENS = 50  # jscpd:s standard (research R42 punkt 8)
 KATALOGER_FOR_DUBBLETTER = ("src", "frontend/src")
+# jscpd 5.4.4 hoppar tyst över filer över 1mb (T283). Gränserna anges uttryckligen och så
+# högt att ingen fil i projektet når dem.
+JSCPD_MAX_STORLEK = "100mb"
+JSCPD_MAX_RADER = "1000000"
+FILERNA_SOM_JSCPD_LASER = (".py", ".ts", ".tsx")
+IGNORE_KOMMENTAR = re.compile(r"jscpd:ignore-(start|end)")
+# Delarna av historiken som bara står i rapporten och inte i baslinjen (research R42 punkt 13).
+BARA_I_RAPPORTEN = ("andringsfrekvens", "ofta_andrade_testfiler")
 
 Beroenden = dict[str, set[str]]
 
@@ -47,10 +62,15 @@ class Dubblettblock:
 
 @dataclass(frozen=True)
 class Matningen:
-    """Rapporten som JSON-data och dubbletternas block med rader, som grinden namnger."""
+    """Rapporten som JSON-data, och det som grinden namnger utöver rapporten.
+
+    `dubblettblock` är dubbletternas block med rader, och `ignorerade` raderna (`fil:rad`) med
+    `jscpd:ignore-start` eller `jscpd:ignore-end`.
+    """
 
     rapport: dict[str, Any]
     dubblettblock: list[Dubblettblock]
+    ignorerade: list[str]
 
 
 # --- Strukturen (grimp) ------------------------------------------------------
@@ -62,7 +82,7 @@ def las_importgrafen(rot: Path, paket: str) -> grimp.ImportGraph:
     return grimp.build_graph(paket, exclude_type_checking_imports=True, cache_dir=None)
 
 
-def _kontexten_for(modul: str, paket: str) -> str | None:
+def kontexten_for(modul: str, paket: str) -> str | None:
     """Kontexten som modulen ligger i, eller None för rotpaketet."""
     delar = modul.split(".")
     if len(delar) < 2 or delar[0] != paket:
@@ -73,9 +93,9 @@ def _kontexten_for(modul: str, paket: str) -> str | None:
 def _andra_kontexter_som_modulen_importerar(
     graf: grimp.ImportGraph, modul: str, paket: str
 ) -> set[str]:
-    kontext = _kontexten_for(modul, paket)
+    kontext = kontexten_for(modul, paket)
     importerade = {
-        _kontexten_for(importerad, paket)
+        kontexten_for(importerad, paket)
         for importerad in graf.find_modules_directly_imported_by(modul)
     }
     return {annan for annan in importerade if annan is not None and annan != kontext}
@@ -86,10 +106,10 @@ def kontexternas_beroenden(graf: grimp.ImportGraph, paket: str) -> Beroenden:
     beroenden: Beroenden = {
         kontext: set()
         for barn in graf.find_children(paket)
-        if (kontext := _kontexten_for(barn, paket)) is not None
+        if (kontext := kontexten_for(barn, paket)) is not None
     }
     for modul in graf.modules:
-        kontext = _kontexten_for(modul, paket)
+        kontext = kontexten_for(modul, paket)
         if kontext is not None:
             beroenden[kontext] |= _andra_kontexter_som_modulen_importerar(graf, modul, paket)
     return beroenden
@@ -178,16 +198,9 @@ def strukturen(beroenden: Beroenden, paket: str) -> dict[str, Any]:
 # --- Dubbletterna (jscpd) ----------------------------------------------------
 
 
-def min_tokens_ur_baslinjen(rot: Path) -> int:
-    """Tröskeln för jscpd ur baslinjen, eller standardvärdet när baslinjen saknas eller är tom.
-
-    Baslinjen är tom när den skapas med `make arkitekturmatt > config/arkitektur-baslinje.json`,
-    eftersom skalet tömmer filen innan skriptet läser den.
-    """
-    fil = rot / BASLINJEN
-    if not fil.exists() or not fil.read_text(encoding="utf-8").strip():
-        return STANDARD_MIN_TOKENS
-    return int(json.loads(fil.read_text(encoding="utf-8"))["dubbletter"]["min_tokens"])
+def min_tokens_ur_baslinjen(baslinjen: dict[str, Any]) -> int:
+    """Tröskeln för jscpd ur baslinjen, eller standardvärdet när den saknas."""
+    return int(baslinjen.get("dubbletter", {}).get("min_tokens", STANDARD_MIN_TOKENS))
 
 
 def _kor_jscpd(kataloger: list[Path], min_tokens: int, utkatalog: Path) -> dict[str, Any]:
@@ -209,6 +222,10 @@ def _kor_jscpd(kataloger: list[Path], min_tokens: int, utkatalog: Path) -> dict[
         "python,typescript",
         "--min-tokens",
         str(min_tokens),
+        "--max-size",
+        JSCPD_MAX_STORLEK,
+        "--max-lines",
+        JSCPD_MAX_RADER,
         "--reporters",
         "json",
         "--output",
@@ -268,16 +285,60 @@ def dubbletterna(blocken: list[Dubblettblock], min_tokens: int) -> dict[str, Any
     }
 
 
+def _ignore_i_filen(fil: Path, rot: Path) -> list[str]:
+    rader = fil.read_text(encoding="utf-8", errors="replace").splitlines()
+    return [
+        f"{_relativ(str(fil), rot)}:{nummer}"
+        for nummer, rad in enumerate(rader, start=1)
+        if IGNORE_KOMMENTAR.search(rad)
+    ]
+
+
+def ignorerade_rader(rot: Path) -> list[str]:
+    """Raderna (`fil:rad`) med `jscpd:ignore-start` eller `jscpd:ignore-end` (T280)."""
+    filerna = sorted(
+        fil
+        for namn in KATALOGER_FOR_DUBBLETTER
+        for fil in (rot / namn).rglob("*")
+        if fil.suffix in FILERNA_SOM_JSCPD_LASER and fil.is_file()
+    )
+    return [rad for fil in filerna for rad in _ignore_i_filen(fil, rot)]
+
+
 # --- Rapporten ---------------------------------------------------------------
 
 
+def las_baslinjen_om_den_finns(rot: Path) -> dict[str, Any]:
+    """Baslinjen, eller en tom baslinje när filen saknas eller är tom."""
+    fil = rot / BASLINJEN
+    if not fil.exists() or not fil.read_text(encoding="utf-8").strip():
+        return {}
+    baslinjen: dict[str, Any] = json.loads(fil.read_text(encoding="utf-8"))
+    return baslinjen
+
+
 def mat(rot: Path, paket: str) -> Matningen:
-    """Räknar fram rapporten för paketet under `<rot>/src` och dubbletterna under roten."""
+    """Räknar fram rapporten för paketet under `<rot>/src`, och dubbletterna och historiken."""
+    baslinjen = las_baslinjen_om_den_finns(rot)
     beroenden = kontexternas_beroenden(las_importgrafen(rot, paket), paket)
-    min_tokens = min_tokens_ur_baslinjen(rot)
+    min_tokens = min_tokens_ur_baslinjen(baslinjen)
+    trosklarna = Trosklarna.ur_baslinjen(baslinjen.get("historik", {}))
     blocken = dubblettblocken(rot, min_tokens)
-    rapport = strukturen(beroenden, paket) | {"dubbletter": dubbletterna(blocken, min_tokens)}
-    return Matningen(rapport=rapport, dubblettblock=blocken)
+    rapport = strukturen(beroenden, paket) | {
+        "dubbletter": dubbletterna(blocken, min_tokens),
+        "historik": historiken(rot, paket, trosklarna),
+    }
+    return Matningen(rapport=rapport, dubblettblock=blocken, ignorerade=ignorerade_rader(rot))
+
+
+def som_baslinje(rapport: dict[str, Any]) -> dict[str, Any]:
+    """Rapporten utan de delar av historiken som bara står i rapporten."""
+    historik = {
+        nyckel: varde
+        for nyckel, varde in rapport["historik"].items()
+        if nyckel not in BARA_I_RAPPORTEN
+    }
+    return rapport | {"historik": historik}
 
 
 def som_json(rapport: dict[str, Any]) -> str:
@@ -285,17 +346,32 @@ def som_json(rapport: dict[str, Any]) -> str:
     return json.dumps(rapport, sort_keys=True, indent=2, ensure_ascii=False) + "\n"
 
 
-def argumenten(beskrivning: str) -> argparse.Namespace:
-    """Argumenten som både måtten och grinden tar."""
+def tolken(beskrivning: str) -> argparse.ArgumentParser:
+    """Tolken för argumenten som måtten, grinden och spårningen tar."""
     tolk = argparse.ArgumentParser(description=beskrivning)
     tolk.add_argument("--rot", type=Path, default=REPOTS_ROT, help="projektets rot")
     tolk.add_argument("--paket", default="djpiggvar", help="paketet under <rot>/src")
-    return tolk.parse_args()
+    return tolk
+
+
+def argumenten(beskrivning: str) -> argparse.Namespace:
+    """Argumenten som både måtten och grinden tar."""
+    return tolken(beskrivning).parse_args()
 
 
 def main() -> None:
-    args = argumenten("Skriver arkitekturmåtten som JSON (research R42).")
-    sys.stdout.write(som_json(mat(args.rot, args.paket).rapport))
+    tolk = tolken("Skriver arkitekturmåtten som JSON (research R42).")
+    tolk.add_argument(
+        "--skriv-baslinjen",
+        action="store_true",
+        help="skriv måtten till baslinjen i stället för till stdout (make arkitekturbaslinje)",
+    )
+    args = tolk.parse_args()
+    rapport = mat(args.rot, args.paket).rapport
+    if args.skriv_baslinjen:
+        (args.rot / BASLINJEN).write_text(som_json(som_baslinje(rapport)), encoding="utf-8")
+    else:
+        sys.stdout.write(som_json(rapport))
 
 
 if __name__ == "__main__":
