@@ -72,6 +72,12 @@ def test_skripten_som_skyddar_sessionen_ar_skrivskyddade() -> None:
         assert f'(deny file-write* (literal "{WORKTREE}/scripts/{skyddat}"))' in regler
 
 
+def test_baslinjen_for_arkitekturgrinden_ar_skrivskyddad() -> None:
+    """En autonom session får inte sänka ribban för arkitekturgrinden (FR-009, R42 punkt 3)."""
+    baslinjen = "config/arkitektur-baslinje.json"
+    assert f'(deny file-write* (literal "{WORKTREE}/{baslinjen}"))' in _regler()
+
+
 GIT = "/Users/agare/repon/dj-piggvar/\\.git"  # huvudrepots .git som mönster
 
 
