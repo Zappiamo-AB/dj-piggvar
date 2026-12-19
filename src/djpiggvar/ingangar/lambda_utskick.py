@@ -11,7 +11,7 @@ kön för misslyckade utskick. Hanteraren skriver inte till kön själv (researc
 Konfigurationen läses en gång när Lambdan startar (`starta`). Datumet bokningsvillkoren gäller
 från läses ur webbplatsens `/bokningsvillkor.json` när bekräftelsen byggs (research R6 punkt 5).
 
-Miljövariabel: DJPIGGVAR_TABELL.
+Miljövariabler: DJPIGGVAR_TABELL och, i teststeget, DJPIGGVAR_DJ_MOTTAGARE (T268).
 """
 
 import os
@@ -37,6 +37,9 @@ from djpiggvar.utskick.tillampning.skicka_bekraftelser import (
 )
 
 TABELL = "DJPIGGVAR_TABELL"
+DJ_MOTTAGARE = "DJPIGGVAR_DJ_MOTTAGARE"
+"""Mottagaren av DJ-mejlet i teststeget (SES-simulatorn, T268). Saknas den går mejlet till
+företagets adress."""
 
 
 class UtskickKvarstar(RuntimeError):
@@ -60,6 +63,7 @@ def skapa_byggare(villkor: VillkorsKalla) -> JinjaMejl:
         kommuner=las_kommunkoppling(rot / "data" / "postnummer.json"),
         bas_url=BAS_URL,
         villkor=villkor,
+        dj_mottagare=os.environ.get(DJ_MOTTAGARE),
     )
     return JinjaMejl(rot / "templates", underlag)
 

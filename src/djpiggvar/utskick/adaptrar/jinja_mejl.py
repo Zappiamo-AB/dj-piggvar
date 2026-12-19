@@ -62,6 +62,8 @@ class Mejlunderlag:
     kommuner: Kommunkoppling
     bas_url: str
     villkor: VillkorsKalla
+    dj_mottagare: str | None = None
+    """Mottagaren av DJ-mejlet. `None` betyder företagets adress (T268)."""
 
 
 def andra_lank(bas_url: str, event: Eventuppgifter) -> str:
@@ -87,6 +89,7 @@ class JinjaMejl:
         self._kommuner = underlag.kommuner
         self._villkor = underlag.villkor
         self._bas_url = underlag.bas_url
+        self._dj_mottagare = underlag.dj_mottagare or self._foretag.epost
         self._miljo = skapa_miljo(mallar)
         self._logga = (mallar / LOGGA).read_bytes()
         stilar = tomllib.loads((mallar / STILAR).read_text(encoding="utf-8"))
@@ -111,7 +114,7 @@ class JinjaMejl:
                 self._sprak.text("mejl.avsandare_dj", varumarke=self._foretag.varumarke),
                 addr_spec=self._foretag.epost,
             ),
-            till=Address(addr_spec=self._foretag.epost),
+            till=Address(addr_spec=self._dj_mottagare),
             svara_till=Address(_en_rad(forfragan.kontakt.namn), addr_spec=forfragan.kontakt.epost),
         )
         return self._mejl("till_dj", vy, huvud)

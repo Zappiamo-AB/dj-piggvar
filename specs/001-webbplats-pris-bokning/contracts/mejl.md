@@ -25,7 +25,7 @@ från webbläsaren (FR-014, US2-2).
 | Huvud | Värde |
 |-------|-------|
 | From | `DJ Piggvar webbplats <djpiggvar@zappiamo.se>` |
-| To | `djpiggvar@zappiamo.se` (konfiguration, inte hårdkodat) |
+| To | `djpiggvar@zappiamo.se` (konfiguration, inte hårdkodat). I teststeget `success@simulator.amazonses.com` via `DJPIGGVAR_DJ_MOTTAGARE` (T268, research R29) |
 | Reply-To | Besökarens namn och e-post. Ett svar går direkt till besökaren |
 | Subject | `[Kräver kompletterande offert] ` (om flaggan är satt) + `Förfrågan DP-7K3M9Q – Bröllop lör 12 jun 2027, Norrköping`. Är kommunen okänd står postnumret i stället: `…, 590 10` (ägarens beslut 2026-12-15) |
 
