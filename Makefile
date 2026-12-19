@@ -3,8 +3,9 @@
 
 INNEHALL ?= ogonblicksbild
 
-# npx hämtar aldrig biome eller tsc (T228): utan node_modules stannar målet med ett tydligt fel,
-# i stället för att npm hämtar ett paket med samma namn från registret.
+# Biome och tsc hämtas aldrig från registret (T228), till skillnad från lhci och aws-cdk:
+# utan node_modules stannar målet med ett tydligt fel, i stället för att npm hämtar ett
+# paket med samma namn från registret.
 KRAV_NODE_MODULES = @test -d node_modules || { echo 'node_modules saknas: kör npm ci' >&2; exit 1; }
 
 help:  ## Visa kommandona
