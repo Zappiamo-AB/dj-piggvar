@@ -61,7 +61,11 @@ KOMMUNER = Kommunkoppling(
 )
 
 # Texterna ordagrant ur kontraktet och specen.
-MARKNING = "Kräver kompletterande offert"
+MARKNING = "Priset är inte komplett. DJ Piggvar sätter pris på det här i svaret:"
+AMNESMARKNING = "[Pris kompletteras i svaret] "
+ORSAK_PLATS = "Resa (platsen ligger utanför prisområdena)"
+GAMMAL_MARKNING = "Kräver kompletterande offert"
+RUBRIK = "Förfrågan DP-7K3M9Q som den skickades via djpiggvar.zappiamo.se"
 FORFRAGAN_INTE_BOKNING = "förfrågan och inte en bokning"
 SVARSTID = "oftast inom 1–3 dagar"
 
@@ -301,7 +305,13 @@ def test_us2_s3_bekraftelsen_har_sammanfattning_ratt_info_och_integritet(
     assert "12 månader efter eventet" in text
 
 
-# --- US2-4: märkningen Kräver kompletterande offert --------------------------------------------
+# --- US2-4: märkningen för pris som saknas, skriven för kunden (revision 9, T269) --------------
+
+
+def _markningens_rader(innehall: str) -> str:
+    """Det som står från märkningen till referensnumret: märkningen och raderna under den."""
+    borjan = innehall.index(MARKNING)
+    return innehall[borjan : innehall.index("Referensnummer", borjan)]
 
 
 def test_us2_s4_markning_och_orsak_for_plats_utanfor_prisomradena(
@@ -309,41 +319,126 @@ def test_us2_s4_markning_och_orsak_for_plats_utanfor_prisomradena(
 ) -> None:
     meddelande = mejl.till_dj(_forfragan(regler, Variant(postnummer="11122")))
 
-    assert meddelande["Subject"].startswith(f"[{MARKNING}] Förfrågan DP-7K3M9Q")
+    assert meddelande["Subject"].startswith(f"{AMNESMARKNING}Förfrågan DP-7K3M9Q")
     for innehall in (_text(meddelande), _html(meddelande)):
-        assert MARKNING in innehall
-        assert "Plats utanför prisområdena" in innehall
+        assert ORSAK_PLATS in _markningens_rader(innehall)
         assert "exklusive resa" in innehall
-    text = _text(meddelande)
-    assert text.index(MARKNING) < text.index("DP-7K3M9Q", text.index(MARKNING) + 1)
 
 
 def test_us2_s4_markning_och_orsak_for_silent_disco(mejl: JinjaMejl, regler: Prisregler) -> None:
     meddelande = mejl.till_dj(_forfragan(regler, Variant(tillval=frozenset({"silent_disco"}))))
 
-    assert meddelande["Subject"].startswith(f"[{MARKNING}] ")
-    assert "Silent disco" in _text(meddelande).split("Event", 1)[0]
+    assert meddelande["Subject"].startswith(AMNESMARKNING)
+    assert "Silent disco" in _markningens_rader(_text(meddelande))
     assert "exklusive silent disco" in _text(meddelande)
+
+
+def test_us2_s4_markningen_star_overst_efter_rubriken(mejl: JinjaMejl, regler: Prisregler) -> None:
+    meddelande = mejl.till_dj(_forfragan(regler, Variant(postnummer="11122")))
+
+    for innehall in (_text(meddelande), _html(meddelande)):
+        assert innehall.index(RUBRIK) < innehall.index(MARKNING) < innehall.index("Referensnummer")
+
+
+def test_us2_s4_den_gamla_markningen_finns_inte_kvar(mejl: JinjaMejl, regler: Prisregler) -> None:
+    meddelande = mejl.till_dj(_forfragan(regler, Variant(postnummer="11122")))
+
+    for innehall in (meddelande["Subject"], _text(meddelande), _html(meddelande)):
+        assert GAMMAL_MARKNING not in innehall
+        assert "Plats utanför prisområdena" not in innehall
 
 
 def test_us2_s4_ingen_markning_nar_priset_ar_komplett(mejl: JinjaMejl, regler: Prisregler) -> None:
     meddelande = mejl.till_dj(_forfragan(regler))
 
-    assert MARKNING not in meddelande["Subject"]
-    assert MARKNING not in _text(meddelande)
-    assert "exklusive" not in _text(meddelande)
+    assert not meddelande["Subject"].startswith(AMNESMARKNING.strip())
+    for innehall in (_text(meddelande), _html(meddelande)):
+        assert MARKNING not in innehall
+        assert "exklusive" not in innehall
 
 
 def test_us2_s4_bekraftelsen_har_markningarna_exklusive(
     mejl: JinjaMejl, regler: Prisregler
 ) -> None:
     forfragan = _forfragan(regler, Variant(postnummer="11122", tillval=frozenset({"silent_disco"})))
+    meddelande = mejl.till_besokare(forfragan)
 
-    text = _text(mejl.till_besokare(forfragan))
+    assert AMNESMARKNING.strip() not in meddelande["Subject"]
+    for innehall in (_text(meddelande), _html(meddelande)):
+        assert "exklusive resa" in innehall
+        assert "exklusive silent disco" in innehall
+        assert MARKNING not in innehall
+        assert GAMMAL_MARKNING not in innehall
 
-    assert "exklusive resa" in text
-    assert "exklusive silent disco" in text
-    assert MARKNING not in text
+
+# --- US2-14: DJ-mejlet är ett original att citera (revision 9, T270) ---------------------------
+
+
+def _etikett_i_html(etikett: str) -> re.Pattern[str]:
+    """En etikett eller rubrik som står ensam i ett element, som `<td>Prisområde</td>`."""
+    return re.compile(rf">\s*{re.escape(etikett)}\s*<")
+
+
+def test_us2_s14_textdelen_borjar_med_rubriken(mejl: JinjaMejl, regler: Prisregler) -> None:
+    text = _text(mejl.till_dj(_forfragan(regler)))
+
+    assert text.strip().splitlines()[0] == RUBRIK
+
+
+def test_us2_s14_html_delen_borjar_med_rubriken(mejl: JinjaMejl, regler: Prisregler) -> None:
+    html_del = _html(mejl.till_dj(_forfragan(regler)))
+    innehall = html_del[html_del.index("<body") :]
+
+    assert _etikett_i_html(RUBRIK).search(innehall)
+    assert innehall.index(RUBRIK) < innehall.index("Referensnummer")
+
+
+def test_us2_s14_resezonen_star_som_prisomrade(mejl: JinjaMejl, regler: Prisregler) -> None:
+    meddelande = mejl.till_dj(_forfragan(regler))
+
+    assert "Prisområde: Linköping" in _text(meddelande)
+    assert "Zon:" not in _text(meddelande)
+    assert _etikett_i_html("Prisområde").search(_html(meddelande))
+    assert not _etikett_i_html("Zon").search(_html(meddelande))
+
+
+def test_us2_s14_kommunen_har_kvar_sin_etikett(mejl: JinjaMejl, regler: Prisregler) -> None:
+    """Ägarens beslut 2026-12-19: bara zonens etikett byts, "Kommun" står kvar."""
+    meddelande = mejl.till_dj(_forfragan(regler))
+
+    assert "Kommun: Linköping" in _text(meddelande)
+    assert _etikett_i_html("Kommun").search(_html(meddelande))
+
+
+def test_us2_s14_besokarens_meddelande_star_under_meddelande(
+    mejl: JinjaMejl, regler: Prisregler
+) -> None:
+    meddelande = mejl.till_dj(_forfragan(regler))
+
+    assert "\nMeddelande\nVi vill ha mycket 80-tal." in _text(meddelande)
+    assert _etikett_i_html("Meddelande").search(_html(meddelande))
+    for innehall in (_text(meddelande), _html(meddelande)):
+        assert "Meddelande från besökaren" not in innehall
+
+
+def test_us2_s14_prisreglernas_version_star_som_priset_raknat_enligt(
+    mejl: JinjaMejl, regler: Prisregler
+) -> None:
+    meddelande = mejl.till_dj(_forfragan(regler))
+    version = f"Priset räknat enligt prisreglerna version {regler.prisversion}"
+
+    for innehall in (_text(meddelande), _html(meddelande)):
+        assert version in innehall
+        assert "Prisregler version" not in innehall
+
+
+def test_us2_s14_bekraftelsen_har_inte_rubriken(mejl: JinjaMejl, regler: Prisregler) -> None:
+    """Ägarens beslut 2026-12-19: bekräftelsen till besökaren ändras inte (contracts/mejl.md §2)."""
+    meddelande = mejl.till_besokare(_forfragan(regler))
+
+    for innehall in (_text(meddelande), _html(meddelande)):
+        assert "som den skickades via" not in innehall
+        assert "Prisområde" not in innehall
 
 
 # --- US1-13: rökmaskin, ett tillval utan pris (T263) -------------------------------------------
@@ -354,8 +449,9 @@ ROKMASKIN_RAD = "Rökmaskin – pris lämnas i vårt svar"
 def test_us1_s13_mejl_till_dj_med_rokmaskin(mejl: JinjaMejl, regler: Prisregler) -> None:
     meddelande = mejl.till_dj(_forfragan(regler, Variant(tillval=frozenset({"rokmaskin"}))))
 
-    assert meddelande["Subject"].startswith(f"[{MARKNING}] ")
-    assert "Rökmaskin" in _text(meddelande).split("Event", 1)[0]  # orsaken vid märkningen
+    assert meddelande["Subject"].startswith(AMNESMARKNING)
+    for innehall in (_text(meddelande), _html(meddelande)):
+        assert "Rökmaskin" in _markningens_rader(innehall)
     for innehall in (_text(meddelande), _html(meddelande)):
         assert ROKMASKIN_RAD in innehall
         assert "exklusive rökmaskin" in innehall
