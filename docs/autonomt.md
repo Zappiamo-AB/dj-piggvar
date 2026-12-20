@@ -11,7 +11,7 @@ konstitutionen kräver före en autonom session finns alltså. Starten läser 1P
 tjänstekonto som bara når agentens valv (T211). En första provkörning är gjord (T199, research R34,
 *Provkörningen*): en session tog T220 från start till utkast till PR på under fyra minuter,
 och hooken nekade inget av 16 anrop. Den slutade med en fråga. Den andra (2026-12-14)
-rättade ett fynd från CodeScene i samma PR och slutade grön efter drygt två minuter. Kända hål och rester i skydden står i issue #85.
+rättade ett fynd från CodeScene i samma PR och slutade grön efter drygt två minuter. Kända hål och rester i skydden står i research R34, *Genomgången av issue #85*.
 
 ## Vad en session kan och inte kan
 

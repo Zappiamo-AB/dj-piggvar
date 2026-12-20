@@ -21,3 +21,4 @@ Historiken före flytten finns i `git log -- specs/001-webbplats-pris-bokning/re
 - [R37. Större PR:er, efterarbete utan meddelande och färre krockar (beslut 2026-12-14)](./research/R37-arbetsflodet.md)
 - [R42. Arkitekturgrind med deterministisk återkoppling (beslut 2026-12-19)](./research/R42-arkitekturgrind.md)
 - [R43. Testtäckning på fler nivåer och täckning per krav (beslut 2026-12-20)](./research/R43-tackning.md)
+- [R44. Versionerna av verktygen (beslut 2026-12-20)](./research/R44-verktygens-versioner.md)
