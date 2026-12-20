@@ -14,6 +14,7 @@ import sys
 import tomllib
 from pathlib import Path
 
+import coverage
 import pytest
 
 ROT = Path(__file__).resolve().parents[3]
@@ -183,3 +184,101 @@ def test_matningen_av_typescript_ar_inte_ett_skript() -> None:
 def test_e2e_laddar_inte_matningen_med_p(filen: str) -> None:
     """`tests/e2e/conftest.py` registrerar mätningen, så e2e behöver inte `-p e2e_typescript`."""
     assert "e2e_typescript" not in (ROT / filen).read_text(encoding="utf-8")
+
+
+# Samma Python överallt och mätmotorn ctrace (research R43 punkt 15, ägarens beslut
+# 2026-12-20: "Ja, lås Python till 3.13 och använd ctrace").
+
+PYTHON_VERSIONEN = ROT / ".python-version"
+STACKARNA = ROT / "infra" / "stackar"
+
+EXEMPEL_MODUL = """def dubbel(tal):
+    return tal * 2
+"""
+
+EXEMPEL_TESTER = """from modul import dubbel
+
+
+def test_ett():
+    assert dubbel(1) == 2
+
+
+def test_tva():
+    assert dubbel(2) == 4
+"""
+
+
+def _python_versionen() -> str:
+    return PYTHON_VERSIONEN.read_text(encoding="utf-8").strip()
+
+
+def _lambdans_versioner() -> set[str]:
+    """Versionerna i `Runtime.PYTHON_3_13` och liknande i CDK-stackarna."""
+    texten = "".join(fil.read_text(encoding="utf-8") for fil in STACKARNA.glob("*.py"))
+    return {f"{stor}.{liten}" for stor, liten in re.findall(r"Runtime\.PYTHON_(\d+)_(\d+)", texten)}
+
+
+def _kor_pytest_med_kontexter(katalog: Path) -> dict[int, list[str]]:
+    """Kör två tester av samma rad med pytest-cov och repots inställningar för coverage.py,
+    och svarar med kontexterna per rad i exemplets modul."""
+    (katalog / "modul.py").write_text(EXEMPEL_MODUL, encoding="utf-8")
+    (katalog / "test_modul.py").write_text(EXEMPEL_TESTER, encoding="utf-8")
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            "-p",
+            "no:cacheprovider",
+            "--cov=.",
+            f"--cov-config={ROT / 'pyproject.toml'}",
+            "--cov-context=test",
+            "test_modul.py",
+        ],
+        cwd=katalog,
+        env=_miljo_utan_coverage(),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    datan = coverage.CoverageData(basename=str(katalog / ".coverage"))
+    datan.read()
+    return datan.contexts_by_lineno(str(katalog / "modul.py"))
+
+
+def test_python_versionen_ar_last_i_python_version() -> None:
+    assert PYTHON_VERSIONEN.exists(), (
+        "uv väljer annars den senaste versionen som requires-python tillåter"
+    )
+    assert re.fullmatch(r"\d+\.\d+", _python_versionen())
+
+
+def test_requires_python_borjar_vid_den_lasta_versionen() -> None:
+    assert _pyproject()["project"]["requires-python"] == f">={_python_versionen()}"  # type: ignore[index]
+
+
+def test_ruff_galler_den_lasta_versionen() -> None:
+    versionen = _python_versionen().replace(".", "")
+
+    assert _pyproject()["tool"]["ruff"]["target-version"] == f"py{versionen}"  # type: ignore[index]
+
+
+def test_mypy_galler_den_lasta_versionen() -> None:
+    assert _pyproject()["tool"]["mypy"]["python_version"] == _python_versionen()  # type: ignore[index]
+
+
+def test_lambda_kor_den_lasta_versionen() -> None:
+    assert _lambdans_versioner() == {_python_versionen()}
+
+
+def test_coverage_mater_med_ctrace() -> None:
+    """Från Python 3.14 sparar `sys.monitoring` bara det första testet som kör en rad."""
+    assert _pyproject()["tool"]["coverage"]["run"]["core"] == "ctrace"  # type: ignore[index]
+
+
+def test_tva_tester_av_samma_rad_ar_bada_kontexter_for_raden(tmp_path: Path) -> None:
+    """Research R43 punkt 8: täckningen per scenario behöver varje test som körde raden."""
+    kontexterna = _kor_pytest_med_kontexter(tmp_path)
+
+    testerna = {kontext.split("|")[0] for kontext in kontexterna[2]}
+    assert testerna == {"test_modul.py::test_ett", "test_modul.py::test_tva"}, kontexterna
