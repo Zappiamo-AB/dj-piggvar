@@ -1,12 +1,14 @@
 """Kravmatrisens grind: avvikelser och nya luckor fäller den (T290, spec 002 US5 scenario
-15–17, FR-019, research R43 punkt 16–19).
+15–17 och 19, FR-019, research R43 punkt 16–19 och 21, T301).
 
 Grinden läser specarna och de märkta testerna som `scripts/kravmatris.py` och jämför luckorna,
 scenarierna utan test, med de kända luckorna i `config/kravmatris-baslinje.json`. Den fallerar
 vid varje avvikelse (ett test med ett scenario som inte finns, eller ett id i namnet som inte
 stämmer med märkningen) och vid varje lucka som inte står i baslinjen, och namnger dem. En
 lucka i baslinjen som har fått ett test är stängd: grinden säger det och lyckas, men ändrar
-aldrig baslinjen själv. FR-krav utan scenario fäller inte grinden.
+aldrig baslinjen själv. En lucka vars scenario inte längre finns i specen, till exempel efter en
+omnumrering, är inte stängd: grinden skriver att scenariot har försvunnit, lyckas och ber om
+baslinjen på nytt (scenario 19, T301). FR-krav utan scenario fäller inte grinden.
 
     uv run python scripts/kravmatrisgrind.py [--rot KATALOG]
 """
@@ -35,24 +37,34 @@ class Utfallet:
 
     forsamringar: list[str]
     stangda: list[str]
+    forsvunna: list[str]
 
 
-def utfallet(luckor: list[str], kanda: list[str], avvikelser: list[str]) -> Utfallet:
-    """Jämför dagens luckor och avvikelser med de kända luckorna."""
+def utfallet(
+    luckor: list[str], kanda: list[str], avvikelser: list[str], scenarierna: set[str]
+) -> Utfallet:
+    """Jämför dagens luckor och avvikelser med de kända luckorna. `scenarierna` är alla
+    scenarier i specarna som `<spec> <id>`."""
     nya = [
         f"Försämring: {lucka} saknar ett märkt test och står inte bland luckorna i {BASLINJEN}."
         for lucka in luckor
         if lucka not in kanda
     ]
     avvikande = [f"Försämring: avvikelse i {rad.strip()}" for rad in avvikelser]
-    stangda = [f"Bättre: luckan {lucka} är stängd." for lucka in kanda if lucka not in luckor]
-    return Utfallet(avvikande + nya, stangda)
+    atgardade = [lucka for lucka in kanda if lucka not in luckor]
+    stangda = [f"Bättre: luckan {lucka} är stängd." for lucka in atgardade if lucka in scenarierna]
+    forsvunna = [
+        f"Bättre: scenariot {lucka} har försvunnit ur specen, så luckan finns inte längre."
+        for lucka in atgardade
+        if lucka not in scenarierna
+    ]
+    return Utfallet(avvikande + nya, stangda, forsvunna)
 
 
 def raderna(resultat: Utfallet, antal_kanda: int) -> list[str]:
     """Det grinden skriver: försämringarna, de stängda luckorna och en sammanfattning."""
-    rader = [*resultat.forsamringar, *resultat.stangda]
-    if resultat.stangda:
+    rader = [*resultat.forsamringar, *resultat.stangda, *resultat.forsvunna]
+    if resultat.stangda or resultat.forsvunna:
         rader.append(UPPDATERA)
     if not resultat.forsamringar:
         rader.append(
@@ -71,7 +83,8 @@ def main() -> None:
     if insamlade.fel:
         raise SystemExit(fel_vid_insamlingen(insamlade.fel))
     avvikelser = avvikelsernas_rader(insamlade.testerna, specarna)
-    resultat = utfallet(luckorna(specarna, insamlade.testerna), kanda, avvikelser)
+    scenarierna = {f"{spec.nummer} {s.id}" for spec in specarna for s in spec.scenarier}
+    resultat = utfallet(luckorna(specarna, insamlade.testerna), kanda, avvikelser, scenarierna)
     print("\n".join(raderna(resultat, len(kanda))))
     sys.exit(1 if resultat.forsamringar else 0)
 
