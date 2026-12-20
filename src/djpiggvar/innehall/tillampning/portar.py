@@ -3,11 +3,21 @@
 from collections.abc import Mapping
 from typing import Protocol
 
-from djpiggvar.innehall.doman.modeller import Bokningsvillkor, Installningar, Sida, Tillvalstext
+from djpiggvar.innehall.doman.modeller import (
+    Bokningsvillkor,
+    Eventtyp,
+    Installningar,
+    Sida,
+    Tillvalstext,
+)
 
 
 class InnehallsKalla(Protocol):
     def sidor(self) -> Mapping[str, Sida]: ...
+
+    def eventtyper(self) -> Mapping[str, Eventtyp]:
+        """Innehållet för varje eventtyp, med eventtypens id som nyckel."""
+        ...
 
     def installningar(self) -> Installningar: ...
 

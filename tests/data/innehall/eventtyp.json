@@ -1,0 +1,323 @@
+[
+  {
+    "id": "brollop",
+    "uppdaterad": "2026-12-20",
+    "titel": {
+      "sv": "DJ till bröllop i Östergötland | DJ Piggvar"
+    },
+    "beskrivning": {
+      "sv": "DJ till bröllop i Linköping, Östergötland och Göteborgsregionen. Ni bestämmer musiken, gästerna önskar låtar. Se priset direkt."
+    },
+    "rubrik": {
+      "sv": "DJ till ert bröllop"
+    },
+    "ingress": {
+      "sv": "Ett bröllop ska låta som ni vill. Berätta hur ni tänker er festen, så lägger vi musiken efter er."
+    },
+    "sektioner": [
+      {
+        "rubrik": {
+          "sv": "Brudparets input först"
+        },
+        "stycken": [
+          {
+            "sv": "Ni känner kvällen bäst, så er input är det viktigaste. Berätta vilka låtar ni inte kan vara utan och vilka ni helst slipper, så lägger vi upp musiken efter det."
+          },
+          {
+            "sv": "Utse gärna bröllopsvalsen i god tid, så att den kommer när ni vill ha den."
+          }
+        ]
+      },
+      {
+        "rubrik": {
+          "sv": "Gästerna får önska"
+        },
+        "stycken": [
+          {
+            "sv": "Alla gäster kan önska låtar i en gemensam spellista. Då får både släkt och vänner vara med och påverka vad som spelas på dansgolvet."
+          }
+        ]
+      },
+      {
+        "rubrik": {
+          "sv": "Så bokar ni"
+        },
+        "stycken": [
+          {
+            "sv": "Välj Bröllop i prisräknaren och fyll i datum, speltid och postnummer, så ser ni priset direkt. Grundpaketet innehåller DJ, DJ-bänk och tre timmars spelning, och ni kan boka upp till tolv timmar. Vi spelar i Linköping, Östergötland och Göteborgsregionen. Ligger festen någon annanstans lämnar vi resekostnaden i vårt svar. Toppar, mikrofon, ljus och annat finns som tillval."
+          },
+          {
+            "sv": "Skicka sedan en bokningsförfrågan. Ni får svar oftast inom 1–3 dagar."
+          }
+        ]
+      }
+    ],
+    "kort_text": {
+      "sv": "Brudparets önskemål först, och en spellista där alla gäster kan önska låtar."
+    }
+  },
+  {
+    "id": "foretagsfest",
+    "uppdaterad": "2026-12-20",
+    "titel": {
+      "sv": "DJ till företagsfest i Östergötland | DJ Piggvar"
+    },
+    "beskrivning": {
+      "sv": "DJ till företagsfest, kick-off och personalfest i Östergötland och Göteborgsregionen. Räkna ut priset direkt och skicka en förfrågan."
+    },
+    "rubrik": {
+      "sv": "DJ till företagsfesten"
+    },
+    "ingress": {
+      "sv": "Personalfest, jubileum eller kick-off. Berätta vad ni firar, så får ni musik som passar kvällen."
+    },
+    "sektioner": [
+      {
+        "rubrik": {
+          "sv": "Berätta om kvällen"
+        },
+        "stycken": [
+          {
+            "sv": "Har festen ett tema? Berätta det när ni skickar förfrågan, så kan musiken följa temat. Skriv också hur länge ni vill ha musik, så räknar prisräknaren ut priset åt er."
+          }
+        ]
+      },
+      {
+        "rubrik": {
+          "sv": "Så räknas priset"
+        },
+        "stycken": [
+          {
+            "sv": "Grundpaketet innehåller DJ, DJ-bänk och tre timmars spelning, och ni kan boka upp till tolv timmar. Vi spelar i Linköping, Östergötland och Göteborgsregionen. Ligger festen någon annanstans lämnar vi resekostnaden i vårt svar. Behöver ni mer ljud eller ljus finns toppar, discoljus, stroboskop, mikrofon och mixer som tillval. Priset visas direkt, med moms och resa utskrivna."
+          }
+        ]
+      },
+      {
+        "rubrik": {
+          "sv": "Fakturering och svar"
+        },
+        "stycken": [
+          {
+            "sv": "Bokar ni som företag fyller ni i företagsuppgifter och fakturaadress i förfrågan. Prisförslaget blir bindande först när vi har bekräftat det, och vi svarar oftast inom 1–3 dagar."
+          }
+        ]
+      }
+    ],
+    "kort_text": {
+      "sv": "Musik som passar kvällen, med eller utan tema. Räkna ut priset direkt."
+    }
+  },
+  {
+    "id": "fodelsedag",
+    "uppdaterad": "2026-12-20",
+    "titel": {
+      "sv": "DJ till födelsedagsfest i Östergötland | DJ Piggvar"
+    },
+    "beskrivning": {
+      "sv": "DJ till födelsedagsfesten i Linköping, Östergötland och Göteborgsregionen. Gästerna kan önska låtar. Se priset direkt och skicka en förfrågan."
+    },
+    "rubrik": {
+      "sv": "DJ till födelsedagsfesten"
+    },
+    "ingress": {
+      "sv": "Runda år, överraskningsfest eller bara en bra anledning att dansa. Berätta hur du vill ha det."
+    },
+    "sektioner": [
+      {
+        "rubrik": {
+          "sv": "Gästerna önskar"
+        },
+        "stycken": [
+          {
+            "sv": "Gästerna kan önska låtar i en gemensam spellista. Då hörs fler smaker än bara din, och dansgolvet får musik som många känner igen."
+          }
+        ]
+      },
+      {
+        "rubrik": {
+          "sv": "Så räknar du priset"
+        },
+        "stycken": [
+          {
+            "sv": "Välj Födelsedag i prisräknaren och fyll i datum, speltid och postnummer. Grundpaketet innehåller DJ, DJ-bänk och tre timmars spelning, och ni kan boka upp till tolv timmar. Vi spelar i Linköping, Östergötland och Göteborgsregionen. Ligger festen någon annanstans lämnar vi resekostnaden i vårt svar."
+          },
+          {
+            "sv": "Vill du ha mer ljud eller ljus finns toppar, discoljus, stroboskop och mikrofon som tillval. Silent disco och rökmaskin går också att fråga om."
+          }
+        ]
+      },
+      {
+        "rubrik": {
+          "sv": "Skicka en förfrågan"
+        },
+        "stycken": [
+          {
+            "sv": "När du har sett priset skickar du en bokningsförfrågan. Du får ett bekräftelsemejl direkt, och svar från oss oftast inom 1–3 dagar."
+          }
+        ]
+      }
+    ],
+    "kort_text": {
+      "sv": "Musik efter födelsedagsbarnets smak, med en spellista där gästerna kan önska."
+    }
+  },
+  {
+    "id": "student",
+    "uppdaterad": "2026-12-20",
+    "titel": {
+      "sv": "DJ till studentfest i Östergötland | DJ Piggvar"
+    },
+    "beskrivning": {
+      "sv": "DJ till studentfest, studentskiva och avslutningsfest i Östergötland och Göteborgsregionen. Räkna ut priset direkt och skicka en förfrågan."
+    },
+    "rubrik": {
+      "sv": "DJ till studentfesten"
+    },
+    "ingress": {
+      "sv": "Studenten ska firas med bra musik och ett dansgolv som fylls. Berätta om festen, så får du priset direkt."
+    },
+    "sektioner": [
+      {
+        "rubrik": {
+          "sv": "Fira med musik"
+        },
+        "stycken": [
+          {
+            "sv": "Berätta i förfrågan hur många ni blir, var festen är och vilken stämning ni vill ha. Önskar ni särskilda låtar eller genrer skriver ni det i meddelandet."
+          }
+        ]
+      },
+      {
+        "rubrik": {
+          "sv": "Så räknas priset"
+        },
+        "stycken": [
+          {
+            "sv": "Grundpaketet innehåller DJ, DJ-bänk och tre timmars spelning, och ni kan boka upp till tolv timmar. Vi spelar i Linköping, Östergötland och Göteborgsregionen. Ligger festen någon annanstans lämnar vi resekostnaden i vårt svar. Toppar, discoljus, stroboskop, mikrofon och mixer finns som tillval."
+          },
+          {
+            "sv": "Priset visas direkt i prisräknaren, med moms och resa utskrivna. Det blir bindande först när vi har bekräftat."
+          }
+        ]
+      },
+      {
+        "rubrik": {
+          "sv": "Så bokar du"
+        },
+        "stycken": [
+          {
+            "sv": "Välj Studentfest i prisräknaren, fyll i datum och postnummer och skicka en bokningsförfrågan. Vi svarar oftast inom 1–3 dagar."
+          }
+        ]
+      }
+    ],
+    "kort_text": {
+      "sv": "Musik till studentfesten. Se priset direkt och skicka en förfrågan."
+    }
+  },
+  {
+    "id": "klubb",
+    "uppdaterad": "2026-12-20",
+    "titel": {
+      "sv": "DJ till klubbkväll i Östergötland | DJ Piggvar"
+    },
+    "beskrivning": {
+      "sv": "DJ till klubbkväll i Linköping, Östergötland och Göteborgsregionen. Chill-musik först, sedan det golvet vill ha. Se priset direkt."
+    },
+    "rubrik": {
+      "sv": "DJ till klubbkvällen"
+    },
+    "ingress": {
+      "sv": "Börja lugnt och bygg upp kvällen. Berätta vilken genre och stämning ni vill ha."
+    },
+    "sektioner": [
+      {
+        "rubrik": {
+          "sv": "Från chill till dans"
+        },
+        "stycken": [
+          {
+            "sv": "Kvällen kan börja med chill-musik medan folk kommer in och sätter sig. Berätta vilken genre ni vill ha, så lägger vi upp musiken därefter."
+          }
+        ]
+      },
+      {
+        "rubrik": {
+          "sv": "Golvet bestämmer"
+        },
+        "stycken": [
+          {
+            "sv": "När dansgolvet fylls kan vi spela det golvet önskar. Berätta i förfrågan om ni vill ha en fast linje eller mer rum för önskemål."
+          }
+        ]
+      },
+      {
+        "rubrik": {
+          "sv": "Så räknas priset"
+        },
+        "stycken": [
+          {
+            "sv": "Grundpaketet innehåller DJ, DJ-bänk och tre timmars spelning, och ni kan boka upp till tolv timmar. Vi spelar i Linköping, Östergötland och Göteborgsregionen. Ligger festen någon annanstans lämnar vi resekostnaden i vårt svar. Toppar, baslåda, discoljus och stroboskop finns som tillval. Priset visas direkt i prisräknaren, och vi svarar oftast inom 1–3 dagar på förfrågan."
+          }
+        ]
+      }
+    ],
+    "kort_text": {
+      "sv": "Chill-musik först, sedan det golvet vill ha. Se priset direkt."
+    }
+  },
+  {
+    "id": "privatfest",
+    "uppdaterad": "2026-12-20",
+    "titel": {
+      "sv": "DJ till privatfest i Östergötland | DJ Piggvar"
+    },
+    "beskrivning": {
+      "sv": "DJ till privatfest och barnkalas i Linköping, Östergötland och Göteborgsregionen. Räkna ut priset direkt och skicka en förfrågan."
+    },
+    "rubrik": {
+      "sv": "DJ till privatfesten"
+    },
+    "ingress": {
+      "sv": "Kalas, sammankomst eller en vanlig fest hemma. Berätta vad ni firar, så får ni priset direkt."
+    },
+    "sektioner": [
+      {
+        "rubrik": {
+          "sv": "Vad firar ni?"
+        },
+        "stycken": [
+          {
+            "sv": "En privatfest är i stort sett som en födelsedagsfest. Skillnaden är barnkalas, så berätta i förfrågan om gästerna är barn, så anpassar vi musiken efter det."
+          }
+        ]
+      },
+      {
+        "rubrik": {
+          "sv": "Så räknas priset"
+        },
+        "stycken": [
+          {
+            "sv": "Välj Privatfest i prisräknaren och fyll i datum, speltid och postnummer. Grundpaketet innehåller DJ, DJ-bänk och tre timmars spelning, och ni kan boka upp till tolv timmar. Vi spelar i Linköping, Östergötland och Göteborgsregionen. Ligger festen någon annanstans lämnar vi resekostnaden i vårt svar."
+          },
+          {
+            "sv": "Toppar, mikrofon, discoljus och annat finns som tillval. Priset visas direkt, med moms och resa utskrivna."
+          }
+        ]
+      },
+      {
+        "rubrik": {
+          "sv": "Skicka en förfrågan"
+        },
+        "stycken": [
+          {
+            "sv": "Skicka en bokningsförfrågan när ni har sett priset. Det är en förfrågan och inte en bokning. Vi bekräftar, och svarar oftast inom 1–3 dagar."
+          }
+        ]
+      }
+    ],
+    "kort_text": {
+      "sv": "DJ till privatfest och barnkalas. Räkna ut priset direkt."
+    }
+  }
+]
