@@ -200,5 +200,7 @@ efter merge av #146):
     `@pytest.mark.scenario` i stället för namnet. Finns id:t i bara en spec, som `us2_s1`,
     räcker id:t, så att `make spar us2_s1` fungerar som förut. Finns det i flera specar,
     som `us4_s1`, fallerar kommandot och namnger specarna, och specen anges först:
-    `make spar 002 us4_s1`. En förvald spec avböjdes av samma skäl som i punkt 5
+    `make spar 002 us4_s1`. Anges en spec som inte har id:t, eller inte finns, fallerar
+    kommandot och namnger specen och id:t, i stället för att svara "Inga anrop mellan
+    kontexterna" (förgranskningen av #148). En förvald spec avböjdes av samma skäl som i punkt 5
     (*En markör per testfil med spec 001 som förval*).

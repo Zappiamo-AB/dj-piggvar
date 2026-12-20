@@ -144,7 +144,8 @@ temporärt git-repo, och grinden körs på `main` mot baslinjen.
    märkt `@pytest.mark.scenario("002", "us4_s1")`, **When** `make spar 002 us4_s1` körs,
    **Then** körs bara testerna med den märkningen. **When** `make spar us4_s1` körs utan
    spec, **Then** fallerar kommandot och namnger specarna som har id:t. Ett id som bara finns
-   i en spec, som `us2_s1`, går att spåra utan spec (research R43 punkt 20).
+   i en spec, som `us2_s1`, går att spåra utan spec. Anges en spec som inte har id:t
+   fallerar kommandot och namnger specen och id:t (research R43 punkt 20).
 
 ### User Story 5 - Testtäckning på fler nivåer och per krav (Priority: P2)
 
