@@ -171,3 +171,15 @@ def test_kravmatrisen_lyckas_pa_repot_utan_tester_med_id_i_namnet_utan_markning(
     assert resultat.returncode == 0, resultat.stdout + resultat.stderr
     utan_markning = [rad for rad in resultat.stdout.splitlines() if "ingen märkning" in rad]
     assert not utan_markning, utan_markning
+
+
+def test_matningen_av_typescript_ar_inte_ett_skript() -> None:
+    """Mätningen är testinfrastruktur under `tests/e2e/`, som `bevis()`, så att den inte
+    räknas som källkod i täckningen (research R43 punkt 3, ägarens beslut 2026-12-20)."""
+    assert not (ROT / "scripts" / "e2e_typescript.py").exists()
+
+
+@pytest.mark.parametrize("filen", ["Makefile", ".github/workflows/ci.yml"])
+def test_e2e_laddar_inte_matningen_med_p(filen: str) -> None:
+    """`tests/e2e/conftest.py` registrerar mätningen, så e2e behöver inte `-p e2e_typescript`."""
+    assert "e2e_typescript" not in (ROT / filen).read_text(encoding="utf-8")

@@ -4,9 +4,13 @@ Visuellt granskningsunderlag (research R30):
 - GRANSKNING_KATALOG: när den är satt sparar `bevis` en skärmbild per acceptansscenario, och
   test_granskning.py tar helsidesbilder och video dit.
 - GRANSKNING_DIST: en redan byggd katalog att visa i stället för att bygga (för "före" i en PR).
+
+TypeScript-täckningen i Chromium mäts av `typescript_tackning.py`, som registreras här
+(research R43 punkt 3). Sajten byggs därför med source maps, som bara testbygget har.
 """
 
 import os
+import sys
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
@@ -16,7 +20,16 @@ from playwright.sync_api import Page
 from djpiggvar.ingangar.bygg import kor_bygget
 from djpiggvar.ingangar.dev_server import starta_i_bakgrunden
 
+sys.path.insert(0, str(Path(__file__).parent))
+
+import typescript_tackning
+
 ROT = Path(__file__).resolve().parents[2]
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    """Mäter TypeScript-täckningen när e2e-testerna körs, utan `-p` (research R43 punkt 3)."""
+    config.pluginmanager.register(typescript_tackning, "typescript_tackning")
 
 
 @pytest.fixture(scope="session")
@@ -29,6 +42,7 @@ def dist(tmp_path_factory: pytest.TempPathFactory) -> Path:
         utkatalog=katalog,
         innehall_katalog=ROT / "tests" / "data" / "innehall",
         foretag_fil=ROT / "tests" / "data" / "foretag.toml",
+        source_maps=True,
     )
     return katalog
 

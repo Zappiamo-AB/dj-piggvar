@@ -38,7 +38,8 @@ samma sätt som arkitekturgrinden (R42) ger fakta om strukturen.
    eftersom V8 bara finns i Chromium. Mätningen är testinfrastruktur och ligger under
    `tests/e2e/`, som `bevis()`, så den räknas inte som källkod i täckningen. `tsc` skriver
    source maps bara när bygget körs för testerna. Den driftsatta `dist/` får inga `.map`-filer
-   (ägarens beslut 2026-12-20).
+   (ägarens beslut 2026-12-20). Omräkningen med `v8-to-istanbul` är ett Node-skript,
+   `scripts/v8_till_istanbul.mjs`, som inte räknas i Python-täckningen.
 4. **En rapport per testnivå och en total, och en spärrhake på totalen.** Nivåerna är
    mapparna under `tests/`: `unit`, `integration`, `arkitektur`, `infra`, `innehall`, `sajt`
    och `e2e`. `make tackning` skriver rapporten. Grinden jämför den totala täckningen för
@@ -108,7 +109,8 @@ samma sätt som arkitekturgrinden (R42) ger fakta om strukturen.
     utan bilder eller andra värdar: en graf för täckningen i procent och en för
     arkitekturens antal, över de senaste 20 mergarna och PR:ens värde. Mermaid kan inte visa
     luckor i en linje, så en merge där ett mått saknas får i grafen det senaste kända värdet,
-    och tabellen och historiken säger "saknas" (ägarens beslut 2026-12-20). Kommentaren
+    och tabellen och historiken säger "saknas" (ägarens beslut 2026-12-20). Saknas måttet i
+    början av fönstret får de första punkterna det första kända värdet. Kommentaren
     länkar till jobbets sammanfattning med de fullständiga rapporterna. Ett mått ensamt säger
     för lite och alla mått blir för mycket bredvid resten av PR:en.
 13. **En kommentar från CI som uppdateras.** Jobbet `tackning` (punkt 11) skriver

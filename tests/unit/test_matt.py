@@ -18,6 +18,7 @@ Måtten har nycklarna i research R43 punkt 12, och ett mått som saknas är `Non
 
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -27,6 +28,9 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
 import matt as skript
+
+ROT = Path(__file__).resolve().parents[2]
+SKRIPTET = ROT / "scripts" / "matt.py"
 
 LANKEN = "https://github.com/Zappiamo-AB/dj-piggvar/actions/runs/1234"
 
@@ -65,6 +69,10 @@ RADERNA_I_TABELLEN = [
 ]
 
 
+# Linjerna i graferna när alla mått finns: två för täckningen och fyra för arkitekturen.
+ANTAL_LINJER_MED_TYPESCRIPT = 6
+
+
 def _rad(nummer: int, matten: dict[str, float | int | None]) -> dict[str, Any]:
     return {"commit": f"{nummer:040x}", "datum": "2026-12-19", "pr": 100 + nummer, "matt": matten}
 
@@ -75,12 +83,7 @@ def _main_i_mergen(nummer: int) -> dict[str, float | int | None]:
 
 def _historik(antal: int) -> list[dict[str, Any]]:
     """Historik där täckningen är 60 + n och TypeScript 30 + n i den n:te mergen."""
-    return [
-        _rad(
-            nummer, MAIN_MATTEN | {"tackning": 60.0 + nummer, "tackning_typescript": 30.0 + nummer}
-        )
-        for nummer in range(1, antal + 1)
-    ]
+    return [_rad(nummer, _main_i_mergen(nummer)) for nummer in range(1, antal + 1)]
 
 
 def _celler(rad: str) -> list[str]:
@@ -194,13 +197,37 @@ def test_ett_matt_som_saknas_star_som_saknas_i_tabellen() -> None:
     assert any(_har_cellerna(rad, ("saknas", r"32[.,]0")) for rad in rader), rader
 
 
-def test_ett_matt_som_saknas_utelamnas_i_grafen() -> None:
+@pytest.mark.scenario("002", "us5_s12")
+def test_002_us5_s12_ett_matt_som_saknas_far_det_senaste_kanda_vardet_i_grafen() -> None:
+    """Edge case i spec 002 US5: mergen #110 och PR:en saknar TypeScript, så grafen visar
+    värdet från #109 för mergen och värdet från #125 för PR:en."""
+    historiken = _historik(25)
+    historiken[9]["matt"] = historiken[9]["matt"] | {"tackning_typescript": None}
     matten = PR_MATTEN | {"tackning_typescript": None}
 
-    text = skript.kommentar(matten, _historik(25), LANKEN)
+    text = skript.kommentar(matten, historiken, LANKEN)
 
-    forvantad = [30.0 + nummer for nummer in range(6, 26)]
+    forvantad = [30.0 + nummer for nummer in range(6, 26)] + [55.0]
+    forvantad[4] = 39.0  # mergen #110, den femte i fönstret
     assert forvantad in _serierna(text), _serierna(text)
+
+
+@pytest.mark.scenario("002", "us5_s12")
+def test_002_us5_s12_ett_matt_som_saknas_i_alla_punkter_visas_inte_som_linje() -> None:
+    """Edge case i spec 002 US5: TypeScript har aldrig mätts, så täckningsgrafen har bara
+    linjen för Python, och ingen linje är tom."""
+    historiken = [
+        _rad(nummer, _main_i_mergen(nummer) | {"tackning_typescript": None})
+        for nummer in range(1, 4)
+    ]
+    matten = PR_MATTEN | {"tackning_typescript": None}
+
+    text = skript.kommentar(matten, historiken, LANKEN)
+
+    serierna = _serierna(text)
+    assert [61.0, 62.0, 63.0, 87.4] in serierna, serierna
+    assert len(serierna) == ANTAL_LINJER_MED_TYPESCRIPT - 1, serierna
+    assert all(serierna), serierna
 
 
 @pytest.mark.scenario("002", "us5_s14")
@@ -223,3 +250,134 @@ def test_002_us5_s14_historiken_far_en_rad_med_merge_commiten_och_matten(
         "pr": 150,
         "matt": PR_MATTEN,
     }
+
+
+# --- Kommandona, som jobbet `tackning` och *Bocka av* kör dem -------------------------
+
+
+def _skriv_matten(katalog: Path) -> Path:
+    fil = katalog / "matt.json"
+    fil.write_text(json.dumps(PR_MATTEN), encoding="utf-8")
+    return fil
+
+
+def _kor_kommandot(monkeypatch: pytest.MonkeyPatch, rot: Path, *argument: str | Path) -> None:
+    """Kör `scripts/matt.py --rot <rot> <argument>` i testprocessen."""
+    argv = ["matt.py", "--rot", str(rot), *(str(arg) for arg in argument)]
+    monkeypatch.setattr(sys, "argv", argv)
+    skript.main()
+
+
+def _kor_kommentar_id(kommentarerna: str) -> subprocess.CompletedProcess[str]:
+    """Kör `matt.py kommentar-id` som CI, med kommentarerna från `gh api` på stdin."""
+    return subprocess.run(
+        [sys.executable, str(SKRIPTET), "kommentar-id"],
+        input=kommentarerna,
+        cwd=ROT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def _historiken_i(rot: Path) -> Path:
+    fil = rot / "docs" / "matt" / "historik.json"
+    fil.parent.mkdir(parents=True, exist_ok=True)
+    return fil
+
+
+@pytest.mark.scenario("002", "us5_s12")
+def test_002_us5_s12_kommandot_kommentar_jamfor_med_historiken_i_repot(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _historiken_i(tmp_path).write_text(json.dumps(_historik(2)), encoding="utf-8")
+    matten = _skriv_matten(tmp_path)
+
+    _kor_kommandot(monkeypatch, tmp_path, "kommentar", "--matten", matten, "--lanken", LANKEN)
+
+    text = capsys.readouterr().out
+    assert text.startswith(skript.MARKOR), text
+    assert LANKEN in text
+    rader = _tabellens_rader(text)
+    assert any(_har_cellerna(rad, (r"87[.,]4", r"62[.,]0")) for rad in rader), rader
+
+
+def test_kommandot_kommentar_utan_historiken_visar_bara_pr_ens_varden(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Edge case i spec 002 US5: `docs/matt/historik.json` finns inte än."""
+    matten = _skriv_matten(tmp_path)
+
+    _kor_kommandot(monkeypatch, tmp_path, "kommentar", "--matten", matten, "--lanken", LANKEN)
+
+    text = capsys.readouterr().out
+    assert "xychart-beta" not in text
+    assert any(_har_cellerna(rad, (r"87[.,]4",)) for rad in _tabellens_rader(text)), text
+
+
+@pytest.mark.scenario("002", "us5_s13")
+def test_002_us5_s13_kommandot_kommentar_id_svarar_med_kommentaren_som_har_markoren() -> None:
+    kommentarerna = [
+        {"id": 10, "body": None},
+        {"id": 11, "body": "Ser bra ut."},
+        {"id": 12, "body": _kommentar_med_main()},
+    ]
+    rader = "\n".join(json.dumps(kommentaren) for kommentaren in kommentarerna) + "\n\n"
+
+    resultat = _kor_kommentar_id(rader)
+
+    assert resultat.returncode == 0, resultat.stderr
+    assert resultat.stdout.strip() == "12"
+
+
+@pytest.mark.scenario("002", "us5_s13")
+def test_002_us5_s13_kommandot_kommentar_id_svarar_tomt_utan_kommentaren() -> None:
+    resultat = _kor_kommentar_id(json.dumps({"id": 11, "body": "Ser bra ut."}) + "\n")
+
+    assert resultat.returncode == 0, resultat.stderr
+    assert resultat.stdout.strip() == ""
+
+
+@pytest.mark.scenario("002", "us5_s14")
+def test_002_us5_s14_kommandot_historik_skapar_historiken_med_den_forsta_raden(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fil = _historiken_i(tmp_path)
+    matten = _skriv_matten(tmp_path)
+
+    _kor_kommandot(
+        monkeypatch,
+        tmp_path,
+        "historik",
+        "--matten",
+        matten,
+        "--commit",
+        "b" * 40,
+        "--datum",
+        "2026-12-20",
+        "--pr",
+        "151",
+    )
+
+    historiken = json.loads(fil.read_text(encoding="utf-8"))
+    assert historiken == [
+        {"commit": "b" * 40, "datum": "2026-12-20", "pr": 151, "matt": PR_MATTEN},
+    ]
+
+
+def test_samma_tackning_pa_main_och_i_pr_en_ger_ingen_skillnad() -> None:
+    historiken = [_rad(1, MAIN_MATTEN | {"tackning": 87.4})]
+
+    rader = _tabellens_rader(skript.kommentar(PR_MATTEN, historiken, LANKEN))
+
+    assert any(_har_cellerna(rad, (r"87[.,]4", r"±\s*0([.,]0)?")) for rad in rader), rader
+
+
+def test_ett_matt_som_saknas_pa_main_ger_ingen_skillnad() -> None:
+    historiken = [_rad(1, MAIN_MATTEN | {"cykler": None})]
+
+    rader = _tabellens_rader(skript.kommentar(PR_MATTEN, historiken, LANKEN))
+
+    cykler = [rad for rad in rader if "ykler" in rad]
+    assert cykler, rader
+    assert _celler(cykler[0]).count("saknas") == 2, cykler
