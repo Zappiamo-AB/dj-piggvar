@@ -109,8 +109,9 @@ samma sätt som arkitekturgrinden (R42) ger fakta om strukturen.
     utan bilder eller andra värdar: en graf för täckningen i procent och en för
     arkitekturens antal, över de senaste 20 mergarna och PR:ens värde. Mermaid kan inte visa
     luckor i en linje, så en merge där ett mått saknas får i grafen det senaste kända värdet,
-    och tabellen och historiken säger "saknas" (ägarens beslut 2026-12-20). Saknas måttet i
-    början av fönstret får de första punkterna det första kända värdet. Kommentaren
+    och tabellen och historiken säger "saknas" (ägarens beslut 2026-12-20). Det senaste
+    kända värdet söks i hela historiken, också före fönstret. Finns inget tidigare värde får
+    de första punkterna det första kända värdet i fönstret. Kommentaren
     länkar till jobbets sammanfattning med de fullständiga rapporterna. Ett mått ensamt säger
     för lite och alla mått blir för mycket bredvid resten av PR:en.
 13. **En kommentar från CI som uppdateras.** Jobbet `tackning` (punkt 11) skriver

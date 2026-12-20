@@ -213,6 +213,19 @@ def test_002_us5_s12_ett_matt_som_saknas_far_det_senaste_kanda_vardet_i_grafen()
 
 
 @pytest.mark.scenario("002", "us5_s12")
+def test_002_us5_s12_ett_matt_som_saknas_i_borjan_far_det_forsta_kanda_vardet() -> None:
+    """Research R43 punkt 12: TypeScript mättes inte i #101 och #102, så de två första
+    punkterna får värdet från #103, det första kända."""
+    historiken = _historik(3)
+    for raden in historiken[:2]:
+        raden["matt"] = raden["matt"] | {"tackning_typescript": None}
+
+    text = skript.kommentar(PR_MATTEN, historiken, LANKEN)
+
+    assert [33.0, 33.0, 33.0, 41.2] in _serierna(text), _serierna(text)
+
+
+@pytest.mark.scenario("002", "us5_s12")
 def test_002_us5_s12_ett_matt_som_saknas_i_alla_punkter_visas_inte_som_linje() -> None:
     """Edge case i spec 002 US5: TypeScript har aldrig mätts, så täckningsgrafen har bara
     linjen för Python, och ingen linje är tom."""
