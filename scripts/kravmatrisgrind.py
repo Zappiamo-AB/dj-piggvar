@@ -33,7 +33,8 @@ UPPDATERA = "Uppdatera baslinjen med `make kravmatrisbaslinje` och motivera änd
 
 @dataclass(frozen=True)
 class Utfallet:
-    """Raderna som fäller grinden, och de stängda luckorna."""
+    """Raderna som fäller grinden, de stängda luckorna och de försvunna luckorna (`forsvunna`:
+    luckor vars scenario har försvunnit ur specen)."""
 
     forsamringar: list[str]
     stangda: list[str]
@@ -62,7 +63,8 @@ def utfallet(
 
 
 def raderna(resultat: Utfallet, antal_kanda: int) -> list[str]:
-    """Det grinden skriver: försämringarna, de stängda luckorna och en sammanfattning."""
+    """Det grinden skriver: försämringarna, de stängda luckorna, de försvunna luckorna och en
+    sammanfattning."""
     rader = [*resultat.forsamringar, *resultat.stangda, *resultat.forsvunna]
     if resultat.stangda or resultat.forsvunna:
         rader.append(UPPDATERA)
