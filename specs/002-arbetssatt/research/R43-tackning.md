@@ -126,6 +126,17 @@ samma sätt som arkitekturgrinden (R42) ger fakta om strukturen.
     baslinjerna, så att en session inte kan skriva om trenden. Artefakter i CI försvinner
     efter 90 dagar, och att räkna om gamla commits tar för lång tid.
 
+**Samma Python överallt** (ägarens beslut 2026-12-20, efter första körningen i CI av PR #146):
+
+15. **Python 3.13 och mätmotorn ctrace.** CI körde testerna med Python 3.14, eftersom
+    `requires-python = ">=3.13"` lät uv välja den senaste, medan datorn och Lambda
+    (`Runtime.PYTHON_3_13`) kör 3.13. I 3.14 mäter coverage.py med `sys.monitoring`, som
+    bara sparar den första kontexten per rad, och satser och grenar räknas annorlunda, så
+    totalen blev 90,5 % i CI mot 90,8 % lokalt. `.python-version` låser versionen till 3.13
+    för uv, lokalt och i CI, och `core = "ctrace"` under `[tool.coverage.run]` behåller
+    kontexterna per test om versionen byts. Ägarens ord: "Ja, lås Python till 3.13 och
+    använd ctrace". Det berör T286 och T287 om verktygens versioner.
+
 **Motivering**: coverage.py har redan stöd för underprocesser och kontexter, så punkt 1, 2
 och 8 kräver inget nytt beroende. En spärrhake på totalen hindrar att täckningen sjunker utan
 att någon ser det, utan att kräva en siffra som testerna inte når i dag. Märkningen löser
