@@ -94,13 +94,34 @@ orca terminal create --worktree path:<worktree> \
 **Utan Touch ID**, för en loop som du själv har satt upp och övervakar:
 
 ```sh
-# En gång: lägg token i nyckelringen. Kommandot frågar efter värdet, så det hamnar inte i historiken.
-security add-generic-password -a "$USER" -s dj-piggvar-tjanstekonto -w
+# En gång, och efter varje byte av token: lägg token i nyckelringen dj-piggvar-agent.
+# Kommandot går på standard in till `security -i`, så token syns inte på kommandoraden eller i
+# historiken. Använd inte `-w` med fråga: den kapar värdet på 128 tecken, och token är längre.
+# Byt id:t mot objektets id i DJPIGGVAR_TJANSTEKONTO i inställningsfilen.
+NYCKELRING=~/Library/Keychains/dj-piggvar-agent.keychain-db
+# Bara första gången, eller på en ny dator: skapa nyckelringen med ett nytt lösenord, spara
+# lösenordet i objektet dj-piggvar-agent.keychain-db i 1Password, och låt den låsa sig efter
+# 10 timmar och när datorn vilar.
+security create-keychain "$NYCKELRING"
+security set-keychain-settings -l -u -t 36000 "$NYCKELRING"
+# Varje gång token byts:
+security unlock-keychain "$NYCKELRING"
+{ printf 'add-generic-password -U -a %s -s dj-piggvar-tjanstekonto -w ' "$USER"
+  op read -n "op://1password service accounts/<objektets id>/credential"
+  printf ' %s\n' "$NYCKELRING"; } | security -i
+# Kontrollera längden (cirka 850 tecken, inte 128):
+security find-generic-password -a "$USER" -s dj-piggvar-tjanstekonto -w "$NYCKELRING" | tr -d '\n' | wc -c
 
 # Varje start:
-DJPIGGVAR_TJANSTEKONTO_TOKEN="$(security find-generic-password -a "$USER" -s dj-piggvar-tjanstekonto -w)" \
+DJPIGGVAR_TJANSTEKONTO_TOKEN="$(security find-generic-password -a "$USER" -s dj-piggvar-tjanstekonto -w "$NYCKELRING")" \
   ~/.local/share/dj-piggvar-agent/regler/agent/start.sh --tjanstekonto-ur-miljon <worktree> -p "<uppgiften>"
 ```
+
+Nyckelringen låser sig efter 10 timmar och när datorn vilar. Lösenordet ligger i 1Password, i
+objektet `dj-piggvar-agent.keychain-db` i valvet *1password service accounts*.
+Före 2026-12-15 låg en kapad kopia i inloggningsnyckelringen. Den token är återkallad, så
+kopian är ofarlig, men ta bort den om den finns, så att den inte förväxlas:
+`security delete-generic-password -a "$USER" -s dj-piggvar-tjanstekonto ~/Library/Keychains/login.keychain-db`.
 
 Token ska komma från något som inte frågar efter Touch ID, till exempel nyckelringen som
 här. Läser du den med `op read` genom 1Password-appen får du frågan ändå, och appens

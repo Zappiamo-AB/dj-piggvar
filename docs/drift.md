@@ -176,9 +176,12 @@ Teststeget: HTTP API `8493e275m6`, tabell `djpiggvar-test`, CloudFront `E3C2Z1SA
         objektet *Service Account Auth Token: github-agentic-development*, och platsen står
         med objektets id i `DJPIGGVAR_TJANSTEKONTO` i inställningsfilen
         (`docs/autonomt.md`). Med token går det att läsa appens nyckel och Claude-token utan
-        Touch ID. Token har inget slutdatum (issue #85). Byt den en gång om året och direkt
-        om den kan ha läckt: *Rotate Token* under 1Password → Developer → Service Accounts,
-        och ersätt värdet i objektet.
+        Touch ID. Token har inget slutdatum, eftersom 1Password inte lät oss sätta något
+        (T299, research R34). Den byttes senast 2026-12-20. Byt den en gång om året, nästa
+        gång senast 2027-12-20, och direkt om den kan ha läckt: återkalla den och skapa en
+        ny under 1Password → Developer → Service Accounts. Den nya token hamnar i ett nytt
+        objekt med ett nytt id, så rätta också `DJPIGGVAR_TJANSTEKONTO` i inställningsfilen
+        och byt kopian i nyckelringen (`docs/autonomt.md`, *Starta en session*).
       - Kontrollera rättigheterna:
         `gh api orgs/Zappiamo-AB/installations --jq '.installations[] | select(.app_id==6193059) | .permissions'`
 - [x] Statusen *Ägarens godkännande* (research R34 punkt 1, T200, 2026-12-13) ersätter
