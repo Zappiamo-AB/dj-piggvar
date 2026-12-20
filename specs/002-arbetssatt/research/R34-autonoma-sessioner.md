@@ -873,6 +873,9 @@ uppgifter i `tasks.md` eller som kända rester här.
   - `agent/start.sh` loggar ut alla konton med `op signout --all` (T296).
   - Hookens falska larm: `cp` och `ln` nekas när en skyddad fil bara är källan, och
     `cd src && echo x > pyproject.toml` nekas (T297).
+    Ägarens beslut 2026-12-20: också `ln` tillåts, fast en session sedan kan skriva den
+    skyddade filen genom länken (`ln config/prisregler.toml x; echo y > x`). Det blir en
+    känd rest nedan.
   - Revisionsspåret skiljer subagenterna åt (T298).
   - Tjänstekontots token får ett slutdatum (T299, manuell).
 - *Kända rester, rättas inte* (ägarens beslut: "resten är kända rester"):
@@ -898,6 +901,8 @@ uppgifter i `tasks.md` eller som kända rester här.
   - Skrivskydden bygger på Seatbelt och gäller bara macOS.
   - Hooken ser bara anropet: ett skript som sessionen skriver och kör, en heredoc, `git
     apply`, sökvägar på standard in och kommentarer i kommandon prövas inte.
+  - Hooken prövar bara namnet. En länk till en skyddad fil (T297) gör att filen kan skrivas
+    under ett annat namn. Ändringen syns i PR:ens diff.
   - Revisionsspåret är skrivbart för sessionen. En egen rad med en fråga ger ändå en röd PR
     i CI.
   - Stop-hooken kör worktreens `Makefile` och ser inte om PR:en är öppnad. Avbrottet vid
