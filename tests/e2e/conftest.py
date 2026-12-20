@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Page
 
-from djpiggvar.ingangar.bygg import kor_bygget
+from djpiggvar.ingangar.bygg import Skripten, kor_bygget
 from djpiggvar.ingangar.dev_server import starta_i_bakgrunden
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -42,7 +42,7 @@ def dist(tmp_path_factory: pytest.TempPathFactory) -> Path:
         utkatalog=katalog,
         innehall_katalog=ROT / "tests" / "data" / "innehall",
         foretag_fil=ROT / "tests" / "data" / "foretag.toml",
-        source_maps=True,
+        skripten=Skripten(source_maps=True),
     )
     return katalog
 

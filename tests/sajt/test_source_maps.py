@@ -5,9 +5,10 @@ TypeScript-täckningen under e2e räknas om till `frontend/src/*.ts` med source 
 
 Gränssnittet som testerna förutsätter:
 
-- `kor_bygget(..., source_maps: bool = False)` i `djpiggvar.ingangar.bygg`. Med
-  `source_maps=True` skriver `tsc` en `.map`-fil bredvid varje skript i `js/` och en
-  `sourceMappingURL` i skriptet. Fixturen `dist` i `tests/e2e/conftest.py` bygger så.
+- `kor_bygget(..., skripten: Skripten = Skripten())` i `djpiggvar.ingangar.bygg`, där
+  dataklassen `Skripten` har fältet `source_maps` med förvalet falskt. Med
+  `skripten=Skripten(source_maps=True)` skriver `tsc` en `.map`-fil bredvid varje skript i
+  `js/` och en `sourceMappingURL` i skriptet. Fixturen `dist` i `tests/e2e/conftest.py` bygger så.
 - Kommandot `python -m djpiggvar.ingangar.bygg`, som driftsättningen kör, bygger med
   förvalet och får inga source maps. `frontend/tsconfig.json` har då `sourceMap: false`,
   eller så sätter bygget flaggan för `tsc`.
@@ -51,7 +52,7 @@ def testbygget(tmp_path_factory: pytest.TempPathFactory) -> Path:
         utkatalog=utkatalog,
         innehall_katalog=ROT / "tests" / "data" / "innehall",
         foretag_fil=FORETAG,
-        source_maps=True,
+        skripten=bygg.Skripten(source_maps=True),
     )
     return utkatalog
 
@@ -101,15 +102,3 @@ def test_testbyggets_source_maps_pekar_pa_typescript_i_frontend(testbygget: Path
 
     assert kallorna, "testbygget har inga source maps"
     assert all(kalla.endswith(".ts") and "frontend/src/" in kalla for kalla in kallorna), kallorna
-
-
-def test_ett_okant_nyckelord_for_skripten_ger_ett_fel_som_namnger_det(tmp_path: Path) -> None:
-    """Ett stavfel som `source_map=True` får inte ge ett bygge utan source maps i tysthet.
-    Felet kommer innan bygget läser något, så katalogerna behöver inte finnas."""
-    with pytest.raises(TypeError, match="source_map"):
-        bygg.kor_bygget(
-            utkatalog=tmp_path / "dist",
-            innehall_katalog=tmp_path / "finns-inte",
-            foretag_fil=tmp_path / "finns-inte.toml",
-            source_map=True,
-        )

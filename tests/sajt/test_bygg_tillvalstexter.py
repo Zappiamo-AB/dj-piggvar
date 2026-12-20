@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from djpiggvar.ingangar.bygg import kor_bygget
+from djpiggvar.ingangar.bygg import Skripten, kor_bygget
 from djpiggvar.innehall import FelIInnehall
 
 ROT = Path(__file__).resolve().parents[2]
@@ -26,7 +26,7 @@ def _bygg_utan_text_for(tillval_id: str, tmp_path: Path) -> None:
         utkatalog=tmp_path / "dist",
         innehall_katalog=katalog,
         foretag_fil=ROT / "tests" / "data" / "foretag.toml",
-        kompilera_js=False,
+        skripten=Skripten(kompilera_js=False),
     )
 
 

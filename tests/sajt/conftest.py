@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from djpiggvar.ingangar.bygg import kor_bygget
+from djpiggvar.ingangar.bygg import Skripten, kor_bygget
 
 ROT = Path(__file__).resolve().parents[2]
 
@@ -16,7 +16,7 @@ def dist(tmp_path_factory: pytest.TempPathFactory) -> Path:
         utkatalog=utkatalog,
         innehall_katalog=ROT / "tests" / "data" / "innehall",
         foretag_fil=ROT / "tests" / "data" / "foretag.toml",
-        kompilera_js=False,
+        skripten=Skripten(kompilera_js=False),
     )
     return utkatalog
 

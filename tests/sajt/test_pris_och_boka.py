@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from djpiggvar.ingangar.bygg import kor_bygget
+from djpiggvar.ingangar.bygg import Skripten, kor_bygget
 
 ROT = Path(__file__).resolve().parents[2]
 INNEHALL = ROT / "tests" / "data" / "innehall"
@@ -101,7 +101,7 @@ def test_us1_s12_tillvalet_med_foto_visar_fotot_med_alternativtext(tmp_path: Pat
         utkatalog=tmp_path / "dist",
         innehall_katalog=katalog,
         foretag_fil=ROT / "tests" / "data" / "foretag.toml",
-        kompilera_js=False,
+        skripten=Skripten(kompilera_js=False),
     )
     html = (tmp_path / "dist" / PRIS_OCH_BOKA).read_text(encoding="utf-8")
     ruta = _tillvalsruta(html, "toppar")
