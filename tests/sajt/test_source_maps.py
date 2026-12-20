@@ -101,3 +101,15 @@ def test_testbyggets_source_maps_pekar_pa_typescript_i_frontend(testbygget: Path
 
     assert kallorna, "testbygget har inga source maps"
     assert all(kalla.endswith(".ts") and "frontend/src/" in kalla for kalla in kallorna), kallorna
+
+
+def test_ett_okant_nyckelord_for_skripten_ger_ett_fel_som_namnger_det(tmp_path: Path) -> None:
+    """Ett stavfel som `source_map=True` får inte ge ett bygge utan source maps i tysthet.
+    Felet kommer innan bygget läser något, så katalogerna behöver inte finnas."""
+    with pytest.raises(TypeError, match="source_map"):
+        bygg.kor_bygget(
+            utkatalog=tmp_path / "dist",
+            innehall_katalog=tmp_path / "finns-inte",
+            foretag_fil=tmp_path / "finns-inte.toml",
+            source_map=True,
+        )

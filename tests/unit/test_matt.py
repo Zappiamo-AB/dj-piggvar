@@ -243,6 +243,26 @@ def test_002_us5_s12_ett_matt_som_saknas_i_alla_punkter_visas_inte_som_linje() -
     assert all(serierna), serierna
 
 
+def _graferna_i_mermaid(text: str) -> list[str]:
+    """Innehållet i varje block ```mermaid i kommentaren."""
+    return re.findall(r"```mermaid\n(.*?)```", text, flags=re.DOTALL)
+
+
+@pytest.mark.scenario("002", "us5_s12")
+def test_002_us5_s12_en_graf_utan_nagot_matt_visas_inte() -> None:
+    """Edge case i spec 002 US5: varken Python eller TypeScript har mätts, så ingen linje i
+    täckningsgrafen visas. Kommentaren har då bara arkitekturens graf, och ingen graf utan
+    linjer."""
+    utan_tackning = {"tackning": None, "tackning_typescript": None}
+    historiken = [_rad(nummer, MAIN_MATTEN | utan_tackning) for nummer in range(1, 4)]
+
+    text = skript.kommentar(PR_MATTEN | utan_tackning, historiken, LANKEN)
+
+    graferna = _graferna_i_mermaid(text)
+    assert len(graferna) == 1, graferna
+    assert all(re.search(r"\bline\s*\[", grafen) for grafen in graferna), graferna
+
+
 @pytest.mark.scenario("002", "us5_s14")
 def test_002_us5_s14_historiken_far_en_rad_med_merge_commiten_och_matten(
     tmp_path: Path,
