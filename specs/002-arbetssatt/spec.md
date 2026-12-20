@@ -15,6 +15,9 @@ arbetsflödet kring en PR. Spec 001 beskriver webbplatsen och dess drift.
 - **Revision 2** (2026-12-19, issue #105): user story 4, arkitekturgrinden (research R42).
 - **Revision 3** (2026-12-20, issue #144): user story 5, testtäckning på fler nivåer och
   täckning per krav (research R43, T288, T289).
+- **Revision 4** (2026-12-20, issue #144): grinden för luckorna i matrisen (research R43
+  punkt 16–19, T290) och spårningen efter märkningen (research R43 punkt 20, T291). User
+  story 4 får scenario 9 och user story 5 scenario 15–18.
 
 ## Gränsen mot spec 001
 
@@ -137,6 +140,12 @@ temporärt git-repo, och grinden körs på `main` mot baslinjen.
    lyckas den, skriver vilka mått som blev bättre och lämnar baslinjen oförändrad.
 8. **Given** samma commit, **When** `make arkitekturmatt` körs två gånger, **Then** är
    rapporterna lika byte för byte.
+9. **Given** att scenariot `us4_s1` finns i både spec 001 och spec 002 och att ett test är
+   märkt `@pytest.mark.scenario("002", "us4_s1")`, **When** `make spar 002 us4_s1` körs,
+   **Then** körs bara testerna med den märkningen. **When** `make spar us4_s1` körs utan
+   spec, **Then** fallerar kommandot och namnger specarna som har id:t. Ett id som bara finns
+   i en spec, som `us2_s1`, går att spåra utan spec. Anges en spec som inte har id:t
+   fallerar kommandot och namnger specen och id:t (research R43 punkt 20).
 
 ### User Story 5 - Testtäckning på fler nivåer och per krav (Priority: P2)
 
@@ -204,6 +213,18 @@ baslinjen.
     **Then** har `docs/matt/historik.json` fått en rad med merge-commiten, datumet, PR:ens
     nummer och måtten från PR:ens sista körning, i samma commit som avbockningen, också när
     PR:en inte bockar av någon uppgift.
+15. **Given** att ett scenario i en spec saknar märkt test och inte står bland luckorna i
+    `config/kravmatris-baslinje.json`, **When** `make kravmatrisgrind` körs, **Then**
+    fallerar den och namnger specen och scenariot.
+16. **Given** att matrisen har en avvikelse, **When** `make kravmatrisgrind` körs, **Then**
+    fallerar den och namnger testet och skälet, också när baslinjen är oförändrad.
+17. **Given** att en lucka i baslinjen har fått ett märkt test, **When**
+    `make kravmatrisgrind` körs, **Then** lyckas den, skriver att luckan är stängd och
+    lämnar baslinjen oförändrad.
+18. **Given** att e2e-testerna en gång har skrivit `.tackning/e2e-typescript.json`, **When**
+    e2e körs igen utan Chromium eller med ett urval som inte startar Chromium och
+    `make tackning` körs, **Then** står TypeScript-täckningen som "inte körd" och inte som
+    den gamla körningens siffra (T293).
 
 ### Edge Cases
 
@@ -232,6 +253,13 @@ baslinjen.
   sajtjobbet hoppades över, står "saknas" i tabellen och historiken, och grafen visar det
   senaste kända värdet för den mergen, eftersom sajtjobbet bara hoppas över när sajten inte
   har ändrats (research R43 punkt 12). Saknas måttet i alla punkter visas inte linjen.
+- Misslyckas sökningen efter kommentaren med måtten, till exempel när `gh api --paginate`
+  inte svarar, fallerar steget i stället för att skriva en ny kommentar. Bara kommentarer
+  från `github-actions[bot]` räknas som kommentaren med måtten, också om någon annan har
+  kopierat markören (T294, scenario 13).
+- En PR som bara lägger till scenarier i en spec, innan testerna finns, fäller grinden för
+  luckorna. Baslinjen uppdateras då med `make kravmatrisbaslinje` och motivering i PR:en,
+  som arkitekturgrinden (research R43 punkt 18).
 
 ## Requirements *(mandatory)*
 
@@ -256,8 +284,9 @@ baslinjen.
   `config/arkitektur-baslinje.json`, med ett fynd per försämring som namnger var den finns,
   värdet och baslinjens värde (research R42 punkt 2).
 - **FR-009**: Baslinjen MÅSTE vara en skyddad fil för autonoma sessioner (research R42 punkt 3).
-- **FR-010**: `make spar <scenario>` MÅSTE skriva ut anropen mellan kontexternas publicerade
-  moduler under scenariots tester (research R42 punkt 1).
+- **FR-010**: `make spar [<spec>] <scenario>` MÅSTE skriva ut anropen mellan kontexternas
+  publicerade moduler under scenariots tester, valda efter märkningen
+  `@pytest.mark.scenario` (research R42 punkt 1, R43 punkt 20).
 - **FR-011**: Täckningen MÅSTE mätas också under `tests/sajt` och `tests/e2e` (bygget och
   utvecklingsservern i testprocessen) och i underprocesserna där testerna kör skript i
   `scripts/` med projektets Python, och slås ihop med `coverage combine`, utan nytt beroende
@@ -272,7 +301,7 @@ baslinjen.
 - **FR-015**: `make kravmatris` MÅSTE visa varje acceptansscenario och FR-krav i
   `specs/*/spec.md` med sina tester, bevis, luckor och avvikelser, och vilken kod varje
   scenario kör. Matrisen är en rapport och MÅSTE lyckas också när den visar luckor (research
-  R43 punkt 6 och 7, ägarens beslut 2026-12-20).
+  R43 punkt 6 och 7, ägarens beslut 2026-12-20). Grinden är ett eget kommando (FR-019).
 - **FR-016**: Varje test av ett acceptansscenario MÅSTE märkas med
   `@pytest.mark.scenario("<spec>", "<id>")` och behålla scenariots id i namnet (research R43
   punkt 5).
@@ -282,6 +311,12 @@ baslinjen.
 - **FR-018**: Måtten för varje merge till `main` MÅSTE sparas i `docs/matt/historik.json` av
   arbetsflödet *Bocka av*, och filen MÅSTE vara skyddad för autonoma sessioner (research R43
   punkt 14).
+- **FR-019**: `make kravmatrisgrind` MÅSTE fallera vid varje avvikelse i matrisen och vid
+  varje scenario utan test som inte står bland luckorna i `config/kravmatris-baslinje.json`.
+  Luckorna i baslinjen får bara bli färre. Baslinjen MÅSTE vara en skyddad fil för autonoma
+  sessioner och ändras bara med `make kravmatrisbaslinje` och motivering i PR:en. FR-krav
+  utan scenario MÅSTE stå kvar som en rapport (research R43 punkt 16–19, ägarens beslut
+  2026-12-20).
 
 ## Success Criteria *(mandatory)*
 

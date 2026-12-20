@@ -2,7 +2,8 @@
 som starten bestämmer, tidsgränsen, anropet från Claude Code och revisionsspåret.
 
 **Revisionsspåret** är en loggfil utanför worktreen med en rad JSON per beslut: tid, session,
-verktyg, tillåtet eller nekat, regel, anropet i korthet och frågan till ägaren. Hookarna körs i
+verktyg, tillåtet eller nekat, regel, anropet i korthet och frågan till ägaren, och subagentens
+id och typ när anropet kommer från en subagent (`subagent` och `subagenttyp`, T298). Hookarna körs i
 sandlådan, så sessionen kan själv skriva i filen. Loggen är underlag för att justera reglerna,
 inte ett bevis.
 
@@ -25,6 +26,9 @@ GRANS_MINUTER = 30
 NEKA = 2
 ANROP_LANGD = 500
 ANROPSFALT = ("command", "file_path", "notebook_path")
+# Fälten som Claude Code sätter i hookens indata när anropet kommer från en subagent (T298),
+# och nycklarna de får i revisionsspåret.
+SUBAGENTENS_FALT = (("agent_id", "subagent"), ("agent_type", "subagenttyp"))
 OLASLIG_SESSION = "sessionens worktree eller starttid går inte att läsa"
 
 
@@ -70,9 +74,14 @@ def i_korthet(anrop: Mapping[str, Any]) -> str:
     return next((str(indata[ett]) for ett in ANROPSFALT if ett in indata), "")[:ANROP_LANGD]
 
 
+def subagenten(anrop: Mapping[str, Any]) -> dict[str, str]:
+    """Subagentens id och typ, de av dem som finns i anropet (T298). Tomt för huvudsessionen."""
+    return {nyckel: str(anrop[falt]) for falt, nyckel in SUBAGENTENS_FALT if falt in anrop}
+
+
 def rad(anrop: Mapping[str, Any], verktyg: str, tillatet: bool, regel: str) -> dict[str, str]:
-    """En rad i revisionsspåret, utan frågan."""
-    return {
+    """En rad i revisionsspåret, utan frågan. Subagentens id och typ står sist när de finns."""
+    raden = {
         # `time` och inte `datetime.UTC`, som saknas i datorns Python 3.9.
         "tid": time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime(time.time())),
         "session": str(anrop.get("session_id", "")),
@@ -82,6 +91,7 @@ def rad(anrop: Mapping[str, Any], verktyg: str, tillatet: bool, regel: str) -> d
         "anrop": i_korthet(anrop),
         "fraga": "",
     }
+    return raden | subagenten(anrop)
 
 
 def skriv_rad(logg: str, raden: Mapping[str, str]) -> bool:

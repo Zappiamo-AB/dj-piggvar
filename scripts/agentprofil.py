@@ -49,12 +49,15 @@ SKYDDADE_FILER = (
     "scripts/agentprofil.py",
     "scripts/agentskydd.py",
     "scripts/agentbetrodda.py",
+    "scripts/agentflaggor.py",
+    "scripts/agentkedja.py",
     "scripts/agentsession.py",
     "scripts/agentstopp.py",
     "scripts/subagentskydd.py",
     "scripts/omradesskydd.py",
     "config/arkitektur-baslinje.json",  # spärrhaken för arkitekturgrinden (research R42)
     "config/tackning-baslinje.json",  # spärrhaken för täckningen (research R43 punkt 4)
+    "config/kravmatris-baslinje.json",  # kända luckor i kravmatrisen (research R43 punkt 18)
     "docs/matt/historik.json",  # måttens trend efter varje merge (research R43 punkt 14)
 )
 VARDAR = (

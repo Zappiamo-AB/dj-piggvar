@@ -17,20 +17,26 @@ varje user story) och FR-kraven i varje `specs/*/spec.md`, och testerna med mär
   `src/djpiggvar/` som scenariots tester kör, och raderna som inget scenariotest kör.
 
 Matrisen är en rapport och lyckas också när den visar luckor (punkt 7). Samma commit och samma
-data ger samma text.
+data ger samma text. Grinden är `scripts/kravmatrisgrind.py` (T290, punkt 16–19). Med
+`--skriv-baslinjen` skrivs dagens luckor till `config/kravmatris-baslinje.json`
+(`make kravmatrisbaslinje`): en sorterad lista med spec och id, utan scenarierna som
+kontrolleras för hand.
 
-    uv run python scripts/kravmatris.py [--rot KATALOG] [--data KATALOG]
+    uv run python scripts/kravmatris.py [--rot KATALOG] [--data KATALOG] [--skriv-baslinjen]
 """
 
 from __future__ import annotations
 
+import json
 import sys
+from pathlib import Path
 
 from kravmatris_data import Scenario, Specen, Testet, las_specarna, samla_testerna
 from kravmatris_tackning import tackningens_rader
 from tackning import NIVAERNA, datakatalogen, tolken
 
 LUCKA = "lucka"
+BASLINJEN = Path("config") / "kravmatris-baslinje.json"
 
 
 def _id_nyckel(scenario: Scenario) -> tuple[str, int, int]:
@@ -139,8 +145,58 @@ def matrisen(specarna: list[Specen], testerna: list[Testet]) -> list[str]:
     ]
 
 
+# --- Luckorna och baslinjen (T290, research R43 punkt 17 och 18) --------------------------
+
+
+def luckorna(specarna: list[Specen], testerna: list[Testet]) -> list[str]:
+    """Scenarierna utan test som `<spec> <id>`, i scenariernas ordning. Ett scenario som
+    kontrolleras för hand är ingen lucka."""
+    scenarierna = sorted((s for spec in specarna for s in spec.scenarier), key=_id_nyckel)
+    return [
+        f"{s.spec} {s.id}" for s in scenarierna if not s.manuellt and not testerna_for(s, testerna)
+    ]
+
+
+def las_baslinjen(rot: Path) -> list[str] | None:
+    """De kända luckorna i baslinjen, eller None när den saknas."""
+    fil = rot / BASLINJEN
+    if not fil.exists():
+        return None
+    luckor: list[str] = json.loads(fil.read_text(encoding="utf-8"))["luckor"]
+    return luckor
+
+
+def skriv_baslinjen(rot: Path, luckor: list[str]) -> None:
+    text = json.dumps({"luckor": luckor}, indent=2, ensure_ascii=False) + "\n"
+    (rot / BASLINJEN).parent.mkdir(parents=True, exist_ok=True)
+    (rot / BASLINJEN).write_text(text, encoding="utf-8")
+
+
+def fel_vid_insamlingen(fel: list[str]) -> str:
+    return f"Matrisen saknar testerna i filerna som pytest inte kunde samla in: {', '.join(fel)}"
+
+
+def _skriv_dagens_luckor(rot: Path) -> None:
+    """`make kravmatrisbaslinje`: dagens luckor blir baslinjen."""
+    insamlade = samla_testerna(rot)
+    if insamlade.fel:
+        sys.exit(fel_vid_insamlingen(insamlade.fel))
+    luckor = luckorna(las_specarna(rot), insamlade.testerna)
+    skriv_baslinjen(rot, luckor)
+    print(f"Skrev {len(luckor)} luckor till {BASLINJEN}.")
+
+
 def main() -> None:
-    args = tolken("Skriver kravmatrisen för specarna och testerna (research R43).").parse_args()
+    tolk = tolken("Skriver kravmatrisen för specarna och testerna (research R43).")
+    tolk.add_argument(
+        "--skriv-baslinjen",
+        action="store_true",
+        help="skriv dagens luckor till config/kravmatris-baslinje.json (make kravmatrisbaslinje)",
+    )
+    args = tolk.parse_args()
+    if args.skriv_baslinjen:
+        _skriv_dagens_luckor(args.rot)
+        return
     specarna = las_specarna(args.rot)
     insamlade = samla_testerna(args.rot)
     rader = [
@@ -150,10 +206,7 @@ def main() -> None:
     ]
     sys.stdout.write("\n".join(rader) + "\n")
     if insamlade.fel:
-        sys.exit(
-            f"Matrisen saknar testerna i filerna som pytest inte kunde samla in: "
-            f"{', '.join(insamlade.fel)}"
-        )
+        sys.exit(fel_vid_insamlingen(insamlade.fel))
 
 
 if __name__ == "__main__":

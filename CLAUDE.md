@@ -24,7 +24,8 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
 2. **Testerna först.** Ett test per acceptansscenario, med scenariots id i namnet
    (`test_us1_s3_resa_inom_ostergotland`) och märkt med specen och id:t
    (`@pytest.mark.scenario("001", "us1_s3")`). Märkningen avgör vilket scenario testet hör
-   till, och `make kravmatris` visar scenarier utan test (research R43). Testet ska fallera
+   till, och `make kravmatris` visar scenarier utan test (research R43). `make kravmatrisgrind`
+   fallerar vid ett nytt scenario utan test eller ett test med ett okänt scenario-id. Testet ska fallera
    innan koden skrivs. Prislogiken har 100 % grentäckning. Acceptanstester i webbläsaren anropar `bevis(page, "us1_s3")` i slutet,
    så att skärmbilden hamnar i PR:ens granskningsunderlag (research R30).
 3. **Priset räknas alltid om på servern.** Litar aldrig på belopp från webbläsaren.
@@ -70,7 +71,9 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
 | `make tackningsgrind` | Jämför den totala täckningen med baslinjen (ingår i `make check`) |
 | `make tackningsbaslinje` | Skriv om täckningens baslinje, bara med motivering |
 | `make kravmatris` | Scenarier och FR-krav med tester, bevis, luckor och täckning per scenario |
-| `make spar <scenario>` | Anropen mellan kontexterna när scenariots tester körs (`make spar us2_s1`) |
+| `make kravmatrisgrind` | Jämför luckorna i matrisen med baslinjen, fallerar vid avvikelser (ingår i `make check`) |
+| `make kravmatrisbaslinje` | Skriv om baslinjen för luckorna, bara med motivering |
+| `make spar [<spec>] <scenario>` | Anropen mellan kontexterna när scenariots tester körs (`make spar us2_s1`, `make spar 002 us4_s1`) |
 
 ## Arbetsflöde
 

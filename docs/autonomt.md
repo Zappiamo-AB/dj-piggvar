@@ -11,7 +11,7 @@ konstitutionen kräver före en autonom session finns alltså. Starten läser 1P
 tjänstekonto som bara når agentens valv (T211). En första provkörning är gjord (T199, research R34,
 *Provkörningen*): en session tog T220 från start till utkast till PR på under fyra minuter,
 och hooken nekade inget av 16 anrop. Den slutade med en fråga. Den andra (2026-12-14)
-rättade ett fynd från CodeScene i samma PR och slutade grön efter drygt två minuter. Kända hål och rester i skydden står i issue #85.
+rättade ett fynd från CodeScene i samma PR och slutade grön efter drygt två minuter. Kända hål och rester i skydden står i research R34, *Genomgången av issue #85*.
 
 ## Vad en session kan och inte kan
 
@@ -33,7 +33,8 @@ lägger på dem utanför sandlådan.
 ## Installera (en gång)
 
 1. Verktyg: `brew install nono 1password-cli`. I 1Password-appen: Inställningar → Utvecklare →
-   *Integrera med 1Password CLI*.
+   *Integrera med 1Password CLI*. nono ska vara minst 0.84.0, den version som skydden är
+   prövade med (research R44). Starten stannar med en äldre, se *Starta en session*.
 2. Klonen med reglerna. Den ligger utanför alla worktrees, och ingen sandlåda kan skriva i den:
 
    ```sh
@@ -113,13 +114,14 @@ session att starta obevakat, och starten syns inte i 1Password som ditt godkänn
 Starten gör det här, i ordning:
 
 1. Hämtar `main` från GitHub till klonen och startar om sig själv därifrån. Går hämtningen
-   inte, startas ingen session.
+   inte, startas ingen session. Sedan kontrollerar den versionen av nono (research R44
+   punkt 3, se nedan).
 2. Skapar en ny katalog för sessionen i `~/.local/share/dj-piggvar-agent/hem/` och skriver
    sessionens git-konfiguration bredvid loggen. Starten skriver aldrig där en session kan
    skriva.
 3. Skapar sessionens nono-profil med `scripts/agentprofil.py`.
 4. Läser tjänstekontots token genom 1Password-appen (Touch ID) och avslutar appens
-   inloggning med `op signout`. Token ges bara till nono och proxyn, aldrig till sandlådan.
+   inloggning med `op signout --all`, så att inget konto är inloggat när flera är det (T296). Token ges bara till nono och proxyn, aldrig till sandlådan.
    Inloggningar till 1Password i din miljö (`OP_SERVICE_ACCOUNT_TOKEN`, `OP_CONNECT_*`,
    `OP_SESSION_*`) tas bort redan innan sessionens katalog skapas, före första läsningen.
 5. Startar en vakt som stoppar sessionen efter 35 minuter.
@@ -136,6 +138,19 @@ Starten gör det här, i ordning:
    frågor. Utan det frågar 1Password efter godkännande första gången sessionen når
    Anthropic och första gången den når GitHub.
 
+**Versionen av nono** (research R44 punkt 2 och 3): den lägsta och den prövade versionen
+står som konstanter i `agent/start.sh`, i dag båda 0.84.0.
+
+- **Äldre än den lägsta**: starten stannar med ett fel som namnger båda versionerna, innan
+  något skapas. Uppgradera med `brew upgrade nono` och starta igen.
+- **Nyare än den prövade**: starten skriver `start: varning: nono <version> är nyare än
+  0.84.0 …` och startar sessionen. Skydden i sandlådan bygger på nonos regler, så pröva dem
+  med den nya versionen innan sessionen får arbeta obevakat (research R44 punkt 3): låt den
+  försöka skriva en skyddad fil, till exempel `config/prisregler.toml`, och nå en värd
+  utanför listan, och läs `nono.log` och revisionsspåret. Håller skydden, höj
+  `PROVADE_NONO` i `agent/start.sh` i en vanlig PR, och versionen i planen och R34. Håller de
+  inte, stoppa sessionen med `nono stop <namn>` och gå tillbaka till den prövade versionen.
+
 ## Det hooken nekar
 
 `scripts/agentskydd.py` körs före varje verktygsanrop och svarar med ett skäl när det nekar.
@@ -148,7 +163,7 @@ Hooken är ett skyddsräcke som ger ett tydligt besked. Gränserna är sandlåda
 | GitHub | `gh pr merge`, alla färdiga `gh`-kommandon, `gh api` mot rulesets, hemligheter, merge och GraphQL | recepten med `gh api` nedan |
 | Utanför sessionen | `orca`, `op`, `aws`, `claude`, `nono`, `cdk` utom `synth`, `ls` och `doctor` | stanna och fråga ägaren |
 | Beroenden | `uv add`, `uv remove`, `npm install <paket>`, `npm uninstall` och npm:s alias för dem | stanna och fråga ägaren |
-| Skyddade filer | skrivning med filverktygen, `>`, `tee`, `sed -i`, `cp`, `mv`, `rm`, `git checkout` med flera till `specs/*/spec.md`, konstitutionen, `config/prisregler.toml`, `config/arkitektur-baslinje.json`, `config/tackning-baslinje.json`, `docs/matt/historik.json`, `docs/doman/ordlista.md`, `infra/`, `.github/`, `.claude/`, `agent/`, skyddsskripten (`scripts/agent*.py` och `scripts/subagentskydd.py`), `pyproject.toml`, `package.json`, `biome.json`, `frontend/tsconfig.json` och `Makefile` | stanna och fråga ägaren |
+| Skyddade filer | skrivning med filverktygen, `>`, `tee`, `sed -i`, `cp` och `ln` till filen, `mv`, `rm`, `git checkout` med flera till `specs/*/spec.md`, konstitutionen, `config/prisregler.toml`, `config/arkitektur-baslinje.json`, `config/tackning-baslinje.json`, `config/kravmatris-baslinje.json`, `docs/matt/historik.json`, `docs/doman/ordlista.md`, `infra/`, `.github/`, `.claude/`, `agent/`, skyddsskripten (`scripts/agent*.py` och `scripts/subagentskydd.py`), `pyproject.toml`, `package.json`, `biome.json`, `frontend/tsconfig.json` och `Makefile` | stanna och fråga ägaren |
 | MCP | alla MCP-verktyg utom CodeScenes fem granskningsverktyg | – |
 | Efter 30 minuter | allt utom `git add`, `git commit`, `git push`, `git status`, `gh api` och kommandot `fraga` | lämna över: pusha och öppna ett utkast till PR som säger vad som återstår |
 
@@ -158,9 +173,15 @@ med flera) i ett kommando som inte är `find` nekas också, till exempel
 `grep -n -- -exec fil`: sök då med ett mönster som `[-]exec`. Den prövar varje del av ett sammansatt kommando,
 också det som står i `bash -c "..."`, `$(...)` och efter `env`, `sudo` eller `xargs`. En
 relativ sökväg prövas från anropets katalog och från varje katalog som ett `cd` tidigare i
-samma kommando kan ha lett till, och efter `git -C`. Därför kan `cd src && echo x >
-pyproject.toml` nekas fast filen ligger i `src`: skriv då hela sökvägen utan `cd`. `cd -`,
-`popd` och `cd` till en variabel nekas, eftersom hooken inte kan följa dem.
+samma kommando kan ha lett till, och efter `git -C`. Ett `cd` på översta nivån, utan parentes
+och variabler framför, som följs av `&&` flyttar katalogen för resten av kedjan med `&&`,
+eftersom resten bara körs när `cd` lyckades (T297). `cd src && echo x > pyproject.toml`
+skriver alltså `src/pyproject.toml` och tillåts. Katalogen efter `cd` räknas både som bash
+gör, där `l/..` tas bort som text, och genom länkarna, och sökvägen prövas från båda. Efter `;`, `||`, `|` eller en parentes kan
+resten stå i katalogen före `cd`, och då prövas sökvägen därifrån också. `cd -`, `popd` och
+`cd` till en variabel nekas, eftersom hooken inte kan följa dem. `cp` och `ln` nekas bara när
+målet, eller källans namn i målet när det är en katalog, är skyddat. En skyddad fil får vara
+källan. Med en flagga som tar ett värde (`-t`, `-S`) prövas alla argument, som för `mv`.
 
 Ändra reglerna i `scripts/agentskydd.py` med testerna i `tests/unit/test_agentskydd.py`, i en
 vanlig PR. De gäller när ägaren har mergat. Stop-hooken har sina tester i
@@ -205,10 +226,13 @@ Hookarna skriver en rad JSON per beslut i
 `~/.local/share/dj-piggvar-agent/hem/<session>/revisionsspar.jsonl`:
 
 ```json
-{"tid": "2026-12-13T13:55:01+00:00", "session": "…", "verktyg": "Bash", "beslut": "nekat", "regel": "git clean tar bort filer som inte går att få tillbaka", "anrop": "git clean -n", "fraga": ""}
+{"tid": "2026-12-13T13:55:01+00:00", "session": "…", "verktyg": "Bash", "beslut": "nekat", "regel": "git clean tar bort filer som inte går att få tillbaka", "anrop": "git clean -n", "fraga": "", "subagent": "agent-7f3c", "subagenttyp": "implementerare"}
 ```
 
 `regel` är skälet när anropet nekades. `anrop` är kommandot eller filen, högst 500 tecken.
+`subagent` och `subagenttyp` är subagentens id och typ, när Claude Code skickar dem i
+hookens indata (`agent_id` och `agent_type`, T298). En rad utan dem kommer från
+huvudsessionen.
 Stop-hookens rader har verktyget `Stop` och regeln `make check är grön`, `make check är röd`,
 `fråga till ägaren` eller `tiden är slut`. Nekade anrop och frågor hittas så här:
 
@@ -315,6 +339,10 @@ ombaserar utanför sandlådan.
   testerna kan få `make check` grön ändå. Kontrollerna i CI och ägarens läsning av diffen är
   grinden.
 - **Revisionsspåret är skrivbart för sessionen**, se *Revisionsspåret*.
+- **En länk till en skyddad fil går att skriva genom.** Hooken tillåter `ln` med en skyddad
+  fil som källa (T297, ägarens beslut 2026-12-20), så `ln config/prisregler.toml x` följt av
+  `echo y > x` ändrar prisreglerna. Det stoppas först när ägaren läser PR:ens diff (research
+  R34, *Genomgången av issue #85*).
 - **Worktreen är inte en gräns mot ägaren.** Allt i den kan en session ha skrivit, också
   `Makefile`, tester och `.venv`. Kör inte kod från en autonom sessions worktree utanför
   sandlådan förrän PR:en är granskad.

@@ -537,6 +537,8 @@ en container. Kända hål och rester samlas i issue #85 och rättas inte ett i t
 rättas före fortsatt arbete bara om en session, utan att försöka ta sig förbi skydden, kan nå
 produktionen (merge, driftsättning, AWS) eller få ut en hemlighet. Den gränsen är agentens
 tolkning av beslutet och står också i #85. Nya fynd från provkörningen läggs i #85.
+*(Ändrad 2026-12-20: #85 är genomgången i T284, se *Genomgången av issue #85* nedan. Nya hål
+blir uppgifter i `tasks.md` eller kända rester här.)*
 
 **Härdning av agentgranskningen 2026-12-13** (T205: lokala prov, härdning och en kontroll
 efter merge. Provet på en PR från appen görs inte, se sist):
@@ -855,6 +857,63 @@ som är Claude Codes förval i en ny konfigurationskatalog):
   bli grön.
 - *Fortfarande inte prövat*: avbrottet av `make check` vid 30 minuter och vakten vid 35.
   Det kräver en session som drar ut på tiden och prövas inte med avsikt.
+
+**Genomgången av issue #85 2026-12-20** (T284, ägarens beslut): inget hål i #85 låter en
+session nå produktionen eller få ut en hemlighet utan att försöka ta sig förbi skydden, så
+stoppregeln ovan kräver inte att något rättas före annat arbete. Ägaren valde vilka hål som
+blir uppgifter. Issue #85 stängs när PR:en med T284 är mergad, och nya hål skrivs som
+uppgifter i `tasks.md` eller som kända rester här.
+
+- *Stängda före genomgången*: `npx biome` hämtade ett främmande paket (T228), subagentens
+  egen hook körde inte i sandlådan (T229, T279) och hooks och `permissions.deny` för
+  subagenternas anrop är prövade (T203).
+- *Blir uppgifter*:
+  - `actions/checkout` i agentgranskningen får `persist-credentials: false`, så att jobbets
+    token inte ligger i `.git/config` där granskaren kan läsa den (T295).
+  - `agent/start.sh` loggar ut alla konton med `op signout --all` (T296).
+  - Hookens falska larm: `cp` och `ln` nekas när en skyddad fil bara är källan, och
+    `cd src && echo x > pyproject.toml` nekas (T297).
+    Ägarens beslut 2026-12-20: också `ln` tillåts, fast en session sedan kan skriva den
+    skyddade filen genom länken (`ln config/prisregler.toml x; echo y > x`). Det blir en
+    känd rest nedan.
+  - Revisionsspåret skiljer subagenterna åt (T298).
+  - Tjänstekontots token får ett slutdatum (T299, manuell).
+- *Kända rester, rättas inte* (ägarens beslut: "resten är kända rester"):
+  - Appen kan merga en grön PR om en session kommer förbi sandlådan. Nonos proxy stoppar
+    anropet. Statusen *Ägarens godkännande* (T200) krävs för merge.
+  - Arbetsflödena kör grenens kod innan ägaren har godkänt. En gren kan som mest skriva
+    till andra grenar än `main`.
+  - `CLAUDE_CODE_OAUTH_TOKEN` ligger i granskarens process, och neka-listan för granskarens
+    `Grep` och `Glob` är ofullständig. Härdningen i T205 gäller, och ingen hemlighet är
+    hittad.
+  - `gh pr comment --body-file` går inte att neka utan att stoppa granskarens egen
+    kommentar. Regler på kommandons argument är ingen säkerhetsgräns.
+  - Granskaren kan läsa långa verktygssvar som Claude Code sparar i `~/.claude`. Inte
+    prövat.
+  - De skyddade filerna är bara nekade av hooken, inte skrivskyddade i sandlådan. En
+    ändring syns i PR:ens diff.
+  - Worktreen är ingen gräns mot ägaren, och en incheckad `.claude/settings.json` läses av
+    nästa session på samma gren. Kör inte kod från en autonom sessions worktree utanför
+    sandlådan förrän PR:en är granskad.
+  - 1Password-appens inloggning gäller hela kontot medan proxyn läser. Tjänstekontot (T211)
+    begränsar läsningen till ett valv.
+  - CodeScenes token i sandlådan (T208) och e2e i sandlådan (T207) är egna uppgifter.
+  - Skrivskydden bygger på Seatbelt och gäller bara macOS.
+  - Hooken ser bara anropet: ett skript som sessionen skriver och kör, en heredoc, `git
+    apply`, sökvägar på standard in och kommentarer i kommandon prövas inte.
+  - Hooken prövar bara namnet. En länk till en skyddad fil (T297) gör att filen kan skrivas
+    under ett annat namn. Ändringen syns i PR:ens diff.
+  - Revisionsspåret är skrivbart för sessionen. En egen rad med en fråga ger ändå en röd PR
+    i CI.
+  - Stop-hooken kör worktreens `Makefile` och ser inte om PR:en är öppnad. Avbrottet vid
+    30 minuter och vakten vid 35 är inte prövade.
+  - En session kan inte ombasera när `main` har ändrat skrivskyddade filer. Den frågar
+    ägaren (`docs/autonomt.md`).
+  - Auto-lägets nekningar syns bara i sessionens transkript, inte i revisionsspåret.
+  - Gränserna för antal anrop för tjänstekontot är inte lästa. Tecknet är svaret 429 från
+    1Password.
+- *Versionen av nono*: skydden prövades senast med nono 0.84.0 (T279, 2026-12-19). Starten
+  kontrollerar versionen enligt R44.
 
 **Källa**: Claude Codes dokumentation om hooks, inställningar, behörigheter och
 behörighetslägen (`code.claude.com/docs/en/hooks`, `/settings`, `/permissions`,

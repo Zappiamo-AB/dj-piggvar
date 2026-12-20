@@ -65,6 +65,8 @@ def test_skripten_som_skyddar_sessionen_ar_skrivskyddade() -> None:
         "agentprofil.py",
         "agentskydd.py",
         "agentbetrodda.py",
+        "agentflaggor.py",
+        "agentkedja.py",
         "subagentskydd.py",
         "omradesskydd.py",
     )
@@ -75,6 +77,12 @@ def test_skripten_som_skyddar_sessionen_ar_skrivskyddade() -> None:
 def test_baslinjen_for_arkitekturgrinden_ar_skrivskyddad() -> None:
     """En autonom session får inte sänka ribban för arkitekturgrinden (FR-009, R42 punkt 3)."""
     baslinjen = "config/arkitektur-baslinje.json"
+    assert f'(deny file-write* (literal "{WORKTREE}/{baslinjen}"))' in _regler()
+
+
+def test_kravmatrisens_baslinje_ar_skrivskyddad() -> None:
+    """En autonom session får inte lägga till en lucka i baslinjen (FR-019, R43 punkt 18)."""
+    baslinjen = "config/kravmatris-baslinje.json"
     assert f'(deny file-write* (literal "{WORKTREE}/{baslinjen}"))' in _regler()
 
 

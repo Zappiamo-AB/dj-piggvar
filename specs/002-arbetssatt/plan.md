@@ -24,7 +24,12 @@ Detaljer och alternativ står i [research.md](./research.md), ett beslut per fil
 **Language/Version**: Python 3.13 för skripten i `scripts/`, bara standardbiblioteket där
 arbetsflödena kör dem utan `uv sync` (R33). Bash i `agent/`.
 **Primary Dependencies**: GitHub Actions, `gh`, Claude Code (agenter, hooks, skills),
-CodeScene-MCP:n, nono (sandlådan, R34), 1Password CLI.
+CodeScene-MCP:n, nono (sandlådan, R34), 1Password CLI. Lägsta versioner på datorn (R44):
+nono 0.84.0 (`agent/start.sh` stannar om den är äldre och varnar om den är nyare än den
+prövade), uv enligt `required-version` i `pyproject.toml` (samma version i CI), Node.js 22,
+1Password CLI 2.44.0, Claude Code 2.1.352 och `cs-mcp` 1.5.28. Python 3.13 med
+`.python-version` (R43 punkt 15). Skript som körs med datorns `/usr/bin/python3` ska
+fungera med 3.9.
 **Storage**: Filer i repot (`specs/*/tasks.md`), GitHubs issues, etiketter och projektboard.
 **Testing**: pytest i `tests/unit/` för skripten och hookarna, och i `tests/arkitektur/` för
 arkitekturgrinden. coverage.py (genom pytest-cov) för täckningen, med underprocesser och
@@ -40,6 +45,7 @@ dynamiska kontexter (R43).
 - **II Testerna först**: skriptändringarna i T237 och T238 får röda tester först, med
   scenariernas id från spec 002 i namnen (`test_002_us3_s1_...`).
 - **III Kvalitetsgrindar**: `make check` och CodeScene-grinden gäller skripten som all annan kod.
+  Från T285 typkontrollerar mypy också `scripts/`, så att regel 8 i `CLAUDE.md` gäller dem.
 - **Arbetsflöde**: granskning med frisk kontext (R32) och förgranskning (R35) gäller PR:er i
   spec 002 som i spec 001.
 - **VIII Domändriven design**: arkitekturgrinden (R42) mäter kontextgränserna och kompletterar
@@ -94,4 +100,8 @@ webbplatsen, och `make arkitektur` gäller den inte.
    strukturen, grinden och dubbletterna (T272, T273, T276), före annan funktionalitet
    (ägarens beslut 2026-12-19). Sedan historiken, spårningen och agenternas instruktioner.
 5. **Fas 5** (issue #144): verktyg, skydd och drift. Första PR:en är user story 5,
-   testtäckningen och matrisen (T288, T289), i en PR (ägarens beslut 2026-12-20).
+   testtäckningen och matrisen (T288, T289), i en PR (ägarens beslut 2026-12-20). Andra
+   PR:en tar resten av fasen utom T278 (ägarens beslut 2026-12-20): genomgången av #85 med
+   uppgifterna den gav (T284, T295–T298), mypy för `scripts/` (T285), versionerna av
+   verktygen (T286, T287, R44), grinden för luckorna (T290), spårningen efter märkningen
+   (T291) och resterna från #146 (T293, T294). T299 är manuell.

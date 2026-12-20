@@ -2,7 +2,10 @@
 
 Skriptet kör testerna för ett acceptansscenario (`us2_s1`) med pytest i samma process, med en
 plugin som bara det här skriptet laddar (research R42 punkt 1 och 14). Pluginen väljer testerna
-vars namn har scenariots id, men inte ett längre id (`us2_s12`), och räknar anropen till
+med märkningen `@pytest.mark.scenario("<spec>", "<id>")` (T291, research R43 punkt 20).
+Specen anges före id:t (`002 us4_s1`). Utan spec räcker id:t när det finns i en enda
+`specs/*/spec.md`. Finns det i flera fallerar skriptet och namnger specarna. Pluginen räknar
+anropen till
 funktionerna som kontexternas publicerade moduler (`<paket>.<kontext>`) exporterar med
 `__all__`, och till metoderna i klasserna de exporterar (`<paket>.<kontext>.<Klass>.<metod>`):
 vanliga metoder, `staticmethod` och `classmethod`. En funktion eller klass som kontexten
@@ -13,8 +16,9 @@ Playwright-testerna i `tests/e2e/` körs inte.
 Spåret skrivs till stdout som en rad per anroparen och funktion eller metod, med antalet anrop.
 Pytests egen utskrift går till stderr.
 
-    uv run python scripts/spar.py [--rot KATALOG] [--paket NAMN] <scenario>
+    uv run python scripts/spar.py [--rot KATALOG] [--paket NAMN] [<spec>] <scenario>
     make spar us2_s1
+    make spar 002 us4_s1
 """
 
 from __future__ import annotations
@@ -23,7 +27,6 @@ import contextlib
 import importlib
 import inspect
 import pkgutil
-import re
 import sys
 import threading
 from collections import Counter
@@ -34,7 +37,9 @@ from types import CodeType, FrameType
 
 import pytest
 
-from arkitekturmatt import KOMPOSITIONSROTEN, kontexten_for, tolken
+from arkitekturhistorik import KOMPOSITIONSROTEN
+from arkitekturmatt import kontexten_for, tolken
+from kravmatris_data import Markning, las_specarna
 
 INGA_ANROP = "Inga anrop mellan kontexterna"
 KATALOGEN_SOM_INTE_KORS = Path("tests") / "e2e"
@@ -50,17 +55,18 @@ class Anropbar:
 
 
 def _funktionen_bakom(attributet: object) -> object:
-    """Funktionen bakom ett attribut i en klass: `staticmethod` och `classmethod` packas upp."""
+    """Funktionen bakom ett attribut i en klass: `staticmethod`, `classmethod` och dekoratorer
+    packas upp."""
     if isinstance(attributet, (staticmethod, classmethod)):
-        return attributet.__func__
-    return attributet
+        attributet = attributet.__func__
+    return inspect.unwrap(attributet) if callable(attributet) else attributet
 
 
 def _metoderna_i(klassen: type) -> dict[str, CodeType]:
     """Koden för metoderna som klassen själv definierar, också `staticmethod` och `classmethod`."""
     metoderna = {}
     for namn, attributet in vars(klassen).items():
-        funktionen = inspect.unwrap(_funktionen_bakom(attributet))
+        funktionen = _funktionen_bakom(attributet)
         if inspect.isfunction(funktionen):
             metoderna[namn] = funktionen.__code__
     return metoderna
@@ -104,18 +110,23 @@ def publicerade_anropbara(paket: str) -> dict[int, Anropbar]:
 class Sparningen:
     """Pytest-pluginen: väljer scenariots tester och räknar anropen mellan kontexterna."""
 
-    def __init__(self, paket: str, scenario: str) -> None:
+    def __init__(self, paket: str, scenario: Markning) -> None:
         self.paket = paket
-        self.scenariot = re.compile(rf"(?<![A-Za-z0-9]){re.escape(scenario)}(?![0-9])")
+        self.scenariot = scenario
         self.anropbara: dict[int, Anropbar] = {}
         self.anropen: Counter[tuple[str, str]] = Counter()
 
     def pytest_collection_modifyitems(
         self, config: pytest.Config, items: list[pytest.Item]
     ) -> None:
-        valda = [test for test in items if self.scenariot.search(test.name)]
+        valda = [test for test in items if self._ar_markt(test)]
         config.hook.pytest_deselected(items=[test for test in items if test not in valda])
         items[:] = valda
+
+    def _ar_markt(self, test: pytest.Item) -> bool:
+        """Sant när testet är märkt med scenariot och dess spec."""
+        markningar = {(str(m.args[0]), str(m.args[1])) for m in test.iter_markers("scenario")}
+        return self.scenariot in markningar
 
     @pytest.hookimpl(wrapper=True)
     def pytest_runtestloop(self, session: pytest.Session) -> Generator[None, object, object]:
@@ -167,17 +178,55 @@ def sparet(anropen: Counter[tuple[str, str]]) -> list[str]:
     ]
 
 
+def specarna_med(rot: Path, scenario: str) -> list[str]:
+    """Specarna i `<rot>/specs` som har ett acceptansscenario med id:t."""
+    return [
+        specen.nummer
+        for specen in las_specarna(rot)
+        if any(s.id == scenario for s in specen.scenarier)
+    ]
+
+
+def med_specen(rot: Path, spec: str, scenario: str) -> Markning:
+    """Specen och id:t, när specen finns och har ett acceptansscenario med id:t."""
+    if spec not in specarna_med(rot, scenario):
+        raise SystemExit(f"Spec {spec} har inget acceptansscenario {scenario}, eller finns inte.")
+    return (spec, scenario)
+
+
+def scenariot(rot: Path, argumenten: list[str]) -> Markning:
+    """Specen och id:t ur argumenten `[<spec>] <id>`. Utan spec ska id:t finnas i en enda spec."""
+    if len(argumenten) == 2:
+        return med_specen(rot, argumenten[0], argumenten[1])
+    if len(argumenten) != 1:
+        raise SystemExit("Ange scenariot som [<spec>] <id>, till exempel us2_s1 eller 002 us4_s1.")
+    specarna = specarna_med(rot, argumenten[0])
+    if len(specarna) != 1:
+        hittade = ", ".join(specarna) if specarna else "ingen spec"
+        raise SystemExit(
+            f"{argumenten[0]} finns i {hittade}. Ange specen före id:t, till exempel "
+            f"make spar 002 {argumenten[0]}."
+        )
+    return (specarna[0], argumenten[0])
+
+
 def main() -> None:
     tolk = tolken("Skriver anropen mellan kontexterna när ett scenarios tester körs (R42).")
-    tolk.add_argument("scenario", help="acceptansscenariots id, till exempel us2_s1")
+    tolk.add_argument(
+        "scenario",
+        nargs="+",
+        metavar="[spec] scenario",
+        help="specens nummer, om id:t finns i flera specar, och scenariots id: us2_s1, 002 us4_s1",
+    )
     args = tolk.parse_args()
-    filerna = testfilerna(args.rot, args.scenario)
+    spec, scenario = scenariot(args.rot, args.scenario)
+    filerna = testfilerna(args.rot, scenario)
     if not filerna:
-        raise SystemExit(f"Inga tester under {args.rot / 'tests'} nämner {args.scenario}.")
+        raise SystemExit(f"Inga tester under {args.rot / 'tests'} nämner {scenario}.")
     sys.path.insert(0, str(args.rot / "src"))
-    sparningen = Sparningen(args.paket, args.scenario)
+    sparningen = Sparningen(args.paket, (spec, scenario))
     returkoden = kor_testerna(args.rot, filerna, sparningen)
-    print(f"Spåret för {args.scenario}:")
+    print(f"Spåret för {scenario} i spec {spec}:")
     for rad in sparet(sparningen.anropen):
         print(f"  {rad}")
     sys.exit(returkoden)

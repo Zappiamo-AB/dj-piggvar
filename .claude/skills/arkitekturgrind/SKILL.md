@@ -17,13 +17,13 @@ fallerar när något blir sämre. Begreppen står i `docs/doman/ordlista.md`, av
 |----------|-----|
 | `make arkitekturgrind` | Jämför måtten med baslinjen. Körs i `make check` och i CI |
 | `make arkitekturmatt` | Skriver hela rapporten som JSON på stdout: strukturen, historiken och dubbletterna |
-| `make spar <scenario>` | Kör scenariots tester (inte `tests/e2e`) och skriver ut anropen mellan kontexterna, till exempel `make spar us2_s1` |
+| `make spar [<spec>] <scenario>` | Kör testerna som är märkta med scenariot (inte `tests/e2e`) och skriver ut anropen mellan kontexterna, till exempel `make spar us2_s1`. Finns id:t i flera specar anges specen först: `make spar 002 us4_s1` (research R43 punkt 20) |
 | `make arkitekturbaslinje` | Skriver om baslinjen och behåller trösklarna. Bara med motivering i PR:en |
 
 ## Implementeraren
 
 Grinden ingår i `make check`, så den körs innan du svarar. Ändrar du flödet i ett
-acceptansscenario kör du också `make spar <scenario>` före och efter, och jämför: ett nytt anrop
+acceptansscenario kör du också `make spar [<spec>] <scenario>` före och efter, och jämför: ett nytt anrop
 mellan kontexter, eller fler anrop än förut, ska bero på uppgiften.
 
 Varje fynd börjar med `Försämring:` och namnger det som ska rättas:

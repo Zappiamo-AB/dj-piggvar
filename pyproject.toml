@@ -39,6 +39,9 @@ packages = ["src/djpiggvar"]
 
 [tool.uv]
 default-groups = ["dev", "infra"]
+# Lägsta version av uv, samma som `version:` på astral-sh/setup-uv i CI, så att uv.lock skrivs
+# av samma uv lokalt och i CI (T286, research R44 punkt 1).
+required-version = ">=0.14.0"
 
 # --- Lint och format (constitution III) -------------------------------------
 
@@ -66,8 +69,15 @@ ignore = [
 strict = true
 python_version = "3.13"
 mypy_path = "src:infra"
-files = ["src/djpiggvar", "infra/app.py", "infra/stackar"]
+files = ["src/djpiggvar", "infra/app.py", "infra/stackar", "scripts"]
 plugins = ["pydantic.mypy"]
+
+# numpy är inget beroende i projektet. Bara scripts/skarpedjup.py använder det, och
+# skriptet körs för hand med `uv run --with numpy` när bilden på startsidan tas fram
+# (static/bilder/README.md). Ägarens beslut 2026-12-20 (T285).
+[[tool.mypy.overrides]]
+module = ["numpy", "numpy.*"]
+ignore_missing_imports = true
 
 # --- Tester (constitution II) -----------------------------------------------
 

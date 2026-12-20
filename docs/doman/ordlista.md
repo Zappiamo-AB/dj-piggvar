@@ -97,3 +97,5 @@ research R43). De hör till utvecklingen, inte till domänen.
 | Kravmatris | `kravmatris` | Rapporten över acceptansscenarier och FR-krav med tester per nivå, bevis, luckor, avvikelser och täckning per scenario |
 | Lucka | `lucka` | Ett scenario utan märkt test, eller ett FR-krav som inget scenario nämner |
 | Avvikelse | `avvikelse` | Ett test vars märkning eller namn inte stämmer med specen eller med varandra |
+| Kravmatrisgrind | `kravmatrisgrind` | Kontrollen som fallerar vid en avvikelse eller ett scenario utan test som inte står i matrisens baslinje |
+| Matrisens baslinje | `config/kravmatris-baslinje.json` | De kända luckorna bland scenarierna. Får bara bli färre, ändras bara med motivering och är skyddad för autonoma sessioner |

@@ -210,8 +210,10 @@ def _kallorna_i_texten(andelar: dict[str, Andelen]) -> str:
 
 
 def _typescript_i_texten(typescript: dict[str, Andelen] | None) -> str:
+    """TypeScript på e2e-raden. Utan data mättes inget i Chromium vid den senaste körningen,
+    eftersom mätningen tar bort en gammal fil när e2e börjar (T293)."""
     if typescript is None:
-        return f"   {TYPESCRIPT_KALLA}/ {INGA_DATA}"
+        return f"   {TYPESCRIPT_KALLA}/ {INTE_KORD}"
     return f"   {TYPESCRIPT_KALLA}/ {summan(typescript.values()).text()}"
 
 

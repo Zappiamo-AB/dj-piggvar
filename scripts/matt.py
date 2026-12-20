@@ -10,7 +10,8 @@ Kommandona:
 
     uv run python scripts/matt_insamling.py [--rot KATALOG] [--data KATALOG] > matt.json
     python3 scripts/matt.py kommentar --matten matt.json --lanken URL > kommentar.md
-    gh api ... --jq '.[] | {id, body}' | python3 scripts/matt.py kommentar-id
+    gh api ... --jq '.[] | {id, body, user: {login: .user.login}}' \
+        | python3 scripts/matt.py kommentar-id
     python3 scripts/matt.py historik --matten matt.json --commit SHA --datum DATUM --pr NUMMER
 
 Skriptet använder bara standardbiblioteket, så att *Bocka av* kan köra det med datorns Python
@@ -32,6 +33,8 @@ HISTORIKEN = Path("docs") / "matt" / "historik.json"
 MARKOR = "<!-- djpiggvar-matt: täckning och arkitektur (research R43 punkt 13) -->"
 FONSTRET = 20  # mergar i trenden (punkt 12)
 SAKNAS = "saknas"
+# Bara kommentarer från CI räknas, så att en kopierad markör inte tar över (T294).
+CI_ANVANDAREN = "github-actions[bot]"
 
 Varde = float | int | None
 
@@ -205,10 +208,17 @@ def kommentar(matten: dict[str, Varde], historiken: list[dict[str, Any]], lanken
     return "\n".join(rader) + "\n"
 
 
+def _ar_mattens_kommentar(kommentaren: dict[str, Any]) -> bool:
+    """Sant när kommentaren har markören och är skriven av CI. En borttagen användare är `null`."""
+    anvandaren = kommentaren.get("user") or {}
+    return anvandaren.get("login") == CI_ANVANDAREN and MARKOR in (kommentaren.get("body") or "")
+
+
 def kommentar_att_uppdatera(kommentarerna: list[dict[str, Any]]) -> int | None:
-    """Id:t för PR:ens kommentar med markören, eller None när en ny ska skrivas."""
+    """Id:t för PR:ens kommentar med markören från `github-actions[bot]`, eller None när en ny
+    ska skrivas (T294)."""
     for kommentaren in kommentarerna:
-        if MARKOR in (kommentaren.get("body") or ""):
+        if _ar_mattens_kommentar(kommentaren):
             identitet: int = kommentaren["id"]
             return identitet
     return None

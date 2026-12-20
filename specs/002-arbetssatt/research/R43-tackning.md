@@ -168,3 +168,39 @@ grinden inte fäller `main` första dagen.
 **Utanför den här PR:en**: `make spar <scenario>` (R42 punkt 14) väljer tester efter
 namnet och kan därför välja tester från båda specarna när id:t finns i båda. Att låta
 spårningen välja efter märkningen blir en egen uppgift (T291).
+
+**Grinden för luckorna** (ägarens beslut 2026-12-20, T290, efter `make kravmatris` på `main`
+efter merge av #146):
+
+16. **Nuläget.** Matrisen på `main` (a4198b5) visade 0 avvikelser. Spec 001 hade 50
+    scenarier, varav 31 med test och 19 luckor: alla 7 i US3 som saknar test, alla 8 i US4
+    och alla 4 i US5, det vill säga user stories som inte är byggda. Spec 002 hade 30
+    scenarier, 29 med test, 1 manuellt och 0 luckor. Av FR-kraven saknade 56 av 58 i spec
+    001 och 18 av 18 i spec 002 ett scenario som nämner dem.
+17. **Avvikelser fäller grinden direkt, luckorna mot en baslinje.** Ägarens val: "Avvikelser
+    + baslinje för luckor". `make kravmatrisgrind` fallerar vid varje avvikelse (punkt 6) och
+    vid varje scenario utan test som inte står bland luckorna i
+    `config/kravmatris-baslinje.json`. Baslinjen är en sorterad lista med spec och id för de
+    kända luckorna. När en lucka får ett test skriver grinden att luckan är stängd och lämnar
+    baslinjen orörd, som arkitekturgrinden (R42 punkt 2) och täckningsgrinden (punkt 4).
+    `make kravmatris` förblir en rapport som lyckas (FR-015).
+18. **Baslinjen ändras bara med motivering.** `make kravmatrisbaslinje` skriver om den med
+    dagens luckor. En PR som lägger till scenarier innan testerna finns, till exempel US3 i
+    spec 001 enligt issue #147, uppdaterar baslinjen med motivering i PR:en. Filen läggs
+    till bland de skyddade filerna i `scripts/agentprofil.py`, `scripts/agentskydd.py` och
+    `docs/autonomt.md`, som de andra baslinjerna.
+19. **FR-kraven förblir en rapport.** 74 av 76 FR-krav saknar ett scenario som nämner dem,
+    eftersom scenarierna inte skrevs med FR-id. En grind skulle bara mäta hur texten är
+    skriven. Märkning med FR-id väntar som förut (punkt 9). Grinden körs i `make check` och
+    i CI-jobbet som kör matrisen, och ändringen i `ci.yml` ingår i ägarens beslut.
+
+**Spårningen efter märkningen** (T291):
+
+20. **`make spar [<spec>] <id>`.** Spårningen väljer testerna efter märkningen
+    `@pytest.mark.scenario` i stället för namnet. Finns id:t i bara en spec, som `us2_s1`,
+    räcker id:t, så att `make spar us2_s1` fungerar som förut. Finns det i flera specar,
+    som `us4_s1`, fallerar kommandot och namnger specarna, och specen anges först:
+    `make spar 002 us4_s1`. Anges en spec som inte har id:t, eller inte finns, fallerar
+    kommandot och namnger specen och id:t, i stället för att svara "Inga anrop mellan
+    kontexterna" (förgranskningen av #148). En förvald spec avböjdes av samma skäl som i punkt 5
+    (*En markör per testfil med spec 001 som förval*).
