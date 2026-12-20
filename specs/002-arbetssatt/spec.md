@@ -229,7 +229,9 @@ baslinjen.
   fallerar, så att ett insamlingsfel inte ser ut som luckor (research R43 punkt 6).
 - Har historiken färre mergar än trendens fönster visar grafen de som finns. Är den tom visar
   kommentaren bara PR:ens värden och ingen graf. Saknas ett mått, till exempel e2e när
-  sajtjobbet hoppades över, står "saknas" i tabellen och punkten utelämnas i grafen.
+  sajtjobbet hoppades över, står "saknas" i tabellen och historiken, och grafen visar det
+  senaste kända värdet för den mergen, eftersom sajtjobbet bara hoppas över när sajten inte
+  har ändrats (research R43 punkt 12). Saknas måttet i alla punkter visas inte linjen.
 
 ## Requirements *(mandatory)*
 

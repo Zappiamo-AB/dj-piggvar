@@ -35,7 +35,10 @@ samma sätt som arkitekturgrinden (R42) ger fakta om strukturen.
    `page.coverage` bara finns i Node och testerna är skrivna i Python. Täckningen räknas om
    till `frontend/src/*.ts` med source maps från `tsc` och `v8-to-istanbul`, som blir ett
    utvecklingsberoende från npm (motiveringen står i planen). Firefox och WebKit mäts inte,
-   eftersom V8 bara finns i Chromium.
+   eftersom V8 bara finns i Chromium. Mätningen är testinfrastruktur och ligger under
+   `tests/e2e/`, som `bevis()`, så den räknas inte som källkod i täckningen. `tsc` skriver
+   source maps bara när bygget körs för testerna. Den driftsatta `dist/` får inga `.map`-filer
+   (ägarens beslut 2026-12-20).
 4. **En rapport per testnivå och en total, och en spärrhake på totalen.** Nivåerna är
    mapparna under `tests/`: `unit`, `integration`, `arkitektur`, `infra`, `innehall`, `sajt`
    och `e2e`. `make tackning` skriver rapporten. Grinden jämför den totala täckningen för
@@ -103,9 +106,11 @@ samma sätt som arkitekturgrinden (R42) ger fakta om strukturen.
     Tabellen har PR:ens värde, värdet från den senaste raden i historiken (`main`) och
     skillnaden. Trenden ritas med Mermaid (`xychart-beta`), som GitHub visar i kommentarer
     utan bilder eller andra värdar: en graf för täckningen i procent och en för
-    arkitekturens antal, över de senaste 20 mergarna och PR:ens värde. Kommentaren länkar
-    till jobbets sammanfattning med de fullständiga rapporterna. Ett mått ensamt säger för
-    lite och alla mått blir för mycket bredvid resten av PR:en.
+    arkitekturens antal, över de senaste 20 mergarna och PR:ens värde. Mermaid kan inte visa
+    luckor i en linje, så en merge där ett mått saknas får i grafen det senaste kända värdet,
+    och tabellen och historiken säger "saknas" (ägarens beslut 2026-12-20). Kommentaren
+    länkar till jobbets sammanfattning med de fullständiga rapporterna. Ett mått ensamt säger
+    för lite och alla mått blir för mycket bredvid resten av PR:en.
 13. **En kommentar från CI som uppdateras.** Jobbet `tackning` (punkt 11) skriver
     kommentaren och känner igen den på en dold markör, så att en ny push uppdaterar samma
     kommentar. Den skrivs också på PR:er från autonoma sessioner och rör inte beskrivningen,
