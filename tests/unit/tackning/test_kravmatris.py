@@ -232,3 +232,101 @@ def test_002_us5_s11_samma_data_ger_samma_matris_byte_for_byte(
     _lyckades(matrisen)
     _lyckades(andra)
     assert andra.stdout == matrisen.stdout
+
+
+# --- Bevis, parametriserade tester och data som saknas (research R43 punkt 6) ---------------
+
+E2E_MED_BEVIS = """import pytest
+
+
+@pytest.mark.scenario("001", "us1_s1")
+def test_us1_s1_bevis_i_webblasaren(page: object, bevis: object) -> None:
+    bevis(page, "{id_}")
+"""
+
+E2E_MED_BEVIS_I_EN_TABELL = """import pytest
+
+BEVIS_PER_TEMA = {"ljust": "us4_s2_ljust", "morkt": "us4_s2_morkt"}
+
+
+@pytest.mark.scenario("002", "us4_s2")
+@pytest.mark.parametrize("tema", ["ljust", "morkt"])
+def test_us4_s2_bevis_per_tema(tema: str, page: object, bevis: object) -> None:
+    bevis(page, BEVIS_PER_TEMA[tema])
+"""
+
+UNIT_PARAMETRISERAT = """import pytest
+
+
+@pytest.mark.scenario("002", "us3_s1")
+@pytest.mark.parametrize("specen", ["001", "002", "003"])
+def test_us3_s1_ett_id_per_spec(specen: str) -> None:
+    pass
+"""
+
+
+def _matris_med_testfil(
+    kor_skript: KorSkript, projekt: Projekt, fil: str, text: str
+) -> subprocess.CompletedProcess[str]:
+    """Matrisen när projektet har fått en testfil till."""
+    (projekt.rot / fil).write_text(text, encoding="utf-8")
+    return kor_skript("kravmatris", projekt)
+
+
+@pytest.mark.scenario("002", "us5_s6")
+@pytest.mark.parametrize(
+    ("id_", "ar_bevis"),
+    [("us1_s1", True), ("us1_s1_mobil", True), ("us1_s10_mobil", False)],
+)
+def test_002_us5_s6_bevis_id_ar_scenariots_id_eller_id_foljt_av_understreck(
+    id_: str, ar_bevis: bool, kor_skript: KorSkript, projekt: Projekt
+) -> None:
+    text = E2E_MED_BEVIS.replace("{id_}", id_)
+
+    matrisen = _matris_med_testfil(kor_skript, projekt, "tests/e2e/test_bevis.py", text)
+
+    _lyckades(matrisen)
+    rader = _rader_om(matrisen, "001", "us1_s1")
+    assert any("e2e=1" in rad for rad in rader), matrisen.stdout
+    assert any("bevis=ja" in rad for rad in rader) == ar_bevis, matrisen.stdout
+
+
+@pytest.mark.scenario("002", "us5_s6")
+def test_002_us5_s6_bevis_med_ett_id_som_inte_ar_en_strang_raknas_for_markningen(
+    kor_skript: KorSkript, projekt: Projekt
+) -> None:
+    matrisen = _matris_med_testfil(
+        kor_skript, projekt, "tests/e2e/test_tema.py", E2E_MED_BEVIS_I_EN_TABELL
+    )
+
+    _lyckades(matrisen)
+    rader = _rader_om(matrisen, "002", "us4_s2")
+    assert any("bevis=ja" in rad for rad in rader), matrisen.stdout
+
+
+@pytest.mark.scenario("002", "us5_s6")
+def test_002_us5_s6_en_parametriserad_testfunktion_ar_ett_test(
+    kor_skript: KorSkript, projekt: Projekt
+) -> None:
+    matrisen = _matris_med_testfil(
+        kor_skript, projekt, "tests/unit/test_specar.py", UNIT_PARAMETRISERAT
+    )
+
+    _lyckades(matrisen)
+    rader = _rader_om(matrisen, "002", "us3_s1")
+    assert any("unit=1" in rad for rad in rader), matrisen.stdout
+    assert not any("lucka" in rad for rad in rader), matrisen.stdout
+
+
+@pytest.mark.scenario("002", "us5_s7")
+def test_002_us5_s7_matrisen_utan_tackningsdata_lyckas_och_sager_att_den_saknas(
+    kor_skript: KorSkript, projekt: Projekt
+) -> None:
+    for datafil in projekt.data.iterdir():
+        datafil.unlink()
+
+    matrisen = kor_skript("kravmatris", projekt)
+
+    _lyckades(matrisen)
+    assert "lucka" in matrisen.stdout
+    assert "saknas" in matrisen.stdout, matrisen.stdout
