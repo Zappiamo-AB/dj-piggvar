@@ -14,21 +14,25 @@ from djpiggvar.utskick.doman.mejlutskick import (
 )
 
 
+@pytest.mark.scenario("001", "us2_s6")
 def test_us2_s6_ett_nytt_mejlutskick_vantar() -> None:
     utskick = Mejlutskick(mottagare="dj", status="vantar")
 
     assert utskick.vantar
 
 
+@pytest.mark.scenario("001", "us2_s6")
 def test_us2_s6_vantar_blir_skickat() -> None:
     assert Mejlutskick("dj", "vantar").skickat() == Mejlutskick("dj", "skickat")
 
 
+@pytest.mark.scenario("001", "us2_s6")
 def test_us2_s6_vantar_blir_misslyckat() -> None:
     assert Mejlutskick("besokare", "vantar").misslyckat() == Mejlutskick("besokare", "misslyckat")
 
 
 @pytest.mark.parametrize("slutlig", ["skickat", "misslyckat"])
+@pytest.mark.scenario("001", "us2_s6")
 def test_us2_s6_skickat_och_misslyckat_ar_slutliga(slutlig: str) -> None:
     utskick = Mejlutskick("dj", slutlig)  # type: ignore[arg-type]
 
@@ -39,6 +43,7 @@ def test_us2_s6_skickat_och_misslyckat_ar_slutliga(slutlig: str) -> None:
         utskick.misslyckat()
 
 
+@pytest.mark.scenario("001", "us2_s6")
 def test_us2_s6_sista_forsoket_ar_det_tionde() -> None:
     assert MAX_FORSOK == 10
     assert not ar_sista_forsoket(forsok_hittills=MAX_FORSOK - 2)

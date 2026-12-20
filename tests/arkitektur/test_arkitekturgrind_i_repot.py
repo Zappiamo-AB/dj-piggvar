@@ -177,6 +177,7 @@ def make_spar() -> subprocess.CompletedProcess[str]:
 
 
 @pytest.mark.parametrize(("anroparen", "funktionen"), ANROPEN_I_US2_S1)
+@pytest.mark.scenario("002", "us4_s5")
 def test_us4_s5_make_spar_skriver_anropen_mellan_kontexterna(
     anroparen: str, funktionen: str, make_spar: subprocess.CompletedProcess[str]
 ) -> None:

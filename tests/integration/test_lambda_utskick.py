@@ -170,6 +170,7 @@ def _utan_verifierad_avsandare() -> None:
     boto3.client("ses").delete_identity(Identity=DJ_EPOST)
 
 
+@pytest.mark.scenario("001", "us2_s6")
 def test_us2_s6_stromposten_skickar_bada_mejlen(
     aws: dict[str, Any], arkiv: DynamoDbForfragningar
 ) -> None:
@@ -181,6 +182,7 @@ def test_us2_s6_stromposten_skickar_bada_mejlen(
     assert adresser == {DJ_EPOST, BESOKARE_EPOST}
 
 
+@pytest.mark.scenario("001", "us2_s6")
 def test_us2_s6_en_strompost_som_inte_ar_en_insert_skickar_inget(
     aws: dict[str, Any], arkiv: DynamoDbForfragningar
 ) -> None:
@@ -234,6 +236,7 @@ def test_konfigurationen_lases_en_gang_nar_lambdan_startar(
     lambda_utskick.hantera(_strom(aws), None)
 
 
+@pytest.mark.scenario("001", "us2_s6")
 def test_us2_s6_ett_mejlfel_som_far_ett_nytt_forsok_gor_att_hanteraren_misslyckas(
     aws: dict[str, Any], arkiv: DynamoDbForfragningar
 ) -> None:
@@ -245,6 +248,7 @@ def test_us2_s6_ett_mejlfel_som_far_ett_nytt_forsok_gor_att_hanteraren_misslycka
         lambda_utskick.hantera(_strom(aws), None)
 
 
+@pytest.mark.scenario("001", "us2_s6")
 def test_us2_s6_mejlfel_larmar(aws: dict[str, Any], arkiv: DynamoDbForfragningar) -> None:
     """Också när det sista försöket gav `misslyckat` kastas felet, så att strömmens on-failure-mål
     lägger posten i kön och larmet på kön (T077) mejlar ägaren (research R6 punkt 4)."""
@@ -258,6 +262,7 @@ def test_us2_s6_mejlfel_larmar(aws: dict[str, Any], arkiv: DynamoDbForfragningar
     assert arkiv.utskicksstatus(REFERENS).mejl_dj == "misslyckat"  # type: ignore[union-attr]
 
 
+@pytest.mark.scenario("001", "us2_s6")
 def test_us2_s6_ett_senare_anrop_kastar_fel_for_ett_mejl_som_redan_ar_misslyckat(
     aws: dict[str, Any], arkiv: DynamoDbForfragningar
 ) -> None:
@@ -289,6 +294,7 @@ def test_leverans_loggen_har_referens_och_ses_id_men_inga_personuppgifter(
         assert personuppgift not in loggat
 
 
+@pytest.mark.scenario("001", "us2_s6")
 def test_us2_s6_ett_omforsok_skickar_inte_om_det_som_redan_gick(
     aws: dict[str, Any], arkiv: DynamoDbForfragningar
 ) -> None:

@@ -96,6 +96,7 @@ def _mottagarna(utkorg: Path) -> list[str]:
     return sorted(adress.addr_spec for mejl in _mejlen(utkorg) for adress in mejl["To"].addresses)
 
 
+@pytest.mark.scenario("001", "us2_s1")
 def test_us2_s1_forfragan_ger_mejl_till_besokaren_och_dj_piggvar(
     dist: Path, utkorg: Path, foretagets_epost: str
 ) -> None:
@@ -105,6 +106,7 @@ def test_us2_s1_forfragan_ger_mejl_till_besokaren_och_dj_piggvar(
     assert _mottagarna(utkorg) == sorted(["testa@exempel.se", foretagets_epost])
 
 
+@pytest.mark.scenario("001", "us2_s1")
 def test_us2_s1_bekraftelsen_har_villkorsdatumet_fran_den_byggda_filen(
     dist: Path, utkorg: Path
 ) -> None:

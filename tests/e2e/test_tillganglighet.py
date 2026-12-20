@@ -160,6 +160,7 @@ def lankbrister(sida: Page, tema: str, omrade: str = "body") -> list[str]:
 
 
 @pytest.mark.parametrize("tema", TEMAN)
+@pytest.mark.scenario("001", "us3_s9")
 def test_us3_s9_lankarna_pa_varje_sida(
     page: Page, bas_url: str, sidor: list[str], tema: str
 ) -> None:
@@ -183,6 +184,7 @@ def _till_steg_3(sida: Page) -> None:
 
 
 @pytest.mark.parametrize("tema", TEMAN)
+@pytest.mark.scenario("001", "us3_s9")
 def test_us3_s9_lankarna_i_formularets_steg_3_med_javascript(
     page: Page, bas_url: str, tema: str, bevis: Callable[[Page, str], None]
 ) -> None:
@@ -253,6 +255,7 @@ def _kontrollera_fokusringen(sida: Page) -> None:
     assert (ring["stil"], ring["bredd"], ring["farg"]) == ("solid", "2px", ring["token"])
 
 
+@pytest.mark.scenario("001", "us3_s10")
 def test_us3_s10_hopplanken_syns_vid_fokus(
     page: Page, bas_url: str, bevis: Callable[[Page, str], None]
 ) -> None:
@@ -316,6 +319,7 @@ def _fyll_steg_2(sida: Page) -> None:
     sida.get_by_label("Telefon").fill("070-123 45 67")
 
 
+@pytest.mark.scenario("001", "us3_s11")
 def test_us3_s11_fokusringen_pa_stegrubrikerna_och_kvittot(
     pris_och_boka: Page, bevis: Callable[[Page, str], None]
 ) -> None:

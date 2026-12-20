@@ -173,6 +173,7 @@ def _belopp(text: str) -> set[str]:
 # --- US2-1: innehåll och Reply-To i båda mejlen ------------------------------------------------
 
 
+@pytest.mark.scenario("001", "us2_s1")
 def test_us2_s1_mejl_till_dj_har_ratt_huvud(mejl: JinjaMejl, regler: Prisregler) -> None:
     meddelande = mejl.till_dj(_forfragan(regler))
 
@@ -182,6 +183,7 @@ def test_us2_s1_mejl_till_dj_har_ratt_huvud(mejl: JinjaMejl, regler: Prisregler)
     assert meddelande["Subject"] == "Förfrågan DP-7K3M9Q – Bröllop mån 14 jun 2027, Linköping"
 
 
+@pytest.mark.scenario("001", "us2_s1")
 def test_us2_s1_mejl_till_dj_har_innehallet_i_ordning(mejl: JinjaMejl, regler: Prisregler) -> None:
     text = _text(mejl.till_dj(_forfragan(regler)))
 
@@ -208,12 +210,14 @@ def test_us2_s1_mejl_till_dj_har_innehallet_i_ordning(mejl: JinjaMejl, regler: P
     assert lagen == sorted(lagen)
 
 
+@pytest.mark.scenario("001", "us2_s1")
 def test_us2_s1_sluttid_over_midnatt(mejl: JinjaMejl, regler: Prisregler) -> None:
     text = _text(mejl.till_dj(_forfragan(regler, Variant(starttid=time(20, 0), timmar=5))))
 
     assert "20:00–01:00" in text
 
 
+@pytest.mark.scenario("001", "us2_s1")
 def test_us2_s1_mejlen_ar_multipart_med_text_och_enkel_html(
     mejl: JinjaMejl, regler: Prisregler
 ) -> None:
@@ -227,6 +231,7 @@ def test_us2_s1_mejlen_ar_multipart_med_text_och_enkel_html(
         assert "<link" not in html
 
 
+@pytest.mark.scenario("001", "us2_s1")
 def test_us2_s1_mejlet_till_dj_har_ingen_bild(mejl: JinjaMejl, regler: Prisregler) -> None:
     meddelande = mejl.till_dj(_forfragan(regler))
 
@@ -238,12 +243,14 @@ def test_us2_s1_mejlet_till_dj_har_ingen_bild(mejl: JinjaMejl, regler: Prisregle
     ]
 
 
+@pytest.mark.scenario("001", "us2_s1")
 def test_us2_s1_html_escapar_besokarens_text(mejl: JinjaMejl, regler: Prisregler) -> None:
     forfragan = _forfragan(regler, Variant(fritext="<script>alert(1)</script>"))
 
     assert "<script>" not in _html(mejl.till_dj(forfragan))
 
 
+@pytest.mark.scenario("001", "us2_s1")
 def test_us2_s1_bekraftelse_har_ratt_huvud(mejl: JinjaMejl, regler: Prisregler) -> None:
     meddelande = mejl.till_besokare(_forfragan(regler))
 
@@ -256,6 +263,7 @@ def test_us2_s1_bekraftelse_har_ratt_huvud(mejl: JinjaMejl, regler: Prisregler) 
 # --- US2-2: samma belopp som den sparade posten ------------------------------------------------
 
 
+@pytest.mark.scenario("001", "us2_s2")
 def test_us2_s2_beloppen_i_bada_mejlen_ar_den_sparade_posten(
     mejl: JinjaMejl, regler: Prisregler
 ) -> None:
@@ -281,6 +289,7 @@ def test_us2_s2_beloppen_i_bada_mejlen_ar_den_sparade_posten(
 # --- US2-3: bekräftelsen säger att det är en förfrågan -----------------------------------------
 
 
+@pytest.mark.scenario("001", "us2_s3")
 def test_us2_s3_bekraftelsen_sager_att_det_ar_en_forfragan(
     mejl: JinjaMejl, regler: Prisregler
 ) -> None:
@@ -293,6 +302,7 @@ def test_us2_s3_bekraftelsen_sager_att_det_ar_en_forfragan(
         assert "återkommer" in innehall
 
 
+@pytest.mark.scenario("001", "us2_s3")
 def test_us2_s3_bekraftelsen_har_sammanfattning_ratt_info_och_integritet(
     mejl: JinjaMejl, regler: Prisregler
 ) -> None:
@@ -314,6 +324,7 @@ def _markningens_rader(innehall: str) -> str:
     return innehall[borjan : innehall.index("Referensnummer", borjan)]
 
 
+@pytest.mark.scenario("001", "us2_s4")
 def test_us2_s4_markning_och_orsak_for_plats_utanfor_prisomradena(
     mejl: JinjaMejl, regler: Prisregler
 ) -> None:
@@ -325,6 +336,7 @@ def test_us2_s4_markning_och_orsak_for_plats_utanfor_prisomradena(
         assert "exklusive resa" in innehall
 
 
+@pytest.mark.scenario("001", "us2_s4")
 def test_us2_s4_markning_och_orsak_for_silent_disco(mejl: JinjaMejl, regler: Prisregler) -> None:
     meddelande = mejl.till_dj(_forfragan(regler, Variant(tillval=frozenset({"silent_disco"}))))
 
@@ -333,6 +345,7 @@ def test_us2_s4_markning_och_orsak_for_silent_disco(mejl: JinjaMejl, regler: Pri
     assert "exklusive silent disco" in _text(meddelande)
 
 
+@pytest.mark.scenario("001", "us2_s4")
 def test_us2_s4_markningen_star_overst_efter_rubriken(mejl: JinjaMejl, regler: Prisregler) -> None:
     meddelande = mejl.till_dj(_forfragan(regler, Variant(postnummer="11122")))
 
@@ -340,6 +353,7 @@ def test_us2_s4_markningen_star_overst_efter_rubriken(mejl: JinjaMejl, regler: P
         assert innehall.index(RUBRIK) < innehall.index(MARKNING) < innehall.index("Referensnummer")
 
 
+@pytest.mark.scenario("001", "us2_s4")
 def test_us2_s4_den_gamla_markningen_finns_inte_kvar(mejl: JinjaMejl, regler: Prisregler) -> None:
     meddelande = mejl.till_dj(_forfragan(regler, Variant(postnummer="11122")))
 
@@ -348,6 +362,7 @@ def test_us2_s4_den_gamla_markningen_finns_inte_kvar(mejl: JinjaMejl, regler: Pr
         assert "Plats utanför prisområdena" not in innehall
 
 
+@pytest.mark.scenario("001", "us2_s4")
 def test_us2_s4_ingen_markning_nar_priset_ar_komplett(mejl: JinjaMejl, regler: Prisregler) -> None:
     meddelande = mejl.till_dj(_forfragan(regler))
 
@@ -357,6 +372,7 @@ def test_us2_s4_ingen_markning_nar_priset_ar_komplett(mejl: JinjaMejl, regler: P
         assert "exklusive" not in innehall
 
 
+@pytest.mark.scenario("001", "us2_s4")
 def test_us2_s4_bekraftelsen_har_markningarna_exklusive(
     mejl: JinjaMejl, regler: Prisregler
 ) -> None:
@@ -379,12 +395,14 @@ def _etikett_i_html(etikett: str) -> re.Pattern[str]:
     return re.compile(rf">\s*{re.escape(etikett)}\s*<")
 
 
+@pytest.mark.scenario("001", "us2_s14")
 def test_us2_s14_textdelen_borjar_med_rubriken(mejl: JinjaMejl, regler: Prisregler) -> None:
     text = _text(mejl.till_dj(_forfragan(regler)))
 
     assert text.strip().splitlines()[0] == RUBRIK
 
 
+@pytest.mark.scenario("001", "us2_s14")
 def test_us2_s14_html_delen_borjar_med_rubriken(mejl: JinjaMejl, regler: Prisregler) -> None:
     html_del = _html(mejl.till_dj(_forfragan(regler)))
     innehall = html_del[html_del.index("<body") :]
@@ -393,6 +411,7 @@ def test_us2_s14_html_delen_borjar_med_rubriken(mejl: JinjaMejl, regler: Prisreg
     assert innehall.index(RUBRIK) < innehall.index("Referensnummer")
 
 
+@pytest.mark.scenario("001", "us2_s14")
 def test_us2_s14_resezonen_star_som_prisomrade(mejl: JinjaMejl, regler: Prisregler) -> None:
     meddelande = mejl.till_dj(_forfragan(regler))
 
@@ -402,6 +421,7 @@ def test_us2_s14_resezonen_star_som_prisomrade(mejl: JinjaMejl, regler: Prisregl
     assert not _etikett_i_html("Zon").search(_html(meddelande))
 
 
+@pytest.mark.scenario("001", "us2_s14")
 def test_us2_s14_kommunen_har_kvar_sin_etikett(mejl: JinjaMejl, regler: Prisregler) -> None:
     """Ägarens beslut 2026-12-19: bara zonens etikett byts, "Kommun" står kvar."""
     meddelande = mejl.till_dj(_forfragan(regler))
@@ -410,6 +430,7 @@ def test_us2_s14_kommunen_har_kvar_sin_etikett(mejl: JinjaMejl, regler: Prisregl
     assert _etikett_i_html("Kommun").search(_html(meddelande))
 
 
+@pytest.mark.scenario("001", "us2_s14")
 def test_us2_s14_besokarens_meddelande_star_under_meddelande(
     mejl: JinjaMejl, regler: Prisregler
 ) -> None:
@@ -421,6 +442,7 @@ def test_us2_s14_besokarens_meddelande_star_under_meddelande(
         assert "Meddelande från besökaren" not in innehall
 
 
+@pytest.mark.scenario("001", "us2_s14")
 def test_us2_s14_prisreglernas_version_star_som_priset_raknat_enligt(
     mejl: JinjaMejl, regler: Prisregler
 ) -> None:
@@ -432,6 +454,7 @@ def test_us2_s14_prisreglernas_version_star_som_priset_raknat_enligt(
         assert "Prisregler version" not in innehall
 
 
+@pytest.mark.scenario("001", "us2_s14")
 def test_us2_s14_bekraftelsen_har_inte_rubriken(mejl: JinjaMejl, regler: Prisregler) -> None:
     """Ägarens beslut 2026-12-19: bekräftelsen till besökaren ändras inte (contracts/mejl.md §2)."""
     meddelande = mejl.till_besokare(_forfragan(regler))
@@ -446,6 +469,7 @@ def test_us2_s14_bekraftelsen_har_inte_rubriken(mejl: JinjaMejl, regler: Prisreg
 ROKMASKIN_RAD = "Rökmaskin – pris lämnas i vårt svar"
 
 
+@pytest.mark.scenario("001", "us1_s13")
 def test_us1_s13_mejl_till_dj_med_rokmaskin(mejl: JinjaMejl, regler: Prisregler) -> None:
     meddelande = mejl.till_dj(_forfragan(regler, Variant(tillval=frozenset({"rokmaskin"}))))
 
@@ -458,6 +482,7 @@ def test_us1_s13_mejl_till_dj_med_rokmaskin(mejl: JinjaMejl, regler: Prisregler)
         assert "exklusive silent disco" not in innehall
 
 
+@pytest.mark.scenario("001", "us1_s13")
 def test_us1_s13_bekraftelsen_med_rokmaskin_och_silent_disco_har_bada_markningarna(
     mejl: JinjaMejl, regler: Prisregler
 ) -> None:
@@ -473,6 +498,7 @@ def test_us1_s13_bekraftelsen_med_rokmaskin_och_silent_disco_har_bada_markningar
 # --- US2-8: fakturering för företag ------------------------------------------------------------
 
 
+@pytest.mark.scenario("001", "us2_s8")
 def test_us2_s8_mejl_till_dj_har_faktureringen_for_foretag(
     mejl: JinjaMejl, regler: Prisregler
 ) -> None:
@@ -488,6 +514,7 @@ def test_us2_s8_mejl_till_dj_har_faktureringen_for_foretag(
         assert uppgift in text
 
 
+@pytest.mark.scenario("001", "us2_s8")
 def test_us2_s8_mejl_till_dj_har_ingen_fakturering_for_privatperson(
     mejl: JinjaMejl, regler: Prisregler
 ) -> None:
@@ -498,6 +525,7 @@ def test_us2_s8_mejl_till_dj_har_ingen_fakturering_for_privatperson(
         assert "Organisationsnummer" not in innehall
 
 
+@pytest.mark.scenario("001", "us2_s8")
 def test_us2_s8_valfria_faktureringsfalt_utelamnas(mejl: JinjaMejl, regler: Prisregler) -> None:
     forfragan = _forfragan(regler, Variant(kundtyp="foretag"))
     utan_valfria = dataclasses.replace(
@@ -579,6 +607,7 @@ def test_mejl_till_dj_har_inga_obehandlade_mallvariabler(
         assert "None" not in text
 
 
+@pytest.mark.scenario("001", "us2_s1")
 def test_us2_s1_mejlet_till_dj_visar_kommunens_namn_och_inte_koden(
     mejl: JinjaMejl, regler: Prisregler
 ) -> None:
@@ -590,6 +619,7 @@ def test_us2_s1_mejlet_till_dj_visar_kommunens_namn_och_inte_koden(
         assert "0581" not in innehall
 
 
+@pytest.mark.scenario("001", "us2_s1")
 def test_us2_s1_okand_kommun_visar_postnumret_i_amnet_och_inte_okand(
     mejl: JinjaMejl, regler: Prisregler
 ) -> None:
@@ -608,6 +638,7 @@ def _titel(html_del: str) -> str:
     return html.unescape(traff.group(1))
 
 
+@pytest.mark.scenario("001", "us2_s1")
 def test_us2_s1_titeln_i_html_ar_amnesraden_i_bada_mejlen(
     mejl: JinjaMejl, regler: Prisregler
 ) -> None:
@@ -716,6 +747,7 @@ def _lank_i_html(html_del: str) -> str:
     return html.unescape(traff.group(1))
 
 
+@pytest.mark.scenario("001", "us2_s10")
 def test_us2_s10_bekraftelsen_ar_text_och_html_med_inbaddad_logga(
     mejl: JinjaMejl, regler: Prisregler
 ) -> None:
@@ -730,6 +762,7 @@ def test_us2_s10_bekraftelsen_ar_text_och_html_med_inbaddad_logga(
     ]
 
 
+@pytest.mark.scenario("001", "us2_s10")
 def test_us2_s10_loggan_ar_inbaddad_med_content_id_och_inte_en_bilaga(
     mejl: JinjaMejl, regler: Prisregler
 ) -> None:
@@ -742,6 +775,7 @@ def test_us2_s10_loggan_ar_inbaddad_med_content_id_och_inte_en_bilaga(
     assert f'src="cid:{content_id}"' in _html(meddelande)
 
 
+@pytest.mark.scenario("001", "us2_s10")
 def test_us2_s10_loggan_har_alt_text_och_visas_120_px_bred(
     mejl: JinjaMejl, regler: Prisregler
 ) -> None:
@@ -752,12 +786,14 @@ def test_us2_s10_loggan_har_alt_text_och_visas_120_px_bred(
     assert 'width="120"' in img.group(0)
 
 
+@pytest.mark.scenario("001", "us2_s10")
 def test_us2_s10_loggan_ligger_overst_i_html_delen(mejl: JinjaMejl, regler: Prisregler) -> None:
     html_del = _html(mejl.till_besokare(_forfragan(regler)))
 
     assert html_del.index("<img") < html_del.index("Tack för din förfrågan")
 
 
+@pytest.mark.scenario("001", "us2_s10")
 def test_us2_s10_loggan_ar_240_px_bred_och_hogst_20_kb() -> None:
     bytes_ = LOGGA.read_bytes()
     bredd = int.from_bytes(bytes_[16:20], "big")  # IHDR: bredden i PNG-huvudet
@@ -767,6 +803,7 @@ def test_us2_s10_loggan_ar_240_px_bred_och_hogst_20_kb() -> None:
     assert len(bytes_) <= LOGGA_MAX_BYTES
 
 
+@pytest.mark.scenario("001", "us2_s10")
 def test_us2_s10_loggan_laser_fran_mallkatalogen_och_inte_fran_designsystemet(
     regler: Prisregler, foretag: Foretagsuppgifter, tmp_path: Path
 ) -> None:
@@ -789,6 +826,7 @@ def test_us2_s10_loggan_laser_fran_mallkatalogen_och_inte_fran_designsystemet(
     assert _bild(meddelande).get_payload(decode=True) == egen
 
 
+@pytest.mark.scenario("001", "us2_s10")
 def test_us2_s10_loggan_i_mejlet_ar_filen_i_mallkatalogen(
     mejl: JinjaMejl, regler: Prisregler
 ) -> None:
@@ -797,6 +835,7 @@ def test_us2_s10_loggan_i_mejlet_ar_filen_i_mallkatalogen(
     assert _bild(meddelande).get_payload(decode=True) == LOGGA.read_bytes()
 
 
+@pytest.mark.scenario("001", "us2_s10")
 def test_us2_s10_ingenting_hamtas_utifran(mejl: JinjaMejl, regler: Prisregler) -> None:
     html_del = _html(mejl.till_besokare(_forfragan(regler)))
 
@@ -804,6 +843,7 @@ def test_us2_s10_ingenting_hamtas_utifran(mejl: JinjaMejl, regler: Prisregler) -
     assert "url(" not in html_del
 
 
+@pytest.mark.scenario("001", "us2_s10")
 def test_us2_s10_bada_delarna_har_lanken_till_pris_och_boka_med_eventets_uppgifter(
     mejl: JinjaMejl, regler: Prisregler
 ) -> None:
@@ -823,6 +863,7 @@ def test_us2_s10_bada_delarna_har_lanken_till_pris_och_boka_med_eventets_uppgift
         }
 
 
+@pytest.mark.scenario("001", "us2_s11")
 def test_us2_s11_lanken_har_postnumret_som_fem_siffror_aven_med_udda_blanksteg(
     mejl: JinjaMejl, regler: Prisregler
 ) -> None:
@@ -833,6 +874,7 @@ def test_us2_s11_lanken_har_postnumret_som_fem_siffror_aven_med_udda_blanksteg(
         assert parse_qs(urlsplit(lank).query)["postnummer"] == ["58222"]
 
 
+@pytest.mark.scenario("001", "us2_s10")
 def test_us2_s10_lanken_utelamnar_tillval_nar_inga_ar_valda(
     mejl: JinjaMejl, regler: Prisregler
 ) -> None:
@@ -842,6 +884,7 @@ def test_us2_s10_lanken_utelamnar_tillval_nar_inga_ar_valda(
     assert "tillval" not in parse_qs(urlsplit(_lank_i_html(_html(meddelande))).query)
 
 
+@pytest.mark.scenario("001", "us2_s10")
 def test_us2_s10_lanken_har_inga_personuppgifter(mejl: JinjaMejl, regler: Prisregler) -> None:
     forfragan = _forfragan(regler, Variant(kundtyp="foretag", tillval=frozenset({"toppar"})))
     meddelande = mejl.till_besokare(forfragan)
@@ -851,6 +894,7 @@ def test_us2_s10_lanken_har_inga_personuppgifter(mejl: JinjaMejl, regler: Prisre
             assert uppgift not in lank
 
 
+@pytest.mark.scenario("001", "us2_s10")
 def test_us2_s10_lanken_i_html_ar_en_riktig_lank_med_escapad_et_tecken(
     mejl: JinjaMejl, regler: Prisregler
 ) -> None:
@@ -884,6 +928,7 @@ def _mejlets_bakgrund() -> str:
     return str(spegel["dag"]["surface"])
 
 
+@pytest.mark.scenario("001", "us3_s9")
 def test_us3_s9_mejlets_lankar_har_kontrast_mot_bakgrunden(
     mejl: JinjaMejl, regler: Prisregler, kontrast: Any, hex_till_rgb: Any
 ) -> None:
@@ -893,6 +938,7 @@ def test_us3_s9_mejlets_lankar_har_kontrast_mot_bakgrunden(
         assert varde >= MINSTA_KONTRAST, f"{varde:.2f}:1 för {lank}"
 
 
+@pytest.mark.scenario("001", "us3_s9")
 def test_us3_s9_mejlets_lankar_ar_understrukna(mejl: JinjaMejl, regler: Prisregler) -> None:
     """Mejlklienterna stryker under länkar, så länge mallen inte tar bort det."""
     for lank in _lankar_i(_html(mejl.till_besokare(_forfragan(regler)))):

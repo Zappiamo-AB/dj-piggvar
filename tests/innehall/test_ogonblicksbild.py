@@ -68,12 +68,14 @@ def _text(tillval_id: str, **andring: object) -> dict[str, object]:
     return {"tillval_id": tillval_id, "beskrivning": {"sv": "En beskrivning."}, **andring}
 
 
+@pytest.mark.scenario("001", "us1_s12")
 def test_us1_s12_tillvalens_text_lases() -> None:
     texter = las_ogonblicksbild(DATA).tillvalstexter()
     assert texter["toppar"].beskrivning.sv.startswith("Toppar")
     assert texter["toppar"].foto is None
 
 
+@pytest.mark.scenario("001", "us1_s12")
 def test_us1_s12_tillvalens_foto_lases(tmp_path: Path) -> None:
     foto = {"fil": "start-hero", "alt": {"sv": "Provfoto av toppar"}}
     katalog = _skriv_tillvalstexter(tmp_path, [_text("toppar", foto=foto)])
@@ -83,6 +85,7 @@ def test_us1_s12_tillvalens_foto_lases(tmp_path: Path) -> None:
     assert lastfoto.alt.sv == "Provfoto av toppar"
 
 
+@pytest.mark.scenario("001", "us1_s12")
 def test_us1_s12_ett_tillval_utan_foto_har_bara_texten() -> None:
     rokmaskin = las_ogonblicksbild(DATA).tillvalstexter()["rokmaskin"]
     assert rokmaskin.beskrivning.sv

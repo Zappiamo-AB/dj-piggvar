@@ -5,6 +5,8 @@ import re
 import shutil
 from pathlib import Path
 
+import pytest
+
 from djpiggvar.ingangar.bygg import kor_bygget
 
 ROT = Path(__file__).resolve().parents[2]
@@ -59,6 +61,7 @@ def test_prismodellen_visar_att_resan_ingar_i_linkoping(html_sidor: dict[str, st
     assert "Övriga Östergötland: resan kostar 1 250 kr." in prismodell
 
 
+@pytest.mark.scenario("001", "us1_s11")
 def test_us1_s11_eventtypslistan_borjar_med_en_tom_rad_och_ingen_ar_vald(
     html_sidor: dict[str, str],
 ) -> None:
@@ -75,6 +78,7 @@ def _tillvalsruta(html: str, tillval_id: str) -> str:
     )
 
 
+@pytest.mark.scenario("001", "us1_s12")
 def test_us1_s12_varje_tillval_visar_sin_beskrivning_fr050(html_sidor: dict[str, str]) -> None:
     html = html_sidor[PRIS_OCH_BOKA]
     assert '<span class="dp-option__note">Baslåda.</span>' in _tillvalsruta(html, "baslada")
@@ -83,6 +87,7 @@ def test_us1_s12_varje_tillval_visar_sin_beskrivning_fr050(html_sidor: dict[str,
     assert "Trådlös mikrofon och mygga (ett paket)." in _tillvalsruta(html, "mikrofon")
 
 
+@pytest.mark.scenario("001", "us1_s12")
 def test_us1_s12_tillvalet_med_foto_visar_fotot_med_alternativtext(tmp_path: Path) -> None:
     katalog = tmp_path / "innehall"
     shutil.copytree(INNEHALL, katalog)
@@ -104,6 +109,7 @@ def test_us1_s12_tillvalet_med_foto_visar_fotot_med_alternativtext(tmp_path: Pat
     assert 'alt="Provfoto av toppar"' in ruta
 
 
+@pytest.mark.scenario("001", "us1_s12")
 def test_us1_s12_tillvalet_utan_foto_visar_bara_texten(html_sidor: dict[str, str]) -> None:
     ruta = _tillvalsruta(html_sidor[PRIS_OCH_BOKA], "rokmaskin")
     assert "<picture" not in ruta

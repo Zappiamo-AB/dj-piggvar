@@ -129,6 +129,7 @@ def _grund_klon(repot: Repot, katalog: Path) -> Path:
 # --- Paren -------------------------------------------------------------------
 
 
+@pytest.mark.scenario("002", "us4_s3")
 def test_us4_s3_nytt_par_i_olika_kontexter_fallerar_och_namnger_filerna_och_antalet(
     repot: Repot,
 ) -> None:
@@ -142,6 +143,7 @@ def test_us4_s3_nytt_par_i_olika_kontexter_fallerar_och_namnger_filerna_och_anta
     )
 
 
+@pytest.mark.scenario("002", "us4_s3")
 def test_us4_s3_rapporten_har_paret_med_antalet_gemensamma_commits(repot: Repot) -> None:
     repot.andra([KASSA, LAGER], PAR_OVER_TROSKELN)
 
@@ -195,6 +197,7 @@ def test_filer_som_inte_ar_i_olika_kontexter_ar_inget_par(
 # --- Testfilerna och ändringsfrekvensen -------------------------------------
 
 
+@pytest.mark.scenario("002", "us4_s4")
 def test_us4_s4_ofta_andrad_testfil_listas_med_antalet_commits(repot: Repot) -> None:
     repot.andra([TESTFILEN], TESTFIL_PA_TROSKELN)
 
@@ -333,6 +336,7 @@ def test_en_grund_klon_ger_ett_tydligt_fel(skript: str, repot: Repot, tmp_path: 
     assert "Traceback" not in _utskriften(resultat)
 
 
+@pytest.mark.scenario("002", "us4_s8")
 def test_us4_s8_samma_commit_ger_samma_historik_byte_for_byte(repot: Repot) -> None:
     repot.andra([KASSA, LAGER], PAR_OVER_TROSKELN)
     repot.andra([TESTFILEN], TESTFIL_PA_TROSKELN)

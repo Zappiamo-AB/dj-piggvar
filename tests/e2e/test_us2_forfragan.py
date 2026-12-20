@@ -120,6 +120,7 @@ def _referens(sida: Page) -> str:
 # --- US2-1: skicka en förfrågan --------------------------------------------------------------
 
 
+@pytest.mark.scenario("001", "us2_s1")
 def test_us2_s1_privatperson_med_javascript(med_js: Page, epost: str, bevis: Bevis) -> None:
     _med_js_till_sista_steget(med_js, epost)
     expect(med_js.locator("[data-resultat] .dp-calc__amount")).to_have_text("4 000 kr")
@@ -131,6 +132,7 @@ def test_us2_s1_privatperson_med_javascript(med_js: Page, epost: str, bevis: Bev
     bevis(med_js, "us2_s1")
 
 
+@pytest.mark.scenario("001", "us2_s1")
 def test_us2_s1_privatperson_utan_javascript(utan_js: Page, epost: str, bevis: Bevis) -> None:
     _utan_js_fyll_allt(utan_js, epost)
     utan_js.get_by_role("button", name="Räkna ut pris").click()
@@ -143,6 +145,7 @@ def test_us2_s1_privatperson_utan_javascript(utan_js: Page, epost: str, bevis: B
     bevis(utan_js, "us2_s1_utan_js")
 
 
+@pytest.mark.scenario("001", "us2_s1")
 def test_us2_s1_ett_dubbelklick_ger_en_forfragan(med_js: Page, epost: str) -> None:
     forfragningar: list[str] = []
     med_js.on(
@@ -160,6 +163,7 @@ def test_us2_s1_ett_dubbelklick_ger_en_forfragan(med_js: Page, epost: str) -> No
 # --- US2-5: fel vid fältet -------------------------------------------------------------------
 
 
+@pytest.mark.scenario("001", "us2_s5")
 def test_us2_s5_fel_vid_faltet_med_javascript(med_js: Page, bevis: Bevis) -> None:
     _fyll_event(med_js)
     _fortsatt(med_js)
@@ -172,6 +176,7 @@ def test_us2_s5_fel_vid_faltet_med_javascript(med_js: Page, bevis: Bevis) -> Non
     bevis(med_js, "us2_s5")
 
 
+@pytest.mark.scenario("001", "us2_s5")
 def test_us2_s5_fel_vid_faltet_utan_javascript(utan_js: Page, bevis: Bevis) -> None:
     _utan_js_fyll_allt(utan_js, "inte-en-adress")
     _skicka(utan_js)
@@ -180,6 +185,7 @@ def test_us2_s5_fel_vid_faltet_utan_javascript(utan_js: Page, bevis: Bevis) -> N
     bevis(utan_js, "us2_s5_utan_js")
 
 
+@pytest.mark.scenario("001", "us2_s5")
 def test_us2_s5_fel_medan_besokaren_lamnar_faltet(med_js: Page) -> None:
     _fyll_event(med_js)
     _fortsatt(med_js)
@@ -192,6 +198,7 @@ def test_us2_s5_fel_medan_besokaren_lamnar_faltet(med_js: Page) -> None:
 # --- US2-8: företag --------------------------------------------------------------------------
 
 
+@pytest.mark.scenario("001", "us2_s8")
 def test_us2_s8_foretag_med_javascript(med_js: Page, epost: str, bevis: Bevis) -> None:
     _med_js_till_sista_steget(med_js, epost, organisationsnummer="556677-8899")
     _skicka(med_js)
@@ -199,6 +206,7 @@ def test_us2_s8_foretag_med_javascript(med_js: Page, epost: str, bevis: Bevis) -
     bevis(med_js, "us2_s8")
 
 
+@pytest.mark.scenario("001", "us2_s8")
 def test_us2_s8_foretag_utan_javascript(utan_js: Page, epost: str, bevis: Bevis) -> None:
     expect(utan_js.get_by_text("Fylls i om du bokar som företag")).to_be_visible()
     _utan_js_fyll_allt(utan_js, epost, organisationsnummer="556677-8899")
@@ -207,6 +215,7 @@ def test_us2_s8_foretag_utan_javascript(utan_js: Page, epost: str, bevis: Bevis)
     bevis(utan_js, "us2_s8_utan_js")
 
 
+@pytest.mark.scenario("001", "us2_s8")
 def test_us2_s8_organisationsnummer_saknas_med_javascript(med_js: Page, epost: str) -> None:
     _fyll_event(med_js)
     _fortsatt(med_js)
@@ -218,6 +227,7 @@ def test_us2_s8_organisationsnummer_saknas_med_javascript(med_js: Page, epost: s
     )
 
 
+@pytest.mark.scenario("001", "us2_s8")
 def test_us2_s8_fel_kontrollsiffra_visas_vid_faltet_i_steg_2(med_js: Page, epost: str) -> None:
     """Kontrollsiffran prövas bara av servern, och formuläret går till steget med felet."""
     _med_js_till_sista_steget(med_js, epost, organisationsnummer="556677-8890")
@@ -229,6 +239,7 @@ def test_us2_s8_fel_kontrollsiffra_visas_vid_faltet_i_steg_2(med_js: Page, epost
     expect(med_js.locator("[data-kvitto]")).to_be_hidden()
 
 
+@pytest.mark.scenario("001", "us2_s8")
 def test_us2_s8_fel_kontrollsiffra_utan_javascript(utan_js: Page, epost: str) -> None:
     _utan_js_fyll_allt(utan_js, epost, organisationsnummer="556677-8890")
     _skicka(utan_js)
@@ -246,6 +257,7 @@ def _skicka_igen_med_js(sida: Page, bas_url: str, epost: str) -> None:
     _skicka(sida)
 
 
+@pytest.mark.scenario("001", "us2_s9")
 def test_us2_s9_ja_ger_en_ny_referens_med_javascript(
     med_js: Page, bas_url: str, epost: str, bevis: Bevis
 ) -> None:
@@ -268,6 +280,7 @@ def test_us2_s9_ja_ger_en_ny_referens_med_javascript(
     expect(ny).not_to_have_text(forsta_referens)
 
 
+@pytest.mark.scenario("001", "us2_s9")
 def test_us2_s9_nej_behaller_den_forsta_med_javascript(
     med_js: Page, bas_url: str, epost: str
 ) -> None:
@@ -291,6 +304,7 @@ def _skicka_forst_utan_js(sida: Page, bas_url: str, epost: str) -> str:
     return forsta
 
 
+@pytest.mark.scenario("001", "us2_s9")
 def test_us2_s9_ja_ger_en_ny_referens_utan_javascript(
     utan_js: Page, bas_url: str, epost: str, bevis: Bevis
 ) -> None:
@@ -306,6 +320,7 @@ def test_us2_s9_ja_ger_en_ny_referens_utan_javascript(
     assert _referens(utan_js) != forsta
 
 
+@pytest.mark.scenario("001", "us2_s9")
 def test_us2_s9_nej_sparar_inget_nytt_utan_javascript(
     utan_js: Page, bas_url: str, epost: str
 ) -> None:
@@ -317,6 +332,7 @@ def test_us2_s9_nej_sparar_inget_nytt_utan_javascript(
 # --- Rättelser efter förgranskningen (US1-9, US1-10 och US2-1 i samma formulär) ----------------
 
 
+@pytest.mark.scenario("001", "us1_s9")
 def test_us1_s9_postnummerfelet_star_kvar_nar_besokaren_lamnar_faltet(med_js: Page) -> None:
     _fyll_event(med_js)
     med_js.get_by_label("Postnummer").fill("123 45")
@@ -325,6 +341,7 @@ def test_us1_s9_postnummerfelet_star_kvar_nar_besokaren_lamnar_faltet(med_js: Pa
     expect(med_js.locator("#fel-postnummer")).to_have_text(re.compile("Postnumret finns inte"))
 
 
+@pytest.mark.scenario("001", "us1_s10")
 def test_us1_s10_datumfelet_star_kvar_nar_besokaren_lamnar_faltet(med_js: Page) -> None:
     _fyll_event(med_js)
     igar = (date.today() - timedelta(days=1)).isoformat()
@@ -334,6 +351,7 @@ def test_us1_s10_datumfelet_star_kvar_nar_besokaren_lamnar_faltet(med_js: Page) 
     expect(med_js.locator("#fel-datum")).to_have_text(re.compile("Datumet har redan passerat"))
 
 
+@pytest.mark.scenario("001", "us1_s9")
 def test_us1_s9_postnummerfelet_star_kvar_efter_ett_tomt_falt(med_js: Page) -> None:
     """Granskningen av a429cce: förfrågans fel för tomt fält får inte ta bort kalkylatorns."""
     _fyll_event(med_js)
@@ -346,6 +364,7 @@ def test_us1_s9_postnummerfelet_star_kvar_efter_ett_tomt_falt(med_js: Page) -> N
     expect(med_js.locator("#fel-postnummer")).to_have_text(re.compile("Postnumret finns inte"))
 
 
+@pytest.mark.scenario("001", "us1_s10")
 def test_us1_s10_datumfelet_star_kvar_efter_ett_tomt_falt(med_js: Page) -> None:
     _fyll_event(med_js)
     med_js.get_by_label("Datum").fill("")
@@ -365,6 +384,7 @@ def _med_felaktig_summa(anrop: Route) -> None:
     anrop.continue_(post_data=json.dumps(kropp))
 
 
+@pytest.mark.scenario("001", "us2_s1")
 def test_us2_s1_nytt_pris_nar_servern_svarar_pris_andrat_med_javascript(
     med_js: Page, epost: str
 ) -> None:
@@ -382,6 +402,7 @@ def test_us2_s1_nytt_pris_nar_servern_svarar_pris_andrat_med_javascript(
     expect(med_js.locator("[data-kvitto]")).to_be_hidden()
 
 
+@pytest.mark.scenario("001", "us2_s1")
 def test_us2_s1_skicka_gar_att_klicka_igen_efter_ett_natverksfel(med_js: Page, epost: str) -> None:
     med_js.route("**/api/forfragan", lambda anrop: anrop.abort())
     _med_js_till_sista_steget(med_js, epost)
@@ -391,6 +412,7 @@ def test_us2_s1_skicka_gar_att_klicka_igen_efter_ett_natverksfel(med_js: Page, e
     expect(skicka).to_be_enabled()
 
 
+@pytest.mark.scenario("001", "us2_s1")
 def test_us2_s1_fakturafaltens_ord_raknar_inte_om_priset(med_js: Page, epost: str) -> None:
     anrop: list[str] = []
     med_js.on(
@@ -406,6 +428,7 @@ def test_us2_s1_fakturafaltens_ord_raknar_inte_om_priset(med_js: Page, epost: st
     assert len(anrop) == antal_fore
 
 
+@pytest.mark.scenario("001", "us2_s8")
 def test_us2_s8_blanksteg_runt_organisationsnumret_ger_inget_fel(med_js: Page, epost: str) -> None:
     _fyll_event(med_js)
     _fortsatt(med_js)
@@ -459,6 +482,7 @@ def _godkannandet_ar_markerat(sida: Page) -> None:
     _faltet_sager_att_det_kravs(ruta)
 
 
+@pytest.mark.scenario("001", "us2_s12")
 def test_us2_s12_obligatoriska_falt_ar_markerade_med_javascript(
     med_js: Page, epost: str, bevis: Bevis
 ) -> None:
@@ -481,6 +505,7 @@ def _foretagsfalten_kravs(sida: Page, *, kravs: bool) -> None:
         expect(sida.locator(f"#{namn}")).to_have_js_property("required", kravs)
 
 
+@pytest.mark.scenario("001", "us2_s12")
 def test_us2_s12_foretagsfalten_kravs_bara_nar_foretag_ar_valt(med_js: Page, bevis: Bevis) -> None:
     """FR-012, ägarens beslut 2026-12-17: med JavaScript får företagsfälten `required`."""
     _fyll_event(med_js)
@@ -494,6 +519,7 @@ def test_us2_s12_foretagsfalten_kravs_bara_nar_foretag_ar_valt(med_js: Page, bev
     bevis(med_js, "us2_s12_foretag")
 
 
+@pytest.mark.scenario("001", "us2_s12")
 def test_us2_s12_obligatoriska_falt_ar_markerade_utan_javascript(
     utan_js: Page, bevis: Bevis
 ) -> None:
@@ -531,6 +557,7 @@ def _steg_2_syns_med_ifyllda_varden(sida: Page, epost: str) -> None:
     expect(sida.get_by_label("E-post", exact=True)).to_have_value(epost)
 
 
+@pytest.mark.scenario("001", "us2_s13")
 def test_us2_s13_bakatknappen_gar_till_foregaende_steg_med_javascript(
     med_js: Page, epost: str, bevis: Bevis
 ) -> None:
@@ -545,6 +572,7 @@ def test_us2_s13_bakatknappen_gar_till_foregaende_steg_med_javascript(
     _steg_1_syns_med_ifyllda_varden(med_js)
 
 
+@pytest.mark.scenario("001", "us2_s13")
 def test_us2_s13_framatknappen_gar_till_steget_igen(med_js: Page, epost: str) -> None:
     _till_steg_3(med_js, epost)
     med_js.go_back()
@@ -556,6 +584,7 @@ def test_us2_s13_framatknappen_gar_till_steget_igen(med_js: Page, epost: str) ->
     expect(med_js.get_by_role("heading", name=STEG_3)).to_be_visible()
 
 
+@pytest.mark.scenario("001", "us2_s13")
 def test_us2_s13_bakatknappen_ger_samma_steg_som_knappen_tillbaka(med_js: Page, epost: str) -> None:
     _till_steg_3(med_js, epost)
     med_js.get_by_role("button", name="Tillbaka").click()
@@ -564,6 +593,7 @@ def test_us2_s13_bakatknappen_ger_samma_steg_som_knappen_tillbaka(med_js: Page, 
     _steg_1_syns_med_ifyllda_varden(med_js)
 
 
+@pytest.mark.scenario("001", "us2_s13")
 def test_us2_s13_tillbaka_lagger_inget_nytt_steg_i_historiken(med_js: Page, epost: str) -> None:
     _till_steg_3(med_js, epost)
     med_js.get_by_role("button", name="Tillbaka").click()
@@ -582,6 +612,7 @@ def _fran_startsidan_till_pris_och_boka(sida: Page, bas_url: str) -> None:
     sida.wait_for_url(f"{bas_url}/pris-och-boka/")
 
 
+@pytest.mark.scenario("001", "us2_s13")
 def test_us2_s13_ett_tryck_pa_bakatknappen_lamnar_sidan_efter_kvittot(
     med_js: Page, bas_url: str, epost: str
 ) -> None:
@@ -608,6 +639,7 @@ def _skicka_och_fa_fel_i_steg_1(sida: Page) -> None:
     expect(sida.get_by_role("heading", name="Om eventet")).to_be_visible()
 
 
+@pytest.mark.scenario("001", "us2_s13")
 def test_us2_s13_ett_tryck_pa_bakatknappen_lamnar_sidan_efter_fel_fran_servern_i_steg_1(
     med_js: Page, bas_url: str, epost: str
 ) -> None:
@@ -627,6 +659,7 @@ def test_us2_s13_ett_tryck_pa_bakatknappen_lamnar_sidan_efter_fel_fran_servern_i
     med_js.wait_for_url(f"{bas_url}/")
 
 
+@pytest.mark.scenario("001", "us2_s13")
 def test_us2_s13_utan_javascript_ar_alla_steg_en_sida(
     utan_js: Page, epost: str, bevis: Bevis
 ) -> None:

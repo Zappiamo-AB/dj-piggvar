@@ -137,6 +137,7 @@ def test_utan_nyckel_finns_ingen_mojlig_dubblett(arkiv: ForfraganRepository) -> 
     assert arkiv.gallande_dubblett(NYCKEL, NU) is None
 
 
+@pytest.mark.scenario("001", "us2_s9")
 def test_us2_s9_nyckeln_pekar_pa_den_sparade_forfragan(arkiv: ForfraganRepository) -> None:
     assert arkiv.spara(_forfragan(A), dubblettnyckel=NYCKEL, skicka_igen=None) == Sparad()
 
@@ -145,6 +146,7 @@ def test_us2_s9_nyckeln_pekar_pa_den_sparade_forfragan(arkiv: ForfraganRepositor
     )
 
 
+@pytest.mark.scenario("001", "us2_s9")
 def test_us2_s9_nyckel_som_ar_exakt_10_minuter_gammal_galler(
     arkiv: ForfraganRepository,
 ) -> None:
@@ -153,6 +155,7 @@ def test_us2_s9_nyckel_som_ar_exakt_10_minuter_gammal_galler(
     assert arkiv.gallande_dubblett(NYCKEL, NU + TIO_MINUTER) == MojligDubblett(A, NU)
 
 
+@pytest.mark.scenario("001", "us2_s9")
 def test_us2_s9_nyckel_aldre_an_10_minuter_som_inte_ar_raderad_galler_inte(
     arkiv: ForfraganRepository,
 ) -> None:
@@ -164,6 +167,7 @@ def test_us2_s9_nyckel_aldre_an_10_minuter_som_inte_ar_raderad_galler_inte(
 # --- Spara utan skicka_igen ---
 
 
+@pytest.mark.scenario("001", "us2_s9")
 def test_us2_s9_tva_samtidiga_inskick_ger_bara_en_forfragan(arkiv: ForfraganRepository) -> None:
     forsta = arkiv.spara(_forfragan(A), dubblettnyckel=NYCKEL, skicka_igen=None)
     andra = arkiv.spara(_forfragan(B), dubblettnyckel=NYCKEL, skicka_igen=None)
@@ -182,6 +186,7 @@ def test_dubblettvillkoret_som_slar_fel_sparar_inte_forfragan(
     assert arkiv.spara(_forfragan(B), dubblettnyckel=ANNAN_NYCKEL, skicka_igen=None) == Sparad()
 
 
+@pytest.mark.scenario("001", "us2_s9")
 def test_us2_s9_nyckel_aldre_an_10_minuter_som_inte_ar_raderad_skrivs_over(
     arkiv: ForfraganRepository,
 ) -> None:
@@ -194,6 +199,7 @@ def test_us2_s9_nyckel_aldre_an_10_minuter_som_inte_ar_raderad_skrivs_over(
     assert arkiv.gallande_dubblett(NYCKEL, senare) == MojligDubblett(B, senare)
 
 
+@pytest.mark.scenario("001", "us2_s9")
 def test_us2_s9_nyckel_inom_10_minuter_skrivs_inte_over(arkiv: ForfraganRepository) -> None:
     arkiv.spara(_forfragan(A), dubblettnyckel=NYCKEL, skicka_igen=None)
     senare = NU + TIO_MINUTER
@@ -207,6 +213,7 @@ def test_us2_s9_nyckel_inom_10_minuter_skrivs_inte_over(arkiv: ForfraganReposito
 # --- Spara med skicka_igen ---
 
 
+@pytest.mark.scenario("001", "us2_s9")
 def test_us2_s9_skicka_igen_med_ratt_referens_sparar_och_flyttar_nyckeln(
     arkiv: ForfraganRepository,
 ) -> None:
@@ -219,6 +226,7 @@ def test_us2_s9_skicka_igen_med_ratt_referens_sparar_och_flyttar_nyckeln(
     assert arkiv.gallande_dubblett(NYCKEL, senare) == MojligDubblett(B, senare)
 
 
+@pytest.mark.scenario("001", "us2_s9")
 def test_us2_s9_skicka_igen_med_fel_referens_ger_den_som_nyckeln_pekar_pa(
     arkiv: ForfraganRepository,
 ) -> None:
@@ -231,6 +239,7 @@ def test_us2_s9_skicka_igen_med_fel_referens_ger_den_som_nyckeln_pekar_pa(
     assert arkiv.gallande_dubblett(NYCKEL, senare) == MojligDubblett(A, NU)
 
 
+@pytest.mark.scenario("001", "us2_s9")
 def test_us2_s9_ett_andra_ja_med_samma_referens_ger_den_nya_forfragan(
     arkiv: ForfraganRepository,
 ) -> None:
@@ -346,6 +355,7 @@ def test_eventet_sparas_med_alla_falt(dynamodb: Any) -> None:
     assert event["fritext"] == "Mycket disco"
 
 
+@pytest.mark.scenario("001", "us2_s2")
 def test_us2_s2_hela_det_omraknade_prisforslaget_sparas(dynamodb: Any) -> None:
     forfragan = _forfragan(A)
     DynamoDbForfragningar(TABELL, dynamodb).spara(

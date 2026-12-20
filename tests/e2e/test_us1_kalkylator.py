@@ -80,6 +80,7 @@ def utan_js(browser: Browser, bas_url: str) -> Iterator[Page]:
 # --- Med JavaScript --------------------------------------------------------------------------
 
 
+@pytest.mark.scenario("001", "us1_s1")
 def test_us1_s1_tre_timmar_i_linkoping(sida: Page, bevis: Bevis) -> None:
     resultat = _rakna_ut(sida, Val())
     expect(resultat.locator(".dp-calc__amount")).to_have_text("4 000 kr")
@@ -88,6 +89,7 @@ def test_us1_s1_tre_timmar_i_linkoping(sida: Page, bevis: Bevis) -> None:
     bevis(sida, "us1_s1")
 
 
+@pytest.mark.scenario("001", "us1_s2")
 def test_us1_s2_fem_timmar_med_toppar_och_baslada(sida: Page, bevis: Bevis) -> None:
     resultat = _rakna_ut(sida, Val(timmar=5, tillval=("Toppar", "Baslåda")))
     expect(resultat.locator(".dp-calc__row")).to_have_text(
@@ -102,6 +104,7 @@ def test_us1_s2_fem_timmar_med_toppar_och_baslada(sida: Page, bevis: Bevis) -> N
     bevis(sida, "us1_s2")
 
 
+@pytest.mark.scenario("001", "us1_s3")
 def test_us1_s3_resa_inom_ostergotland(sida: Page, bevis: Bevis) -> None:
     resultat = _rakna_ut(sida, Val(postnummer="602 22"))
     expect(_rad(resultat, "Resa inom Östergötland")).to_contain_text("1 250 kr")
@@ -109,6 +112,7 @@ def test_us1_s3_resa_inom_ostergotland(sida: Page, bevis: Bevis) -> None:
     bevis(sida, "us1_s3")
 
 
+@pytest.mark.scenario("001", "us1_s4")
 def test_us1_s4_goteborgsregionen_utan_tillval_ar_resan_0_kr(sida: Page, bevis: Bevis) -> None:
     resultat = _rakna_ut(sida, Val(timmar=4, postnummer="431 30"))
     expect(_belopp(resultat, "Göteborgsregionen")).to_have_text("0 kr")
@@ -116,6 +120,7 @@ def test_us1_s4_goteborgsregionen_utan_tillval_ar_resan_0_kr(sida: Page, bevis: 
     bevis(sida, "us1_s4")
 
 
+@pytest.mark.scenario("001", "us1_s5")
 def test_us1_s5_frakt_av_utrustning_till_goteborgsregionen(sida: Page, bevis: Bevis) -> None:
     resultat = _rakna_ut(sida, Val(postnummer="411 05", tillval=("Toppar",)))
     expect(_rad(resultat, "Frakt av utrustning")).to_contain_text("2 500 kr")
@@ -123,6 +128,7 @@ def test_us1_s5_frakt_av_utrustning_till_goteborgsregionen(sida: Page, bevis: Be
     bevis(sida, "us1_s5")
 
 
+@pytest.mark.scenario("001", "us1_s6")
 def test_us1_s6_stockholm_ar_exklusive_resa(sida: Page, bevis: Bevis) -> None:
     resultat = _rakna_ut(sida, Val(postnummer="111 20"))
     expect(_belopp(resultat, "Resekostnad lämnas i vårt svar")).to_have_text("")
@@ -130,6 +136,7 @@ def test_us1_s6_stockholm_ar_exklusive_resa(sida: Page, bevis: Bevis) -> None:
     bevis(sida, "us1_s6")
 
 
+@pytest.mark.scenario("001", "us1_s7")
 def test_us1_s7_silent_disco_ar_exklusive_silent_disco(sida: Page, bevis: Bevis) -> None:
     resultat = _rakna_ut(sida, Val(tillval=("Silent disco",)))
     expect(_belopp(resultat, "Silent disco – pris lämnas i vårt svar")).to_have_text("")
@@ -137,6 +144,7 @@ def test_us1_s7_silent_disco_ar_exklusive_silent_disco(sida: Page, bevis: Bevis)
     bevis(sida, "us1_s7")
 
 
+@pytest.mark.scenario("001", "us1_s13")
 def test_us1_s13_rokmaskin_ar_exklusive_rokmaskin(sida: Page, bevis: Bevis) -> None:
     resultat = _rakna_ut(sida, Val(tillval=("Rökmaskin",)))
     totalsumma = resultat.locator(".dp-calc__total")
@@ -149,6 +157,7 @@ def test_us1_s13_rokmaskin_ar_exklusive_rokmaskin(sida: Page, bevis: Bevis) -> N
     bevis(sida, "us1_s13")
 
 
+@pytest.mark.scenario("001", "us1_s8")
 def test_us1_s8_baslada_kraver_toppar(sida: Page, bevis: Bevis) -> None:
     toppar, baslada = _ruta(sida, "Toppar"), _ruta(sida, "Baslåda")
     expect(baslada).to_be_disabled()
@@ -161,6 +170,7 @@ def test_us1_s8_baslada_kraver_toppar(sida: Page, bevis: Bevis) -> None:
     bevis(sida, "us1_s8")
 
 
+@pytest.mark.scenario("001", "us1_s9")
 def test_us1_s9_postnummer_som_inte_finns(sida: Page, bevis: Bevis) -> None:
     resultat = _rakna_ut(sida, Val(postnummer="123 45"))
     expect(sida.locator("#fel-postnummer")).to_have_text(re.compile("Postnumret finns inte"))
@@ -169,6 +179,7 @@ def test_us1_s9_postnummer_som_inte_finns(sida: Page, bevis: Bevis) -> None:
     bevis(sida, "us1_s9")
 
 
+@pytest.mark.scenario("001", "us1_s10")
 def test_us1_s10_passerat_datum(sida: Page, bevis: Bevis) -> None:
     igar = (date.today() - timedelta(days=1)).isoformat()
     resultat = _rakna_ut(sida, Val(datum=igar))
@@ -177,6 +188,7 @@ def test_us1_s10_passerat_datum(sida: Page, bevis: Bevis) -> None:
     bevis(sida, "us1_s10")
 
 
+@pytest.mark.scenario("001", "us1_s11")
 def test_us1_s11_ingen_forvald_eventtyp_med_javascript(sida: Page, bevis: Bevis) -> None:
     eventtyp = sida.get_by_label("Typ av event")
     expect(eventtyp).to_have_value("")
@@ -188,6 +200,7 @@ def test_us1_s11_ingen_forvald_eventtyp_med_javascript(sida: Page, bevis: Bevis)
     bevis(sida, "us1_s11")
 
 
+@pytest.mark.scenario("001", "us1_s12")
 def test_us1_s12_tillvalen_visar_text(sida: Page, bevis: Bevis) -> None:
     toppar = sida.locator("label.dp-option").filter(has=_ruta(sida, "Toppar"))
     expect(toppar).to_contain_text("Toppar, högtalarna som ger ljudet i lokalen.")
@@ -201,6 +214,7 @@ def test_us1_s12_tillvalen_visar_text(sida: Page, bevis: Bevis) -> None:
 # --- Utan JavaScript (US3-1, constitution IV) --------------------------------------------------
 
 
+@pytest.mark.scenario("001", "us1_s1")
 def test_us1_s1_utan_javascript(utan_js: Page, bevis: Bevis) -> None:
     resultat = _rakna_ut(utan_js, Val(), med_knapp=True)
     expect(resultat.locator(".dp-calc__amount")).to_have_text("4 000 kr")
@@ -208,6 +222,7 @@ def test_us1_s1_utan_javascript(utan_js: Page, bevis: Bevis) -> None:
     bevis(utan_js, "us1_s1_utan_js")
 
 
+@pytest.mark.scenario("001", "us1_s11")
 def test_us1_s11_ingen_forvald_eventtyp_utan_javascript(utan_js: Page, bevis: Bevis) -> None:
     expect(utan_js.get_by_label("Typ av event")).to_have_value("")
     resultat = _rakna_ut(utan_js, Val(eventtyp=""), med_knapp=True)
@@ -216,6 +231,7 @@ def test_us1_s11_ingen_forvald_eventtyp_utan_javascript(utan_js: Page, bevis: Be
     bevis(utan_js, "us1_s11_utan_js")
 
 
+@pytest.mark.scenario("001", "us1_s12")
 def test_us1_s12_tillvalen_visar_text_utan_javascript(utan_js: Page, bevis: Bevis) -> None:
     toppar = utan_js.locator("label.dp-option").filter(has=_ruta(utan_js, "Toppar"))
     expect(toppar).to_contain_text("Toppar, högtalarna som ger ljudet i lokalen.")
@@ -223,6 +239,7 @@ def test_us1_s12_tillvalen_visar_text_utan_javascript(utan_js: Page, bevis: Bevi
     bevis(utan_js, "us1_s12_utan_js")
 
 
+@pytest.mark.scenario("001", "us1_s9")
 def test_us1_s9_utan_javascript(utan_js: Page, bevis: Bevis) -> None:
     resultat = _rakna_ut(utan_js, Val(postnummer="123 45"), med_knapp=True)
     expect(utan_js.locator("#fel-postnummer")).to_have_text(re.compile("Postnumret finns inte"))
@@ -294,6 +311,7 @@ def test_svar_for_gamla_val_ritas_inte_ut(page: Page, bas_url: str) -> None:
     expect(belopp).to_have_text("5 875 kr")
 
 
+@pytest.mark.scenario("001", "us3_s4")
 def test_us3_s4_kalkylatorn_forvaljer_eventtypen(page: Page, bas_url: str, bevis: Bevis) -> None:
     """Kalkylatorns del av US3-4. Länken från eventtypsidorna testas i T082."""
     page.goto(f"{bas_url}/pris-och-boka/?eventtyp=brollop")

@@ -293,6 +293,8 @@ SKYDDADE = [
     ".specify/memory/constitution.md",
     "config/prisregler.toml",
     "config/arkitektur-baslinje.json",
+    "config/tackning-baslinje.json",
+    "docs/matt/historik.json",
     "docs/doman/ordlista.md",
     "infra/stackar/sajt.py",
     ".github/workflows/ci.yml",

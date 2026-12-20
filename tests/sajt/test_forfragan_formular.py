@@ -159,6 +159,7 @@ def _synlig_text(html: str) -> str:
 
 
 @pytest.mark.parametrize("falt", ALLTID_OBLIGATORISKA + FORETAGSFALT)
+@pytest.mark.scenario("001", "us2_s12")
 def test_us2_s12_obligatoriskt_falt_har_stjarna_efter_etiketten(formular: str, falt: str) -> None:
     etikett = _etikett(formular, falt)
     assert STJARNA_DOLD_FOR_SKARMLASARE.search(etikett), etikett
@@ -166,27 +167,32 @@ def test_us2_s12_obligatoriskt_falt_har_stjarna_efter_etiketten(formular: str, f
 
 
 @pytest.mark.parametrize("falt", ALLTID_OBLIGATORISKA)
+@pytest.mark.scenario("001", "us2_s12")
 def test_us2_s12_obligatoriskt_falt_sager_sjalvt_att_det_kravs(formular: str, falt: str) -> None:
     assert re.search(r"\srequired\b", _falt(formular, falt)), _falt(formular, falt)
 
 
 @pytest.mark.parametrize("falt", VALFRIA)
+@pytest.mark.scenario("001", "us2_s12")
 def test_us2_s12_valfritt_falt_har_ingen_markering(formular: str, falt: str) -> None:
     text = _synlig_text(_etikett(formular, falt))
     assert "*" not in text
     assert "(valfritt)" not in text
 
 
+@pytest.mark.scenario("001", "us2_s12")
 def test_us2_s12_tillvalen_har_ingen_markering(formular: str) -> None:
     rubrik = re.search(r"<legend[^>]*>(.*?)</legend>", formular, re.DOTALL)
     assert rubrik
     assert "*" not in rubrik.group(1)
 
 
+@pytest.mark.scenario("001", "us2_s12")
 def test_us2_s12_formularet_saknar_valfritt(formular: str) -> None:
     assert "(valfritt)" not in formular
 
 
+@pytest.mark.scenario("001", "us2_s12")
 def test_us2_s12_forklaringen_star_overst_i_formularet(formular: str) -> None:
     forklaring = formular.find(FORKLARING)
     assert forklaring != -1, f'"{FORKLARING}" saknas'

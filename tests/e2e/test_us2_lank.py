@@ -80,6 +80,7 @@ def _lank_i(meddelande: EmailMessage, bas_url: str) -> str:
     return traff.group(1).replace(BAS_URL, bas_url)
 
 
+@pytest.mark.scenario("001", "us2_s11")
 def test_us2_s11_lanken_i_bekraftelsen_fyller_i_kalkylatorn(
     sida: Page, bas_url: str, bevis: Bevis
 ) -> None:
@@ -99,6 +100,7 @@ def test_us2_s11_lanken_i_bekraftelsen_fyller_i_kalkylatorn(
     bevis(sida, "us2_s11")
 
 
+@pytest.mark.scenario("001", "us2_s11")
 def test_us2_s11_ogiltiga_varden_i_lanken_ignoreras_och_de_andra_fylls_i(
     sida: Page, bas_url: str
 ) -> None:
@@ -120,6 +122,7 @@ def test_us2_s11_ogiltiga_varden_i_lanken_ignoreras_och_de_andra_fylls_i(
 
 
 @pytest.mark.parametrize("postnummer", ["60 222", "602  22", "60222 ", "%20602%2022"])
+@pytest.mark.scenario("001", "us2_s11")
 def test_us2_s11_postnummer_med_udda_blanksteg_i_lanken_fylls_i_utan_blanksteg(
     sida: Page, bas_url: str, postnummer: str
 ) -> None:
@@ -130,6 +133,7 @@ def test_us2_s11_postnummer_med_udda_blanksteg_i_lanken_fylls_i_utan_blanksteg(
     expect(sida.locator("[data-resultat] .dp-calc__amount")).to_be_visible()
 
 
+@pytest.mark.scenario("001", "us2_s11")
 def test_us2_s11_datum_mer_an_tva_ar_fram_i_lanken_ignoreras(sida: Page, bas_url: str) -> None:
     for_langt_fram = (date.today() + timedelta(days=2 * 366 + 1)).isoformat()
 

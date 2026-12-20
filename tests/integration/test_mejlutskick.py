@@ -214,6 +214,7 @@ def _belopp(meddelande: email.message.Message) -> set[str]:
 # --- US2-1: Reply-To i båda mejlen ---------------------------------------------------------
 
 
+@pytest.mark.scenario("001", "us2_s1")
 def test_us2_s1_mejlet_till_dj_skickas_med_reply_till_besokaren(
     arkiv: ForfraganRepository, forfragan: Bokningsforfragan, mejl: JinjaMejl
 ) -> None:
@@ -224,6 +225,7 @@ def test_us2_s1_mejlet_till_dj_skickas_med_reply_till_besokaren(
     assert BESOKARE_EPOST in till_dj[0]["Reply-To"]
 
 
+@pytest.mark.scenario("001", "us2_s1")
 def test_us2_s1_bekraftelsen_skickas_till_besokaren_med_reply_till_dj(
     arkiv: ForfraganRepository, forfragan: Bokningsforfragan, mejl: JinjaMejl
 ) -> None:
@@ -237,6 +239,7 @@ def test_us2_s1_bekraftelsen_skickas_till_besokaren_med_reply_till_dj(
 # --- US2-2: samma belopp som den sparade posten --------------------------------------------
 
 
+@pytest.mark.scenario("001", "us2_s2")
 def test_us2_s2_beloppen_i_de_skickade_mejlen_ar_den_sparade_posten(
     aws: Any, mejl: JinjaMejl
 ) -> None:
@@ -268,6 +271,7 @@ def _post(klient: Any) -> dict[str, Any]:
 # --- US2-6: statusövergångar och omförsök --------------------------------------------------
 
 
+@pytest.mark.scenario("001", "us2_s6")
 def test_us2_s6_lyckat_utskick_ger_status_skickat_for_bada(
     arkiv: ForfraganRepository, forfragan: Bokningsforfragan, mejl: JinjaMejl
 ) -> None:
@@ -279,6 +283,7 @@ def test_us2_s6_lyckat_utskick_ger_status_skickat_for_bada(
     assert not resultat.kvarstar
 
 
+@pytest.mark.scenario("001", "us2_s6")
 def test_us2_s6_mejlfel_till_dj_ger_omforsok_och_bekraftelsen_skickas_anda(
     arkiv: ForfraganRepository, forfragan: Bokningsforfragan, mejl: JinjaMejl
 ) -> None:
@@ -291,6 +296,7 @@ def test_us2_s6_mejlfel_till_dj_ger_omforsok_och_bekraftelsen_skickas_anda(
     assert len(_till(BESOKARE_EPOST)) == 1
 
 
+@pytest.mark.scenario("001", "us2_s6")
 def test_us2_s6_omforsok_skickar_inte_ett_mejl_som_redan_ar_skickat(
     arkiv: ForfraganRepository, forfragan: Bokningsforfragan, mejl: JinjaMejl
 ) -> None:
@@ -303,6 +309,7 @@ def test_us2_s6_omforsok_skickar_inte_ett_mejl_som_redan_ar_skickat(
     assert len(_till(BESOKARE_EPOST)) == 1
 
 
+@pytest.mark.scenario("001", "us2_s6")
 def test_us2_s6_ett_utskick_efter_ett_lyckat_skickar_inget_nytt(
     arkiv: ForfraganRepository, forfragan: Bokningsforfragan, mejl: JinjaMejl
 ) -> None:
@@ -313,6 +320,7 @@ def test_us2_s6_ett_utskick_efter_ett_lyckat_skickar_inget_nytt(
     assert len(_skickade()) == 2
 
 
+@pytest.mark.scenario("001", "us2_s6")
 def test_us2_s6_sista_forsoket_ger_status_misslyckat(
     arkiv: ForfraganRepository, forfragan: Bokningsforfragan, mejl: JinjaMejl
 ) -> None:
@@ -333,6 +341,7 @@ def test_us2_s6_sista_forsoket_ger_status_misslyckat(
     assert sista.misslyckade == ("dj",)
 
 
+@pytest.mark.scenario("001", "us2_s6")
 def test_us2_s6_ett_senare_utskick_rapporterar_ett_mejl_som_redan_ar_misslyckat(
     arkiv: ForfraganRepository, forfragan: Bokningsforfragan, mejl: JinjaMejl
 ) -> None:
@@ -347,6 +356,7 @@ def test_us2_s6_ett_senare_utskick_rapporterar_ett_mejl_som_redan_ar_misslyckat(
     assert len(_till(DJ_EPOST)) == 0
 
 
+@pytest.mark.scenario("001", "us2_s6")
 def test_us2_s6_ses_nekar_en_overifierad_avsandare(
     aws: Any, mejl: JinjaMejl, foretag: Foretagsuppgifter
 ) -> None:
@@ -360,6 +370,7 @@ def test_us2_s6_ses_nekar_en_overifierad_avsandare(
         SesMejlSandare(boto3.client("sesv2")).skicka(meddelande)
 
 
+@pytest.mark.scenario("001", "us2_s6")
 def test_us2_s6_en_forfragan_som_saknas_ger_fel(
     arkiv: ForfraganRepository, forfragan: Bokningsforfragan, mejl: JinjaMejl
 ) -> None:
@@ -373,6 +384,7 @@ def test_us2_s6_en_forfragan_som_saknas_ger_fel(
 # --- Förfrågningsarkivet: villkorade statusändringar ---------------------------------------
 
 
+@pytest.mark.scenario("001", "us2_s6")
 def test_us2_s6_statusen_andras_bara_fran_vantar(
     arkiv: ForfraganRepository, forfragan: Bokningsforfragan
 ) -> None:
@@ -391,6 +403,7 @@ def test_us2_s6_statusen_andras_bara_fran_vantar(
     )
 
 
+@pytest.mark.scenario("001", "us2_s6")
 def test_us2_s6_forsoken_raknas_upp_en_i_taget(
     arkiv: ForfraganRepository, forfragan: Bokningsforfragan
 ) -> None:
@@ -407,12 +420,14 @@ def test_utan_forfragan_ger_hamta_ingenting(arkiv: ForfraganRepository) -> None:
     assert arkiv.hamta(Referens("DP-AAAAAA")) is None
 
 
+@pytest.mark.scenario("001", "us2_s6")
 def test_us2_s6_hamta_ger_den_sparade_forfragan_oforandrad(
     arkiv: ForfraganRepository, forfragan: Bokningsforfragan
 ) -> None:
     assert arkiv.hamta(REFERENS) == forfragan
 
 
+@pytest.mark.scenario("001", "us2_s6")
 def test_us2_s6_hamta_ger_ocksa_en_forfragan_fran_ett_foretag(
     arkiv: ForfraganRepository,
 ) -> None:
@@ -433,6 +448,7 @@ def test_us2_s6_hamta_ger_ocksa_en_forfragan_fran_ett_foretag(
     assert arkiv.hamta(REFERENS) == foretag
 
 
+@pytest.mark.scenario("001", "us2_s6")
 def test_us2_s6_status_och_forsok_for_en_forfragan_som_saknas_ger_samma_svar_i_bada_arkiven(
     arkiv: ForfraganRepository,
 ) -> None:
@@ -447,6 +463,7 @@ def test_us2_s6_status_och_forsok_for_en_forfragan_som_saknas_ger_samma_svar_i_b
 # --- Resultatet: det som Lambda-hanteraren loggar --------------------------------------------
 
 
+@pytest.mark.scenario("001", "us2_s6")
 def test_us2_s6_resultatet_nar_de_skickade_mejlen_och_felen(
     arkiv: ForfraganRepository, forfragan: Bokningsforfragan, mejl: JinjaMejl
 ) -> None:
@@ -457,6 +474,7 @@ def test_us2_s6_resultatet_nar_de_skickade_mejlen_och_felen(
     assert resultat.dubbelutskick == ()
 
 
+@pytest.mark.scenario("001", "us2_s6")
 def test_us2_s6_ett_dubbelutskick_nar_statusen_redan_var_andrad_syns_i_resultatet(
     arkiv: ForfraganRepository, forfragan: Bokningsforfragan, mejl: JinjaMejl
 ) -> None:

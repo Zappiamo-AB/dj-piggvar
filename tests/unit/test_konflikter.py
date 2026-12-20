@@ -139,6 +139,7 @@ diff --git a/{ANNAN_TASKS_FIL} b/{ANNAN_TASKS_FIL}
 ANNAN_SPEC_PA_MAIN = _tasks("- [ ] T236 Oförändrad uppgift")
 
 
+@pytest.mark.scenario("002", "us3_s3")
 def test_002_us3_s3_samma_id_i_en_annan_specs_tasks_ar_en_krock() -> None:
     """Uppgifts-id är unika i hela repot (research R37 punkt 4, T238)."""
     pa_main = {TASKS_FIL: _tasks(ANNAN_SESSIONS_T223), ANNAN_TASKS_FIL: ANNAN_SPEC_PA_MAIN}

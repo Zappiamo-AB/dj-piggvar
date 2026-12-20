@@ -179,6 +179,7 @@ def test_skicka_igen_utanfor_monstret_raknas_som_att_det_saknas(
     assert las_bokningsforfragan({**privat, "skicka_igen": varde}).skicka_igen is None
 
 
+@pytest.mark.scenario("001", "us2_s5")
 def test_us2_s5_obligatoriska_falt_som_saknas_markeras_vart_och_ett() -> None:
     assert _felfalt({}) == [
         "eventtyp",
@@ -208,6 +209,7 @@ def test_us2_s5_obligatoriska_falt_som_saknas_markeras_vart_och_ett() -> None:
         "a" * 245 + "@exempel.se",
     ],
 )
+@pytest.mark.scenario("001", "us2_s5")
 def test_us2_s5_ogiltig_epost_markeras_vid_faltet(privat: dict[str, Any], epost: str) -> None:
     assert _felfalt({**privat, "epost": epost}) == ["epost"]
 
@@ -239,6 +241,7 @@ def test_fel_i_eventet_och_kontakten_anges_tillsammans(privat: dict[str, Any]) -
     assert _felfalt({**privat, "datum": "", "epost": "testa"}) == ["datum", "epost"]
 
 
+@pytest.mark.scenario("001", "us2_s8")
 def test_us2_s8_foretag_utan_organisationsnummer_och_fakturaadress(
     foretag: dict[str, Any],
 ) -> None:
@@ -256,6 +259,7 @@ def _text_id_for_organisationsnummer(data: dict[str, Any]) -> str:
 
 
 @pytest.mark.parametrize("nummer", ["55667788", "556677-88999", "abcdef-ghij"])
+@pytest.mark.scenario("001", "us2_s8")
 def test_us2_s8_organisationsnummer_med_fel_format(foretag: dict[str, Any], nummer: str) -> None:
     data = {**foretag, "organisationsnummer": nummer}
 
@@ -263,6 +267,7 @@ def test_us2_s8_organisationsnummer_med_fel_format(foretag: dict[str, Any], numm
     assert _text_id_for_organisationsnummer(data) == "fel.forfragan.organisationsnummer"
 
 
+@pytest.mark.scenario("001", "us2_s8")
 def test_us2_s8_organisationsnummer_med_fel_kontrollsiffra(foretag: dict[str, Any]) -> None:
     data = {**foretag, "organisationsnummer": "556677-8890"}
 
@@ -281,6 +286,7 @@ def test_us2_s8_organisationsnummer_med_fel_kontrollsiffra(foretag: dict[str, An
         ("faktura_epost", "faktura@"),
     ],
 )
+@pytest.mark.scenario("001", "us2_s8")
 def test_us2_s8_fel_i_faktureringsuppgifterna(
     foretag: dict[str, Any], falt: str, varde: str
 ) -> None:

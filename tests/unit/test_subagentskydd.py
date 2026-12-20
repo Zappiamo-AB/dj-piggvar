@@ -126,6 +126,7 @@ LASANDE_KOMMANDON = [
 
 
 @pytest.mark.parametrize("kommando", LASANDE_KOMMANDON)
+@pytest.mark.scenario("002", "us3_s6")
 def test_002_us3_s6_lasande_kommandon_tillats(
     monkeypatch: pytest.MonkeyPatch, kommando: str
 ) -> None:
@@ -146,6 +147,7 @@ def test_002_us3_s6_lasande_kommandon_tillats(
         ("Glob", {"pattern": f"{SCRATCHPAD}/**/*.txt"}),
     ],
 )
+@pytest.mark.scenario("002", "us3_s7")
 def test_002_us3_s7_sessionens_tool_results_och_scratchpad_far_lasas(
     monkeypatch: pytest.MonkeyPatch, namn: str, indata: dict[str, str]
 ) -> None:
@@ -506,6 +508,7 @@ def nekas_med_namnet(
 
 
 @pytest.mark.parametrize(("kommando", "namn"), SPARRLISTAN + I_EN_KEDJA_ELLER_PIPE)
+@pytest.mark.scenario("002", "us3_s8")
 def test_002_us3_s8_kommandon_pa_sparrlistan_nekas_och_namnges(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
@@ -522,6 +525,7 @@ def test_002_us3_s8_kommandon_pa_sparrlistan_nekas_och_namnges(
         "gh project item-edit --id PVTI_x --project-id PVT_y --field-id F --text Review",
     ],
 )
+@pytest.mark.scenario("002", "us3_s8")
 def test_002_us3_s8_forgranskaren_och_utforskaren_skapar_inga_issues_och_flyttar_inga_kort(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
