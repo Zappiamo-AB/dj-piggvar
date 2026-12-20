@@ -90,7 +90,17 @@ def _matta_underprocessen(tolken: Path, katalog: Path) -> list[str]:
     return [fil for fil, data in filerna.items() if data["summary"]["covered_lines"] > 0]
 
 
-@pytest.mark.parametrize("malet", ["tackning", "tackningsgrind", "tackningsbaslinje", "kravmatris"])
+@pytest.mark.parametrize(
+    "malet",
+    [
+        "tackning",
+        "tackningsgrind",
+        "tackningsbaslinje",
+        "kravmatris",
+        "kravmatrisgrind",
+        "kravmatrisbaslinje",
+    ],
+)
 def test_malet_finns_i_makefile_med_hjalptext(malet: str) -> None:
     assert re.search(rf"^{malet}:.*## \S", _makefile(), flags=re.MULTILINE)
     assert malet in _forutsattningar(r"\.PHONY")
@@ -107,8 +117,33 @@ def test_tackningsbaslinje_skriver_baslinjen_med_skriptet() -> None:
     assert "--skriv-baslinjen" in receptet
 
 
-def test_makefile_skriver_inte_baslinjen_med_omdirigering() -> None:
-    assert "> config/tackning-baslinje.json" not in _makefile()
+@pytest.mark.parametrize("baslinjen", ["tackning-baslinje.json", "kravmatris-baslinje.json"])
+def test_makefile_skriver_inte_baslinjen_med_omdirigering(baslinjen: str) -> None:
+    assert f"> config/{baslinjen}" not in _makefile()
+
+
+def test_make_check_kor_kravmatrisgrinden() -> None:
+    """FR-019 och research R43 punkt 19."""
+    assert "kravmatrisgrind" in _forutsattningar("check")
+
+
+def test_kravmatrisgrind_kor_grindens_skript() -> None:
+    assert "scripts/kravmatrisgrind.py" in _receptet("kravmatrisgrind")
+
+
+def test_kravmatrisbaslinje_skriver_baslinjen_med_skriptet() -> None:
+    receptet = _receptet("kravmatrisbaslinje")
+
+    assert "scripts/kravmatris.py" in receptet
+    assert "--skriv-baslinjen" in receptet
+
+
+def test_kravmatrisens_baslinje_finns_i_repot() -> None:
+    """Research R43 punkt 17: grinden jämför luckorna med baslinjen i repot."""
+    baslinjen = ROT / "config" / "kravmatris-baslinje.json"
+
+    assert baslinjen.exists()
+    assert json.loads(baslinjen.read_text(encoding="utf-8"))
 
 
 def test_baslinjen_har_totalen_med_en_decimal() -> None:

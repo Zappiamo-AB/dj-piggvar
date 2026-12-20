@@ -89,6 +89,43 @@ def test_hooken_skriver_en_rad_for_ett_tillatet_anrop(
     ]
 
 
+@pytest.mark.parametrize("kommando", ["git status", "git clean -n"])
+def test_raden_har_subagentens_id_och_typ_nar_anropet_kommer_fran_en_subagent(
+    kommando: str, projekt: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """T298: Claude Code sätter `agent_id` och `agent_type` i hookens indata för en subagent
+    (research R35), så att raden inte ser ut att komma från huvudsessionen."""
+    anrop = _bash(kommando) | {
+        "session_id": "abc-123",
+        "agent_id": "agent-7f3c",
+        "agent_type": "implementerare",
+    }
+    _kor(anrop, projekt, monkeypatch)
+    (rad,) = _rader(projekt)
+    assert rad["session"] == "abc-123"
+    assert rad["subagent"] == "agent-7f3c"
+    assert rad["subagenttyp"] == "implementerare"
+
+
+@pytest.mark.parametrize(
+    ("falten", "nycklarna"),
+    [
+        ({}, set()),
+        ({"agent_type": "implementerare"}, {"subagenttyp"}),
+        ({"agent_id": "agent-7f3c"}, {"subagent"}),
+    ],
+)
+def test_subagentens_falt_skrivs_bara_nar_de_finns_i_anropet(
+    falten: dict[str, str],
+    nycklarna: set[str],
+    projekt: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _kor(_bash("git status") | falten, projekt, monkeypatch)
+    (rad,) = _rader(projekt)
+    assert {"subagent", "subagenttyp"} & set(rad) == nycklarna
+
+
 def test_hooken_skriver_skalet_for_ett_nekat_anrop(
     projekt: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

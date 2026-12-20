@@ -9,7 +9,8 @@ utan nät, som skripten för konflikter och avbockning:
   skillnaden, och trendgrafer i Mermaid (`xychart-beta`) över de senaste 20 mergarna och
   PR:ens värde, och en länk till jobbets sammanfattning.
 - `kommentar_att_uppdatera(kommentarerna)` väljer bland PR:ens kommentarer från GitHubs API
-  (`id` och `body`) den som har markören, eller `None`.
+  (`id`, `body` och `user` med `login`) den som har markören och är skriven av
+  `github-actions[bot]`, eller `None` (T294).
 - `lagg_till_i_historiken(fil, commit=, datum=, pr=, matten=)` lägger till en rad i
   historiken med nycklarna `commit`, `datum`, `pr` och `matt`.
 
@@ -33,6 +34,8 @@ ROT = Path(__file__).resolve().parents[2]
 SKRIPTET = ROT / "scripts" / "matt.py"
 
 LANKEN = "https://github.com/Zappiamo-AB/dj-piggvar/actions/runs/1234"
+CI = "github-actions[bot]"
+AGAREN = "agaren"
 
 PR_MATTEN: dict[str, float | int | None] = {
     "tackning": 87.4,
@@ -113,6 +116,12 @@ def _kommentar_med_main() -> str:
     return skript.kommentar(PR_MATTEN, historiken, LANKEN)
 
 
+def _fran(anvandaren: str | None, identitet: int, text: str | None) -> dict[str, Any]:
+    """En kommentar som GitHubs API ger den, med användaren som skrev den."""
+    user = None if anvandaren is None else {"login": anvandaren}
+    return {"id": identitet, "body": text, "user": user}
+
+
 @pytest.mark.scenario("002", "us5_s12")
 @pytest.mark.parametrize("raden", RADERNA_I_TABELLEN, ids=lambda raden: raden[0])
 def test_002_us5_s12_tabellen_har_pr_ens_varde_main_och_skillnaden(
@@ -156,17 +165,37 @@ def test_002_us5_s13_kommentaren_har_den_dolda_markoren() -> None:
 @pytest.mark.scenario("002", "us5_s13")
 def test_002_us5_s13_kommentaren_med_markoren_uppdateras() -> None:
     kommentarerna = [
-        {"id": 11, "body": "Ser bra ut."},
-        {"id": 12, "body": _kommentar_med_main()},
-        {"id": 13, "body": "Ett svar."},
+        _fran(AGAREN, 11, "Ser bra ut."),
+        _fran(CI, 12, _kommentar_med_main()),
+        _fran(AGAREN, 13, "Ett svar."),
     ]
 
     assert skript.kommentar_att_uppdatera(kommentarerna) == 12
 
 
 @pytest.mark.scenario("002", "us5_s13")
+def test_002_us5_s13_en_kopierad_markor_fran_nagon_annan_raknas_inte() -> None:
+    """T294 och edge case i spec 002 US5: bara kommentarer från `github-actions[bot]`."""
+    kommentarerna = [
+        _fran(AGAREN, 11, _kommentar_med_main()),
+        _fran(CI, 12, _kommentar_med_main()),
+    ]
+
+    assert skript.kommentar_att_uppdatera(kommentarerna) == 12
+
+
+@pytest.mark.scenario("002", "us5_s13")
+@pytest.mark.parametrize("anvandaren", [AGAREN, "dj-piggvar-agent[bot]", None])
+def test_002_us5_s13_bara_en_kopierad_markor_ger_en_ny_kommentar(anvandaren: str | None) -> None:
+    """En användare som är borttagen står som `null` i GitHubs API."""
+    kommentarerna = [_fran(anvandaren, 11, _kommentar_med_main())]
+
+    assert skript.kommentar_att_uppdatera(kommentarerna) is None
+
+
+@pytest.mark.scenario("002", "us5_s13")
 def test_002_us5_s13_utan_kommentaren_skrivs_en_ny() -> None:
-    kommentarerna = [{"id": 11, "body": "Ser bra ut."}]
+    kommentarerna = [_fran(CI, 11, "Ser bra ut.")]
 
     assert skript.kommentar_att_uppdatera(kommentarerna) is None
 
@@ -351,9 +380,9 @@ def test_kommandot_kommentar_utan_historiken_visar_bara_pr_ens_varden(
 @pytest.mark.scenario("002", "us5_s13")
 def test_002_us5_s13_kommandot_kommentar_id_svarar_med_kommentaren_som_har_markoren() -> None:
     kommentarerna = [
-        {"id": 10, "body": None},
-        {"id": 11, "body": "Ser bra ut."},
-        {"id": 12, "body": _kommentar_med_main()},
+        _fran(CI, 10, None),
+        _fran(AGAREN, 11, _kommentar_med_main()),
+        _fran(CI, 12, _kommentar_med_main()),
     ]
     rader = "\n".join(json.dumps(kommentaren) for kommentaren in kommentarerna) + "\n\n"
 
@@ -365,7 +394,7 @@ def test_002_us5_s13_kommandot_kommentar_id_svarar_med_kommentaren_som_har_marko
 
 @pytest.mark.scenario("002", "us5_s13")
 def test_002_us5_s13_kommandot_kommentar_id_svarar_tomt_utan_kommentaren() -> None:
-    resultat = _kor_kommentar_id(json.dumps({"id": 11, "body": "Ser bra ut."}) + "\n")
+    resultat = _kor_kommentar_id(json.dumps(_fran(AGAREN, 11, _kommentar_med_main())) + "\n")
 
     assert resultat.returncode == 0, resultat.stderr
     assert resultat.stdout.strip() == ""

@@ -294,6 +294,7 @@ SKYDDADE = [
     "config/prisregler.toml",
     "config/arkitektur-baslinje.json",
     "config/tackning-baslinje.json",
+    "config/kravmatris-baslinje.json",
     "docs/matt/historik.json",
     "docs/doman/ordlista.md",
     "infra/stackar/sajt.py",
@@ -502,6 +503,83 @@ def test_for_manga_byten_av_katalog_i_ett_kommando_nekas(projekt: Path) -> None:
 )
 def test_vanligt_arbete_efter_byte_av_katalog_tillats(kommando: str, projekt: Path) -> None:
     assert _bash(kommando, projekt) is None
+
+
+# --- Falska larm (T297, research R34, *Genomgången av issue #85*) ---------------------------
+#
+# Ett `cd` på översta nivån, utan parentes, som följs av `&&` flyttar katalogen för resten av
+# kommandot, eftersom resten bara körs när `cd` lyckades. `cp` och `ln` nekas inte när en
+# skyddad fil bara är källan (för `ln` är källan målet för länken). Allt som skriver till en
+# skyddad fil nekas som förut.
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "cd src && echo x > pyproject.toml",
+        "cd src && cp /tmp/x pyproject.toml",
+        "cd src && sed -i '' s/a/b/ Makefile",
+        "cd src && ls && echo x > pyproject.toml",
+    ],
+)
+def test_cd_foljt_av_och_flyttar_katalogen_for_resten_av_kommandot(
+    kommando: str, projekt: Path
+) -> None:
+    assert _bash(kommando, projekt) is None
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "cd src; echo x > pyproject.toml",
+        "cd src || echo x > pyproject.toml",
+        "(cd src && true); echo x > pyproject.toml",
+        "(cd src) && echo x > pyproject.toml",
+        "cd src && true; echo x > pyproject.toml",
+        "cd src && cd .. && echo x > pyproject.toml",
+        "cd src && echo x > ../pyproject.toml",
+    ],
+)
+def test_cd_utan_och_eller_i_en_parentes_flyttar_inte_katalogen_for_resten(
+    kommando: str, projekt: Path
+) -> None:
+    """Resten kan köras i katalogen före `cd`, så sökvägen prövas därifrån också."""
+    assert _bash(kommando, projekt) is not None
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "cp config/prisregler.toml /tmp/prisregler.toml",
+        "cp pyproject.toml src/kopia.toml",
+        "cp -r infra /tmp/infra",
+        "cd config && cp prisregler.toml /tmp/kopia.toml",
+        "ln -s config/prisregler.toml regler.toml",
+        "ln config/prisregler.toml src/regler.toml",
+    ],
+)
+def test_cp_och_ln_med_en_skyddad_fil_bara_som_kalla_tillats(kommando: str, projekt: Path) -> None:
+    assert _bash(kommando, projekt) is None
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "cp /tmp/x config/prisregler.toml",
+        "cp config/prisregler.toml pyproject.toml",
+        "cp src/a.py src/b.py infra/",
+        "mv config/prisregler.toml /tmp/prisregler.toml",
+        "mv pyproject.toml src/kopia.toml",
+        "ln -s /tmp/x config/prisregler.toml",
+        "ln -sf src/regler.toml pyproject.toml",
+    ],
+)
+def test_cp_ln_och_mv_som_skriver_eller_flyttar_en_skyddad_fil_nekas(
+    kommando: str, projekt: Path
+) -> None:
+    skal = _bash(kommando, projekt)
+    assert skal is not None
+    assert "fråga ägaren" in skal
 
 
 @pytest.mark.parametrize(

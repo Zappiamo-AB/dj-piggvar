@@ -37,9 +37,35 @@ def test_jobbet_tackning_vantar_pa_kvalitet_och_sajt() -> None:
     assert {"kvalitet", "sajt"} <= set(behover), behover
 
 
-@pytest.mark.parametrize("kommandot", ["make tackningsgrind", "scripts/matt.py"])
+@pytest.mark.parametrize(
+    "kommandot", ["make tackningsgrind", "make kravmatrisgrind", "scripts/matt.py"]
+)
 def test_jobbet_tackning_kor_grinden_och_skriver_kommentaren(kommandot: str) -> None:
     assert kommandot in _stegens_kommandon(_jobbet("ci.yml", "tackning"))
+
+
+def _steget_som_soker_kommentaren() -> str:
+    """Kommandona i steget i jobbet `tackning` som söker kommentaren med `gh api --paginate`."""
+    stegen = [str(steg.get("run", "")) for steg in _jobbet("ci.yml", "tackning")["steps"]]
+    sokande = [kommandona for kommandona in stegen if "gh api --paginate" in kommandona]
+    assert len(sokande) == 1, stegen
+    return sokande[0]
+
+
+@pytest.mark.scenario("002", "us5_s13")
+def test_002_us5_s13_misslyckad_sokning_efter_kommentaren_faller_steget() -> None:
+    """T294 och edge case i spec 002 US5: ett tomt id från en misslyckad sökning skulle ge en
+    ny kommentar. Utan `pipefail` räknas bara det sista kommandot i röret."""
+    kommandona = _steget_som_soker_kommentaren()
+
+    assert "set -o pipefail" in kommandona, kommandona
+    assert kommandona.index("set -o pipefail") < kommandona.index("gh api --paginate")
+
+
+@pytest.mark.scenario("002", "us5_s13")
+def test_002_us5_s13_sokningen_tar_med_vem_som_skrev_kommentaren() -> None:
+    """T294: `kommentar_att_uppdatera` räknar bara kommentarer från `github-actions[bot]`."""
+    assert ".user.login" in _steget_som_soker_kommentaren()
 
 
 def test_jobbet_tackning_far_skriva_kommentarer_pa_pr_en() -> None:

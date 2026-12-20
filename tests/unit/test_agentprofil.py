@@ -78,6 +78,12 @@ def test_baslinjen_for_arkitekturgrinden_ar_skrivskyddad() -> None:
     assert f'(deny file-write* (literal "{WORKTREE}/{baslinjen}"))' in _regler()
 
 
+def test_kravmatrisens_baslinje_ar_skrivskyddad() -> None:
+    """En autonom session får inte lägga till en lucka i baslinjen (FR-019, R43 punkt 18)."""
+    baslinjen = "config/kravmatris-baslinje.json"
+    assert f'(deny file-write* (literal "{WORKTREE}/{baslinjen}"))' in _regler()
+
+
 @pytest.mark.parametrize("fil", ["config/tackning-baslinje.json", "docs/matt/historik.json"])
 def test_tackningens_baslinje_och_mattens_historik_ar_skrivskyddade(fil: str) -> None:
     """En autonom session får inte sänka täckningens ribba eller skriva om trenden
