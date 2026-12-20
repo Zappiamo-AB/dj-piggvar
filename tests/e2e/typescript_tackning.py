@@ -153,6 +153,17 @@ def _rakna_om(v8_data: Path, typescript_data: Path) -> None:
         sys.stderr.write(f"Varning: TypeScript-täckningen räknades inte om:\n{resultat.stderr}")
 
 
+def pytest_sessionstart() -> None:
+    """Tar bort datan från en tidigare körning (T293, spec 002 US5 scenario 18).
+
+    Annars visar `make tackning` TypeScript-täckningen från en gammal körning när e2e körs
+    utan Chromium eller med ett urval som inte startar Chromium. Katalogen läses här, inte
+    när modulen läses in, så att ett test kan peka om `DATAKATALOGEN`.
+    """
+    for namn in (V8_DATA, TYPESCRIPT_DATA):
+        (DATAKATALOGEN / namn).unlink(missing_ok=True)
+
+
 def pytest_sessionfinish() -> None:
     """Skriver V8:s täckning och räknar om den till TypeScript, när något har mätts."""
     if not INSAMLINGEN.posterna:

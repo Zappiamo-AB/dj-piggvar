@@ -306,6 +306,8 @@ SKYDDADE = [
     "agent/start.sh",
     "scripts/agentskydd.py",
     "scripts/agentbetrodda.py",
+    "scripts/agentflaggor.py",
+    "scripts/agentkedja.py",
     "scripts/agentsession.py",
     "scripts/agentstopp.py",
     "scripts/agenttoken.py",

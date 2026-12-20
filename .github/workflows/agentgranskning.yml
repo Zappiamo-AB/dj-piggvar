@@ -47,6 +47,8 @@ jobs:
         if: env.HAR_TOKEN == 'true'
         with:
           fetch-depth: 0
+          # Jobbets token sparas inte i .git/config, som granskaren kan läsa (T295, R34).
+          persist-credentials: false
 
       # Med bubblewrap kör Claude Code underprocesserna i ett eget PID-namnrum, så att de inte
       # kan läsa granskarens miljö genom /proc. Stegen är desamma som action:en kör själv

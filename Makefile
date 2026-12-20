@@ -1,5 +1,5 @@
 # DJ Piggvar – vanliga kommandon (quickstart.md). Kör `make help` för en lista.
-.PHONY: help install check lint typecheck arkitektur arkitekturmatt arkitekturbaslinje arkitekturgrind spar test sajttest tackning tackningsgrind tackningsbaslinje kravmatris build dev e2e lighthouse synth validera
+.PHONY: help install check lint typecheck arkitektur arkitekturmatt arkitekturbaslinje arkitekturgrind spar test sajttest tackning tackningsgrind tackningsbaslinje kravmatris kravmatrisgrind kravmatrisbaslinje build dev e2e lighthouse synth validera
 
 INNEHALL ?= ogonblicksbild
 
@@ -39,7 +39,8 @@ typecheck:  ## mypy --strict och tsc
 arkitektur:  ## Arkitekturkontrollen (constitution VIII)
 	uv run lint-imports
 
-# Scenariot till `make spar` står som ett mål efter `spar`, till exempel `make spar us2_s1`.
+# Specen och scenariot till `make spar` står som mål efter `spar`, till exempel `make spar us2_s1`
+# eller `make spar 002 us4_s1` (T291).
 # Det tas ur målen och får ett tomt recept, så att make inte försöker bygga det (T275).
 ifeq (spar,$(firstword $(MAKECMDGOALS)))
   SCENARIO := $(wordlist 2,$(words $(MAKECMDGOALS)),$(MAKECMDGOALS))
@@ -60,7 +61,7 @@ arkitekturgrind:  ## Jämför arkitekturmåtten med config/arkitektur-baslinje.j
 	$(KRAV_NODE_MODULES)
 	uv run python scripts/arkitekturgrind.py
 
-spar:  ## Anropen mellan kontexterna när ett scenarios tester körs: make spar us2_s1
+spar:  ## Anropen mellan kontexterna i ett scenarios tester: make spar [<spec>] us2_s1
 	@uv run python scripts/spar.py $(SCENARIO)
 
 validera:  ## Validera konfigurationen (prisregler, företagsuppgifter, text-id)
@@ -98,7 +99,13 @@ tackningsbaslinje:  ## Skriv den totala täckningen till baslinjen (motivera i P
 kravmatris:  ## Scenarier och FR-krav med tester, bevis, luckor och avvikelser (R43)
 	@uv run python scripts/kravmatris.py
 
-check: lint typecheck arkitektur arkitekturgrind validera test sajttest tackningsgrind  ## Allt som CI kör, utom e2e och Lighthouse
+kravmatrisgrind:  ## Avvikelser och luckor utanför config/kravmatris-baslinje.json fäller (R43)
+	uv run python scripts/kravmatrisgrind.py
+
+kravmatrisbaslinje:  ## Skriv dagens luckor i kravmatrisen till baslinjen (motivera i PR:en)
+	uv run python scripts/kravmatris.py --skriv-baslinjen
+
+check: lint typecheck arkitektur arkitekturgrind kravmatrisgrind validera test sajttest tackningsgrind  ## Allt som CI kör, utom e2e och Lighthouse
 
 dev: build  ## Lokal server på http://localhost:8000 med API och utkorg för mejl
 	uv run python -m djpiggvar.ingangar.dev_server

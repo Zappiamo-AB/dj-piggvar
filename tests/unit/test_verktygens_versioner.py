@@ -32,6 +32,8 @@ SKRIPTEN_MED_DATORNS_PYTHON = [
     "agentprofil",
     "agenttoken",
     "agentbetrodda",
+    "agentflaggor",
+    "agentkedja",
     "subagentskydd",
     "omradesskydd",
 ]

@@ -25,6 +25,10 @@ INSTALLNINGAR="${HOME}/.config/dj-piggvar-agent/installningar"
 SESSIONER="${HOME}/.local/state/dj-piggvar-agent/sessioner"
 REPO="https://github.com/Zappiamo-AB/dj-piggvar.git"
 TIDSGRANS_SEKUNDER=2100
+# Versionerna av nono (research R44 punkt 2 och 3): en äldre än den lägsta stoppar starten, och
+# en nyare än den som skydden är prövade med ger en varning (docs/autonomt.md).
+LAGSTA_NONO="0.84.0"
+PROVADE_NONO="0.84.0"
 
 avbryt() {
   echo "start: $*" >&2
@@ -37,6 +41,26 @@ uppdatera_klonen() {
     avbryt "Kunde inte hämta main från GitHub. Ingen session startas."
   git -C "${KLON}" checkout --quiet --force --detach FETCH_HEAD ||
     avbryt "Kunde inte uppdatera klonen till main."
+}
+
+# Versionen som ett tal som går att jämföra: 0.84.0 blir 000000084000000.
+versionen_som_tal() {
+  local storre mindre rattelse
+  IFS=. read -r storre mindre rattelse <<<"$1"
+  printf '%03d%06d%06d' "${storre:-0}" "${mindre:-0}" "${rattelse:-0}"
+}
+
+kontrollera_nono() {
+  local utskrift version
+  utskrift="$(nono --version 2>/dev/null)" || avbryt "nono saknas eller svarar inte på --version."
+  version="$(printf '%s\n' "${utskrift}" | sed -n 's/^nono \([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p' | head -n 1)"
+  [ -n "${version}" ] || avbryt "Versionen av nono går inte att läsa: ${utskrift}"
+  if [ "$(versionen_som_tal "${version}")" -lt "$(versionen_som_tal "${LAGSTA_NONO}")" ]; then
+    avbryt "nono ${version} är äldre än ${LAGSTA_NONO}, den lägsta versionen. Uppgradera med brew upgrade nono."
+  fi
+  if [ "$(versionen_som_tal "${version}")" -gt "$(versionen_som_tal "${PROVADE_NONO}")" ]; then
+    echo "start: varning: nono ${version} är nyare än ${PROVADE_NONO}, som skydden är prövade med (docs/autonomt.md)." >&2
+  fi
 }
 
 las_installning() {
@@ -82,11 +106,12 @@ skapa_profil() {
 }
 
 # Appens inloggning når hela ägarens 1Password och ska inte ligga kvar under sessionen.
-# Kommandot är ofarligt när ingen inloggning finns. Misslyckas det avbryts inte starten,
-# men ägaren får veta att inloggningen kan ligga kvar.
+# Med --all loggas alla konton ut, också när flera är inloggade (T296). Kommandot är ofarligt
+# när ingen inloggning finns. Misslyckas det avbryts inte starten, men ägaren får veta att
+# inloggningen kan ligga kvar.
 avsluta_appens_inloggning() {
-  op signout >/dev/null 2>&1 ||
-    echo "start: op signout misslyckades, 1Password-appens inloggning kan ligga kvar." >&2
+  op signout --all >/dev/null 2>&1 ||
+    echo "start: op signout --all misslyckades, 1Password-appens inloggning kan ligga kvar." >&2
 }
 
 # Tjänstekontots token, på ett av tre sätt:
@@ -153,6 +178,8 @@ if [ "${1:-}" = "--tjanstekonto-ur-miljon" ]; then
   [ -n "${TOKEN_UR_MILJON}" ] ||
     avbryt "--tjanstekonto-ur-miljon kräver DJPIGGVAR_TJANSTEKONTO_TOKEN (docs/autonomt.md)."
 fi
+
+kontrollera_nono
 
 [ $# -ge 1 ] ||
   avbryt "Ange sessionens worktree: start.sh [--tjanstekonto-ur-miljon] <worktree> [argument]"

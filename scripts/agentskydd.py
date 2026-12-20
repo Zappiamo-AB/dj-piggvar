@@ -50,11 +50,21 @@ import shlex
 import sys
 import time
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from agentbetrodda import skriver_betrodda
+from agentflaggor import KOPIERAR, kopians_mal, korta_flaggor, langa_flaggor, utan_flaggor
+from agentkedja import (
+    SKILJETECKEN,
+    Kedjan,
+    Session,
+    ar_omdirigering,
+    ar_skiljetecken,
+    efter_kommandot,
+    kataloger,
+    med_platserna,
+)
 from agentsession import (
     GRANS_MINUTER,
     NEKA,
@@ -97,10 +107,13 @@ SKYDDADE_FILER = (
     "config/prisregler.toml",
     "config/arkitektur-baslinje.json",  # spärrhaken för arkitekturgrinden (research R42)
     "config/tackning-baslinje.json",  # spärrhaken för täckningen (research R43 punkt 4)
+    "config/kravmatris-baslinje.json",  # kända luckor i kravmatrisen (research R43 punkt 18)
     "docs/matt/historik.json",  # måttens trend efter varje merge (research R43 punkt 14)
     "docs/doman/ordlista.md",
     "scripts/agentskydd.py",
     "scripts/agentbetrodda.py",
+    "scripts/agentflaggor.py",
+    "scripts/agentkedja.py",
     "scripts/agentsession.py",
     "scripts/agentstopp.py",
     "scripts/agenttoken.py",
@@ -133,7 +146,6 @@ OVER_SKYDDADE_FILER = sorted(
 )
 HAR_SKYDDAT = re.compile("|".join([r"specs(/[^/]+)?", *map(re.escape, OVER_SKYDDADE_FILER)]))
 
-SKILJETECKEN = "();<>|&"
 # Grupp 3 är resten av raden efter `<<EOF`, till exempel en omdirigering. Den behålls.
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n(?:.*?\n)?\s*\2\b", re.DOTALL)
 SKAL = frozenset({"bash", "sh", "zsh", "dash"})
@@ -146,7 +158,6 @@ KOR_ETT_ANNAT_PROGRAM = frozenset(
 SKALETS_ORD = frozenset({"{", "!", "if", "then", "else", "elif", "do", "while", "until"})
 FORLED = KOR_ETT_ANNAT_PROGRAM | SKALETS_ORD
 VARIABEL = re.compile(r"\w+=.*", re.DOTALL)
-KORT_FLAGGA = re.compile(r"-[A-Za-z]+")
 PA_PLATS = re.compile(r"--in-place.*|-\w*i\S*")
 
 GIT_FLAGGOR_MED_VARDE = frozenset({"-C", "-c", "--git-dir", "--work-tree", "--namespace"})
@@ -192,15 +203,6 @@ EFTER_FRAGAN = (
 )
 
 
-@dataclass(frozen=True)
-class Session:
-    projekt: Path  # sessionens worktree
-    katalog: Path  # katalogen som anropet körs i
-    tiden_ar_slut: bool
-    # Katalogerna som kommandot kan stå i efter `cd` tidigare i samma kommando.
-    efter_cd: tuple[Path, ...] = ()
-
-
 Regel = Callable[[list[str], Session], "str | None"]
 
 
@@ -210,16 +212,6 @@ def forsta_skalet(skal: Iterable[str | None]) -> str | None:
 
 
 # --- Sökvägar -------------------------------------------------------------------------------
-
-
-def kataloger(session: Session) -> list[Path]:
-    """Alla kataloger som en relativ sökväg kan räknas från: anropets, och varje katalog som
-    ett `cd` tidigare i kommandot kan ha lett till.
-
-    Hooken vet inte om ett `cd` gäller nästa kommando, till exempel när det står i en
-    parentes. Därför läggs kataloger bara till, och en sökväg prövas från var och en.
-    """
-    return [session.katalog, *session.efter_cd]
 
 
 def i_katalogen(mal: str, session: Session) -> Session:
@@ -269,20 +261,6 @@ def skal_for_skyddade(sokvagar: Iterable[str], session: Session) -> str | None:
     """Skälet att neka om någon av sökvägarna är en skyddad fil."""
     skyddade = [sokvag for sokvag in sokvagar if ar_skyddad(sokvag, session)]
     return f"{skyddade[0]} {FRAGA_AGAREN}" if skyddade else None
-
-
-def utan_flaggor(argument: list[str]) -> list[str]:
-    return [ett for ett in argument if not ett.startswith("-")]
-
-
-def korta_flaggor(argument: list[str]) -> str:
-    """Bokstäverna i alla korta flaggor, så att `-uf` räknas som både `-u` och `-f`."""
-    return "".join(ett[1:] for ett in argument if KORT_FLAGGA.fullmatch(ett))
-
-
-def langa_flaggor(argument: list[str]) -> set[str]:
-    """De långa flaggorna utan värde, så att `--force-with-lease=gren` räknas som flaggan."""
-    return {ett.split("=")[0] for ett in argument if ett.startswith("--")}
 
 
 # --- Tolka kommandot ------------------------------------------------------------------------
@@ -354,15 +332,6 @@ def ord_i(kommando: str) -> list[str] | None:
         return list(tolk)
     except ValueError:
         return None
-
-
-def ar_omdirigering(ett: str) -> bool:
-    return ">" in ett and set(ett) <= set("<>&|")
-
-
-def ar_skiljetecken(ett: str) -> bool:
-    """Sant för `;`, `&&`, `|` och parenteser. Ett tomt ord (`''`) är ett vanligt argument."""
-    return bool(ett) and set(ett) <= set(SKILJETECKEN) and not ar_omdirigering(ett)
 
 
 def dela(alla_ord: list[str]) -> list[list[str]]:
@@ -532,9 +501,9 @@ def i_gits_katalog(enkelt: list[str], session: Session) -> Session:
 def regel_git(enkelt: list[str], session: Session) -> str | None:
     argument = git_argument(enkelt)
     underkommando = argument[0] if argument else ""
-    forstorande = GIT_REGLER.get(underkommando, lambda _argument: None)
+    forstorande = GIT_REGLER.get(underkommando)
     skyddade = git_skyddade(argument, i_gits_katalog(enkelt, session))
-    return forsta_skalet([forstorande(argument[1:]), skyddade])
+    return forsta_skalet([forstorande(argument[1:]) if forstorande else None, skyddade])
 
 
 # --- Regler för andra program ---------------------------------------------------------------
@@ -574,6 +543,15 @@ def regel_utanfor_sessionen(enkelt: list[str], _session: Session) -> str | None:
 
 def regel_skriver_filer(enkelt: list[str], session: Session) -> str | None:
     return skal_for_skyddade(utan_flaggor(enkelt[1:]), session)
+
+
+def regel_kopierar(enkelt: list[str], session: Session) -> str | None:
+    """`cp` och `ln` nekas bara när de skriver till en skyddad fil (T297). När målet inte går
+    att peka ut prövas alla argument, som för `mv`."""
+    malen = kopians_mal(enkelt[1:])
+    if malen is None:
+        return regel_skriver_filer(enkelt, session)
+    return skal_for_skyddade(malen, session)
 
 
 def regel_skriver_pa_plats(enkelt: list[str], session: Session) -> str | None:
@@ -642,7 +620,8 @@ REGLER: dict[str, Regel] = {
     "gh": regel_gh,
     "cdk": regel_cdk,
     **dict.fromkeys(UTANFOR_SESSIONEN, regel_utanfor_sessionen),
-    **dict.fromkeys(SKRIVER_FILER, regel_skriver_filer),
+    **dict.fromkeys(SKRIVER_FILER - KOPIERAR, regel_skriver_filer),
+    **dict.fromkeys(KOPIERAR, regel_kopierar),
     **dict.fromkeys(SKRIVER_PA_PLATS, regel_skriver_pa_plats),
 }
 BEVAKADE = frozenset(REGLER) | SKAL | {"eval"}
@@ -760,10 +739,11 @@ def skal_att_neka_bash(kommando: str, session: Session) -> str | None:
     if kommandon is None:
         return OTOLKBART
     skal = []
-    for enkelt in kommandon:
-        skal.append(skal_att_neka_kommando(enkelt, session))
-        session = efter_cd(enkelt, session)
-    if len(session.efter_cd) > FLEST_KATALOGER:
+    kedjan = Kedjan(session, session)
+    for enkelt, platsen in med_platserna(kommandon, ord_i(kommando) or []):
+        skal.append(skal_att_neka_kommando(enkelt, kedjan.nu))
+        kedjan = efter_kommandot(kedjan, enkelt, platsen, efter_cd)
+    if len(kedjan.nu.efter_cd) > FLEST_KATALOGER:
         skal.append("för många cd i ett kommando. Dela upp det i flera anrop")
     return forsta_skalet(skal)
 
