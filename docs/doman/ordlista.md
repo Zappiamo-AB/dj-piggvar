@@ -90,6 +90,7 @@ research R43). De hör till utvecklingen, inte till domänen.
 | Ofta ändrad testfil | `ofta_andrade_testfiler` | En testfil som har ändrats i minst så många commits som tröskeln. Står bara i rapporten |
 | Testnivå | `niva` | En mapp under `tests/`: `unit`, `integration`, `arkitektur`, `infra`, `innehall`, `sajt` eller `e2e` |
 | Täckning | `tackning` | Andelen rader och grenar som testerna kör, per källa (`src/djpiggvar/`, `scripts/`, `frontend/src/`), per testnivå och totalt |
+| Täckningsdata | `.tackning/<niva>.coverage` | Täckningen från en testnivå, som `make test`, `make sajttest` och `make e2e` skriver och `make tackning` slår ihop. Checkas inte in |
 | Täckningsgrind | `tackningsgrind` | Kontrollen som fallerar när den totala täckningen för `make test` och `make sajttest` är lägre än täckningens baslinje |
 | Täckningens baslinje | `config/tackning-baslinje.json` | Den godkända totala täckningen. Ändras bara med motivering och är skyddad för autonoma sessioner |
 | Scenariomärkning | `@pytest.mark.scenario` | Märkningen som kopplar ett test till ett acceptansscenario med specens nummer och scenariots id, till exempel `("002", "us4_s1")` |

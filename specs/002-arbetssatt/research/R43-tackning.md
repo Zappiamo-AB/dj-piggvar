@@ -64,7 +64,9 @@ samma sätt som arkitekturgrinden (R42) ger fakta om strukturen.
    det är id:t eller id:t följt av `_`, så `us1_s10` är inget bevis för `us1_s1`. Ett anrop
    där id:t inte är en sträng i koden, till exempel `BEVIS_PER_TEMA[tema]`, räknas som ett
    bevis för testets märkta scenarier. Finns inga täckningsdata lyckas matrisen ändå och
-   säger att täckningen per scenario saknas. Ett scenario som kontrolleras för hand står som
+   säger att täckningen per scenario saknas. Går en testfil inte att samla in skriver matrisen ändå
+   rapporten, namnger filen och avslutar med 1, eftersom testerna i filen annars skulle se
+   ut som luckor. Ett scenario som kontrolleras för hand står som
    manuellt. Avvikelserna listas för sig: en märkning med ett scenario som inte finns, ett id
    i namnet som inte stämmer med märkningen och ett id i namnet utan märkning. Varje FR-krav
    står med de scenarier som nämner det, och ett FR-krav som inget scenario nämner står som en

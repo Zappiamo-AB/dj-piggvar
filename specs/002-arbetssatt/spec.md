@@ -225,6 +225,8 @@ baslinjen.
 - Saknas täckningsdata för en nivå, till exempel e2e, står nivån som "inte körd" i
   rapporten. Saknas data för `make test` eller `make sajttest` fallerar `make tackningsgrind`
   med ett tydligt fel i stället för att jämföra en för låg siffra.
+- Går en testfil inte att samla in skriver `make kravmatris` ändå rapporten, namnger filen och
+  fallerar, så att ett insamlingsfel inte ser ut som luckor (research R43 punkt 6).
 - Har historiken färre mergar än trendens fönster visar grafen de som finns. Är den tom visar
   kommentaren bara PR:ens värden och ingen graf. Saknas ett mått, till exempel e2e när
   sajtjobbet hoppades över, står "saknas" i tabellen och punkten utelämnas i grafen.

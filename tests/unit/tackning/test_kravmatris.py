@@ -330,3 +330,26 @@ def test_002_us5_s7_matrisen_utan_tackningsdata_lyckas_och_sager_att_den_saknas(
     _lyckades(matrisen)
     assert "lucka" in matrisen.stdout
     assert "saknas" in matrisen.stdout, matrisen.stdout
+
+
+# --- En testfil som pytest inte kan samla in -------------------------------------------------
+
+UNIT_SOM_INTE_GAR_ATT_SAMLA_IN = """import modulen_som_saknas
+
+
+def test_us1_s1_importen_fallerar() -> None:
+    pass
+"""
+
+
+def test_en_testfil_som_inte_gar_att_samla_in_namns_och_matrisen_fallerar(
+    kor_skript: KorSkript, projekt: Projekt
+) -> None:
+    """Ett insamlingsfel ska inte se ut som luckor: rapporten skrivs, men matrisen fallerar."""
+    fil = "tests/unit/test_trasig.py"
+
+    matrisen = _matris_med_testfil(kor_skript, projekt, fil, UNIT_SOM_INTE_GAR_ATT_SAMLA_IN)
+
+    assert matrisen.returncode == 1, _utskriften(matrisen)
+    assert fil in matrisen.stderr, matrisen.stderr
+    assert any("unit=2" in rad for rad in _rader_om(matrisen, "001", "us1_s1")), matrisen.stdout
