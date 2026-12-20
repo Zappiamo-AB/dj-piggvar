@@ -1,5 +1,5 @@
 """Grinden för kravmatrisen: avvikelser och nya luckor fäller den (T290, spec 002 US5 scenario
-15–17 och 19, FR-019, research R43 punkt 16–19).
+15–17 och 19, FR-019, research R43 punkt 16–19 och 21, T301).
 
 `scripts/kravmatrisgrind.py --rot <projekt> --data <katalog>` läser specarna och de märkta
 testerna i fixturens projekt (`tackningsprojekt.py`), som `scripts/kravmatris.py`, och jämför
