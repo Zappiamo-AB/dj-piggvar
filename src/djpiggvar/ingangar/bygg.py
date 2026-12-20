@@ -33,11 +33,14 @@ class Skripten:
 
 
 def kor_bygget(
-    *, utkatalog: Path, innehall_katalog: Path, foretag_fil: Path, **skripten: bool
+    *,
+    utkatalog: Path,
+    innehall_katalog: Path,
+    foretag_fil: Path,
+    skripten: Skripten = Skripten(),
 ) -> list[Path]:
-    """Bygger sajten till utkatalogen. Nyckelorden för skripten är fälten i `Skripten`. Ett
-    okänt nyckelord, till exempel ett stavfel, ger TypeError innan bygget läser något."""
-    valen = Skripten(**skripten)
+    """Bygger sajten till utkatalogen. Förvalet för skripten kompilerar TypeScript utan
+    source maps, som den driftsatta sajten byggs."""
     rot = projektrot()
     if utkatalog.exists():
         shutil.rmtree(utkatalog)
@@ -53,8 +56,8 @@ def kor_bygget(
         faltregler=FALTREGLER,
     )
     sidor = bygg_sajt(kallor, utkatalog)
-    if valen.kompilera_js:
-        _kompilera_typescript(rot, utkatalog, source_maps=valen.source_maps)
+    if skripten.kompilera_js:
+        _kompilera_typescript(rot, utkatalog, source_maps=skripten.source_maps)
     return sidor
 
 
