@@ -207,6 +207,24 @@ def test_fragan_skrivs_i_revisionssparet(
 
 
 @pytest.mark.parametrize(
+    "byte",
+    ["cd ..", "cd {worktree}"],
+)
+def test_fragan_efter_cd_till_worktreen_skrivs_aven_nar_bash_star_i_en_annan_katalog(
+    byte: str, projekt: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Bash har behållit katalogen `src` från ett tidigare anrop, och kedjan går tillbaka
+    till worktreen före frågan (T300, provet i sandlådan i PR #148)."""
+    (projekt / "src").mkdir()
+    cd = byte.format(worktree=projekt)
+    anrop = _bash(f"{cd} && python3 scripts/agentskydd.py fraga 'Ska priset ändras?'")
+    anrop["cwd"] = str(projekt / "src")
+    assert _kor(anrop, projekt, monkeypatch) == 0
+    (rad,) = _rader(projekt)
+    assert rad["fraga"] == "Ska priset ändras?"
+
+
+@pytest.mark.parametrize(
     "kommando",
     [
         "echo python3 scripts/agentskydd.py fraga x",
