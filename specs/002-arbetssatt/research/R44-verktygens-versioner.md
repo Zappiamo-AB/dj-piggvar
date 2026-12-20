@@ -32,8 +32,7 @@ Python är redan låst till 3.13 med `.python-version` (R43 punkt 15).
    1.5.28 och datorns `/usr/bin/python3` 3.9.6.
 3. **`agent/start.sh` kontrollerar nono.** Starten stannar med ett fel innan sessionen startar
    när `nono --version` är äldre än den lägsta versionen, och skriver en varning när den är
-   nyare än den prövade, så att ägaren vet att skydden bör prövas igen (R34, *Så prövas
-   ändringar i `agent/` och skyddsskripten*). Versionerna står som konstanter i klonen, som
+   nyare än den prövade, så att ägaren vet att skydden bör prövas igen (`docs/autonomt.md`, *Starta en session*, stycket *Versionen av nono*). Versionerna står som konstanter i klonen, som
    resten av starten, så att en session inte kan ändra dem. De andra verktygen kontrolleras
    inte vid starten.
 
