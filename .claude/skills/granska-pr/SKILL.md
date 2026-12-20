@@ -78,6 +78,12 @@ Gå igenom listan. Hoppa över punkter som inte berör PR:en.
   uppdaterad baslinje är ett *Förslag*. En ny `jscpd:ignore`, en ny import under
   `if TYPE_CHECKING:` som går runt en kontextgräns, eller ett nytt sätt att skriva baslinjen
   utöver `make arkitekturbaslinje`, är *Blockerande* även när grinden är grön.
+- Samma sak gäller baslinjerna för täckningen och matrisen (research R43 punkt 4 och 18,
+  FR-014, FR-019): en ändrad `config/tackning-baslinje.json` eller
+  `config/kravmatris-baslinje.json` ska vara motiverad i PR-beskrivningen och skriven med
+  `make tackningsbaslinje` respektive `make kravmatrisbaslinje`. En sänkt täckning eller en ny
+  lucka i baslinjen utan motivering är *Blockerande*. Raden `Bättre:` från
+  `make tackningsgrind` utan uppdaterad baslinje är ett *Förslag*.
 - Svenska domänbegrepp enligt ordlistan, kodnamn utan å, ä och ö. Nya begrepp finns i ordlistan.
 - Nya beroenden är motiverade i planen eller research.
 - Inga hemligheter, personuppgifter eller riktiga företagsuppgifter i testdata.
