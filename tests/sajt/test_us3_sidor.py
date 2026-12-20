@@ -1,0 +1,82 @@
+"""Eventtypsidorna och startsidans länkar till dem (US3-1 och US3-4, contracts/sajt.md)."""
+
+import html
+import json
+from pathlib import Path
+
+import pytest
+
+ROT = Path(__file__).resolve().parents[2]
+EVENTTYPER = ROT / "tests" / "data" / "innehall" / "eventtyp.json"
+
+# Eventtypens id i prisreglerna och adressen i contracts/sajt.md (student har adressen studentfest).
+ADRESSER = {
+    "brollop": "/brollop/",
+    "foretagsfest": "/foretagsfest/",
+    "fodelsedag": "/fodelsedag/",
+    "student": "/studentfest/",
+    "klubb": "/klubb/",
+    "privatfest": "/privatfest/",
+}
+KALKYLATORN = "/pris-och-boka/?eventtyp="
+
+
+def _sida(html_sidor: dict[str, str], adress: str) -> str:
+    return html.unescape(html_sidor[adress.strip("/") + "/index.html"])
+
+
+def _dokument() -> dict[str, dict]:
+    return {d["id"]: d for d in json.loads(EVENTTYPER.read_text(encoding="utf-8"))}
+
+
+@pytest.mark.scenario("001", "us3_s1")
+@pytest.mark.parametrize("eventtyp", ADRESSER)
+def test_us3_s1_eventtypsidans_innehall_finns_i_html_utan_javascript(
+    eventtyp: str, html_sidor: dict[str, str]
+) -> None:
+    sida = _sida(html_sidor, ADRESSER[eventtyp])
+    dokument = _dokument()[eventtyp]
+
+    assert dokument["rubrik"]["sv"] in sida
+    assert dokument["ingress"]["sv"] in sida
+    for sektion in dokument["sektioner"]:
+        assert sektion["rubrik"]["sv"] in sida
+
+
+@pytest.mark.scenario("001", "us3_s1")
+@pytest.mark.parametrize("eventtyp", ADRESSER)
+def test_us3_s1_startsidan_visar_eventtypens_kort_text_utan_javascript(
+    eventtyp: str, html_sidor: dict[str, str]
+) -> None:
+    start = html.unescape(html_sidor["index.html"])
+
+    assert _dokument()[eventtyp]["kort_text"]["sv"] in start
+
+
+@pytest.mark.scenario("001", "us3_s4")
+@pytest.mark.parametrize("eventtyp", ADRESSER)
+def test_us3_s4_eventtypsidan_lankar_till_kalkylatorn_med_eventtypen_forvald(
+    eventtyp: str, html_sidor: dict[str, str]
+) -> None:
+    sida = _sida(html_sidor, ADRESSER[eventtyp])
+
+    assert f'href="{KALKYLATORN}{eventtyp}"' in sida
+
+
+@pytest.mark.scenario("001", "us3_s4")
+def test_us3_s4_varje_eventtyp_har_egen_text() -> None:
+    ingresser = {_dokument()[e]["ingress"]["sv"] for e in ADRESSER}
+    rubriker = {_dokument()[e]["rubrik"]["sv"] for e in ADRESSER}
+
+    assert len(ingresser) == len(ADRESSER)
+    assert len(rubriker) == len(ADRESSER)
+
+
+@pytest.mark.scenario("001", "us3_s4")
+@pytest.mark.parametrize("eventtyp", ADRESSER)
+def test_us3_s4_startsidan_lankar_till_eventtypsidan(
+    eventtyp: str, html_sidor: dict[str, str]
+) -> None:
+    start = html_sidor["index.html"]
+
+    assert f'href="{ADRESSER[eventtyp]}"' in start
