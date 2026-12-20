@@ -877,7 +877,9 @@ uppgifter i `tasks.md` eller som kända rester här.
     skyddade filen genom länken (`ln config/prisregler.toml x; echo y > x`). Det blir en
     känd rest nedan.
   - Revisionsspåret skiljer subagenterna åt (T298).
-  - Tjänstekontots token får ett slutdatum (T299, manuell).
+  - Tjänstekontots token får ett slutdatum (T299, manuell). *(Utfall 2026-12-20: token är
+    återkallad och ersatt, men 1Password lät inte ägaren sätta något slutdatum. Se de kända
+    resterna.)*
 - *Kända rester, rättas inte* (ägarens beslut: "resten är kända rester"):
   - Appen kan merga en grön PR om en session kommer förbi sandlådan. Nonos proxy stoppar
     anropet. Statusen *Ägarens godkännande* (T200) krävs för merge.
@@ -910,6 +912,10 @@ uppgifter i `tasks.md` eller som kända rester här.
   - En session kan inte ombasera när `main` har ändrat skrivskyddade filer. Den frågar
     ägaren (`docs/autonomt.md`).
   - Auto-lägets nekningar syns bara i sessionens transkript, inte i revisionsspåret.
+  - Tjänstekontots token har inget slutdatum, eftersom 1Password inte lät ägaren sätta något
+    när token ersattes 2026-12-20 (T299). Den roteras för hand en gång om året och direkt
+    om den kan ha läckt (`docs/drift.md`). Kopian i nyckelringen `dj-piggvar-agent` byts
+    samtidigt (`docs/autonomt.md`).
   - Gränserna för antal anrop för tjänstekontot är inte lästa. Tecknet är svaret 429 från
     1Password.
 - *Versionen av nono*: skydden prövades senast med nono 0.84.0 (T279, 2026-12-19). Starten
