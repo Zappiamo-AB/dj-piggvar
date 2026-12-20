@@ -1,1 +1,18 @@
-[]
+[
+  {
+    "commit": "a4198b540cf0728148a33466d20e7e46a65b21bf",
+    "datum": "2026-12-20",
+    "pr": 146,
+    "matt": {
+      "tackning": 90.8,
+      "tackning_typescript": 91.5,
+      "scenarier_med_test": 60,
+      "luckor": 19,
+      "avvikelser": 0,
+      "cykler": 0,
+      "beroenden": 11,
+      "par": 0,
+      "dubbletter": 0
+    }
+  }
+]
