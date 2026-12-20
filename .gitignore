@@ -10,6 +10,7 @@ node_modules/
 cdk.out/
 .lighthouseci/
 .coverage
+.tackning/
 coverage.xml
 htmlcov/
 __pycache__/

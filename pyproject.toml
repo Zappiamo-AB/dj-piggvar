@@ -90,11 +90,16 @@ filterwarnings = [
 markers = [
     "e2e: end-to-end-tester i webbläsare mot den lokala servern",
     "sajt: tester av den byggda katalogen dist/",
+    "scenario(spec, id): testet hör till acceptansscenariot id i specen, till exempel (\"002\", \"us4_s1\") (research R43 punkt 5)",
 ]
 
+# Källorna `src/djpiggvar` och `scripts` står var för sig i `make tackning` (research R43 punkt 2).
+# Skripten som testerna kör med projektets Python i en underprocess mäts också (`patch`,
+# punkt 1). Skript som körs med datorns `/usr/bin/python3` mäts inte.
 [tool.coverage.run]
 branch = true
-source = ["src/djpiggvar"]
+source = ["src/djpiggvar", "scripts"]
+patch = ["subprocess"]
 
 [tool.coverage.report]
 show_missing = true

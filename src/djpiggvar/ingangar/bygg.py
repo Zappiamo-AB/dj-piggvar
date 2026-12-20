@@ -21,8 +21,14 @@ from djpiggvar.webbplats.tillampning.bygg import Kallor, bygg_sajt
 
 
 def kor_bygget(
-    *, utkatalog: Path, innehall_katalog: Path, foretag_fil: Path, kompilera_js: bool = True
+    *, utkatalog: Path, innehall_katalog: Path, foretag_fil: Path, **skripten: bool
 ) -> list[Path]:
+    """Bygger sajten till utkatalogen.
+
+    Nyckelorden för skripten: `kompilera_js` (förval sant) kompilerar TypeScript, och
+    `source_maps` (förval falskt) skriver source maps bredvid skripten. Source maps behövs
+    bara när testerna räknar om TypeScript-täckningen till `frontend/src/` (research R43
+    punkt 3), så den driftsatta sajten byggs utan."""
     rot = projektrot()
     if utkatalog.exists():
         shutil.rmtree(utkatalog)
@@ -38,20 +44,19 @@ def kor_bygget(
         faltregler=FALTREGLER,
     )
     sidor = bygg_sajt(kallor, utkatalog)
-    if kompilera_js:
-        _kompilera_typescript(rot, utkatalog)
+    if skripten.get("kompilera_js", True):
+        _kompilera_typescript(rot, utkatalog, source_maps=skripten.get("source_maps", False))
     return sidor
 
 
-def _kompilera_typescript(rot: Path, utkatalog: Path) -> None:
+def _kompilera_typescript(rot: Path, utkatalog: Path, *, source_maps: bool) -> None:
     npx = shutil.which("npx")
     if npx is None:
         raise RuntimeError("npx saknas: installera Node.js 22 för att bygga skripten.")
-    subprocess.run(
-        [npx, "tsc", "-p", "frontend/tsconfig.json", "--outDir", str(utkatalog / "js")],
-        cwd=rot,
-        check=True,
-    )
+    kommando = [npx, "tsc", "-p", "frontend/tsconfig.json", "--outDir", str(utkatalog / "js")]
+    if source_maps:
+        kommando.append("--sourceMap")
+    subprocess.run(kommando, cwd=rot, check=True)
 
 
 def main() -> None:

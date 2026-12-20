@@ -64,10 +64,33 @@ jobs:
         run: make arkitekturgrind
       - name: Validera prisregler, företagsuppgifter och text-id (T047)
         run: uv run python -m djpiggvar.ingangar.validera
-      - name: Tester med grentäckning
-        run: uv run pytest tests/unit tests/integration tests/arkitektur tests/infra tests/innehall --cov --cov-report=term-missing
+      # Täckningen per testnivå i .tackning/, som make test (research R43 punkt 1). Jobbet
+      # tackning slår ihop datan med sajtjobbets (punkt 11).
+      - name: Tester med grentäckning per testnivå
+        env:
+          MED_TACKNING: --cov --cov-context=test --cov-report=
+        run: |
+          mkdir -p .tackning
+          COVERAGE_FILE=.tackning/unit.coverage uv run pytest tests/unit $MED_TACKNING
+          COVERAGE_FILE=.tackning/integration.coverage uv run pytest tests/integration $MED_TACKNING
+          COVERAGE_FILE=.tackning/arkitektur.coverage uv run pytest tests/arkitektur $MED_TACKNING
+          COVERAGE_FILE=.tackning/infra.coverage uv run pytest tests/infra $MED_TACKNING
+          COVERAGE_FILE=.tackning/innehall.coverage uv run pytest tests/innehall $MED_TACKNING
       - name: 100 % grentäckning för prisdomänen (constitution II, T165)
-        run: uv run coverage report --include='src/djpiggvar/prissattning/doman/*' --fail-under=100
+        run: |
+          uv run coverage combine --keep --data-file=.coverage .tackning/unit.coverage \
+            .tackning/integration.coverage .tackning/arkitektur.coverage \
+            .tackning/infra.coverage .tackning/innehall.coverage
+          uv run coverage report --data-file=.coverage
+          uv run coverage report --data-file=.coverage --include='src/djpiggvar/prissattning/doman/*' --fail-under=100
+      - name: Spara täckningsdatan för jobbet tackning
+        uses: actions/upload-artifact@v4
+        with:
+          name: tackning-kvalitet
+          path: .tackning/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
 
   sajt:
     name: Bygge, sajttester och end-to-end
@@ -112,12 +135,115 @@ jobs:
         env:
           DJPIGGVAR_FORETAG: tests/data/foretag.toml
         run: uv run python -m djpiggvar.ingangar.bygg --innehall ogonblicksbild
+      # Täckningen i .tackning/, som make sajttest och make e2e (research R43 punkt 1).
       - name: Sajttester
         if: steps.andring.outputs.sajt == 'true'
-        run: uv run pytest tests/sajt
+        env:
+          MED_TACKNING: --cov --cov-context=test --cov-report=
+        run: |
+          mkdir -p .tackning
+          COVERAGE_FILE=.tackning/sajt.coverage uv run pytest tests/sajt $MED_TACKNING
       - name: End-to-end
         if: steps.andring.outputs.sajt == 'true'
-        run: uv run pytest tests/e2e
+        env:
+          MED_TACKNING: --cov --cov-context=test --cov-report=
+        run: COVERAGE_FILE=.tackning/e2e.coverage uv run pytest tests/e2e $MED_TACKNING
+      - name: Spara täckningsdatan för jobbet tackning
+        if: steps.andring.outputs.sajt == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tackning-sajt
+          path: .tackning/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  # Täckningen, kravmatrisen och arkitekturens mått för hela PR:en (T288, T289, T292, research
+  # R43 punkt 11–13). Datan från kvalitet och sajt slås ihop, grinden jämför totalen med
+  # baslinjen och rapporterna står i jobbets sammanfattning. På en PR skrivs måtten i en
+  # kommentar, som en ny push uppdaterar i stället för att skriva en ny. Måtten sparas som
+  # artefakten matt, som Bocka av lägger till i docs/matt/historik.json efter merge.
+  tackning:
+    name: Täckning, kravmatris och måtten i PR:en
+    needs: [kvalitet, sajt]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Bara det här jobbet får skriva kommentarer på PR:en.
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      # Hela gitloggen, eftersom arkitekturmåtten läser historiken (research R42 punkt 13).
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: uv sync --locked
+      - run: npm ci
+      - name: Hämta täckningsdatan från kvalitet och sajt
+        uses: actions/download-artifact@v4
+        with:
+          pattern: tackning-*
+          merge-multiple: true
+          path: .tackning
+      # När sajtjobbet hoppade över bygget (T191) saknas sajttesternas täckning, som grinden
+      # behöver. Den mäts då här, och e2e står som "saknas" i kommentaren.
+      - name: Sajttester när sajtjobbet hoppade över dem
+        env:
+          DJPIGGVAR_FORETAG: tests/data/foretag.toml
+        run: |
+          if [ ! -f .tackning/sajt.coverage ]; then
+            make sajttest
+          fi
+      - name: Rapporterna i sammanfattningen
+        run: |
+          {
+            echo "## Täckningen per testnivå"
+            echo '```'
+            make --no-print-directory tackning
+            echo '```'
+            echo "## Kravmatrisen"
+            echo '```'
+            make --no-print-directory kravmatris
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Måtten
+        run: |
+          uv run python scripts/matt_insamling.py > matt.json
+          cat matt.json
+      - name: Spara måtten för historiken
+        uses: actions/upload-artifact@v4
+        with:
+          name: matt
+          path: matt.json
+          if-no-files-found: error
+      # Inte vid push till main, och inte från en fork, där token bara får läsa.
+      - name: Skriv eller uppdatera kommentaren på PR:en
+        if: >-
+          github.event_name == 'pull_request'
+          && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          LANKEN="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          uv run python scripts/matt.py kommentar --matten matt.json --lanken "$LANKEN" > kommentar.md
+          ID=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --jq '.[] | {id, body}' \
+            | uv run python scripts/matt.py kommentar-id)
+          if [ -n "$ID" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$ID" -F body=@kommentar.md > /dev/null
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@kommentar.md > /dev/null
+          fi
+      # Sist, så att kommentaren visar måtten också när grinden fallerar.
+      - name: Täckningsgrind
+        run: make tackningsgrind
 
   infra:
     name: Syntes av infrastrukturen

@@ -96,6 +96,8 @@ SKYDDADE_FILER = (
     ".specify/memory/constitution.md",
     "config/prisregler.toml",
     "config/arkitektur-baslinje.json",  # spärrhaken för arkitekturgrinden (research R42)
+    "config/tackning-baslinje.json",  # spärrhaken för täckningen (research R43 punkt 4)
+    "docs/matt/historik.json",  # måttens trend efter varje merge (research R43 punkt 14)
     "docs/doman/ordlista.md",
     "scripts/agentskydd.py",
     "scripts/agentbetrodda.py",
