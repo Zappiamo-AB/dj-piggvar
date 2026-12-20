@@ -4,9 +4,10 @@ Del av [research för 002-arbetssatt](../research.md).
 
 **Bakgrund**: Issue #144, T288 och T289. `make test` mäter bara Python i `src/djpiggvar/` som
 körs i testprocessen (91 % totalt den 2026-12-20), med 100 % som gräns bara för prislogiken
-(T165). Bygget körs i en egen process före `tests/sajt`, så `webbplats/tillampning/bygg.py`,
-`bilder.py` och `ingangar/bygg.py` står på 0 %. Utvecklingsservern under `tests/e2e`,
-skripten i `scripts/` och TypeScript i `frontend/src/` mäts inte alls. Ingenting visar heller
+(T165). `make sajttest` och e2e-testerna körs utan täckning, så `webbplats/tillampning/bygg.py`,
+`bilder.py` och `ingangar/bygg.py` står på 0 %, fast `tests/sajt` och `tests/e2e` kör bygget.
+Utvecklingsservern under `tests/e2e`, skripten i `scripts/` och TypeScript i `frontend/src/`
+mäts inte alls. Ingenting visar heller
 om varje acceptansscenario har ett test, fast regel 2 i `CLAUDE.md` och konstitutionen II
 kräver det. Testnamnen räcker inte för att avgöra det: spec 001 och spec 002 har båda
 user story 1–4, och testerna för spec 002 US4 heter `test_us4_s1_…` utan specens nummer.
@@ -16,9 +17,16 @@ samma sätt som arkitekturgrinden (R42) ger fakta om strukturen.
 
 **Beslut** (ägarens svar 2026-12-20):
 
-1. **Python i underprocesserna.** Bygget som `make sajttest` och CI kör före `tests/sajt`,
-   och `dev_server` under `tests/e2e`, mäts med coverage.py:s eget stöd för underprocesser.
-   Data från varje process slås ihop med `coverage combine`. Inget nytt beroende i Python.
+1. **Python på alla nivåer och i underprocesserna.** `tests/sajt` och `tests/e2e` kör
+   bygget med `kor_bygget` i testprocessen, och e2e-servern går i en tråd
+   (`dev_server.starta_i_bakgrunden`), så de mäts med `--cov` som `make test`. coverage.py
+   mäter trådar utan extra inställning. coverage.py:s stöd för underprocesser används för
+   skripten i `scripts/`, som ett 15-tal testfiler i `tests/unit/` kör med `subprocess.run`.
+   Data från varje nivå, process och CI-jobb slås ihop med `coverage combine`. Inget nytt
+   beroende i Python. *(Ändrad 2026-12-20, ägarens beslut: först stod att bygget och
+   utvecklingsservern körs i egna processer, men utforskaren visade att de körs i
+   testprocessen. Byggsteget i CI, före `tests/sajt`, läses inte av något test och mäts
+   inte.)*
 2. **`scripts/` som egen källa.** Rapporten visar `src/djpiggvar/` och `scripts/` var för
    sig. Skript som testerna kör med datorns `/usr/bin/python3 -E -s` (R34) mäts inte, och
    rapporten räknar dem inte som täckta.

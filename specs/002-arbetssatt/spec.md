@@ -157,12 +157,13 @@ baslinjen.
 
 **Acceptance Scenarios**:
 
-1. **Given** att `make test` och `make sajttest` har körts, och bygget har körts i en egen
-   process före `tests/sajt`, **When** `make tackning` körs, **Then** visar rapporten en rad
-   per testnivå och en total, och täckningen av `src/djpiggvar/ingangar/bygg.py` är större än
-   0 %.
-2. **Given** att testerna i `tests/unit/` kör skript i `scripts/`, **When** `make tackning`
-   körs, **Then** står `scripts/` som en egen källa i rapporten, skild från `src/djpiggvar/`.
+1. **Given** att `make test` och `make sajttest` har körts, **When** `make tackning` körs,
+   **Then** visar rapporten en rad per testnivå och en total, och täckningen av
+   `src/djpiggvar/ingangar/bygg.py`, som bygget i `tests/sajt` kör, är större än 0 %.
+2. **Given** att testerna i `tests/unit/` kör skript i `scripts/`, både i testprocessen och i
+   en underprocess med projektets Python, **When** `make tackning` körs, **Then** står
+   `scripts/` som en egen källa i rapporten, skild från `src/djpiggvar/`, och raderna som bara
+   underprocessen kör räknas som täckta.
 3. **Given** att den totala täckningen är lägre än i `config/tackning-baslinje.json`, **When**
    `make tackningsgrind` körs, **Then** fallerar den och skriver den totala täckningen och
    baslinjens värde.
@@ -238,9 +239,10 @@ baslinjen.
 - **FR-009**: Baslinjen MÅSTE vara en skyddad fil för autonoma sessioner (research R42 punkt 3).
 - **FR-010**: `make spar <scenario>` MÅSTE skriva ut anropen mellan kontexternas publicerade
   moduler under scenariots tester (research R42 punkt 1).
-- **FR-011**: Täckningen MÅSTE mätas också i underprocesserna under testerna (bygget före
-  `tests/sajt` och utvecklingsservern under `tests/e2e`) och slås ihop med täckningen i
-  testprocessen, utan nytt beroende i Python (research R43 punkt 1).
+- **FR-011**: Täckningen MÅSTE mätas också under `tests/sajt` och `tests/e2e` (bygget och
+  utvecklingsservern i testprocessen) och i underprocesserna där testerna kör skript i
+  `scripts/` med projektets Python, och slås ihop med `coverage combine`, utan nytt beroende
+  i Python (research R43 punkt 1).
 - **FR-012**: `make tackning` MÅSTE visa täckningen per testnivå och totalt, med
   `src/djpiggvar/`, `scripts/` och `frontend/src/` som egna källor (research R43 punkt 2 och 3).
 - **FR-013**: `make tackningsgrind` MÅSTE fallera när den totala täckningen för `make test` och
