@@ -90,11 +90,21 @@ filterwarnings = [
 markers = [
     "e2e: end-to-end-tester i webbläsare mot den lokala servern",
     "sajt: tester av den byggda katalogen dist/",
+    "scenario(spec, id): testet hör till acceptansscenariot id i specen, till exempel (\"002\", \"us4_s1\") (research R43 punkt 5)",
 ]
 
+# Källorna `src/djpiggvar` och `scripts` står var för sig i `make tackning` (research R43 punkt 2).
+# Skripten som testerna kör med projektets Python i en underprocess mäts också (`patch`,
+# punkt 1). Skript som körs med datorns `/usr/bin/python3` mäts inte.
+# `core = "ctrace"`: från Python 3.14 väljer coverage.py annars sys.monitoring, som bara sparar
+# första testet som kör en rad och därför inte ger täckningen per scenario (punkt 8).
+# Python-versionen låses i `.python-version`, eftersom coverage.py räknar satser och grenar
+# olika i olika versioner och totalen annars skiljer mellan CI och datorn.
 [tool.coverage.run]
 branch = true
-source = ["src/djpiggvar"]
+source = ["src/djpiggvar", "scripts"]
+patch = ["subprocess"]
+core = "ctrace"
 
 [tool.coverage.report]
 show_missing = true

@@ -164,6 +164,7 @@ def sparet(tmp_path_factory: pytest.TempPathFactory) -> subprocess.CompletedProc
 
 
 @pytest.mark.parametrize(("anroparen", "funktionen", "antal"), ANROPEN)
+@pytest.mark.scenario("002", "us4_s5")
 def test_us4_s5_spar_skriver_anropen_mellan_kontexterna_med_anroparen_och_antalet(
     anroparen: str,
     funktionen: str,
@@ -179,6 +180,7 @@ def test_us4_s5_spar_skriver_anropen_mellan_kontexterna_med_anroparen_och_antale
     assert _har_ordet(rader[0], str(antal)), rader[0]
 
 
+@pytest.mark.scenario("002", "us4_s5")
 def test_us4_s5_spar_skriver_inte_ut_anrop_direkt_fran_testet(
     sparet: subprocess.CompletedProcess[str],
 ) -> None:
@@ -188,6 +190,7 @@ def test_us4_s5_spar_skriver_inte_ut_anrop_direkt_fran_testet(
     assert all(_har_ordet(rad, "ingangar") for rad in rader), sparet.stdout
 
 
+@pytest.mark.scenario("002", "us4_s5")
 def test_us4_s5_scenario_utan_anrop_mellan_kontexterna_ger_raden_inga_anrop(
     matprojekt: Path,
 ) -> None:

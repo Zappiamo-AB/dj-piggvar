@@ -131,6 +131,7 @@ def test_rapporten_ar_json_med_sorterade_nycklar(
     )
 
 
+@pytest.mark.scenario("002", "us4_s8")
 def test_us4_s8_samma_commit_ger_samma_rapport_byte_for_byte(
     kor_skript: KorSkript, lagg_till_dubblett: LaggTillDubblett, matprojekt: Path
 ) -> None:

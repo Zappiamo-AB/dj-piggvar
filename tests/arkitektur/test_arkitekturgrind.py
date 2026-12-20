@@ -93,6 +93,7 @@ def test_grinden_lyckas_nar_matten_ar_som_baslinjen(
     assert resultat.returncode == 0, _utskriften(resultat)
 
 
+@pytest.mark.scenario("002", "us4_s1")
 def test_us4_s1_ny_cykel_mellan_kontexter_fallerar_och_namnger_cykeln(
     kor_skript: KorSkript, matprojekt: Path
 ) -> None:
@@ -104,6 +105,7 @@ def test_us4_s1_ny_cykel_mellan_kontexter_fallerar_och_namnger_cykeln(
     assert _rader_med(resultat, "cykel", "kassa", "lager"), _utskriften(resultat)
 
 
+@pytest.mark.scenario("002", "us4_s2")
 def test_us4_s2_ny_importerande_kontext_fallerar_och_namnger_fan_in(
     kor_skript: KorSkript, matprojekt: Path
 ) -> None:
@@ -156,6 +158,7 @@ def _baslinje_med_cykeln_utan_frakt(projekt: Path) -> dict[str, Any]:
     return data
 
 
+@pytest.mark.scenario("002", "us4_s1")
 def test_us4_s1_en_cykel_som_vaxer_namnger_den_nya_kontexten_i_cykeln(
     kor_skript: KorSkript, matprojekt: Path
 ) -> None:
@@ -181,6 +184,7 @@ def _baslinje_med_frakt_i_cykeln(projekt: Path) -> dict[str, Any]:
     return data
 
 
+@pytest.mark.scenario("002", "us4_s1")
 def test_us4_s1_en_cykel_som_krymper_ger_battre_om_kontexten_som_lamnade_cykeln(
     kor_skript: KorSkript, matprojekt: Path
 ) -> None:
@@ -195,6 +199,7 @@ def test_us4_s1_en_cykel_som_krymper_ger_battre_om_kontexten_som_lamnade_cykeln(
 
 
 @pytest.mark.parametrize("sprak", ["python", "typescript"])
+@pytest.mark.scenario("002", "us4_s6")
 def test_us4_s6_ny_dubblett_fallerar_och_namnger_bada_filerna_och_raderna(
     sprak: str, kor_skript: KorSkript, lagg_till_dubblett: LaggTillDubblett, matprojekt: Path
 ) -> None:
@@ -209,6 +214,7 @@ def test_us4_s6_ny_dubblett_fallerar_och_namnger_bada_filerna_och_raderna(
     )
 
 
+@pytest.mark.scenario("002", "us4_s6")
 def test_us4_s6_ett_block_kortare_an_troskeln_i_baslinjen_ar_ingen_dubblett(
     kor_skript: KorSkript, lagg_till_dubblett: LaggTillDubblett, matprojekt: Path
 ) -> None:
@@ -259,6 +265,7 @@ def test_fler_block_i_ett_filpar_i_baslinjen_ar_en_forsamring(
     ],
     ids=["fan-in", "cykel", "dubblett"],
 )
+@pytest.mark.scenario("002", "us4_s7")
 def test_us4_s7_battre_matt_lyckas_och_lamnar_baslinjen_oforandrad(
     orden: tuple[str, ...], kor_skript: KorSkript, matprojekt: Path
 ) -> None:

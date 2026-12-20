@@ -22,8 +22,10 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
 
 1. **Specen styr.** Ändrat beteende börjar i specen. Följ Spec Kit: spec → plan → tasks → implement.
 2. **Testerna först.** Ett test per acceptansscenario, med scenariots id i namnet
-   (`test_us1_s3_resa_inom_ostergotland`). Testet ska fallera innan koden skrivs. Prislogiken har
-   100 % grentäckning. Acceptanstester i webbläsaren anropar `bevis(page, "us1_s3")` i slutet,
+   (`test_us1_s3_resa_inom_ostergotland`) och märkt med specen och id:t
+   (`@pytest.mark.scenario("001", "us1_s3")`). Märkningen avgör vilket scenario testet hör
+   till, och `make kravmatris` visar scenarier utan test (research R43). Testet ska fallera
+   innan koden skrivs. Prislogiken har 100 % grentäckning. Acceptanstester i webbläsaren anropar `bevis(page, "us1_s3")` i slutet,
    så att skärmbilden hamnar i PR:ens granskningsunderlag (research R30).
 3. **Priset räknas alltid om på servern.** Litar aldrig på belopp från webbläsaren.
 4. **Statiskt först.** Allt innehåll fungerar utan JavaScript. Inga anrop till andra värdar innan
@@ -64,6 +66,10 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
 | `make arkitekturgrind` | Jämför arkitekturmåtten med baslinjen (ingår i `make check`) |
 | `make arkitekturmatt` | Arkitekturmåtten som JSON: strukturen, historiken och dubbletterna |
 | `make arkitekturbaslinje` | Skriv om baslinjen och behåll trösklarna, bara med motivering |
+| `make tackning` | Täckningen per testnivå och totalt, med `src/`, `scripts/` och TypeScript |
+| `make tackningsgrind` | Jämför den totala täckningen med baslinjen (ingår i `make check`) |
+| `make tackningsbaslinje` | Skriv om täckningens baslinje, bara med motivering |
+| `make kravmatris` | Scenarier och FR-krav med tester, bevis, luckor och täckning per scenario |
 | `make spar <scenario>` | Anropen mellan kontexterna när scenariots tester körs (`make spar us2_s1`) |
 
 ## Arbetsflöde

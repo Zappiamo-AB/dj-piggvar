@@ -360,6 +360,7 @@ def _ifyllda_par(data: dict[str, Any]) -> list[tuple[str, str]]:
 # --- 201 ------------------------------------------------------------------------------------
 
 
+@pytest.mark.scenario("001", "us2_s1")
 def test_us2_s1_giltig_forfragan_ger_201_med_kvitto_och_sparas(tabell: str) -> None:
     status, kropp = _anropa_json(GILTIG)
     assert status == 201
@@ -370,6 +371,7 @@ def test_us2_s1_giltig_forfragan_ger_201_med_kvitto_och_sparas(tabell: str) -> N
     assert sparade[kropp["referens"]]["pk"] == f"FORFRAGAN#{kropp['referens']}"
 
 
+@pytest.mark.scenario("001", "us2_s1")
 def test_us2_s1_formular_ger_tack_sidan_med_referensen_i_mono(tabell: str) -> None:
     svar = _anropa_formular(GILTIGT_FORMULAR)
     assert svar["statusCode"] == 201
@@ -378,6 +380,7 @@ def test_us2_s1_formular_ger_tack_sidan_med_referensen_i_mono(tabell: str) -> No
     assert _ar_noindex(svar["body"]), "tack-sidan har noindex och ingen kanonisk URL"
 
 
+@pytest.mark.scenario("001", "us2_s2")
 def test_us2_s2_sparat_pris_ar_omraknat_pa_servern(tabell: str) -> None:
     """FR-014, research R10: beloppen från webbläsaren används aldrig som pris."""
     forfalskat = {
@@ -393,6 +396,7 @@ def test_us2_s2_sparat_pris_ar_omraknat_pa_servern(tabell: str) -> None:
     assert sparad["prisforslag"]["prisversion"] == kropp["prisforslag"]["prisversion"]
 
 
+@pytest.mark.scenario("001", "us2_s2")
 def test_us2_s2_samma_visade_summa_tas_emot() -> None:
     status, kropp = _anropa_json({**GILTIG, "visad_summa_inkl_moms": SUMMA_GILTIG})
     assert status == 201
@@ -430,6 +434,7 @@ def test_fr045_faktureringsuppgifter_sparas_inte_for_privatperson(tabell: str) -
 # --- Honeypot (US2-7) -----------------------------------------------------------------------
 
 
+@pytest.mark.scenario("001", "us2_s7")
 def test_us2_s7_honeypot_ger_201_med_kvitto_utan_att_nagot_sparas(tabell: str) -> None:
     """Ägarens beslut 2026-12-13 (T070): svaret har en nyskapad referens som inte sparas."""
     status, kropp = _anropa_json({**GILTIG, "webbplats": "https://spam.example"})
@@ -438,6 +443,7 @@ def test_us2_s7_honeypot_ger_201_med_kvitto_utan_att_nagot_sparas(tabell: str) -
     assert _poster(tabell) == [], "inget sparas, inget räknas och inget mejl skickas"
 
 
+@pytest.mark.scenario("001", "us2_s7")
 def test_us2_s7_kvittot_vid_honeypot_har_det_utraknade_priset() -> None:
     """Ägarens beslut 2026-12-13 (T223): priset räknas i användningsfallet före honeypot."""
     spam = {**GILTIG, "webbplats": "https://spam.example", "visad_summa_inkl_moms": 3500}
@@ -446,6 +452,7 @@ def test_us2_s7_kvittot_vid_honeypot_har_det_utraknade_priset() -> None:
     assert kropp["prisforslag"]["summa_inkl_moms"] == SUMMA_GILTIG
 
 
+@pytest.mark.scenario("001", "us2_s7")
 def test_us2_s7_honeypot_med_ogiltigt_event_ger_422(tabell: str) -> None:
     """Ägarens beslut 2026-12-13 (T223): ett ogiltigt event ger 422 även vid honeypot."""
     spam = {**GILTIG, "postnummer": "000 00", "webbplats": "https://spam.example"}
@@ -455,6 +462,7 @@ def test_us2_s7_honeypot_med_ogiltigt_event_ger_422(tabell: str) -> None:
     assert _poster(tabell) == []
 
 
+@pytest.mark.scenario("001", "us2_s1")
 def test_us2_s1_tack_sidan_sager_att_det_ar_en_forfragan() -> None:
     """US2-1: bekräftelsen är en förfrågan, inte en bekräftad bokning (text-id `tack.besked`)."""
     svar = _anropa_formular(GILTIGT_FORMULAR)
@@ -462,6 +470,7 @@ def test_us2_s1_tack_sidan_sager_att_det_ar_en_forfragan() -> None:
     _visar_texten(svar["body"], "tack.besked")
 
 
+@pytest.mark.scenario("001", "us2_s7")
 def test_us2_s7_tack_sidan_vid_honeypot_sager_att_det_ar_en_forfragan() -> None:
     """US2-7: spam får samma tack-sida som ett lyckat inskick."""
     svar = _anropa_formular({**GILTIGT_FORMULAR, "webbplats": "https://spam.example"})
@@ -469,6 +478,7 @@ def test_us2_s7_tack_sidan_vid_honeypot_sager_att_det_ar_en_forfragan() -> None:
     _visar_texten(svar["body"], "tack.besked")
 
 
+@pytest.mark.scenario("001", "us2_s7")
 def test_us2_s7_honeypot_i_formular_ger_tack_sidan_utan_att_nagot_sparas(tabell: str) -> None:
     svar = _anropa_formular({**GILTIGT_FORMULAR, "webbplats": "https://spam.example"})
     assert svar["statusCode"] == 201
@@ -522,6 +532,7 @@ def test_mallen_visar_det_allmanna_felet_under_konstantens_nyckel(
 # --- 409 mojlig_dubblett (US2-9, FR-056, research R5) ---------------------------------------
 
 
+@pytest.mark.scenario("001", "us2_s9")
 def test_us2_s9_omsandning_inom_10_minuter_ger_fragan_och_inget_sparas(tabell: str) -> None:
     fore = datetime.now(UTC)
     _, forsta = _anropa_json(GILTIG)
@@ -543,6 +554,7 @@ def test_us2_s9_omsandning_inom_10_minuter_ger_fragan_och_inget_sparas(tabell: s
     assert _ogonblicksbild(tabell) == tabellen_fore, "inget sparas och inget räknas"
 
 
+@pytest.mark.scenario("001", "us2_s9")
 def test_us2_s9_fragan_stalls_aven_nar_innehallet_ar_exakt_detsamma() -> None:
     _, forsta = _anropa_json(GILTIG)
     status, kropp = _anropa_json(GILTIG)
@@ -551,6 +563,7 @@ def test_us2_s9_fragan_stalls_aven_nar_innehallet_ar_exakt_detsamma() -> None:
     assert kropp["referens"] == forsta["referens"]
 
 
+@pytest.mark.scenario("001", "us2_s9")
 def test_us2_s9_ja_med_skicka_igen_sparar_en_ny_forfragan_med_ny_referens(tabell: str) -> None:
     _, forsta = _anropa_json(GILTIG)
     assert _anropa_json(GILTIG)[0] == 409
@@ -563,6 +576,7 @@ def test_us2_s9_ja_med_skicka_igen_sparar_en_ny_forfragan_med_ny_referens(tabell
     assert set(_forfragningar(tabell)) == {forsta["referens"], kropp["referens"]}
 
 
+@pytest.mark.scenario("001", "us2_s9")
 def test_us2_s9_andra_ja_med_samma_referens_ger_fragan_om_den_nya(tabell: str) -> None:
     """Dubbelklick på "Ja": det andra klicket får frågan om den nyss sparade (research R5)."""
     _, forsta = _anropa_json(GILTIG)
@@ -630,6 +644,7 @@ def test_mojlig_dubblett_raknas_inte_mot_begransningarna(tabell: str) -> None:
 # --- T219: sidan för möjlig dubblett utan JavaScript ----------------------------------------
 
 
+@pytest.mark.scenario("001", "us2_s9")
 def test_us2_s9_sidan_for_mojlig_dubblett_ger_beskedet_att_den_forsta_galler() -> None:
     """US2-9: utan JavaScript är sidan själv beskedet (text-id `mojlig_dubblett.besked`)."""
     _anropa_json(MED_TILLVAL)
@@ -638,6 +653,7 @@ def test_us2_s9_sidan_for_mojlig_dubblett_ger_beskedet_att_den_forsta_galler() -
     _visar_texten(svar["body"], "mojlig_dubblett.besked")
 
 
+@pytest.mark.scenario("001", "us2_s9")
 def test_us2_s9_formular_ger_sidan_for_mojlig_dubblett(tabell: str) -> None:
     _, forsta = _anropa_json(MED_TILLVAL)
     skapad = datetime.fromisoformat(_anropa_json(MED_TILLVAL)[1]["skapad"])
@@ -666,6 +682,7 @@ def test_t219_ja_knappens_formular_har_alla_falt_dolda_och_skicka_igen() -> None
     assert utan_skicka_igen == _ifyllda_par(GILTIGT_FORMULAR)
 
 
+@pytest.mark.scenario("001", "us2_s9")
 def test_us2_s9_ja_utan_javascript_sparar_en_ny_forfragan(tabell: str) -> None:
     """Knappen "Ja" skickar sidans formulär. Det ger tack-sidan med en ny referens."""
     forsta = _anropa_formular(GILTIGT_FORMULAR)
@@ -681,6 +698,7 @@ def test_us2_s9_ja_utan_javascript_sparar_en_ny_forfragan(tabell: str) -> None:
     assert _ar_noindex(svar["body"])
 
 
+@pytest.mark.scenario("001", "us2_s9")
 def test_us2_s9_andra_klicket_pa_ja_utan_javascript_ger_fragan_om_den_nya(tabell: str) -> None:
     """Kantfallet i specen: dubbelklick på "Ja" utan JavaScript sparar bara en ny förfrågan."""
     _anropa_formular(GILTIGT_FORMULAR)
@@ -700,6 +718,7 @@ def test_us2_s9_andra_klicket_pa_ja_utan_javascript_ger_fragan_om_den_nya(tabell
 # --- 422 (US2-5) ----------------------------------------------------------------------------
 
 
+@pytest.mark.scenario("001", "us2_s5")
 def test_us2_s5_falt_som_saknas_och_ogiltig_epost_ger_422_per_falt(tabell: str) -> None:
     data = {**GILTIG, "epost": "inte-en-adress"}
     del data["namn"]
@@ -713,12 +732,14 @@ def test_us2_s5_falt_som_saknas_och_ogiltig_epost_ger_422_per_falt(tabell: str) 
     assert _poster(tabell) == [], "inget sparas och inget räknas"
 
 
+@pytest.mark.scenario("001", "us2_s5")
 def test_us2_s5_fel_i_eventet_anges_per_falt_med_prissattningens_texter() -> None:
     status, kropp = _anropa_json({**GILTIG, "postnummer": "000 00"})
     assert status == 422
     assert kropp["fel"] == {"postnummer": SPRAK["fel"]["postnummer_finns_inte"]}
 
 
+@pytest.mark.scenario("001", "us2_s8")
 def test_us2_s8_organisationsnummer_med_fel_format_och_fel_kontrollsiffra_ger_olika_texter() -> (
     None
 ):
@@ -742,6 +763,7 @@ def test_us2_s8_organisationsnummer_med_fel_format_och_fel_kontrollsiffra_ger_ol
     assert "Kontrollera" not in SPRAK["fel"]["forfragan"]["organisationsnummer"]
 
 
+@pytest.mark.scenario("001", "us2_s5")
 def test_us2_s5_fel_i_eventet_sparar_och_raknar_inget(tabell: str) -> None:
     """T223: ett ogiltigt event stoppar före dubblettnyckeln och begränsningarna."""
     assert _anropa_json({**GILTIG, "postnummer": "000 00"})[0] == 422
@@ -766,6 +788,7 @@ def test_priset_raknas_ut_en_gang_per_forfragan(
     assert len(utrakningar) == 1
 
 
+@pytest.mark.scenario("001", "us2_s5")
 def test_us2_s5_422_i_formular_ger_pris_och_boka_med_felen(tabell: str) -> None:
     svar = _anropa_formular({**GILTIGT_FORMULAR, "epost": "inte-en-adress"})
     assert svar["statusCode"] == 422

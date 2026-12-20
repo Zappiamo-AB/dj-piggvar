@@ -115,6 +115,7 @@ def test_uppgifts_id_ar_unika_i_alla_specar() -> None:
     _kontrollera_unika_id(sorted((ROT / "specs").glob("*/tasks.md")))
 
 
+@pytest.mark.scenario("002", "us3_s4")
 def test_002_us3_s4_samma_id_i_tva_specar_namnger_id_och_bada_filerna(tmp_path: Path) -> None:
     forsta = tmp_path / "001-webbplats-pris-bokning" / "tasks.md"
     andra = tmp_path / "002-arbetssatt" / "tasks.md"
@@ -458,11 +459,13 @@ def _ny_uppgift_i_spec_001(id_: str) -> str:
     return f"{TASKS_001}- [ ] {id_} Ny uppgift i spec 001\n"
 
 
+@pytest.mark.scenario("002", "us3_s1")
 def test_002_us3_s1_nasta_med_sokvag_raknar_med_alla_specars_tasks(repo: Repo) -> None:
     svar = _nasta(repo, SPEC_002)
     assert (svar.stdout.strip(), svar.returncode) == ("T241", 0), svar.stderr
 
 
+@pytest.mark.scenario("002", "us3_s2")
 def test_002_us3_s2_nasta_utan_sokvag_raknar_med_alla_specars_tasks(repo: Repo) -> None:
     svar = _nasta(repo)
     assert (svar.stdout.strip(), svar.returncode) == ("T241", 0), svar.stderr

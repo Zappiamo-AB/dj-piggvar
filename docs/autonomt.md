@@ -148,7 +148,7 @@ Hooken är ett skyddsräcke som ger ett tydligt besked. Gränserna är sandlåda
 | GitHub | `gh pr merge`, alla färdiga `gh`-kommandon, `gh api` mot rulesets, hemligheter, merge och GraphQL | recepten med `gh api` nedan |
 | Utanför sessionen | `orca`, `op`, `aws`, `claude`, `nono`, `cdk` utom `synth`, `ls` och `doctor` | stanna och fråga ägaren |
 | Beroenden | `uv add`, `uv remove`, `npm install <paket>`, `npm uninstall` och npm:s alias för dem | stanna och fråga ägaren |
-| Skyddade filer | skrivning med filverktygen, `>`, `tee`, `sed -i`, `cp`, `mv`, `rm`, `git checkout` med flera till `specs/*/spec.md`, konstitutionen, `config/prisregler.toml`, `config/arkitektur-baslinje.json`, `docs/doman/ordlista.md`, `infra/`, `.github/`, `.claude/`, `agent/`, skyddsskripten (`scripts/agent*.py` och `scripts/subagentskydd.py`), `pyproject.toml`, `package.json`, `biome.json`, `frontend/tsconfig.json` och `Makefile` | stanna och fråga ägaren |
+| Skyddade filer | skrivning med filverktygen, `>`, `tee`, `sed -i`, `cp`, `mv`, `rm`, `git checkout` med flera till `specs/*/spec.md`, konstitutionen, `config/prisregler.toml`, `config/arkitektur-baslinje.json`, `config/tackning-baslinje.json`, `docs/matt/historik.json`, `docs/doman/ordlista.md`, `infra/`, `.github/`, `.claude/`, `agent/`, skyddsskripten (`scripts/agent*.py` och `scripts/subagentskydd.py`), `pyproject.toml`, `package.json`, `biome.json`, `frontend/tsconfig.json` och `Makefile` | stanna och fråga ägaren |
 | MCP | alla MCP-verktyg utom CodeScenes fem granskningsverktyg | – |
 | Efter 30 minuter | allt utom `git add`, `git commit`, `git push`, `git status`, `gh api` och kommandot `fraga` | lämna över: pusha och öppna ett utkast till PR som säger vad som återstår |
 

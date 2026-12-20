@@ -13,7 +13,9 @@ sessioner i en sandlåda, huvudagent och subagenter, och arbetsflödet kring en 
 byggt och flyttades hit från spec 001 (research R37 punkt 3). Det nya i revision 1 är user
 story 3: vertikala PR:er, efterarbete utan meddelande från ägaren och unika uppgifts-id i hela
 repot. Revision 2 lägger till user story 4: en arkitekturgrind med deterministiska mått och
-en baslinje som spärrhake (research R42).
+en baslinje som spärrhake (research R42). Revision 3 lägger till user story 5: testtäckning
+i underprocesser, i `scripts/` och i TypeScript, en spärrhake på den totala täckningen och en
+matris över scenarier, FR-krav och tester (research R43).
 
 Detaljer och alternativ står i [research.md](./research.md), ett beslut per fil.
 
@@ -25,7 +27,8 @@ arbetsflödena kör dem utan `uv sync` (R33). Bash i `agent/`.
 CodeScene-MCP:n, nono (sandlådan, R34), 1Password CLI.
 **Storage**: Filer i repot (`specs/*/tasks.md`), GitHubs issues, etiketter och projektboard.
 **Testing**: pytest i `tests/unit/` för skripten och hookarna, och i `tests/arkitektur/` för
-arkitekturgrinden.
+arkitekturgrinden. coverage.py (genom pytest-cov) för täckningen, med underprocesser och
+dynamiska kontexter (R43).
 **Target Platform**: Ägarens Mac (sessioner och sandlådan) och GitHub Actions (`ubuntu-latest`).
 **Project Type**: Verktyg och arbetsflöden kring repot, ingen del av webbplatsen.
 **Constraints**: Inga hemligheter i repot. CI når AWS via OIDC och organisationens projekt med
@@ -44,6 +47,14 @@ arkitekturgrinden.
 - Nya beroenden (R42, *Beroenden*): `grimp` blir ett direkt utvecklingsberoende (finns redan i
   `uv.lock` genom import-linter) och `jscpd` ett utvecklingsberoende från npm. Inget av dem
   körs i produktionen.
+- Nytt beroende (R43 punkt 3): `v8-to-istanbul` blir ett utvecklingsberoende från npm. Det
+  räknar om V8:s täckning från Chromium till rader i `frontend/src/*.ts` med hjälp av source
+  maps. Utan det går täckningen bara att visa för den kompilerade JavaScript-koden, som
+  ingen granskar. Det körs bara lokalt och i CI, av `scripts/v8_till_istanbul.mjs` med
+  `node`, som importerar paketet från `node_modules`, aldrig i produktionen.
+  Täckningen i Python kräver inget nytt beroende (R43 punkt 1).
+- **II Testerna först**: från revision 3 märks varje scenariotest med
+  `@pytest.mark.scenario("<spec>", "<id>")` och behåller id:t i namnet (R43 punkt 5).
 
 ## Project Structure
 
@@ -54,7 +65,7 @@ specs/002-arbetssatt/
 ├── spec.md
 ├── plan.md
 ├── research.md        # index, ett beslut per fil
-├── research/          # R30, R32–R37, R42
+├── research/          # R30, R32–R37, R42, R43
 └── tasks.md
 ```
 
@@ -82,3 +93,5 @@ webbplatsen, och `make arkitektur` gäller den inte.
 4. **Fas 4** (issue #142): arkitekturgrinden (R42). Första PR:en är
    strukturen, grinden och dubbletterna (T272, T273, T276), före annan funktionalitet
    (ägarens beslut 2026-12-19). Sedan historiken, spårningen och agenternas instruktioner.
+5. **Fas 5** (issue #144): verktyg, skydd och drift. Första PR:en är user story 5,
+   testtäckningen och matrisen (T288, T289), i en PR (ägarens beslut 2026-12-20).

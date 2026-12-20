@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from djpiggvar.ingangar.bygg import kor_bygget
+from djpiggvar.ingangar.bygg import Skripten, kor_bygget
 from djpiggvar.innehall import FelIInnehall
 
 ROT = Path(__file__).resolve().parents[2]
@@ -26,15 +26,17 @@ def _bygg_utan_text_for(tillval_id: str, tmp_path: Path) -> None:
         utkatalog=tmp_path / "dist",
         innehall_katalog=katalog,
         foretag_fil=ROT / "tests" / "data" / "foretag.toml",
-        kompilera_js=False,
+        skripten=Skripten(kompilera_js=False),
     )
 
 
+@pytest.mark.scenario("001", "us1_s12")
 def test_us1_s12_bygget_stoppas_nar_rokmaskinen_saknar_text(tmp_path: Path) -> None:
     with pytest.raises(FelIInnehall, match="rokmaskin"):
         _bygg_utan_text_for("rokmaskin", tmp_path)
 
 
+@pytest.mark.scenario("001", "us1_s12")
 def test_us1_s12_bygget_stoppas_nar_ett_tillval_med_pris_saknar_text(tmp_path: Path) -> None:
     with pytest.raises(FelIInnehall, match="toppar"):
         _bygg_utan_text_for("toppar", tmp_path)

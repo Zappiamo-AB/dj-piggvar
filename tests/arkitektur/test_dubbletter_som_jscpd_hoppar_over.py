@@ -97,6 +97,7 @@ def _manga_rader(text: str, fil: Path) -> str:
 @pytest.mark.parametrize(
     "andring", [_over_en_megabyte, _manga_rader], ids=["over-max-size", "manga-rader"]
 )
+@pytest.mark.scenario("002", "us4_s6")
 def test_us4_s6_en_dubblett_i_en_stor_fil_ar_ett_fynd(
     andring: Andring, projektet: Projektet
 ) -> None:

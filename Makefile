@@ -1,7 +1,16 @@
 # DJ Piggvar – vanliga kommandon (quickstart.md). Kör `make help` för en lista.
-.PHONY: help install check lint typecheck arkitektur arkitekturmatt arkitekturbaslinje arkitekturgrind spar test sajttest build dev e2e lighthouse synth validera
+.PHONY: help install check lint typecheck arkitektur arkitekturmatt arkitekturbaslinje arkitekturgrind spar test sajttest tackning tackningsgrind tackningsbaslinje kravmatris build dev e2e lighthouse synth validera
 
 INNEHALL ?= ogonblicksbild
+
+# Täckningsdata per testnivå, `.tackning/<niva>.coverage`, som `make tackning`,
+# `make tackningsgrind` och `make kravmatris` läser (research R43 punkt 1, 4 och 8). Varje nivå
+# körs för sig, så att rapporten kan visa nivåerna var för sig. `--cov-context=test` sparar
+# vilket test som körde varje rad. Underprocesserna mäts med `patch = ["subprocess"]` i
+# pyproject.toml, och deras data slås ihop med nivåns när pytest är klar.
+TACKNINGSDATA = $(CURDIR)/.tackning
+MED_TACKNING = --cov --cov-context=test --cov-report=
+MAKE_TEST_NIVAER = unit integration arkitektur infra innehall
 
 # Biome och tsc hämtas aldrig från registret (T228), till skillnad från lhci och aws-cdk:
 # utan node_modules stannar målet med ett tydligt fel, i stället för att npm hämtar ett
@@ -58,22 +67,45 @@ validera:  ## Validera konfigurationen (prisregler, företagsuppgifter, text-id)
 	uv run python -m djpiggvar.ingangar.validera
 
 test:  ## Enhets-, integrations- och arkitekturtester med grentäckning
-	uv run pytest tests/unit tests/integration tests/arkitektur tests/infra tests/innehall --cov --cov-report=term-missing
-	uv run coverage report --include='src/djpiggvar/prissattning/doman/*' --fail-under=100  # T165
+	@mkdir -p $(TACKNINGSDATA)
+	@status=0; \
+	COVERAGE_FILE=$(TACKNINGSDATA)/unit.coverage uv run pytest tests/unit $(MED_TACKNING) || status=1; \
+	COVERAGE_FILE=$(TACKNINGSDATA)/integration.coverage uv run pytest tests/integration $(MED_TACKNING) || status=1; \
+	COVERAGE_FILE=$(TACKNINGSDATA)/arkitektur.coverage uv run pytest tests/arkitektur $(MED_TACKNING) || status=1; \
+	COVERAGE_FILE=$(TACKNINGSDATA)/infra.coverage uv run pytest tests/infra $(MED_TACKNING) || status=1; \
+	COVERAGE_FILE=$(TACKNINGSDATA)/innehall.coverage uv run pytest tests/innehall $(MED_TACKNING) || status=1; \
+	exit $$status
+	uv run coverage combine --keep --data-file=.coverage $(foreach niva,$(MAKE_TEST_NIVAER),$(TACKNINGSDATA)/$(niva).coverage)
+	uv run coverage report --data-file=.coverage
+	uv run coverage report --data-file=.coverage --include='src/djpiggvar/prissattning/doman/*' --fail-under=100  # T165
 
 build:  ## Bygg dist/ (INNEHALL=ogonblicksbild|sanity)
 	uv run python -m djpiggvar.ingangar.bygg --innehall $(INNEHALL)
 
-sajttest: build  ## Tester av den byggda sajten
-	uv run pytest tests/sajt
+sajttest: build  ## Tester av den byggda sajten, med täckning (research R43 punkt 1)
+	@mkdir -p $(TACKNINGSDATA)
+	COVERAGE_FILE=$(TACKNINGSDATA)/sajt.coverage uv run pytest tests/sajt $(MED_TACKNING)
 
-check: lint typecheck arkitektur arkitekturgrind validera test sajttest  ## Allt som CI kör, utom e2e och Lighthouse
+tackning:  ## Täckningen per testnivå och totalt, efter make test och make sajttest (R43)
+	@uv run python scripts/tackning.py
+
+tackningsgrind:  ## Jämför den totala täckningen med config/tackning-baslinje.json (R43)
+	uv run python scripts/tackningsgrind.py
+
+tackningsbaslinje:  ## Skriv den totala täckningen till baslinjen (motivera i PR:en)
+	uv run python scripts/tackning.py --skriv-baslinjen
+
+kravmatris:  ## Scenarier och FR-krav med tester, bevis, luckor och avvikelser (R43)
+	@uv run python scripts/kravmatris.py
+
+check: lint typecheck arkitektur arkitekturgrind validera test sajttest tackningsgrind  ## Allt som CI kör, utom e2e och Lighthouse
 
 dev: build  ## Lokal server på http://localhost:8000 med API och utkorg för mejl
 	uv run python -m djpiggvar.ingangar.dev_server
 
 e2e: build  ## End-to-end-tester i Chromium och Firefox (mobilen i Chromium och WebKit) mot den lokala servern
-	uv run pytest tests/e2e
+	@mkdir -p $(TACKNINGSDATA)
+	COVERAGE_FILE=$(TACKNINGSDATA)/e2e.coverage uv run pytest tests/e2e $(MED_TACKNING)
 
 lighthouse: build  ## Lighthouse CI på dist/
 	npx --yes @lhci/cli@0.14.0 autorun

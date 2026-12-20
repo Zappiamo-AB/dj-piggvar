@@ -198,6 +198,7 @@ def _skicka_igen(inskick: Inskick, referens: Referens) -> Inskick:
 # --- Mottagen (US2-1, US2-2, US2-8) ---
 
 
+@pytest.mark.scenario("001", "us2_s1")
 def test_us2_s1_giltig_forfragan_tas_emot_med_referens(miljo: Miljo, inskick: Inskick) -> None:
     utfall = miljo.ta_emot(inskick)
 
@@ -211,12 +212,14 @@ def test_us2_s1_giltig_forfragan_tas_emot_med_referens(miljo: Miljo, inskick: In
     assert sparad.event == inskick.uppgifter.event
 
 
+@pytest.mark.scenario("001", "us2_s1")
 def test_us2_s1_forfragan_far_tiden_fran_klockan(miljo: Miljo, inskick: Inskick) -> None:
     miljo.ta_emot(inskick)
 
     assert miljo.arkiv.sparade[0].skapad == NU
 
 
+@pytest.mark.scenario("001", "us2_s2")
 def test_us2_s2_priset_ar_omraknat_av_servern(
     miljo: Miljo, inskick: Inskick, prisforslag: Prisforslag
 ) -> None:
@@ -227,6 +230,7 @@ def test_us2_s2_priset_ar_omraknat_av_servern(
     assert miljo.arkiv.sparade[0].prisforslag == prisforslag
 
 
+@pytest.mark.scenario("001", "us2_s8")
 def test_us2_s8_foretag_sparas_med_fakturering(miljo: Miljo, foretag: dict[str, Any]) -> None:
     forslag = miljo.prisberakning.rakna_ut(las_bokningsforfragan(foretag).prisforfragan)
     utfall = miljo.ta_emot(_inskick(foretag, forslag))
@@ -255,6 +259,7 @@ def test_dubblettnyckeln_pekar_pa_den_sparade_forfragan(miljo: Miljo, inskick: I
 # --- Honeypot (US2-7) ---
 
 
+@pytest.mark.scenario("001", "us2_s7")
 def test_us2_s7_honeypot_ser_lyckad_ut_men_inget_sparas_eller_raknas(
     miljo: Miljo, privat: dict[str, Any], prisforslag: Prisforslag
 ) -> None:
@@ -268,6 +273,7 @@ def test_us2_s7_honeypot_ser_lyckad_ut_men_inget_sparas_eller_raknas(
     assert miljo.arkiv.gallande_dubblett(dubblettnyckel(spam.uppgifter), NU) is None
 
 
+@pytest.mark.scenario("001", "us2_s7")
 def test_us2_s7_honeypot_har_det_utraknade_priset_for_det_falska_kvittot(
     miljo: Miljo, privat: dict[str, Any], prisforslag: Prisforslag
 ) -> None:
@@ -295,6 +301,7 @@ def test_honeypot_provas_fore_dubblettnyckeln(
 # --- Ogiltigt event (US2-5, T223) ---
 
 
+@pytest.mark.scenario("001", "us2_s5")
 def test_us2_s5_ogiltigt_event_ger_felen_och_inget_sparas_eller_raknas(
     miljo: Miljo, privat: dict[str, Any], prisforslag: Prisforslag
 ) -> None:
@@ -308,6 +315,7 @@ def test_us2_s5_ogiltigt_event_ger_felen_och_inget_sparas_eller_raknas(
     assert miljo.arkiv.gallande_dubblett(dubblettnyckel(okant_postnummer.uppgifter), NU) is None
 
 
+@pytest.mark.scenario("001", "us2_s7")
 def test_us2_s7_ogiltigt_event_provas_fore_honeypot(
     miljo: Miljo, privat: dict[str, Any], prisforslag: Prisforslag
 ) -> None:
@@ -335,6 +343,7 @@ def test_ogiltigt_event_provas_fore_dubblettnyckeln(
 # --- Möjlig dubblett (US2-9, FR-056) ---
 
 
+@pytest.mark.scenario("001", "us2_s9")
 def test_us2_s9_samma_forfragan_inom_10_minuter_ger_fragan(miljo: Miljo, inskick: Inskick) -> None:
     forsta = miljo.ta_emot(inskick)
     assert isinstance(forsta, Mottagen)
@@ -346,6 +355,7 @@ def test_us2_s9_samma_forfragan_inom_10_minuter_ger_fragan(miljo: Miljo, inskick
     assert len(miljo.arkiv.sparade) == 1
 
 
+@pytest.mark.scenario("001", "us2_s9")
 def test_us2_s9_andrade_ovriga_falt_ger_ocksa_fragan(
     miljo: Miljo, privat: dict[str, Any], prisforslag: Prisforslag
 ) -> None:
@@ -367,6 +377,7 @@ def test_us2_s9_andrade_ovriga_falt_ger_ocksa_fragan(
     assert len(miljo.arkiv.sparade) == 1
 
 
+@pytest.mark.scenario("001", "us2_s9")
 def test_us2_s9_ett_annat_event_ger_ingen_fraga(
     miljo: Miljo, privat: dict[str, Any], prisforslag: Prisforslag
 ) -> None:
@@ -378,6 +389,7 @@ def test_us2_s9_ett_annat_event_ger_ingen_fraga(
     assert len(miljo.arkiv.sparade) == 2
 
 
+@pytest.mark.scenario("001", "us2_s9")
 def test_us2_s9_exakt_10_minuter_gammal_nyckel_ger_fragan(miljo: Miljo, inskick: Inskick) -> None:
     forsta = miljo.ta_emot(inskick)
     assert isinstance(forsta, Mottagen)
@@ -386,6 +398,7 @@ def test_us2_s9_exakt_10_minuter_gammal_nyckel_ger_fragan(miljo: Miljo, inskick:
     assert miljo.ta_emot(inskick) == MojligDubblett(referens=forsta.referens, skapad=NU)
 
 
+@pytest.mark.scenario("001", "us2_s9")
 def test_us2_s9_nyckel_aldre_an_10_minuter_som_inte_ar_raderad_ger_ingen_fraga(
     miljo: Miljo, inskick: Inskick
 ) -> None:
@@ -400,6 +413,7 @@ def test_us2_s9_nyckel_aldre_an_10_minuter_som_inte_ar_raderad_ger_ingen_fraga(
     assert len(miljo.arkiv.sparade) == 2
 
 
+@pytest.mark.scenario("001", "us2_s9")
 def test_us2_s9_ja_med_skicka_igen_sparar_en_ny_forfragan_med_ny_referens(
     miljo: Miljo, inskick: Inskick
 ) -> None:
@@ -417,6 +431,7 @@ def test_us2_s9_ja_med_skicka_igen_sparar_en_ny_forfragan_med_ny_referens(
     assert miljo.arkiv.sparade[1].skapad == NU + timedelta(minutes=2)
 
 
+@pytest.mark.scenario("001", "us2_s9")
 def test_us2_s9_skicka_igen_med_fel_referens_ger_fragan_igen(
     miljo: Miljo, inskick: Inskick
 ) -> None:
@@ -429,6 +444,7 @@ def test_us2_s9_skicka_igen_med_fel_referens_ger_fragan_igen(
     assert len(miljo.arkiv.sparade) == 1
 
 
+@pytest.mark.scenario("001", "us2_s9")
 def test_us2_s9_ett_andra_ja_med_samma_referens_ger_fragan_om_den_nya(
     miljo: Miljo, inskick: Inskick
 ) -> None:
@@ -445,6 +461,7 @@ def test_us2_s9_ett_andra_ja_med_samma_referens_ger_fragan_om_den_nya(
     assert len(miljo.arkiv.sparade) == 2
 
 
+@pytest.mark.scenario("001", "us2_s9")
 def test_us2_s9_tva_samtidiga_inskick_ger_bara_en_forfragan(miljo: Miljo, inskick: Inskick) -> None:
     miljo.arkiv = HinnerInteLasa()
 
@@ -456,6 +473,7 @@ def test_us2_s9_tva_samtidiga_inskick_ger_bara_en_forfragan(miljo: Miljo, inskic
     assert len(miljo.arkiv.sparade) == 1
 
 
+@pytest.mark.scenario("001", "us2_s9")
 def test_us2_s9_mojlig_dubblett_raknas_inte_mot_begransningarna(
     miljo: Miljo, inskick: Inskick
 ) -> None:
@@ -469,6 +487,7 @@ def test_us2_s9_mojlig_dubblett_raknas_inte_mot_begransningarna(
     assert len(miljo.begransning.anrop) == raknade
 
 
+@pytest.mark.scenario("001", "us2_s9")
 def test_us2_s9_ja_med_skicka_igen_raknas_mot_begransningarna(
     miljo: Miljo, inskick: Inskick
 ) -> None:

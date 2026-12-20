@@ -770,6 +770,7 @@ def namnges(namn: str, text: str) -> bool:
         "python3 scripts/uppgifter.py nasta",
     ],
 )
+@pytest.mark.scenario("002", "us3_s6")
 def test_002_us3_s6_efterarbetaren_far_kora_lasande_kommandon(
     monkeypatch: pytest.MonkeyPatch, kommando: str
 ) -> None:
@@ -847,6 +848,7 @@ def test_efterarbetarens_read_provar_inga_sokvagar(
         ("gh pr view $(gh pr merge 107)", "gh pr merge"),
     ],
 )
+@pytest.mark.scenario("002", "us3_s8")
 def test_002_us3_s8_efterarbetaren_nekas_kommandon_pa_sparrlistan_med_namnet(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],

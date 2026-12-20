@@ -19,6 +19,7 @@ def test_sidorna_svarar_200_over_https(sajt: Sajt, sokvag: str) -> None:
     assert svar.huvuden.get_content_type() == "text/html"
 
 
+@pytest.mark.scenario("001", "us1_s1")
 def test_us1_s1_prisforslaget_via_api_t(sajt: Sajt) -> None:
     """US1-1: 3 timmar, inga tillval, Linköping ger 4 000 kr inklusive moms."""
     svar = sajt.skicka_json(

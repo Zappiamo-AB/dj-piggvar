@@ -78,6 +78,13 @@ def test_baslinjen_for_arkitekturgrinden_ar_skrivskyddad() -> None:
     assert f'(deny file-write* (literal "{WORKTREE}/{baslinjen}"))' in _regler()
 
 
+@pytest.mark.parametrize("fil", ["config/tackning-baslinje.json", "docs/matt/historik.json"])
+def test_tackningens_baslinje_och_mattens_historik_ar_skrivskyddade(fil: str) -> None:
+    """En autonom session får inte sänka täckningens ribba eller skriva om trenden
+    (FR-014, FR-018, research R43 punkt 4 och 14)."""
+    assert f'(deny file-write* (literal "{WORKTREE}/{fil}"))' in _regler()
+
+
 GIT = "/Users/agare/repon/dj-piggvar/\\.git"  # huvudrepots .git som mönster
 
 

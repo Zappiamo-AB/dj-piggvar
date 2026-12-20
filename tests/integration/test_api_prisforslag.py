@@ -149,6 +149,7 @@ def _prisforslag_som_html(tillval: list[str]) -> str:
     return str(svar["body"])
 
 
+@pytest.mark.scenario("001", "us1_s13")
 def test_us1_s13_json_har_raden_for_rokmaskin_utan_belopp() -> None:
     status, kropp = _anropa_json({**GILTIG, "tillval": ["rokmaskin"]})
     assert status == 200
@@ -161,6 +162,7 @@ def test_us1_s13_json_har_raden_for_rokmaskin_utan_belopp() -> None:
     assert kropp["kraver_kompletterande_offert"] is True
 
 
+@pytest.mark.scenario("001", "us1_s13")
 def test_us1_s13_rokmaskin_ger_markningen_exklusive_rokmaskin_utan_javascript() -> None:
     sida = _prisforslag_som_html(["rokmaskin"])
     assert "Rökmaskin – pris lämnas i vårt svar" in sida
@@ -168,6 +170,7 @@ def test_us1_s13_rokmaskin_ger_markningen_exklusive_rokmaskin_utan_javascript() 
     assert "exklusive silent disco" not in sida
 
 
+@pytest.mark.scenario("001", "us1_s13")
 def test_us1_s13_rokmaskin_och_silent_disco_ger_bada_markningarna_utan_javascript() -> None:
     sida = _prisforslag_som_html(["rokmaskin", "silent_disco"])
     assert "exklusive rökmaskin" in sida
@@ -225,12 +228,14 @@ def test_422_i_formular_ger_sidan_med_felen_och_valen_kvar() -> None:
     assert 'value="000 00"' in svar["body"]
 
 
+@pytest.mark.scenario("001", "us1_s11")
 def test_us1_s11_422_for_tom_eventtyp_med_felet_vid_faltet() -> None:
     status, kropp = _anropa_json({**GILTIG, "eventtyp": ""})
     assert status == 422
     assert kropp["fel"] == {"eventtyp": "Välj typ av event."}
 
 
+@pytest.mark.scenario("001", "us1_s11")
 def test_us1_s11_422_i_formular_med_tom_eventtyp_ger_felet_vid_faltet() -> None:
     data = {**GILTIG, "eventtyp": ""}
     svar = lambda_api.hantera(_handelse(_formular(data), "application/x-www-form-urlencoded"), None)

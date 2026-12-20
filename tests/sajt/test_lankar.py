@@ -83,12 +83,14 @@ def _lankar_utanfor_grundregeln(html_sidor: dict[str, str]) -> list[str]:
     return rader
 
 
+@pytest.mark.scenario("001", "us3_s9")
 def test_us3_s9_sidorna_laser_in_designsystemets_css(html_sidor: dict[str, str]) -> None:
     for sida, html in html_sidor.items():
         for fil in CSS_FILER:
             assert f'href="/{fil}"' in html, f"{sida} saknar /{fil}"
 
 
+@pytest.mark.scenario("001", "us3_s9")
 def test_us3_s9_ingen_lank_star_utan_stil(grundregler: list, html_sidor: dict[str, str]) -> None:
     """Grundregeln ger varje länk designsystemets länkstil, så länge en komponent inte ger en
     egen. Utan den får länkarna nedan webbläsarens blå färg."""

@@ -93,6 +93,7 @@ def for_lite_kontrast(
     return under_gransen
 
 
+@pytest.mark.scenario("001", "us3_s9")
 def test_us3_s9_lankstilen_har_designsystemets_grona_lankfarg(
     lankfarger: Callable[[Urval], list[str]],
 ) -> None:
@@ -101,6 +102,7 @@ def test_us3_s9_lankstilen_har_designsystemets_grona_lankfarg(
 
 @pytest.mark.parametrize("bakgrund", LOPTEXTENS_BAKGRUNDER)
 @pytest.mark.parametrize("tema", TEMAN)
+@pytest.mark.scenario("001", "us3_s9")
 def test_us3_s9_lankfarger_i_loptext_har_kontrast_mot_bakgrunden(
     lankfarger: Callable[[Urval], list[str]],
     for_lite_kontrast: Callable[[list[str], str, str], dict[str, float]],
@@ -115,6 +117,7 @@ def test_us3_s9_lankfarger_i_loptext_har_kontrast_mot_bakgrunden(
 
 
 @pytest.mark.parametrize("tema", TEMAN)
+@pytest.mark.scenario("001", "us3_s9")
 def test_us3_s9_menyns_och_sidfotens_lankfarger_har_kontrast_mot_bg(
     lankfarger: Callable[[Urval], list[str]],
     for_lite_kontrast: Callable[[list[str], str, str], dict[str, float]],

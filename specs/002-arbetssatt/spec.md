@@ -13,6 +13,8 @@ arbetsflödet kring en PR. Spec 001 beskriver webbplatsen och dess drift.
   flyttas hit från spec 001 med sina id och nummer (research R37 punkt 3). User story 1 och 2
   beskriver i efterhand det som redan är byggt. User story 3 är ny.
 - **Revision 2** (2026-12-19, issue #105): user story 4, arkitekturgrinden (research R42).
+- **Revision 3** (2026-12-20, issue #144): user story 5, testtäckning på fler nivåer och
+  täckning per krav (research R43, T288, T289).
 
 ## Gränsen mot spec 001
 
@@ -26,7 +28,9 @@ CDK. Gränsfallen avgjordes av ägaren 2026-12-14 (research R37 punkt 3).
 
 Användaren i den här specen är ägaren, som styr agenterna och mergar. Scenariernas id har
 specens nummer först, så att de inte förväxlas med scenarierna i spec 001. Testnamnen följer
-samma form: `test_002_us3_s1_...`.
+samma form: `test_002_us3_s1_...`. Från revision 3 märks varje scenariotest också med
+`@pytest.mark.scenario("<spec>", "<id>")`, till exempel `@pytest.mark.scenario("002", "us3_s1")`.
+Märkningen är det som räknas när ett test kopplas till ett scenario (research R43 punkt 5).
 
 ### User Story 1 - Granskning och parallella sessioner (Priority: P1)
 
@@ -134,6 +138,73 @@ temporärt git-repo, och grinden körs på `main` mot baslinjen.
 8. **Given** samma commit, **When** `make arkitekturmatt` körs två gånger, **Then** är
    rapporterna lika byte för byte.
 
+### User Story 5 - Testtäckning på fler nivåer och per krav (Priority: P2)
+
+Ägaren ser hur mycket av koden testerna kör på varje testnivå och totalt, också koden som
+körs i en egen process och TypeScript i webbläsaren. Ägaren ser också vilka
+acceptansscenarier och FR-krav som har tester och bevis, och vilken kod varje scenario kör.
+Sjunker den totala täckningen under baslinjen fallerar grinden. Varje PR får en kommentar med
+täckningen och arkitekturens mått på en sammanfattad nivå och en trend över de senaste
+mergarna.
+
+**Why this priority**: `make test` mäter i dag bara Python i `src/djpiggvar/` i samma
+process (91 % den 2026-12-20). Bygget, utvecklingsservern, skripten och TypeScript syns inte,
+och ingenting visar om varje scenario i specarna har ett test, fast regel 2 i `CLAUDE.md`
+kräver det. Agenterna skriver testerna, så ägaren behöver fakta om vad de täcker (research
+R43).
+
+**Independent Test**: Skripten testas med enhetstester mot små fixturer: en spec med
+scenarier och FR-krav, märkta tester och täckningsdata. Grinden körs på `main` mot
+baslinjen.
+
+**Acceptance Scenarios**:
+
+1. **Given** att `make test` och `make sajttest` har körts, **When** `make tackning` körs,
+   **Then** visar rapporten en rad per testnivå och en total, och täckningen av
+   `src/djpiggvar/ingangar/bygg.py`, som bygget i `tests/sajt` kör, är större än 0 %.
+2. **Given** att testerna i `tests/unit/` kör skript i `scripts/`, både i testprocessen och i
+   en underprocess med projektets Python, **When** `make tackning` körs, **Then** står
+   `scripts/` som en egen källa i rapporten, skild från `src/djpiggvar/`, och raderna som bara
+   underprocessen kör räknas som täckta.
+3. **Given** att den totala täckningen är lägre än i `config/tackning-baslinje.json`, **When**
+   `make tackningsgrind` körs, **Then** fallerar den och skriver den totala täckningen och
+   baslinjens värde.
+4. **Given** att den totala täckningen är högre än baslinjen, **When** `make tackningsgrind`
+   körs, **Then** lyckas den, skriver att täckningen blev bättre och lämnar baslinjen
+   oförändrad.
+5. **Given** att e2e-testerna har körts i Chromium, **When** `make tackning` körs, **Then**
+   visar rapporten nivån e2e med täckningen av utvecklingsservern i Python och av varje fil i
+   `frontend/src/*.ts`, och den totala täckningen som grinden jämför är densamma som utan
+   e2e.
+6. **Given** att ett test är märkt `@pytest.mark.scenario("002", "us4_s1")` och spec 002
+   user story 4 har scenario 1, **When** `make kravmatris` körs, **Then** står scenariot i
+   matrisen med antalet tester per testnivå och om något av testerna anropar
+   `bevis(page, ...)` med ett id som börjar med scenariots id.
+7. **Given** att ett scenario i en spec inte har något märkt test, **When** `make kravmatris`
+   körs, **Then** står scenariot som en lucka i matrisen och kommandot lyckas.
+8. **Given** att ett test är märkt med ett scenario som inte finns i specen, eller har ett
+   scenario-id i namnet som inte stämmer med märkningen, eller har ett scenario-id i namnet
+   men ingen märkning, **When** `make kravmatris` körs, **Then** står testet bland
+   avvikelserna med testets namn och skälet.
+9. **Given** att ett FR-krav inte nämns i något acceptansscenario, **When** `make kravmatris`
+   körs, **Then** står kravet som en lucka i matrisen, och varje annat FR-krav står med de
+   scenarier som nämner det.
+10. **Given** att `make test` har körts, **When** `make kravmatris` körs, **Then** visar
+    rapporten för varje scenario vilka filer i `src/djpiggvar/` dess tester kör, och för
+    varje fil vilka rader inget scenariotest kör.
+11. **Given** samma commit och samma täckningsdata, **When** `make kravmatris` körs två
+    gånger, **Then** är rapporterna lika byte för byte.
+12. **Given** att CI har kört täckningen, matrisen och arkitekturmåtten för en PR, **When**
+    jobbet `tackning` är klart, **Then** har PR:en en kommentar från CI med en tabell över
+    måtten i research R43 punkt 12, med PR:ens värde, värdet på `main` och skillnaden, och en
+    trendgraf i Mermaid över de senaste mergarna i `docs/matt/historik.json` och PR:ens värde.
+13. **Given** att PR:en redan har kommentaren med måtten, **When** en ny push har körts i CI,
+    **Then** är samma kommentar uppdaterad och ingen ny kommentar skriven.
+14. **Given** att en PR har mergats till `main`, **When** arbetsflödet *Bocka av* körs,
+    **Then** har `docs/matt/historik.json` fått en rad med merge-commiten, datumet, PR:ens
+    nummer och måtten från PR:ens sista körning, i samma commit som avbockningen, också när
+    PR:en inte bockar av någon uppgift.
+
 ### Edge Cases
 
 - En uppgift som bara formuleras om, eller som står ordagrant likadant på `main`, är ingen krock
@@ -145,6 +216,22 @@ temporärt git-repo, och grinden körs på `main` mot baslinjen.
   (research R42 punkt 13).
 - En ny kontext som inte finns i baslinjen räknas som en försämring tills baslinjen har
   uppdaterats med motivering (research R42 punkt 3).
+- Samma scenario-id, till exempel `us4_s1`, finns i både spec 001 och spec 002. Märkningen
+  med specens nummer avgör vilket scenario testet hör till (research R43 punkt 5).
+- Ett scenario som kontrolleras för hand (*Kontrolleras för hand … inget automatiskt test*)
+  står som manuellt i matrisen, inte som en lucka.
+- Ett skript som testerna kör med datorns `/usr/bin/python3` i stället för projektets Python
+  mäts inte, och rapporten säger inte att det är täckt (research R43 punkt 2).
+- Saknas täckningsdata för en nivå, till exempel e2e, står nivån som "inte körd" i
+  rapporten. Saknas data för `make test` eller `make sajttest` fallerar `make tackningsgrind`
+  med ett tydligt fel i stället för att jämföra en för låg siffra.
+- Går en testfil inte att samla in skriver `make kravmatris` ändå rapporten, namnger filen och
+  fallerar, så att ett insamlingsfel inte ser ut som luckor (research R43 punkt 6).
+- Har historiken färre mergar än trendens fönster visar grafen de som finns. Är den tom visar
+  kommentaren bara PR:ens värden och ingen graf. Saknas ett mått, till exempel e2e när
+  sajtjobbet hoppades över, står "saknas" i tabellen och historiken, och grafen visar det
+  senaste kända värdet för den mergen, eftersom sajtjobbet bara hoppas över när sajten inte
+  har ändrats (research R43 punkt 12). Saknas måttet i alla punkter visas inte linjen.
 
 ## Requirements *(mandatory)*
 
@@ -171,6 +258,30 @@ temporärt git-repo, och grinden körs på `main` mot baslinjen.
 - **FR-009**: Baslinjen MÅSTE vara en skyddad fil för autonoma sessioner (research R42 punkt 3).
 - **FR-010**: `make spar <scenario>` MÅSTE skriva ut anropen mellan kontexternas publicerade
   moduler under scenariots tester (research R42 punkt 1).
+- **FR-011**: Täckningen MÅSTE mätas också under `tests/sajt` och `tests/e2e` (bygget och
+  utvecklingsservern i testprocessen) och i underprocesserna där testerna kör skript i
+  `scripts/` med projektets Python, och slås ihop med `coverage combine`, utan nytt beroende
+  i Python (research R43 punkt 1).
+- **FR-012**: `make tackning` MÅSTE visa täckningen per testnivå och totalt, med
+  `src/djpiggvar/`, `scripts/` och `frontend/src/` som egna källor (research R43 punkt 2 och 3).
+- **FR-013**: `make tackningsgrind` MÅSTE fallera när den totala täckningen för `make test` och
+  `make sajttest` är lägre än baslinjen i `config/tackning-baslinje.json`. Täckningen från e2e
+  MÅSTE stå i rapporten men får inte påverka grinden (research R43 punkt 4).
+- **FR-014**: Baslinjen för täckningen MÅSTE vara en skyddad fil för autonoma sessioner och
+  ändras bara med `make tackningsbaslinje` och motivering i PR:en (research R43 punkt 4).
+- **FR-015**: `make kravmatris` MÅSTE visa varje acceptansscenario och FR-krav i
+  `specs/*/spec.md` med sina tester, bevis, luckor och avvikelser, och vilken kod varje
+  scenario kör. Matrisen är en rapport och MÅSTE lyckas också när den visar luckor (research
+  R43 punkt 6 och 7, ägarens beslut 2026-12-20).
+- **FR-016**: Varje test av ett acceptansscenario MÅSTE märkas med
+  `@pytest.mark.scenario("<spec>", "<id>")` och behålla scenariots id i namnet (research R43
+  punkt 5).
+- **FR-017**: Varje PR MÅSTE få en kommentar från CI med måtten i research R43 punkt 12,
+  jämförda med `main`, och en trendgraf, och kommentaren MÅSTE uppdateras i stället för att
+  upprepas (research R43 punkt 12 och 13, ägarens beslut 2026-12-20).
+- **FR-018**: Måtten för varje merge till `main` MÅSTE sparas i `docs/matt/historik.json` av
+  arbetsflödet *Bocka av*, och filen MÅSTE vara skyddad för autonoma sessioner (research R43
+  punkt 14).
 
 ## Success Criteria *(mandatory)*
 
@@ -181,6 +292,9 @@ temporärt git-repo, och grinden körs på `main` mot baslinjen.
   `research/` minskar jämfört med de tio PR:erna före #103.
 - **SC-004**: Efter tio PR:er med arkitekturgrinden har ingen PR mergats med en försämring av
   baslinjen utan motivering i beskrivningen.
+- **SC-005**: När PR:en för user story 5 är mergad har varje test med ett scenario-id i namnet
+  en märkning, och matrisen visar antalet luckor per spec, så att ägaren kan besluta om en
+  grind för luckorna (T290).
 
 ## Assumptions
 

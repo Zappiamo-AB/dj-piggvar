@@ -9,6 +9,7 @@ import argparse
 import os
 import shutil
 import subprocess
+from dataclasses import dataclass
 from pathlib import Path
 
 from djpiggvar.foretaget import las_foretagsuppgifter
@@ -20,9 +21,26 @@ from djpiggvar.prissattning import las_prisregler
 from djpiggvar.webbplats.tillampning.bygg import Kallor, bygg_sajt
 
 
+@dataclass(frozen=True)
+class Skripten:
+    """Valen för skripten: `kompilera_js` kompilerar TypeScript, och `source_maps` skriver
+    source maps bredvid skripten. Source maps behövs bara när testerna räknar om
+    TypeScript-täckningen till `frontend/src/` (research R43 punkt 3), så den driftsatta
+    sajten byggs utan."""
+
+    kompilera_js: bool = True
+    source_maps: bool = False
+
+
 def kor_bygget(
-    *, utkatalog: Path, innehall_katalog: Path, foretag_fil: Path, kompilera_js: bool = True
+    *,
+    utkatalog: Path,
+    innehall_katalog: Path,
+    foretag_fil: Path,
+    skripten: Skripten = Skripten(),
 ) -> list[Path]:
+    """Bygger sajten till utkatalogen. Förvalet för skripten kompilerar TypeScript utan
+    source maps, som den driftsatta sajten byggs."""
     rot = projektrot()
     if utkatalog.exists():
         shutil.rmtree(utkatalog)
@@ -38,20 +56,19 @@ def kor_bygget(
         faltregler=FALTREGLER,
     )
     sidor = bygg_sajt(kallor, utkatalog)
-    if kompilera_js:
-        _kompilera_typescript(rot, utkatalog)
+    if skripten.kompilera_js:
+        _kompilera_typescript(rot, utkatalog, source_maps=skripten.source_maps)
     return sidor
 
 
-def _kompilera_typescript(rot: Path, utkatalog: Path) -> None:
+def _kompilera_typescript(rot: Path, utkatalog: Path, *, source_maps: bool) -> None:
     npx = shutil.which("npx")
     if npx is None:
         raise RuntimeError("npx saknas: installera Node.js 22 för att bygga skripten.")
-    subprocess.run(
-        [npx, "tsc", "-p", "frontend/tsconfig.json", "--outDir", str(utkatalog / "js")],
-        cwd=rot,
-        check=True,
-    )
+    kommando = [npx, "tsc", "-p", "frontend/tsconfig.json", "--outDir", str(utkatalog / "js")]
+    if source_maps:
+        kommando.append("--sourceMap")
+    subprocess.run(kommando, cwd=rot, check=True)
 
 
 def main() -> None:
