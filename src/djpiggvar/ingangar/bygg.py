@@ -9,6 +9,7 @@ import argparse
 import os
 import shutil
 import subprocess
+from dataclasses import dataclass
 from pathlib import Path
 
 from djpiggvar.foretaget import las_foretagsuppgifter
@@ -20,15 +21,23 @@ from djpiggvar.prissattning import las_prisregler
 from djpiggvar.webbplats.tillampning.bygg import Kallor, bygg_sajt
 
 
+@dataclass(frozen=True)
+class Skripten:
+    """Valen för skripten: `kompilera_js` kompilerar TypeScript, och `source_maps` skriver
+    source maps bredvid skripten. Source maps behövs bara när testerna räknar om
+    TypeScript-täckningen till `frontend/src/` (research R43 punkt 3), så den driftsatta
+    sajten byggs utan."""
+
+    kompilera_js: bool = True
+    source_maps: bool = False
+
+
 def kor_bygget(
     *, utkatalog: Path, innehall_katalog: Path, foretag_fil: Path, **skripten: bool
 ) -> list[Path]:
-    """Bygger sajten till utkatalogen.
-
-    Nyckelorden för skripten: `kompilera_js` (förval sant) kompilerar TypeScript, och
-    `source_maps` (förval falskt) skriver source maps bredvid skripten. Source maps behövs
-    bara när testerna räknar om TypeScript-täckningen till `frontend/src/` (research R43
-    punkt 3), så den driftsatta sajten byggs utan."""
+    """Bygger sajten till utkatalogen. Nyckelorden för skripten är fälten i `Skripten`. Ett
+    okänt nyckelord, till exempel ett stavfel, ger TypeError innan bygget läser något."""
+    valen = Skripten(**skripten)
     rot = projektrot()
     if utkatalog.exists():
         shutil.rmtree(utkatalog)
@@ -44,8 +53,8 @@ def kor_bygget(
         faltregler=FALTREGLER,
     )
     sidor = bygg_sajt(kallor, utkatalog)
-    if skripten.get("kompilera_js", True):
-        _kompilera_typescript(rot, utkatalog, source_maps=skripten.get("source_maps", False))
+    if valen.kompilera_js:
+        _kompilera_typescript(rot, utkatalog, source_maps=valen.source_maps)
     return sidor
 
 
