@@ -18,6 +18,8 @@ arbetsflödet kring en PR. Spec 001 beskriver webbplatsen och dess drift.
 - **Revision 4** (2026-12-20, issue #144): grinden för luckorna i matrisen (research R43
   punkt 16–19, T290) och spårningen efter märkningen (research R43 punkt 20, T291). User
   story 4 får scenario 9 och user story 5 scenario 15–18.
+- **Revision 5** (2026-12-20, issue #144): user story 5 får scenario 19, en lucka i baslinjen
+  vars scenario har försvunnit ur specen (research R43 punkt 21, T301).
 
 ## Gränsen mot spec 001
 
@@ -225,6 +227,10 @@ baslinjen.
     e2e körs igen utan Chromium eller med ett urval som inte startar Chromium och
     `make tackning` körs, **Then** står TypeScript-täckningen som "inte körd" och inte som
     den gamla körningens siffra (T293).
+19. **Given** att en lucka i `config/kravmatris-baslinje.json` gäller ett scenario som inte
+    längre finns i specen, till exempel efter en omnumrering, **When** `make kravmatrisgrind`
+    körs, **Then** lyckas den, skriver att scenariot har försvunnit och inte att luckan är
+    stängd, ber om `make kravmatrisbaslinje` och lämnar baslinjen oförändrad (T301).
 
 ### Edge Cases
 

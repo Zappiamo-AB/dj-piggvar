@@ -204,3 +204,15 @@ efter merge av #146):
     kommandot och namnger specen och id:t, i stället för att svara "Inga anrop mellan
     kontexterna" (förgranskningen av #148). En förvald spec avböjdes av samma skäl som i punkt 5
     (*En markör per testfil med spec 001 som förval*).
+
+**En lucka vars scenario har försvunnit** (T301, agentgranskningen av #148):
+
+21. **Försvunnet scenario är inte en stängd lucka.** Grinden skrev "luckan är stängd" för
+    varje lucka i baslinjen som inte längre är en lucka, också när scenariot inte längre
+    finns i specen, till exempel efter en omnumrering. Det säger att ett test har tillkommit,
+    vilket inte är sant. Ägarens beslut 2026-12-20: grinden skriver "luckan är stängd" bara
+    när scenariot finns och har fått ett märkt test. En lucka vars scenario har försvunnit får
+    en egen rad som säger det. Grinden lyckas ändå och ber om `make kravmatrisbaslinje`, som
+    vid en stängd lucka, eftersom baslinjen bara blir mindre (spec 002 US5 scenario 19). En
+    grind som fallerar avböjdes: en omnumrering är ingen försämring, och den syns ändå i
+    PR:ens diff av specen och baslinjen.
