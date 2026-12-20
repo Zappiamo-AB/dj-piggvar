@@ -93,7 +93,10 @@ samma sätt som arkitekturgrinden (R42) ger fakta om strukturen.
     `tests/e2e`, så totalen finns inte i ett enda jobb. Förslaget är att båda jobben sparar
     sina täckningsdata som artefakter och att ett nytt jobb, `tackning`, som väntar på båda,
     slår ihop dem, kör `make tackningsgrind` och skriver rapporten och matrisen i jobbets
-    sammanfattning. Ändringen i `ci.yml` godkänns av ägaren innan den görs.
+    sammanfattning. Ändringen i `ci.yml` godkänns av ägaren innan den görs. Jobbet blir en
+    obligatorisk kontroll i rulesetet `main`, annars hindrar en röd grind inte merge
+    (förgranskningen av #146). Huvudagenten lägger till den med `gh api` efter merge, så att
+    PR:er som öppnats före jobbet inte blockeras (ägarens beslut 2026-12-20).
 
 **Måtten i varje PR** (ägarens beslut 2026-12-20, i samma PR som T288 och T289):
 
