@@ -50,7 +50,8 @@ dynamiska kontexter (R43).
 - Nytt beroende (R43 punkt 3): `v8-to-istanbul` blir ett utvecklingsberoende från npm. Det
   räknar om V8:s täckning från Chromium till rader i `frontend/src/*.ts` med hjälp av source
   maps. Utan det går täckningen bara att visa för den kompilerade JavaScript-koden, som
-  ingen granskar. Det körs bara lokalt och i CI med `npx --no-install`, aldrig i produktionen.
+  ingen granskar. Det körs bara lokalt och i CI, av `scripts/v8_till_istanbul.mjs` med
+  `node`, som importerar paketet från `node_modules`, aldrig i produktionen.
   Täckningen i Python kräver inget nytt beroende (R43 punkt 1).
 - **II Testerna först**: från revision 3 märks varje scenariotest med
   `@pytest.mark.scenario("<spec>", "<id>")` och behåller id:t i namnet (R43 punkt 5).
