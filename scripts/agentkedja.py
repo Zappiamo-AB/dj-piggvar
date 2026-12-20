@@ -18,6 +18,7 @@ Skriptet använder bara standardbiblioteket och körs med datorns egen `python3`
 from __future__ import annotations
 
 import dataclasses
+import os
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -115,11 +116,17 @@ def med_platserna(
     ]
 
 
+def efter_cd_till(malet: Path) -> set[Path]:
+    """Katalogen som `cd` går till, räknad både som bash gör (logiskt, där `l/..` tas bort som
+    text) och fysiskt genom länkarna, som `cd -P` gör. Hooken prövar båda."""
+    return {Path(os.path.normpath(malet)), malet.resolve()}
+
+
 def flyttad(enkelt: list[str], session: Session) -> Session:
     """Sessionen i katalogen som `cd` går till, räknat från varje katalog som den kan stå i."""
     mal = utan_flaggor(enkelt[1:])
     malet = Path(mal[0] if mal else "~").expanduser()
-    nya = sorted({(katalog / malet).resolve() for katalog in kataloger(session)})
+    nya = sorted({ny for katalog in kataloger(session) for ny in efter_cd_till(katalog / malet)})
     return dataclasses.replace(session, katalog=nya[0], efter_cd=tuple(nya[1:]))
 
 

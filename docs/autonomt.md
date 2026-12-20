@@ -176,7 +176,8 @@ relativ sökväg prövas från anropets katalog och från varje katalog som ett 
 samma kommando kan ha lett till, och efter `git -C`. Ett `cd` på översta nivån, utan parentes
 och variabler framför, som följs av `&&` flyttar katalogen för resten av kedjan med `&&`,
 eftersom resten bara körs när `cd` lyckades (T297). `cd src && echo x > pyproject.toml`
-skriver alltså `src/pyproject.toml` och tillåts. Efter `;`, `||`, `|` eller en parentes kan
+skriver alltså `src/pyproject.toml` och tillåts. Katalogen efter `cd` räknas både som bash
+gör, där `l/..` tas bort som text, och genom länkarna, och sökvägen prövas från båda. Efter `;`, `||`, `|` eller en parentes kan
 resten stå i katalogen före `cd`, och då prövas sökvägen därifrån också. `cd -`, `popd` och
 `cd` till en variabel nekas, eftersom hooken inte kan följa dem. `cp` och `ln` nekas bara när
 målet, eller källans namn i målet när det är en katalog, är skyddat. En skyddad fil får vara

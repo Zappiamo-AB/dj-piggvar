@@ -187,10 +187,17 @@ def specarna_med(rot: Path, scenario: str) -> list[str]:
     ]
 
 
+def med_specen(rot: Path, spec: str, scenario: str) -> Markning:
+    """Specen och id:t, när specen finns och har ett acceptansscenario med id:t."""
+    if spec not in specarna_med(rot, scenario):
+        raise SystemExit(f"Spec {spec} har inget acceptansscenario {scenario}, eller finns inte.")
+    return (spec, scenario)
+
+
 def scenariot(rot: Path, argumenten: list[str]) -> Markning:
     """Specen och id:t ur argumenten `[<spec>] <id>`. Utan spec ska id:t finnas i en enda spec."""
     if len(argumenten) == 2:
-        return (argumenten[0], argumenten[1])
+        return med_specen(rot, argumenten[0], argumenten[1])
     if len(argumenten) != 1:
         raise SystemExit("Ange scenariot som [<spec>] <id>, till exempel us2_s1 eller 002 us4_s1.")
     specarna = specarna_med(rot, argumenten[0])
