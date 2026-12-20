@@ -91,7 +91,7 @@ koden i `src/` Python, och grimp, som import-linter bygger på, ger samma grafer
 13. **Historiken.** Grinden fallerar på ett nytt par filer i olika kontexter över tröskeln.
     Ofta ändrade testfiler och ändringsfrekvensen per fil står bara i rapporten. `ingangar`
     räknas inte som kontext i paren (punkt 10). Avbockningarna känns igen på att meddelandet
-    börjar med `chore(tasks)`, och fönstret är de senaste 200 commitarna utan dem. Stora commits
+    börjar med `chore(tasks)`, och fönstret är de senaste 200 commitarna utan dem och utan merge-commits. Stora commits
     har inget tak. En historik med färre commits än
     fönstret ger mått på de commits som finns, och en grund klon
     (`git rev-parse --is-shallow-repository`) ger ett tydligt fel. Historikens trösklar står

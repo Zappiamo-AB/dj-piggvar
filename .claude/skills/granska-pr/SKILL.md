@@ -75,8 +75,9 @@ Gå igenom listan. Hoppa över punkter som inte berör PR:en.
   inte i CI, där granskningen startar samtidigt som jobbet och inte får läsa loggarna. Ett fynd
   är *Blockerande*. En ändrad `config/arkitektur-baslinje.json` ska vara motiverad i
   PR-beskrivningen, och en försämring utan motivering är *Blockerande*. Raden `Bättre:` utan
-  uppdaterad baslinje är ett *Förslag*. En ny `jscpd:ignore`, eller ett nytt sätt att skriva
-  baslinjen utöver `make arkitekturbaslinje`, är *Blockerande* även när grinden är grön.
+  uppdaterad baslinje är ett *Förslag*. En ny `jscpd:ignore`, en ny import under
+  `if TYPE_CHECKING:` som går runt en kontextgräns, eller ett nytt sätt att skriva baslinjen
+  utöver `make arkitekturbaslinje`, är *Blockerande* även när grinden är grön.
 - Svenska domänbegrepp enligt ordlistan, kodnamn utan å, ä och ö. Nya begrepp finns i ordlistan.
 - Nya beroenden är motiverade i planen eller research.
 - Inga hemligheter, personuppgifter eller riktiga företagsuppgifter i testdata.

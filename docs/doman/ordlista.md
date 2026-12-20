@@ -84,7 +84,7 @@ till domänen.
 | Ändringsfrekvens | `andringsfrekvens` | Antalet commits som har ändrat en fil i historikens fönster |
 | Par som ändras ihop | `par` | Två filer i olika kontexter som har ändrats i samma commit minst så ofta som tröskeln anger |
 | Spår | `spar` | Anropen mellan kontexternas publicerade moduler när ett scenarios tester körs |
-| Historikens fönster | `fonster` | De senaste commitarna som historiken räknar, utan avbockningarna. Grenens commits som inte finns på `main` räknas som en |
+| Historikens fönster | `fonster` | De senaste commitarna som historiken räknar, utan avbockningarna och merge-commits. Grenens commits som inte finns på `main` räknas som en |
 | Tröskel för par | `min_commits_par` | Hur många gemensamma commits som gör två filer i olika kontexter till ett par |
 | Tröskel för testfiler | `min_commits_testfil` | Hur många commits som gör en testfil ofta ändrad |
 | Ofta ändrad testfil | `ofta_andrade_testfiler` | En testfil som har ändrats i minst så många commits som tröskeln. Står bara i rapporten |
