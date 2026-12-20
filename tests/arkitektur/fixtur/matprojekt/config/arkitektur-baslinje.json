@@ -4,6 +4,12 @@
     "min_tokens": 50,
     "par": []
   },
+  "historik": {
+    "fonster": 200,
+    "min_commits_par": 5,
+    "min_commits_testfil": 20,
+    "par": []
+  },
   "ingangar": {
     "importerar": ["frakt", "kassa"]
   },

@@ -34,6 +34,10 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
    `doman` (ren Python), `tillampning` (användningsfall och portar) och `adaptrar` (DynamoDB, SES,
    Sanity, HTTP, filer). `ingangar/` är kompositionsroten. Kontexter talar bara via sina
    publicerade moduler (`<kontext>/__init__.py`). `make arkitektur` kontrollerar det.
+   `make arkitekturgrind` fallerar när arkitekturen blir sämre än baslinjen
+   `config/arkitektur-baslinje.json`: en ny cykel, en ny kontext i fan-in eller fan-out, ett nytt
+   par filer i olika kontexter som ändras ihop eller en ny dubblett (research R42, skillen
+   `arkitekturgrind`). Baslinjen ändras bara med `make arkitekturbaslinje` och motivering i PR:en.
 7. **Domänspråket är svenska** och följer ordlistan. Kodnamn utan å, ä och ö. Nya begrepp läggs in
    i ordlistan i samma PR.
 8. **Inga krossade fönster.** Inga varningar från ruff, mypy, tsc, Biome eller import-linter.
@@ -57,6 +61,10 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
 | `make dev` | Lokal server på http://localhost:8000 med API och mejlutkorg |
 | `make e2e` | Playwright mot den lokala servern, i Chromium och Firefox |
 | `make synth` | `cdk synth` |
+| `make arkitekturgrind` | Jämför arkitekturmåtten med baslinjen (ingår i `make check`) |
+| `make arkitekturmatt` | Arkitekturmåtten som JSON: strukturen, historiken och dubbletterna |
+| `make arkitekturbaslinje` | Skriv om baslinjen och behåll trösklarna, bara med motivering |
+| `make spar <scenario>` | Anropen mellan kontexterna när scenariots tester körs (`make spar us2_s1`) |
 
 ## Arbetsflöde
 
@@ -118,7 +126,7 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   Planering görs i Spec Kit, inte med den inbyggda `Plan`. Parallellt arbete på olika issues
   görs i egna sessioner med egna PR:er. Subagenterna har `CLAUDE.md` i kontexten och får
   skills förladdade med fältet `skills` (`kodhalsa`, `acceptanstester`,
-  `lager-och-kontexter` i `.claude/skills/`) och `code_health_review` (testskrivaren och
+  `lager-och-kontexter`, `arkitekturgrind` i `.claude/skills/`) och `code_health_review` (testskrivaren och
   implementeraren). En skill som ska förladdas får inte ha
   `disable-model-invocation`. En ändring i `.claude/agents/` gäller från nästa session.
   Subagenternas svar börjar med `Status:`. Ett svar med

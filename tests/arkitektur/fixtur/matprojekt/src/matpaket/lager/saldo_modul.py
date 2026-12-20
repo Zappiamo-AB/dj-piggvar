@@ -8,3 +8,18 @@ if TYPE_CHECKING:
 
 def saldo(vara: str) -> int:
     return len(vara)
+
+
+class Lagret:
+    """En publicerad klass med en vanlig metod, en staticmethod och en classmethod (T275)."""
+
+    @classmethod
+    def oppna(cls) -> "Lagret":
+        return cls()
+
+    @staticmethod
+    def hylla(vara: str) -> str:
+        return vara.upper()
+
+    def reservera(self, vara: str) -> int:
+        return len(vara)

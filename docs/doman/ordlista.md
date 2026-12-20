@@ -32,7 +32,6 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | Klocka | `Klocka` | Delad kärna | Port | Ger aktuell tidpunkt i UTC. Användningsfallen frågar den i stället för att läsa systemklockan, så att tester kan styra tiden |
 | Systemklocka | `Systemklocka` | Delad kärna | Adapter | Porten `Klocka` mot datorns klocka. Ger tiden nu i UTC (T070) |
 | Filutkorg | `FilUtkorg` | Utskick | Adapter | Porten `MejlSandare` för den lokala servern: sparar mejlen som `.eml` i `dist-dev/utkorg/` i stället för att skicka dem (T078) |
-| Belopp | `Belopp` | Delad kärna | Värdeobjekt | Ett heltal i kronor, exklusive eller inklusive moms |
 | Bokningsförfrågan | `Bokningsforfragan` | Förfrågningar | Aggregat | En förfrågan med kontakt, event, eventuell fakturering och ett omräknat prisförslag. Inte en bokning |
 | Referens | `Referens` | Förfrågningar | Värdeobjekt | `DP-` och sex tecken, till exempel `DP-7K3M9Q` |
 | Kontaktuppgifter | `Kontaktuppgifter` | Förfrågningar | Värdeobjekt | Namn, e-post, telefon och kundtyp |
@@ -68,3 +67,24 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | Fråga | `Fraga` | Innehåll | Värdeobjekt | En vanlig fråga med svar och ämne |
 | Företagsuppgifter | `Foretagsuppgifter` | Företaget | Värdeobjekt | Zappiamo AB:s uppgifter som visas på sajten och i mejlen |
 | Publicering | `publicering` | Webbplats | Process | Att bygga, kontrollera och driftsätta sajten efter en ändring i kod eller innehåll |
+
+## Arbetssättet
+
+Begrepp för arkitekturgrinden (spec 002 US4, research R42). De hör till utvecklingen, inte
+till domänen.
+
+| Begrepp | Kodnamn | Betydelse |
+|---------|---------|-----------|
+| Arkitekturgrind | `arkitekturgrind` | Kontrollen som jämför arkitekturmåtten med baslinjen och fallerar när något blir sämre |
+| Baslinje | `config/arkitektur-baslinje.json` | De godkända måtten och trösklarna. Ändras bara med motivering och är skyddad för autonoma sessioner |
+| Fan-in | `fan_in` | De kontexter som importerar en kontext |
+| Fan-out | `fan_out` | De kontexter som en kontext importerar |
+| Publicerad modul | `<kontext>/__init__.py` | Det enda andra kontexter får importera från en kontext |
+| Kompositionsrot | `ingangar` | Kopplar ihop användningsfall och adaptrar. Räknas inte som kontext i måtten |
+| Ändringsfrekvens | `andringsfrekvens` | Antalet commits som har ändrat en fil i historikens fönster |
+| Par som ändras ihop | `par` | Två filer i olika kontexter som har ändrats i samma commit minst så ofta som tröskeln anger |
+| Spår | `spar` | Anropen mellan kontexternas publicerade moduler när ett scenarios tester körs |
+| Historikens fönster | `fonster` | De senaste commitarna som historiken räknar, utan avbockningarna och merge-commits. Grenens commits som inte finns på `main` räknas som en |
+| Tröskel för par | `min_commits_par` | Hur många gemensamma commits som gör två filer i olika kontexter till ett par |
+| Tröskel för testfiler | `min_commits_testfil` | Hur många commits som gör en testfil ofta ändrad |
+| Ofta ändrad testfil | `ofta_andrade_testfiler` | En testfil som har ändrats i minst så många commits som tröskeln. Står bara i rapporten |

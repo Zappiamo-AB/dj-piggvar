@@ -1,7 +1,9 @@
 """Kassan importerar lagrets publicerade modul: kassa -> lager."""
 
-from matpaket.lager import saldo
+from matpaket.lager import Lagret, saldo
 
 
 def summa(vara: str) -> int:
-    return saldo(vara) * 2
+    lagret = Lagret.oppna()
+    Lagret.hylla(vara)
+    return saldo(vara) + lagret.reservera(vara)

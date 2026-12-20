@@ -34,8 +34,8 @@ koden i `src/` Python, och grimp, som import-linter bygger på, ger samma grafer
      En testfil som ändras i många commits bär troligen för många krav och kan delas. Läses
      med `git log --numstat` från ett eget skript, utan code-maat (som kräver Java).
    - *Spårningen under testerna*: en pytest-plugin räknar anropen till kontexternas publicerade
-     moduler medan testerna körs, per test. `make spar <scenario>` kör testerna för ett
-     acceptansscenario (`us1_s3`) och skriver ut anropen mellan kontexterna med antal, som
+     moduler medan testerna körs, summerat per scenario. `make spar <scenario>` kör testerna för ett
+     acceptansscenario (`us2_s1`) och skriver ut anropen mellan kontexterna med antal, som
      text. Det är agentens motsvarighet till Johanssons runtime spy: den visar vad ett
      scenario faktiskt anropar, vilket grimp inte kan.
    - *Dubbletter (jscpd)*: block som finns i flera filer, i Python och TypeScript. CodeScene
@@ -82,6 +82,33 @@ koden i `src/` Python, och grimp, som import-linter bygger på, ger samma grafer
     och `make arkitekturgrind` räknar med samma graf.
 11. **I CI** körs grinden som ett eget steg direkt efter import-linter i jobbet för lint och
     tester. Hela gitloggen behövs först med historiken (T274).
+
+**Preciseringar för andra PR:en** (ägarens beslut 2026-12-19, issue #142, T274, T275, T277, T281):
+
+12. **`gemensamt` är en kontext i måtten.** Larmet när `gemensamt` får fan-out väger tyngre
+    än bruset av att alla kontexter importerar den. import-linter förbjuder inte att
+    `gemensamt` importerar en kontext, så måttet är det enda som visar det.
+13. **Historiken.** Grinden fallerar på ett nytt par filer i olika kontexter över tröskeln.
+    Ofta ändrade testfiler och ändringsfrekvensen per fil står bara i rapporten. `ingangar`
+    räknas inte som kontext i paren (punkt 10). Avbockningarna känns igen på att meddelandet
+    börjar med `chore(tasks)`, och fönstret är de senaste 200 commitarna utan dem och utan merge-commits. Stora commits
+    har inget tak. En historik med färre commits än
+    fönstret ger mått på de commits som finns, och en grund klon
+    (`git rev-parse --is-shallow-repository`) ger ett tydligt fel. Historikens trösklar står
+    i baslinjen och behålls när baslinjen uppdateras, liksom tröskeln för jscpd (T281). I CI
+    hämtar jobbet med grinden hela gitloggen (`fetch-depth: 0`), godkänt av ägaren.
+    Grenens commits som inte finns på `main` (`origin/main..HEAD`) räknas som en enda commit,
+    som de blir efter squash-mergen, så att grinden mäter samma historik i CI, lokalt och på
+    `main` (ägarens beslut 2026-12-20). Saknas `origin/main`, som i ett temporärt repo, räknas
+    varje commit för sig.
+14. **Spårningen.** `make spar <scenario>` kör de tester som pytest kör i samma process, inte
+    Playwright-testerna i `tests/e2e/`. Bara anrop där anroparen ligger i en kontext eller i
+    `ingangar` skrivs ut, inte anrop direkt från ett test. Exemplet i spec 002 US4 scenario 5
+    är `us2_s1`, eftersom testet för `us1_s3` anropar `prissattning` direkt och inte ger
+    några anrop mellan kontexterna. Ett scenario utan sådana anrop ger raden "Inga anrop
+    mellan kontexterna".
+15. **Agenterna.** En ny skill, `arkitekturgrind`, förladdas hos implementeraren och
+    `forgranskare` (T277).
 
 **Beroenden**: grimp finns redan i `uv.lock` genom import-linter och blir ett direkt
 utvecklingsberoende, eftersom skriptet använder det själv. jscpd är nytt, ett

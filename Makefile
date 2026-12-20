@@ -1,5 +1,5 @@
 # DJ Piggvar – vanliga kommandon (quickstart.md). Kör `make help` för en lista.
-.PHONY: help install check lint typecheck arkitektur arkitekturmatt arkitekturgrind test sajttest build dev e2e lighthouse synth validera
+.PHONY: help install check lint typecheck arkitektur arkitekturmatt arkitekturbaslinje arkitekturgrind spar test sajttest build dev e2e lighthouse synth validera
 
 INNEHALL ?= ogonblicksbild
 
@@ -30,15 +30,29 @@ typecheck:  ## mypy --strict och tsc
 arkitektur:  ## Arkitekturkontrollen (constitution VIII)
 	uv run lint-imports
 
-# Rapporten skrivs till stdout, så att baslinjen kan skapas med
-# `make arkitekturmatt > config/arkitektur-baslinje.json` (research R42 punkt 9).
-arkitekturmatt:  ## Arkitekturmåtten som JSON: kontexternas beroenden, cykler och dubbletter
+# Scenariot till `make spar` står som ett mål efter `spar`, till exempel `make spar us2_s1`.
+# Det tas ur målen och får ett tomt recept, så att make inte försöker bygga det (T275).
+ifeq (spar,$(firstword $(MAKECMDGOALS)))
+  SCENARIO := $(wordlist 2,$(words $(MAKECMDGOALS)),$(MAKECMDGOALS))
+  $(eval $(SCENARIO):;@:)
+endif
+
+# Rapporten skrivs till stdout (research R42 punkt 9).
+arkitekturmatt:  ## Arkitekturmåtten som JSON: beroenden, cykler, dubbletter och historik
 	$(KRAV_NODE_MODULES)
 	@uv run python scripts/arkitekturmatt.py
+
+# Skriptet läser trösklarna i baslinjen innan det skriver den, så de behålls (T281).
+arkitekturbaslinje:  ## Skriv måtten till baslinjen, med trösklarna kvar (motivera i PR:en)
+	$(KRAV_NODE_MODULES)
+	uv run python scripts/arkitekturmatt.py --skriv-baslinjen
 
 arkitekturgrind:  ## Jämför arkitekturmåtten med config/arkitektur-baslinje.json (research R42)
 	$(KRAV_NODE_MODULES)
 	uv run python scripts/arkitekturgrind.py
+
+spar:  ## Anropen mellan kontexterna när ett scenarios tester körs: make spar us2_s1
+	@uv run python scripts/spar.py $(SCENARIO)
 
 validera:  ## Validera konfigurationen (prisregler, företagsuppgifter, text-id)
 	uv run python -m djpiggvar.ingangar.validera
