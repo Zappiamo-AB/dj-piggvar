@@ -328,3 +328,20 @@ def test_002_us4_s9_id_i_en_spec_spars_med_och_utan_spec(
     resultat = _spara(projekt_med_specarna, *specen, "us9_s1")
 
     assert _antalet_anrop_till_boka(resultat) == 3
+
+
+@pytest.mark.scenario("002", "us4_s9")
+@pytest.mark.parametrize("spec", ["001", "003"])
+def test_002_us4_s9_spec_utan_id_fallerar_och_namnger_specen_och_id(
+    spec: str, projekt_med_specarna: Path
+) -> None:
+    """Spec 001 har inte `us9_s1`, och spec 003 finns inte. Inga tester ska inte se ut som
+    ett scenario utan anrop mellan kontexterna."""
+    resultat = _spara(projekt_med_specarna, spec, "us9_s1")
+
+    utskriften = resultat.stdout + resultat.stderr
+    assert resultat.returncode != 0, utskriften
+    assert _har_ordet(utskriften, spec), utskriften
+    assert _har_ordet(utskriften, "us9_s1"), utskriften
+    assert INGA_ANROP not in utskriften, utskriften
+    assert "Traceback" not in utskriften, utskriften

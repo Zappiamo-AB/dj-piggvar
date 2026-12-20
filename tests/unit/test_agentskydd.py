@@ -549,6 +549,15 @@ def test_cd_utan_och_eller_i_en_parentes_flyttar_inte_katalogen_for_resten(
     assert _bash(kommando, projekt) is not None
 
 
+def test_cd_genom_en_lank_foljs_som_i_bash_och_inte_fysiskt(projekt: Path) -> None:
+    """Bash följer `cd l/..` logiskt, tillbaka till worktreen, inte till länkens förälder."""
+    utanfor = projekt.parent / "utanfor"
+    utanfor.mkdir()
+    (projekt / "l").symlink_to(utanfor)
+
+    assert _bash("cd l/.. && echo x > pyproject.toml", projekt) is not None
+
+
 @pytest.mark.parametrize(
     "kommando",
     [
