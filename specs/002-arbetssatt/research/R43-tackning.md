@@ -84,6 +84,33 @@ samma sätt som arkitekturgrinden (R42) ger fakta om strukturen.
     slår ihop dem, kör `make tackningsgrind` och skriver rapporten och matrisen i jobbets
     sammanfattning. Ändringen i `ci.yml` godkänns av ägaren innan den görs.
 
+**Måtten i varje PR** (ägarens beslut 2026-12-20, i samma PR som T288 och T289):
+
+12. **En sammanfattad tabell och trendgrafer.** Måtten i kommentaren är:
+    - total täckning i Python för `make test` och `make sajttest` (grindens tal, punkt 4),
+    - täckningen av `frontend/src/*.ts` från e2e,
+    - antalet scenarier med test, antalet luckor och antalet avvikelser i matrisen,
+    - antalet cykler mellan kontexter, antalet beroenden mellan kontexter (kanter i
+      importgrafen, R42 punkt 7), antalet par som ändras ihop och antalet dubblerade block.
+
+    Tabellen har PR:ens värde, värdet från den senaste raden i historiken (`main`) och
+    skillnaden. Trenden ritas med Mermaid (`xychart-beta`), som GitHub visar i kommentarer
+    utan bilder eller andra värdar: en graf för täckningen i procent och en för
+    arkitekturens antal, över de senaste 20 mergarna och PR:ens värde. Kommentaren länkar
+    till jobbets sammanfattning med de fullständiga rapporterna. Ett mått ensamt säger för
+    lite och alla mått blir för mycket bredvid resten av PR:en.
+13. **En kommentar från CI som uppdateras.** Jobbet `tackning` (punkt 11) skriver
+    kommentaren och känner igen den på en dold markör, så att en ny push uppdaterar samma
+    kommentar. Den skrivs också på PR:er från autonoma sessioner och rör inte beskrivningen,
+    som huvudagenten skriver. Jobbet behöver rätten att skriva kommentarer på PR:en, och
+    ändringen i `ci.yml` godkänns av ägaren.
+14. **Historiken i en fil i repot.** *Bocka av* lägger efter varje merge till en rad i
+    `docs/matt/historik.json` med merge-commiten, datumet, PR:ens nummer och måtten från
+    jobbet `tackning` i PR:ens sista körning, i samma commit som avbockningen. Finns ingen
+    uppgift att bocka av görs commiten ändå. Filen är skyddad för autonoma sessioner, som
+    baslinjerna, så att en session inte kan skriva om trenden. Artefakter i CI försvinner
+    efter 90 dagar, och att räkna om gamla commits tar för lång tid.
+
 **Motivering**: coverage.py har redan stöd för underprocesser och kontexter, så punkt 1, 2
 och 8 kräver inget nytt beroende. En spärrhake på totalen hindrar att täckningen sjunker utan
 att någon ser det, utan att kräva en siffra som testerna inte når i dag. Märkningen löser
@@ -105,6 +132,9 @@ grinden inte fäller `main` första dagen.
   testfil kan blanda scenarier.
 - *Testets mapp avgör specen.* Avböjt: regeln är implicit och bryts lätt.
 - *En grind för luckorna i matrisen direkt.* Ägaren valde rapporten först (punkt 7).
+- *Måtten i PR-beskrivningen eller bara i jobbets sammanfattning.* Avböjt: beskrivningen
+  skrivs av huvudagenten och sammanfattningen kräver ett klick till Actions.
+- *Trenden ur artefakter eller omräknad ur gitloggen.* Avböjt (punkt 14).
 
 **Utanför den här PR:en**: `make spar <scenario>` (R42 punkt 14) väljer tester efter
 namnet och kan därför välja tester från båda specarna när id:t finns i båda. Att låta

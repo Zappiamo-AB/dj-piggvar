@@ -143,7 +143,9 @@ temporärt git-repo, och grinden körs på `main` mot baslinjen.
 Ägaren ser hur mycket av koden testerna kör på varje testnivå och totalt, också koden som
 körs i en egen process och TypeScript i webbläsaren. Ägaren ser också vilka
 acceptansscenarier och FR-krav som har tester och bevis, och vilken kod varje scenario kör.
-Sjunker den totala täckningen under baslinjen fallerar grinden.
+Sjunker den totala täckningen under baslinjen fallerar grinden. Varje PR får en kommentar med
+täckningen och arkitekturens mått på en sammanfattad nivå och en trend över de senaste
+mergarna.
 
 **Why this priority**: `make test` mäter i dag bara Python i `src/djpiggvar/` i samma
 process (91 % den 2026-12-20). Bygget, utvecklingsservern, skripten och TypeScript syns inte,
@@ -192,6 +194,16 @@ baslinjen.
     varje fil vilka rader inget scenariotest kör.
 11. **Given** samma commit och samma täckningsdata, **When** `make kravmatris` körs två
     gånger, **Then** är rapporterna lika byte för byte.
+12. **Given** att CI har kört täckningen, matrisen och arkitekturmåtten för en PR, **When**
+    jobbet `tackning` är klart, **Then** har PR:en en kommentar från CI med en tabell över
+    måtten i research R43 punkt 12, med PR:ens värde, värdet på `main` och skillnaden, och en
+    trendgraf i Mermaid över de senaste mergarna i `docs/matt/historik.json` och PR:ens värde.
+13. **Given** att PR:en redan har kommentaren med måtten, **When** en ny push har körts i CI,
+    **Then** är samma kommentar uppdaterad och ingen ny kommentar skriven.
+14. **Given** att en PR har mergats till `main`, **When** arbetsflödet *Bocka av* körs,
+    **Then** har `docs/matt/historik.json` fått en rad med merge-commiten, datumet, PR:ens
+    nummer och måtten från PR:ens sista körning, i samma commit som avbockningen, också när
+    PR:en inte bockar av någon uppgift.
 
 ### Edge Cases
 
@@ -213,6 +225,9 @@ baslinjen.
 - Saknas täckningsdata för en nivå, till exempel e2e, står nivån som "inte körd" i
   rapporten. Saknas data för `make test` eller `make sajttest` fallerar `make tackningsgrind`
   med ett tydligt fel i stället för att jämföra en för låg siffra.
+- Har historiken färre mergar än trendens fönster visar grafen de som finns. Är den tom visar
+  kommentaren bara PR:ens värden och ingen graf. Saknas ett mått, till exempel e2e när
+  sajtjobbet hoppades över, står "saknas" i tabellen och punkten utelämnas i grafen.
 
 ## Requirements *(mandatory)*
 
@@ -257,6 +272,12 @@ baslinjen.
 - **FR-016**: Varje test av ett acceptansscenario MÅSTE märkas med
   `@pytest.mark.scenario("<spec>", "<id>")` och behålla scenariots id i namnet (research R43
   punkt 5).
+- **FR-017**: Varje PR MÅSTE få en kommentar från CI med måtten i research R43 punkt 12,
+  jämförda med `main`, och en trendgraf, och kommentaren MÅSTE uppdateras i stället för att
+  upprepas (research R43 punkt 12 och 13, ägarens beslut 2026-12-20).
+- **FR-018**: Måtten för varje merge till `main` MÅSTE sparas i `docs/matt/historik.json` av
+  arbetsflödet *Bocka av*, och filen MÅSTE vara skyddad för autonoma sessioner (research R43
+  punkt 14).
 
 ## Success Criteria *(mandatory)*
 
