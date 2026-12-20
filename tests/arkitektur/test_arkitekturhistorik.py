@@ -44,7 +44,8 @@ TESTFILEN = "tests/unit/test_kassa.py"
 
 PAR_OVER_TROSKELN = 5  # minst 5 gemensamma commits (R42 punkt 4)
 PAR_UNDER_TROSKELN = 4
-TESTFIL_OVER_TROSKELN = 21  # fler än 20 (spec 002 US4 scenario 4) och minst 20 (R42 punkt 4)
+# Minst så många commits som tröskeln (spec 002 US4 scenario 4), som är 20 (R42 punkt 4).
+TESTFIL_PA_TROSKELN = 20
 TESTFIL_UNDER_TROSKELN = 19
 
 
@@ -195,15 +196,15 @@ def test_filer_som_inte_ar_i_olika_kontexter_ar_inget_par(
 
 
 def test_us4_s4_ofta_andrad_testfil_listas_med_antalet_commits(repot: Repot) -> None:
-    repot.andra([TESTFILEN], TESTFIL_OVER_TROSKELN)
+    repot.andra([TESTFILEN], TESTFIL_PA_TROSKELN)
 
     testfilerna = repot.historiken()["ofta_andrade_testfiler"]
 
-    assert testfilerna == [{"fil": TESTFILEN, "antal_commits": TESTFIL_OVER_TROSKELN}]
+    assert testfilerna == [{"fil": TESTFILEN, "antal_commits": TESTFIL_PA_TROSKELN}]
 
 
 def test_ofta_andrad_testfil_faller_inte_grinden(repot: Repot) -> None:
-    repot.andra([TESTFILEN], TESTFIL_OVER_TROSKELN)
+    repot.andra([TESTFILEN], TESTFIL_PA_TROSKELN)
 
     resultat = repot.grinden()
 
@@ -334,7 +335,7 @@ def test_en_grund_klon_ger_ett_tydligt_fel(skript: str, repot: Repot, tmp_path: 
 
 def test_us4_s8_samma_commit_ger_samma_historik_byte_for_byte(repot: Repot) -> None:
     repot.andra([KASSA, LAGER], PAR_OVER_TROSKELN)
-    repot.andra([TESTFILEN], TESTFIL_OVER_TROSKELN)
+    repot.andra([TESTFILEN], TESTFIL_PA_TROSKELN)
 
     forsta = repot.kor_skript("arkitekturmatt", repot.katalog)
     andra = repot.kor_skript("arkitekturmatt", repot.katalog)
