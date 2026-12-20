@@ -684,14 +684,17 @@ def fragan_i(enkelt: list[str], session: Session) -> str:
 
 
 def fragan_i_anropet(anrop: Mapping[str, Any], session: Session) -> str:
-    """Frågan till ägaren i ett Bash-anrop, eller tom text."""
+    """Frågan till ägaren i ett Bash-anrop, eller tom text. Kedjan följs som när anropet
+    prövas, så att ett `cd` före `&&` flyttar katalogen som frågan räknas från."""
     indata = anrop.get("tool_input")
     if anrop.get("tool_name") != "Bash" or not isinstance(indata, dict):
         return ""
+    kommando = str(indata.get("command", ""))
     fragor = []
-    for enkelt in enkla_kommandon(str(indata.get("command", ""))) or []:
-        fragor.append(fragan_i(enkelt, session))
-        session = efter_cd(enkelt, session)
+    kedjan = Kedjan(session, session)
+    for enkelt, platsen in med_platserna(enkla_kommandon(kommando) or [], ord_i(kommando) or []):
+        fragor.append(fragan_i(enkelt, kedjan.nu))
+        kedjan = efter_kommandot(kedjan, enkelt, platsen, efter_cd)
     return next((fraga for fraga in fragor if fraga), "")
 
 
