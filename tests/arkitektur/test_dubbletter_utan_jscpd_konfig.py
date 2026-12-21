@@ -5,14 +5,17 @@ git-repo. Ingen av filerna är skyddad, så en sådan fil i repots rot eller i p
 (`--rot`) får inte ändra vilka dubbletter rapporten och grinden hittar (fynd i
 förgranskningen av PR #143). Kommentarerna `jscpd:ignore` prövas inte här (T280).
 
-Skripten körs med repots rot som arbetskatalog. Testerna som lägger en fil där tar bort den
-efteråt, och fallerar i stället för att skriva över en fil som redan finns.
+Skripten läser repots rot ur sin egen sökväg och körs med den som arbetskatalog. Testerna
+som prövar en fil i repots rot kör därför en kopia av `scripts/` i en egen katalog, med
+repots `node_modules`, och lägger filen i kopians rot. Repots rot ändras aldrig, så testerna
+kan köras parallellt (T324, research R47 punkt 1).
 """
 
 import json
+import shutil
 import subprocess
-from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+import sys
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -95,23 +98,33 @@ def _gor_till_git_repo(projekt: Path) -> None:
     subprocess.run(["git", "init", "--quiet", str(projekt)], check=True, capture_output=True)
 
 
-def _ta_bort_katalogen_om_den_ar_ny(katalog: Path, var_ny: bool) -> None:
-    if var_ny:
-        katalog.rmdir()
+def _kopia_av_repots_rot(katalog: Path) -> Path:
+    """En egen rot med en kopia av `scripts/` och en länk till repots `node_modules`."""
+    kopia = katalog / "repot"
+    shutil.copytree(
+        ROT / "scripts", kopia / "scripts", ignore=shutil.ignore_patterns("__pycache__")
+    )
+    (kopia / "node_modules").symlink_to(ROT / "node_modules", target_is_directory=True)
+    return kopia
 
 
-@contextmanager
-def _tillfallig_fil_i_repots_rot(fil: str, text: str) -> Iterator[None]:
-    """Lägger filen i repots rot under testet och tar bort den, och en ny katalog, efteråt."""
-    sokvag = ROT / fil
-    assert not sokvag.exists(), f"{fil} finns redan i repots rot, så testet kan inte pröva den"
-    ny_katalog = not sokvag.parent.exists()
-    _skriv(sokvag, text)
-    try:
-        yield
-    finally:
-        sokvag.unlink()
-        _ta_bort_katalogen_om_den_ar_ny(sokvag.parent, ny_katalog)
+def _kor_fran_kopian(skript: str, kopia: Path, projekt: Path) -> subprocess.CompletedProcess[str]:
+    """Kör kopians `scripts/<skript>.py` mot projektet, med kopian som arbetskatalog."""
+    return subprocess.run(
+        [
+            sys.executable,
+            str(kopia / "scripts" / f"{skript}.py"),
+            "--rot",
+            str(projekt),
+            "--paket",
+            "matpaket",
+        ],
+        cwd=kopia,
+        capture_output=True,
+        text=True,
+        timeout=180,
+        check=False,
+    )
 
 
 @dataclass(frozen=True)
@@ -133,12 +146,13 @@ def projektet(
 @pytest.mark.parametrize("skript", sorted(KONTROLLER))
 @pytest.mark.parametrize("fil", JSCPD_KONFIGFILER)
 def test_en_jscpd_konfig_i_repots_rot_doljer_inga_dubbletter(
-    fil: str, skript: str, projektet: Projektet
+    fil: str, skript: str, projektet: Projektet, tmp_path: Path
 ) -> None:
+    kopia = _kopia_av_repots_rot(tmp_path)
     filer = projektet.lagg_till_dubblett(projektet.katalog, "python")
+    _skriv(kopia / fil, IGNORERA_SRC)
 
-    with _tillfallig_fil_i_repots_rot(fil, IGNORERA_SRC):
-        resultat = projektet.kor_skript(skript, projektet.katalog)
+    resultat = _kor_fran_kopian(skript, kopia, projektet.katalog)
 
     KONTROLLER[skript](resultat, filer)
 

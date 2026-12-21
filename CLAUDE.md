@@ -64,7 +64,8 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
 |----------|-----|
 | `make install` | Installera allt (uv, npm, Chromium, Firefox och WebKit) |
 | `make check` | Lint, typkontroll, arkitektur, tester och sajttester |
-| `make test` | Enhets-, integrations- och arkitekturtester med täckning |
+| `make check-dok` | Lint, kravmatrisgrinden och unika uppgifts-id, för ändringar som bara rör `specs/`, `docs/` och `CLAUDE.md` (research R47) |
+| `make test` | Enhets-, integrations- och arkitekturtester med täckning, enhets- och arkitekturtesterna parallellt |
 | `make build` | Bygg `dist/` från ögonblicksbilden (`INNEHALL=sanity` för Sanity) |
 | `make dev` | Lokal server på http://localhost:8000 med API och mejlutkorg |
 | `make e2e` | Playwright mot den lokala servern, i Chromium och Firefox |

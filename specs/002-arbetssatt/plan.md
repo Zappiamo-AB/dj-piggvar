@@ -62,6 +62,10 @@ dynamiska kontexter (R43).
 - Nytt beroende (R46 punkt 2): `aws-cdk` blir ett utvecklingsberoende från npm med exakt
   version. Klienten användes redan med `npx --yes aws-cdk@2`, som hämtade den senaste
   versionen vid varje driftsättning. Den körs bara lokalt och i CI, aldrig i produktionen.
+- Nytt beroende (R47 punkt 1): `pytest-xdist` blir ett utvecklingsberoende. Det kör
+  enhets- och arkitekturtesterna på alla kärnor, så att `make check` går ungefär 80 sekunder
+  fortare. Utan det väntar varje session, och varje autonom session som vill sluta, på
+  testerna i följd. Det körs bara lokalt och i CI, aldrig i produktionen.
 - **II Testerna först**: från revision 3 märks varje scenariotest med
   `@pytest.mark.scenario("<spec>", "<id>")` och behåller id:t i namnet (R43 punkt 5).
 
