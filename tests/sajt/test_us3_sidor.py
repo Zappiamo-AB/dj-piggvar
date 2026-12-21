@@ -29,18 +29,28 @@ def _dokument() -> dict[str, dict]:
     return {d["id"]: d for d in json.loads(EVENTTYPER.read_text(encoding="utf-8"))}
 
 
+def _texter_pa_sidan(dokument: dict) -> list[str]:
+    """Rubriken, ingressen, sektionsrubrikerna och alla stycken i ett eventtypsdokument."""
+    sektioner = dokument["sektioner"]
+    sektionsrubriker = [sektion["rubrik"]["sv"] for sektion in sektioner]
+    stycken = [stycke["sv"] for sektion in sektioner for stycke in sektion["stycken"]]
+    return [dokument["rubrik"]["sv"], dokument["ingress"]["sv"], *sektionsrubriker, *stycken]
+
+
+def _andra_eventtypers_ingresser(eventtyp: str) -> list[str]:
+    return [d["ingress"]["sv"] for id_, d in _dokument().items() if id_ != eventtyp]
+
+
 @pytest.mark.scenario("001", "us3_s1")
 @pytest.mark.parametrize("eventtyp", ADRESSER)
 def test_us3_s1_eventtypsidans_innehall_finns_i_html_utan_javascript(
     eventtyp: str, html_sidor: dict[str, str]
 ) -> None:
     sida = _sida(html_sidor, ADRESSER[eventtyp])
-    dokument = _dokument()[eventtyp]
 
-    assert dokument["rubrik"]["sv"] in sida
-    assert dokument["ingress"]["sv"] in sida
-    for sektion in dokument["sektioner"]:
-        assert sektion["rubrik"]["sv"] in sida
+    saknas = [text for text in _texter_pa_sidan(_dokument()[eventtyp]) if text not in sida]
+
+    assert saknas == []
 
 
 @pytest.mark.scenario("001", "us3_s1")
@@ -64,12 +74,14 @@ def test_us3_s4_eventtypsidan_lankar_till_kalkylatorn_med_eventtypen_forvald(
 
 
 @pytest.mark.scenario("001", "us3_s4")
-def test_us3_s4_varje_eventtyp_har_egen_text() -> None:
-    ingresser = {_dokument()[e]["ingress"]["sv"] for e in ADRESSER}
-    rubriker = {_dokument()[e]["rubrik"]["sv"] for e in ADRESSER}
+@pytest.mark.parametrize("eventtyp", ADRESSER)
+def test_us3_s4_varje_eventtypsida_har_egen_text(eventtyp: str, html_sidor: dict[str, str]) -> None:
+    sida = _sida(html_sidor, ADRESSER[eventtyp])
 
-    assert len(ingresser) == len(ADRESSER)
-    assert len(rubriker) == len(ADRESSER)
+    andras = [text for text in _andra_eventtypers_ingresser(eventtyp) if text in sida]
+
+    assert _dokument()[eventtyp]["ingress"]["sv"] in sida
+    assert andras == []
 
 
 @pytest.mark.scenario("001", "us3_s4")

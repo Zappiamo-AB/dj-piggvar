@@ -1,4 +1,5 @@
-"""Hero-rubriken i designsystemets CSS bryter långa ord utan avstavning (FR-054, SC-012, T166)."""
+"""Hero-rubriken i designsystemets CSS bryter långa ord utan avstavning (FR-054, SC-012,
+T302–T305)."""
 
 import re
 from pathlib import Path
