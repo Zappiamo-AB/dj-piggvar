@@ -99,6 +99,11 @@ beslut 2026-12-15).
   gäller. Utan JavaScript svarar API:t med en egen sida med samma fråga och samma två val, och
   med beskedet att den första förfrågan gäller om besökaren inte svarar ja. Dialogens och sidans
   texter finns i `content/sv/ui.toml`.
+- Taket för bekräftelser (revision 11, FR-059, US2-15): när förfrågan är sparad över taket
+  visar kvittot, med och utan JavaScript, referensnumret och texten "Förfrågan är skickad,
+  men vi kan inte skicka någon bekräftelse via mejl just nu. Spara referensnumret. DJ Piggvar
+  svarar som vanligt." i stället för att en bekräftelse kommer via mejl. Texten finns i
+  `content/sv/ui.toml`.
 
 ## Områdessidor (FR-046, research R26)
 
