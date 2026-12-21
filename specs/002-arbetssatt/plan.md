@@ -25,7 +25,7 @@ Detaljer och alternativ står i [research.md](./research.md), ett beslut per fil
 arbetsflödena kör dem utan `uv sync` (R33). Bash i `agent/`.
 **Primary Dependencies**: GitHub Actions, `gh`, Claude Code (agenter, hooks, skills),
 CodeScene-MCP:n, nono (sandlådan, R34), 1Password CLI. Lägsta versioner på datorn (R44):
-nono 0.84.0 (`agent/start.sh` stannar om den är äldre och varnar om den är nyare än den
+nono 0.84.0 (starten stannar i `scripts/agentstart.py` om den är äldre och varnar om den är nyare än den
 prövade), uv enligt `required-version` i `pyproject.toml` (samma version i CI), Node.js 22,
 1Password CLI 2.44.0, Claude Code 2.1.352 och `cs-mcp` 1.5.28. Python 3.13 med
 `.python-version` (R43 punkt 15). Skript som körs med datorns `/usr/bin/python3` ska
