@@ -89,7 +89,7 @@ nedan och jämföra resultatet med förväntade belopp.
 14. *(Ny i revision 11.)* **Given** besökaren väljer eventtypen klubb, 4 timmar och postnummer i
     Norrköpings kommun, **When** kalkylatorn och prisförslaget visas, **Then** visas inga
     tillval, grundpaketet anges som DJ och 3 timmars spelning utan DJ-bänk, och raderna är
-    grundpaket 4 000 kr, 1 extra timme 1 000 kr och "Resa inom Östergötland" 1 250 kr, med
+    grundpaket 4 000 kr, en extra timme 1 000 kr och "Resa inom Östergötland" 1 250 kr, med
     totalsumman 6 250 kr inkl. moms. Byter besökaren till en annan eventtyp visas tillvalen
     igen.
 15. *(Ny i revision 11.)* **Given** eventtypen klubb, 3 timmar, postnummer i Göteborgs kommun

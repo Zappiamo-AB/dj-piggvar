@@ -143,6 +143,7 @@ tabellen i data-model.md §4. Gör om US1-1 och US1-9 med JavaScript avstängt.
 ### Klubb utan tillval (ägarens beslut 2026-12-21)
 
 - [ ] T326 [US1] Ägarens beslut 2026-12-21: "boka DJ till klubb ska ta bort alla tillval (klubben kommer ha utrustning) och att man bara fyller i övriga saker i prisförfrågan". Väljer besökaren eventtypen klubb på Pris och boka visas inga tillval, och förfrågan innehåller bara de övriga fälten. Servern räknar priset utan tillval för klubb och ignorerar tillval som ändå skickas (princip: priset räknas alltid om på servern). Utan JavaScript ska formuläret fortfarande fungera. Specen ändras först (ny revision, FR och acceptansscenario för US1 och US2), och där avgör ägaren om grundpaketets DJ-bänk och frakten i resekostnaden gäller för klubb. Meningen om tillvalen på klubbens eventtypsida är redan borttagen (#162). Stycket om grundpaketet (`tests/data/innehall/eventtyp.json`, `klubb`) ändras i samma PR om ägaren beslutar att DJ-bänken inte ingår för klubb. Acceptanstest med `bevis` *(Tillagd 2026-12-21.)*
+- [ ] T330 [US1] Raden för extra timmar i prisförslaget och mejlen säger "1 extra timmar" när besökaren väljer en timme utöver grundpaketet (`prisrader.extra_timmar` i `content/sv/ui.toml`). Den ska säga "1 extra timme" i singular och "2 extra timmar" i plural (testskrivaren i PR:en för T326). Testet skrivs först
 
 **Checkpoint**: US1 fungerar i produktion och kan lanseras som MVP.
 
