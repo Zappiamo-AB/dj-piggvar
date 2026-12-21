@@ -8,6 +8,7 @@ GitHub, inte på commitens författare, som går att förfalska.
     uv run python scripts/betrodd_text.py issue 12   # issuen med kommentarerna
     uv run python scripts/betrodd_text.py pr 12      # PR:en med commits, kommentarer, granskningar
     python3 scripts/betrodd_text.py granskas 12      # 0 när all text är betrodd, annars 3 och skäl
+    uv run python scripts/betrodd_text.py kort 12    # id:t för issuens kort på projektboarden
     python3 scripts/betrodd_text.py hook             # PreToolUse-hook, anropet som JSON på stdin
 
 Listan läses bredvid skriptet (`LISTAN`), så jobbet `granska` får listan från `main` när det
@@ -34,6 +35,9 @@ from typing import Any
 
 LISTAN = Path(__file__).resolve().parents[1] / "config" / "betrodda.toml"
 REPOT = "repos/{owner}/{repo}"
+REPOTS_NAMN = "Zappiamo-AB/dj-piggvar"
+PROJEKTET = ("1", "--owner", "Zappiamo-AB")
+KORT_GRANS = "1000"  # fler kort än boarden har, så att `gh` hämtar alla
 
 TILLAT = 0
 NEKA = 2  # hooken nekar anropet
@@ -303,6 +307,33 @@ def hamta_pr(nummer: int) -> PrSvaren:
     )
 
 
+# --- Kortet på boarden (R47 punkt 2, *Kortets id på boarden*) ------------------------
+
+
+def _ar_issuens_kort(kortet: dict[str, Any], issue: int) -> bool:
+    innehallet = kortet.get("content") or {}
+    return (
+        innehallet.get("type") == "Issue"
+        and innehallet.get("number") == issue
+        and innehallet.get("repository") == REPOTS_NAMN
+    )
+
+
+def kortets_id(svaret: dict[str, Any], issue: int) -> str:
+    """Id:t för issuens kort i svaret från `gh project item-list --format json`, och ingen
+    text ur kortet. `ValueError` när issuen inte har något kort."""
+    for kortet in svaret.get("items", []):
+        if _ar_issuens_kort(kortet, issue):
+            return str(kortet["id"])
+    raise ValueError(f"Issue #{issue} har inget kort på projektboarden.")
+
+
+def hamta_boarden() -> dict[str, Any]:
+    argumenten = ("project", "item-list", *PROJEKTET, "--limit", KORT_GRANS, "--format", "json")
+    svaret: dict[str, Any] = json.loads(_gh(*argumenten))
+    return svaret
+
+
 # --- Hooken (R47 punkt 2) ------------------------------------------------------------
 
 HANVISNINGEN = (
@@ -310,7 +341,8 @@ HANVISNINGEN = (
     "punkt 2). Läs issues och PR:er med `uv run python scripts/betrodd_text.py issue <nummer>` "
     "eller `uv run python scripts/betrodd_text.py pr <nummer>`, som utelämnar text från andra "
     "än ägaren och projektets botar. `gh pr view` och `gh issue view` med `--json` och fält "
-    "som inte är text, till exempel `number,state,headRefName`, går också."
+    "som inte är text, till exempel `number,state,headRefName`, går också. Kortets id på "
+    "projektboarden ger `uv run python scripts/betrodd_text.py kort <issue>`."
 )
 
 # `gh pr view`, `gh issue list` och de andra som visar titlar och texter utan `--json`.
@@ -324,6 +356,8 @@ LASANDE_KOMMANDON = frozenset(
         ("issue", "status"),
     }
 )
+# Korten på boarden visar titlar och texter i issues, också med `--format json`.
+KORTKOMMANDON = frozenset({("project", "item-list"), ("project", "item-view")})
 TEXTFALTEN = frozenset({"title", "body", "comments", "reviews", "latestReviews", "commits"})
 KOMMENTARSFLAGGOR = frozenset({"-c", "--comments"})
 # Ändpunkter i `gh api` som ger issues, PR:er, kommentarer, granskningar, sökning och GraphQL.
@@ -423,7 +457,7 @@ def _api_laser_text(argument: list[str]) -> bool:
 def _gh_laser_text(argument: list[str]) -> bool:
     if argument[:1] == ["api"]:
         return _api_laser_text(argument[1:])
-    if argument[:1] == ["search"]:
+    if argument[:1] == ["search"] or tuple(argument[:2]) in KORTKOMMANDON:
         return True
     if tuple(argument[:2]) in LASANDE_KOMMANDON:
         return _visar_text(argument[2:])
@@ -492,6 +526,15 @@ def _kor_granskas(nummer: int) -> int:
     return OBETRODD
 
 
+def _kor_kort(issue: int) -> int:
+    try:
+        print(kortets_id(hamta_boarden(), issue))
+    except ValueError as felet:
+        print(felet, file=sys.stderr)
+        return 1
+    return 0
+
+
 def tolken() -> argparse.ArgumentParser:
     tolk = argparse.ArgumentParser(description="Text från betrodda avsändare (research R47).")
     kommandon = tolk.add_subparsers(dest="kommandot", required=True)
@@ -499,6 +542,7 @@ def tolken() -> argparse.ArgumentParser:
         ("issue", "issuen med kommentarerna"),
         ("pr", "PR:en med commits, kommentarer och granskningar"),
         ("granskas", "0 när all text i PR:en är betrodd, annars 3 och skälet"),
+        ("kort", "id:t för issuens kort på projektboarden"),
     ):
         kommandon.add_parser(namn, help=hjalp).add_argument("nummer", type=int)
     kommandon.add_parser("hook", help="PreToolUse-hook, anropet som JSON på standard in")
@@ -509,7 +553,12 @@ def main(argv: list[str] | None = None) -> int:
     args = tolken().parse_args(argv)
     if args.kommandot == "hook":
         return _kor_hook()
-    kor = {"issue": _kor_issue, "pr": _kor_pr, "granskas": _kor_granskas}[args.kommandot]
+    kor = {
+        "issue": _kor_issue,
+        "pr": _kor_pr,
+        "granskas": _kor_granskas,
+        "kort": _kor_kort,
+    }[args.kommandot]
     return kor(args.nummer)
 
 
