@@ -247,3 +247,75 @@ def test_kommentarens_markor_ar_en_dold_html_kommentar() -> None:
 )
 def test_kommentaren_borjar_med_markoren(pr: skript.Pr) -> None:
     assert skript.kommentar(pr).startswith(skript.MARKOR), skript.kommentar(pr)
+
+
+# --- Research-nummer som redan finns på main (T328, research R37 punkt 4) -----------------
+# Ett beslut är en fil `specs/<spec>/research/R<nummer>-<namn>.md`. En PR som lägger till ett
+# beslut med ett nummer som en annan fil på `main` har, i vilken spec som helst, får etiketten.
+# En fil som redan finns på `main` med samma sökväg är ingen krock: en staplad PR vars bas har
+# squash-mergats har kvar basens filer i sin diff.
+
+RESEARCH_PA_MAIN = [
+    "specs/002-arbetssatt/research/R47-snabbare-make-check.md",
+    "specs/002-arbetssatt/research/R48-betrodd-text.md",
+]
+
+
+def _diff_med_nytt_beslut(fil: str) -> str:
+    return "\n".join(
+        [
+            f"diff --git a/{fil} b/{fil}",
+            "new file mode 100644",
+            "--- /dev/null",
+            f"+++ b/{fil}",
+            "@@ -0,0 +1 @@",
+            "+# Beslut",
+            "",
+        ]
+    )
+
+
+NYTT_BESLUT = [
+    ("specs/002-arbetssatt/research/R47-annat-beslut.md", ["R47"]),
+    ("specs/001-webbplats-pris-bokning/research/R48-prisbeslut.md", ["R48"]),
+    ("specs/002-arbetssatt/research/R52-nytt-beslut.md", []),
+    ("specs/002-arbetssatt/research/R47-snabbare-make-check.md", []),
+]
+
+
+@pytest.mark.parametrize(
+    ("fil", "krockar"),
+    NYTT_BESLUT,
+    ids=["samma-spec", "annan-spec", "nytt-nummer", "samma-fil-som-pa-main"],
+)
+def test_krockande_researchnummer_ar_nya_beslut_vars_nummer_finns_pa_main(
+    fil: str, krockar: list[str]
+) -> None:
+    diff = _diff_med_nytt_beslut(fil)
+
+    assert skript.krockande_researchnummer(diff, RESEARCH_PA_MAIN) == krockar
+
+
+def _pr_med_researchkrock(etiketter: tuple[str, ...] = ()) -> skript.Pr:
+    return skript.Pr(
+        nummer=1,
+        mergeable="MERGEABLE",
+        etiketter=frozenset(etiketter),
+        research_krockar=("R47",),
+    )
+
+
+def test_researchkrock_utan_etikett_far_etikett_och_kommentar() -> None:
+    assert skript.atgard(_pr_med_researchkrock()) == skript.Atgard.MARK
+
+
+def test_researchkrock_med_etikett_behaller_etiketten() -> None:
+    assert skript.atgard(_pr_med_researchkrock((ETIKETT,))) == skript.Atgard.INGEN
+
+
+def test_kommentaren_vid_researchkrock_namnger_numret_och_kommandot() -> None:
+    text = skript.kommentar(_pr_med_researchkrock())
+
+    assert text.startswith(skript.MARKOR), text
+    assert "R47" in text, text
+    assert "scripts/uppgifter.py nasta-research" in text, text
