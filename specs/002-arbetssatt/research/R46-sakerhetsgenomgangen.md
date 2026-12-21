@@ -61,4 +61,9 @@ actions är fästa med SHA.
 
 ## Utfall
 
-- T312: *skrivs när agentgranskningen av PR:en har körts.*
+- T312, prövat 2026-12-21 vid agentgranskningen av #156 (commit ae64b3d): loggen säger
+  `Using provided GITHUB_TOKEN for authentication` i stället för `Using GITHUB_TOKEN from
+  OIDC`, granskningen postades av `github-actions[bot]`, och granskaren nekades inget
+  verktyg (`permission_denials_count: 0`). `gh pr checks` och `gh pr comment` fungerade med
+  jobbets rätter. Granskningen gav inga radkommentarer, så verktyget för dem är inte prövat
+  med jobbets token.
