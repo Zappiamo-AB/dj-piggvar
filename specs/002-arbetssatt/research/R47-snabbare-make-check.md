@@ -55,8 +55,9 @@ ett lugnt läge. Varje del kördes för sig med samma flaggor som i `Makefile`.
    `make test` kör `tests/unit` och `tests/arkitektur` med `-n auto`, och de andra nivåerna som
    i dag. Testerna som skriver i repots rot rättas först, och `make check` körs några gånger
    med xdist för att visa att inget annat test beror på ordningen. Beräknad vinst: ungefär
-   80 sekunder, så att `make check` tar under två minuter. `pytest-timeout` med
-   `timeout_method = "signal"` fungerar i xdists arbetare, men det prövas i samma uppgift.
+   80 sekunder, så att `make check` tar under två minuter. Att `pytest-timeout` med
+   `timeout_method = "signal"` fungerar i xdists arbetare är inte prövat. Det prövas i samma
+   uppgift, med testet `tests/unit/test_tidsgrans_for_testerna.py`.
 2. **(a) bara för dokument.** Ett mål `make check-dok` med `lint` och `kravmatrisgrind`, för
    ändringar som bara rör `specs/`, `docs/` och `CLAUDE.md`. Det är samma gräns som för
    förgranskningen. Hela `make check` körs i CI före merge som i dag. Ett snabbare mål för

@@ -293,18 +293,22 @@ och ur händelserna där etiketten `granska-igen` sattes. En PR räknas som för
 beskrivningen har avsnittet *Förgranskning*. PR:er som bara ändrar `specs/`, `docs/` och
 `CLAUDE.md` förgranskas inte och står för sig. PR:er utan agentgranskning är inte med.
 
-| Urval | PR:er | Blockerande och Bör åtgärdas per PR | Förslag per PR | Rundor med `granska-igen` |
-|---|---|---|---|---|
-| Fem kod-PR:er före T202 (#45, #47, #50, #55, #56) | 5 | 1,00 | 1,60 | 0 |
-| Fem första med förgranskning (#65, #72, #75, #76, #77) | 5 | 0,60 | 2,00 | 5, alla i #75 |
-| Alla kod-PR:er före T202, från #40 | 8 | 0,88 | 1,62 | 0 |
-| Alla med förgranskning, #65–#156 | 44 | 0,43 | 1,52 | 8 |
-| Kod-PR:er efter T202 utan förgranskning (#69, #71, #112, #130) | 4 | 1,25 | 1,50 | 1 |
-| Bara dokument, före T202 | 8 | 0,75 | 1,00 | 2 |
-| Bara dokument, efter T202 | 16 | 0,62 | 1,69 | 2 |
+| Urval | PR:er | Blockerande per PR | Bör åtgärdas per PR | Förslag per PR | Rundor med `granska-igen` |
+|---|---|---|---|---|---|
+| Fem kod-PR:er före T202 (#45, #47, #50, #55, #56) | 5 | 0,20 | 0,80 | 1,60 | 0 |
+| Fem första med förgranskning (#65, #72, #75, #76, #77) | 5 | 0 | 0,60 | 2,00 | 5, alla i #75 |
+| Alla kod-PR:er före T202, från #40 | 8 | 0,12 | 0,75 | 1,62 | 0 |
+| Alla med förgranskning, #65–#156 | 44 | 0,02 | 0,41 | 1,52 | 8 |
+| Kod-PR:er efter T202 utan förgranskning (#69, #71, #112, #130) | 4 | 0,25 | 1,00 | 1,50 | 1 |
+| Bara dokument, före T202 | 8 | 0 | 0,75 | 1,00 | 2 |
+| Bara dokument, efter T202 | 16 | 0 | 0,62 | 1,69 | 2 |
+
+Blockerande fynd är så få (ett före och ett efter, bland kod-PR:erna med förgranskning) att
+de inte säger mycket var för sig. Jämförelsen nedan gäller därför de två allvarsgraderna
+tillsammans.
 
 - Med förgranskning får CI-granskningen ungefär hälften så många fynd av slagen
-  *Blockerande* och *Bör åtgärdas*. De fyra kod-PR:erna utan förgranskning efter T202 ligger
+  *Blockerande* och *Bör åtgärdas* tillsammans (0,43 mot 0,88 per PR). De fyra kod-PR:erna utan förgranskning efter T202 ligger
   på samma nivå som före, så skillnaden kommer inte bara av att repot har mognat.
 - Förslagen blir inte färre. Förgranskaren och CI-granskaren föreslår olika saker.
 - Rundorna med `granska-igen` är få både före och efter. Fem av de åtta efter T202 gäller #75,

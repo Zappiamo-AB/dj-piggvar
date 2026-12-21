@@ -103,8 +103,9 @@ En worktree har sina git-data i huvudrepots `.git`, som delas med alla andra ses
      kör git utanför sandlådan, så skrivrätt dit vore en väg ut. På macOS kan nono neka en
      sökväg inne i en tillåten katalog (`filesystem.deny`), på Linux går det inte. Hur en
      sökväg görs läsbar men inte skrivbar prövas i T196.
-   - *Det som körs utanför sandlådan*: `agent/start.sh`, `scripts/agentprofil.py` (som
-     skapar nono-profilen) och `scripts/agenttoken.py`
+   - *Det som körs utanför sandlådan*: `agent/start.sh`, `scripts/agentstart.py` (kontrollerna
+     före start, sedan T210), `scripts/agentprofil.py` (som skapar nono-profilen) och
+     `scripts/agenttoken.py`
      körs aldrig från worktreen, där sessionen har skrivrätt, och läses inte heller genom
      huvudrepots `.git`. Där kan en session peka om `origin/main`, och nästa session skulle då
      köra dess kod utanför sandlådan. Filerna körs i stället från **en egen klon av `main`**
@@ -504,8 +505,10 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
 
   Prövat: en session kan varken läsa eller skriva i en annan sessions katalog, och inte
   skapa något i den gemensamma katalogen. Regeln för allt som körs utanför sandlådan: skriv,
-  kopiera och radera aldrig där en session kan skriva. `agent/start.sh` har inga
-  automatiska tester, och T210 flyttar det mesta av det till Python med tester.
+  kopiera och radera aldrig där en session kan skriva. Sedan T210 (2026-12-21) ligger
+  kontrollerna före start, sessionens kataloger och skrivningen av filerna i
+  `scripts/agentstart.py`, med tester. I `agent/start.sh` är bara det kvar som formar miljön
+  i processen som startar nono.
 - *Den riktiga profilen*: skrivning nekas i `.claude/`, `agent/`, skyddsskripten och klonen.
   Inställningsfilen, sessionens profil, `op` och `orca` går inte att nå. Sessionen körs utan
   MCP-servrar, alltså också utan anslutningarna från claude.ai (se *Efter merge av #69*).
