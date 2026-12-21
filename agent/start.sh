@@ -225,5 +225,10 @@ echo "start: session ${NAMN}, högst $((TIDSGRANS_SEKUNDER / 60)) minuter. Logg:
 if [ -n "${TJANSTEKONTOTS_TOKEN}" ]; then
   export OP_SERVICE_ACCOUNT_TOKEN="${TJANSTEKONTOTS_TOKEN}"
 fi
+# Katalogerna under ~/.claude/ tas bort ur PATH (T307, research R34). Ägarens rm-skydd står
+# där först, och sandlådan nekar att köra det, så att varje rm i sessionen misslyckas.
+PATH="$(printf '%s' "${PATH}" | awk -v RS=':' -v ORS=':' -v claude="${HOME}/.claude/" \
+  'index($0, claude) != 1' | sed 's/:$//')"
+export PATH
 exec nono run -s -v --name "${NAMN}" --profile "${SESSION}/profil.json" --allow-cwd \
   --log-file "${SESSION}/nono.log" -- /bin/sh "${KLON}/agent/i_sandladan.sh" "$@"
