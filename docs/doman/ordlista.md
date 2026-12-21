@@ -8,13 +8,14 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | Prisregler | `Prisregler` | Prissättning | Värdeobjekt | Alla regler för priset: grundpaket, timpris, tillval, moms och resezoner. Läses från `config/prisregler.toml` |
 | Prisversion | `prisversion` | Prissättning | Värde | De första 12 tecknen av SHA-256 av prisreglerna. Visar om reglerna har ändrats |
 | Grundpaket | `grundpaket` | Prissättning | Begrepp | DJ, DJ-bänk och 3 timmars spelning. Ingår alltid. För klubb DJ och 4 timmar utan DJ-bänk (FR-059) |
+| Radtext | `Radtext` | Prissättning | Värdeobjekt | Text-id, antal och ingående timmar för en rad i prisförslaget, så att webbplatsen och mejlen skriver raden lika, till exempel "1 extra timme" (`radtext_for`) |
 | Eventtypregler | `Eventtypregler` | Prissättning | Värdeobjekt | Egna regler för en eventtyp: grundpaket, om tillval får väljas och resezoner, som ersätter de allmänna. I dag bara klubb (FR-059) |
 | Extra timme | `extra_timmar` | Prissättning | Begrepp | Varje timme utöver de som ingår i grundpaketet |
 | Tillval | `Tillval` | Prissättning | Värdeobjekt | Utrustning som kunden kan välja till, med eller utan fast pris |
 | Tillvalstext | `Tillvalstext` | Innehåll | Värdeobjekt | Beskrivning och valfritt foto för ett tillval, redigeras i CMS:et (`tillval_text`, FR-050). Priset finns aldrig där |
 | Kräver | `kraver` | Prissättning | Regel | Att ett tillval bara kan väljas tillsammans med ett annat (baslåda kräver toppar) |
 | Utlöser frakt | `utloser_frakt` | Prissättning | Regel | Att ett tillval räknas som utrustning som ger fraktkostnad till Göteborgsregionen |
-| Resezon | `Zon` | Prissättning | Värdeobjekt | Ett område med samma resekostnad: Linköping, Östergötland, Göteborgsregionen, Övriga Sverige. Heter "Prisområde" i DJ-mejlet, som kunden läser (US2-14) |
+| Resezon | `Zon` | Prissättning | Värdeobjekt | Ett område med samma resekostnad: Linköping, Östergötland, Göteborgsregionen, Övriga Sverige. En eventtyp med egna regler har egna zoner, för klubb också Göteborg och Mölndal (FR-059). Heter "Prisområde" i DJ-mejlet, som kunden läser (US2-14) |
 | Kommunkoppling | `Kommunkoppling` | Prissättning | Värdeobjekt | Uppslag från postnummer till kommunkod, och från kommunkod till kommunens namn (T241) |
 | Kommunkod | `kommunkod` | Prissättning | Värde | SCB:s fyrsiffriga kod, eller `okänd` |
 | Prisförfrågan | `Prisforfragan` | Prissättning | Värdeobjekt | Besökarens val: eventtyp, datum, starttid, timmar, postnummer och tillval |
