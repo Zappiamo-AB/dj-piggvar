@@ -29,6 +29,7 @@ import re
 import shlex
 import subprocess
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -344,6 +345,11 @@ HANVISNINGEN = (
     "som inte är text, till exempel `number,state,headRefName`, går också. Kortets id på "
     "projektboarden ger `uv run python scripts/betrodd_text.py kort <issue>`."
 )
+SKALET_VID_SKRIVNING = (
+    "GitHubs svar på ett skrivande `gh api`-anrop mot en issue eller PR har hela objektet, med "
+    "titel och text som kan komma från obetrodda avsändare (T322, research R48 punkt 5). Lägg "
+    "till `--silent`, eller `--jq` med de fält du behöver, till exempel `--jq .number`."
+)
 
 # `gh pr view`, `gh issue list` och de andra som visar titlar och texter utan `--json`.
 LASANDE_KOMMANDON = frozenset(
@@ -363,7 +369,13 @@ KOMMENTARSFLAGGOR = frozenset({"-c", "--comments"})
 # Ändpunkter i `gh api` som ger issues, PR:er, kommentarer, granskningar, sökning och GraphQL.
 API_MED_TEXT = re.compile(r"(^|/)(issues|pulls|comments|reviews|search|graphql)(/|\?|$)")
 SKRIVANDE_METODER = frozenset({"POST", "PATCH", "PUT", "DELETE"})
+# Metoderna där GitHub svarar med hela objektet. DELETE svarar utan innehåll.
+METODER_SOM_SVARAR_MED_OBJEKTET = frozenset({"POST", "PATCH", "PUT"})
 METODFLAGGOR = frozenset({"-X", "--method"})
+# Med någon av de här utan metod skickar `gh api` en POST.
+FALTFLAGGOR = frozenset({"-f", "--raw-field", "-F", "--field", "--input"})
+# Flaggorna som gör att `gh api` inte visar hela svaret.
+TYSTA_FLAGGOR = frozenset({"--silent", "--jq", "-q"})
 # Flaggor i `gh api` som tar ett värde, så att värdet inte tas för ändpunkten.
 API_FLAGGOR_MED_VARDE = frozenset(
     {
@@ -435,23 +447,55 @@ def _metoden_i_flaggan(ordet: str, nasta: str) -> str:
     return ""
 
 
+def _api_flaggorna(argument: list[str]) -> set[str]:
+    """Flaggornas namn i `gh api`, utan värdena. `--jq=.id` ger `--jq`."""
+    flaggorna: set[str] = set()
+    hoppa_over = False
+    for ordet in argument:
+        if hoppa_over:
+            hoppa_over = False
+        elif ordet.startswith("-"):
+            flaggorna.add(ordet.split("=", 1)[0])
+            hoppa_over = ordet in API_FLAGGOR_MED_VARDE
+    return flaggorna
+
+
 def _api_metoden(argument: list[str]) -> str:
-    """Metoden i `-X POST`, `--method POST` eller `--method=POST`. Utan flaggan GET."""
+    """Metoden i `-X POST`, `--method POST` eller `--method=POST`. Utan flaggan POST när
+    anropet har fält (`-f`, `-F`) eller `--input`, som i `gh api`, och annars GET."""
     nasta_ord = [*argument[1:], ""]  # ordet efter varje ord, så att -X POST hittas
     for plats, ordet in enumerate(argument):
         metoden = _metoden_i_flaggan(ordet, nasta_ord[plats])
         if metoden:
             return metoden.upper()
-    return "GET"
+    return "POST" if FALTFLAGGOR & _api_flaggorna(argument) else "GET"
+
+
+def _api_adressen_med_text(argument: list[str]) -> str | None:
+    """Ändpunkten i `gh api` när den har text, annars `None`."""
+    adressen = _api_adressen(argument)
+    if adressen is None or not API_MED_TEXT.search(adressen):
+        return None
+    return adressen
 
 
 def _api_laser_text(argument: list[str]) -> bool:
     """Sant när `gh api` läser en ändpunkt med text. Att skriva, till exempel en kommentar med
-    `-X POST`, är tillåtet, men inte GraphQL, där en läsning också är en POST."""
-    adressen = _api_adressen(argument)
-    if adressen is None or not API_MED_TEXT.search(adressen):
+    `-X POST`, är ingen läsning, men GraphQL är det, där en läsning också är en POST."""
+    adressen = _api_adressen_med_text(argument)
+    if adressen is None:
         return False
     return adressen == "graphql" or _api_metoden(argument) not in SKRIVANDE_METODER
+
+
+def _api_visar_svaret_pa_en_skrivning(argument: list[str]) -> bool:
+    """Sant när `gh api` skriver till en ändpunkt med text utan `--silent` eller `--jq`, så att
+    GitHubs svar med titel och text visas (T322)."""
+    adressen = _api_adressen_med_text(argument)
+    if adressen is None or adressen == "graphql":
+        return False
+    skriver = _api_metoden(argument) in METODER_SOM_SVARAR_MED_OBJEKTET
+    return skriver and not TYSTA_FLAGGOR & _api_flaggorna(argument)
 
 
 def _gh_laser_text(argument: list[str]) -> bool:
@@ -464,10 +508,15 @@ def _gh_laser_text(argument: list[str]) -> bool:
     return False
 
 
-def _kommandot_laser_text(kommando: str) -> bool:
+def _gh_visar_svaret_pa_en_skrivning(argument: list[str]) -> bool:
+    return argument[:1] == ["api"] and _api_visar_svaret_pa_en_skrivning(argument[1:])
+
+
+def _nagot_gh_kommando(kommando: str, villkoret: Callable[[list[str]], bool]) -> bool:
+    """Sant när något `gh`-kommando i kedjan uppfyller villkoret för sina argument."""
     for delkommando in SKILJETECKEN.split(kommando):
         argumenten = _gh_argumenten(_orden(delkommando))
-        if argumenten is not None and _gh_laser_text(argumenten):
+        if argumenten is not None and villkoret(argumenten):
             return True
     return False
 
@@ -483,8 +532,11 @@ def skal_att_neka(anrop: dict[str, Any]) -> str | None:
     """Skälet att hooken nekar anropet, eller `None` när det tillåts."""
     indata = anrop.get("tool_input") or {}
     verktyget = anrop.get("tool_name")
-    if verktyget == "Bash" and _kommandot_laser_text(str(indata.get("command", ""))):
+    kommandot = str(indata.get("command", "")) if verktyget == "Bash" else ""
+    if _nagot_gh_kommando(kommandot, _gh_laser_text):
         return HANVISNINGEN
+    if _nagot_gh_kommando(kommandot, _gh_visar_svaret_pa_en_skrivning):
+        return SKALET_VID_SKRIVNING
     if verktyget == "WebFetch" and _adressen_har_text(str(indata.get("url", ""))):
         return HANVISNINGEN
     return None
