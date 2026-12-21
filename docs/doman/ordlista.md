@@ -80,6 +80,7 @@ utvecklingen, inte till domänen.
 
 | Begrepp | Kodnamn | Betydelse |
 |---------|---------|-----------|
+| Research-krock | `research_krockar` | En PR lägger till ett beslut i `specs/*/research/` med ett R-nummer som redan har tagits på `main`. `scripts/konflikter.py` märker PR:en med etiketten `konflikt`, som vid en krock med uppgifts-id (T231, T328) |
 | Arkitekturgrind | `arkitekturgrind` | Kontrollen som jämför arkitekturmåtten med baslinjen och fallerar när något blir sämre |
 | Baslinje | `config/arkitektur-baslinje.json` | De godkända måtten och trösklarna. Ändras bara med motivering och är skyddad för autonoma sessioner |
 | Fan-in | `fan_in` | De kontexter som importerar en kontext |
