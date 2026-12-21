@@ -23,3 +23,4 @@ Historiken före flytten finns i `git log -- specs/001-webbplats-pris-bokning/re
 - [R43. Testtäckning på fler nivåer och täckning per krav (beslut 2026-12-20)](./research/R43-tackning.md)
 - [R44. Versionerna av verktygen (beslut 2026-12-20)](./research/R44-verktygens-versioner.md)
 - [R45. Dependabots PR:er för actions (beslut 2026-12-21)](./research/R45-dependabot.md)
+- [R45. Säkerhetsgenomgången av det publika repot (beslut 2026-12-21)](./research/R45-sakerhetsgenomgangen.md)
