@@ -355,7 +355,25 @@ stegen, den rollen.
    GraphQL och är stängt i sandlådan.
 
 Hur huvudagenten gör steg för steg står i skillen `.claude/skills/autonom-session/SKILL.md`
-(T233). Den prövas på nästa autonoma session.
+(T233). Den användes första gången för T301 i #151 och prövades 2026-12-21 på T317 i #158
+(session `djp-111102-81573`):
+
+- *En autonom uppgift i en större PR.* Sessionen tog över huvudagentens worktree och gren
+  för fas 6 och öppnade utkastet #158 med alla PR:ens uppgifter i titeln. Huvudagenten gjorde
+  resten av uppgifterna efter att sessionen hade slutat. Det fungerar när sessionens
+  uppgift görs först och ingen annan skriver i grenen medan den kör.
+- *Före starten* behövdes `uv sync` och `npm ci` i den nya worktreen, som steg 1 säger.
+- *Starten*: den första frågan från 1Password fick timeout ("authorization timeout"), som i
+  #151. En ny start gick igenom.
+- *Sessionen* tog 23 minuter från första anropet till grön. Den följde testerna först, med
+  testskrivaren och implementeraren i var sin commit, och ställde inga frågor. Stop-hooken
+  nekade fyra gånger med "make check är röd" medan implementeraren arbetade, eftersom
+  sessionen försökte sluta medan den väntade. `gh pr create` nekades, och sessionen använde
+  receptet med `gh api` i `docs/autonomt.md`.
+- *Efteråt* körde huvudagenten `code_health_review` på de ändrade filerna (10,0 på båda).
+  Inget behövde rättas i en ny start.
+- Skillen behöver inte ändras. Det enda nya är att sessionen kan ta över huvudagentens egen
+  gren, och det följer redan av steg 1.
 
 **Alternativ som övervägdes**: ett maskinkonto i stället för en GitHub App (enklare, med en fast
 token, men ett konto till att sköta, en token som gäller tills den dras in, och kontot
