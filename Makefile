@@ -12,8 +12,8 @@ TACKNINGSDATA = $(CURDIR)/.tackning
 MED_TACKNING = --cov --cov-context=test --cov-report=
 MAKE_TEST_NIVAER = unit integration arkitektur infra innehall
 
-# Biome och tsc hämtas aldrig från registret (T228), till skillnad från lhci och aws-cdk:
-# utan node_modules stannar målet med ett tydligt fel, i stället för att npm hämtar ett
+# Biome, tsc och CDK-klienten hämtas aldrig från registret (T228, T313), till skillnad från
+# lhci: utan node_modules stannar målet med ett tydligt fel, i stället för att npm hämtar ett
 # paket med samma namn från registret.
 KRAV_NODE_MODULES = @test -d node_modules || { echo 'node_modules saknas: kör npm ci' >&2; exit 1; }
 
@@ -118,4 +118,5 @@ lighthouse: build  ## Lighthouse CI på dist/
 	npx --yes @lhci/cli@0.14.0 autorun
 
 synth:  ## cdk synth för alla stackar
-	cd infra && npx --yes aws-cdk@2 synth --app "uv run python app.py" --quiet
+	$(KRAV_NODE_MODULES)
+	cd infra && npx --no-install cdk synth --app "uv run python app.py" --quiet

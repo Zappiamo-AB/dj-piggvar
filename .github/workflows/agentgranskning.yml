@@ -5,17 +5,20 @@
 # PR:en öppnas eller blir klar för granskning, inte vid varje push (T176). Ny granskning begärs
 # med etiketten `granska-igen`, som tas bort när granskningen har körts. Rådgivande: inget krav i
 # grenskyddet. Ägarens Claude-abonnemang via hemligheten CLAUDE_CODE_OAUTH_TOKEN
-# (`claude setup-token`) och Claude GitHub App på repot.
+# (`claude setup-token`). Granskaren arbetar med jobbets token, inte med Claude GitHub App:
+# blocket permissions nedan avgör vad dess gh får göra, och granskningen postas av
+# github-actions[bot] (T312, research R46 punkt 1).
 name: Agentgranskning
 
 on:
   pull_request:
     types: [opened, reopened, ready_for_review, labeled]
 
+# Läsning, och skrivrätt bara till PR:ens kommentarer. Ingen id-token: med den byter action:en
+# jobbets OIDC-token mot Claude-appens token, som har appens rätter i repot (T312).
 permissions:
   contents: read
   pull-requests: write
-  id-token: write
   checks: read
   statuses: read
 
@@ -35,7 +38,8 @@ jobs:
     env:
       HAR_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
       # Granskarens underprocesser (gh och git) får en miljö utan inloggningen till Claude.
-      # GitHubs token är kvar, så att gh pr comment fungerar. Action:en sätter bara variabeln
+      # Jobbets token (github_token nedan) är kvar, så att gh pr comment fungerar, med de
+      # rätter som står i permissions ovan (T312). Action:en sätter bara variabeln
       # själv för allowed_non_write_users, inte för allowed_bots (research R34, T205).
       CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: 1
     steps:
@@ -82,6 +86,9 @@ jobs:
           github.event.pull_request.user.login != 'dj-piggvar-agent[bot]')
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Jobbets token i stället för Claude-appens, så att permissions ovan gäller
+          # granskarens gh (T312, research R46 punkt 1).
+          github_token: ${{ github.token }}
           # Autonoma sessioner öppnar sina PR:er som GitHub-appen dj-piggvar-agent (R34).
           # Utan den här raden nekar action:en körningar som en app har startat. Bara den
           # appen släpps in, inte alla. Skyddet mot text från appens gren är listorna i

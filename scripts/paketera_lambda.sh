@@ -14,9 +14,12 @@ BYGG="$ROT/build/lambda"
 rm -rf "$BYGG" "$ROT/build/lambda.zip"
 mkdir -p "$BYGG"
 
-uv export --frozen --no-default-groups --no-emit-project --no-hashes --format requirements-txt > "$ROT/build/krav.txt"
+# Kravfilen behåller hasharna från uv.lock, och --require-hashes gör att uv pip install nekar
+# ett paket som saknar hash eller har en annan än den låsta (T313, research R46 punkt 2).
+uv export --frozen --no-default-groups --no-emit-project --format requirements-txt > "$ROT/build/krav.txt"
 uv pip install \
   --quiet \
+  --require-hashes \
   --target "$BYGG" \
   --python-platform aarch64-manylinux2014 \
   --python-version 3.13 \

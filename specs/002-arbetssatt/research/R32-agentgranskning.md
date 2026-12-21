@@ -18,7 +18,8 @@ på ett sätt som verktygen inte ser, eller om ett kantfall saknas.
    varje push: en rättelse gav annars en ny granskning med nya småförslag, och varje granskning
    tar abonnemangstid (T176, ändrat 2026-12-12). Inloggningen är ägarens
    Claude-abonnemang via hemligheten `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`). Action:en
-   kräver Claude GitHub App på repot.
+   kräver Claude GitHub App på repot. *(Rättat 2026-12-21, research R46 punkt 1: sedan T312
+   arbetar granskaren med jobbets token, och arbetsflödet behöver inte appen.)*
 3. **Bara läsning och kommentarer**: verktygen begränsas med `--allowedTools` och
    `--permission-mode default` till att läsa filer, läsa PR:en och CI-status med `gh` och skriva
    kommentarer. Granskaren kan inte ändra filer, pusha, godkänna eller merga.

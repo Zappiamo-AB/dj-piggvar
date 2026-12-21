@@ -12,7 +12,7 @@ Den här guiden visar hur du kör och verifierar funktionen lokalt och i produkt
 | Python | 3.13 | `python3 --version` |
 | uv | senaste | `uv --version` |
 | Node.js | 22 LTS | `node --version` (bara för TypeScript, Biome och Lighthouse) |
-| AWS CLI och CDK | v2 | `aws --version`, `npx cdk --version` (bara för driftsättning) |
+| AWS CLI och CDK | v2 | `aws --version`, `npx --no-install cdk --version` efter `npm ci` (bara för driftsättning) |
 | Sanity-konto | – | Medlem i projektet som administratör (revision 2) |
 
 ## 1. Installera och kör alla kontroller lokalt

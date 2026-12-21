@@ -1,8 +1,14 @@
-# Dependabot håller de fästa actions uppdaterade (T308). Arbetsflödena fäster varje action
-# med commitens SHA och taggen i en kommentar, och Dependabot föreslår en ny SHA i en PR.
-# Katalogen "/" täcker .github/workflows, och den sammansatta actionen i .github/actions
-# behöver en egen rad. Nya huvudversioner föreslås inte, eftersom de görs i en egen PR för
-# en uppgift (research R45 punkt 3).
+# Dependabot föreslår nya versioner för actions, npm och uv, en PR per ekosystem och vecka
+# (T308, T313, research R46 punkt 2). Arbetsflödena fäster varje action med commitens SHA och
+# taggen i en kommentar, och Dependabot föreslår en ny SHA i en PR. Katalogen "/" täcker
+# .github/workflows, och den sammansatta actionen i .github/actions behöver en egen rad.
+#
+# cooldown: en version måste ha funnits i sju dagar innan den föreslås, eftersom ett kapat
+# paket oftast upptäcks inom den tiden. Säkerhetsuppdateringar väntar inte.
+# groups: npm och uv har en grupp var som samlar alla uppdateringar, så att veckans förslag
+# kommer i en PR per ekosystem.
+# ignore: nya huvudversioner föreslås inte, eftersom de görs i en egen PR för en uppgift
+# (research R45 punkt 3 och 4).
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -11,6 +17,38 @@ updates:
       - "/.github/actions/playwright"
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
+
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      npm:
+        patterns:
+          - "*"
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
+
+  - package-ecosystem: uv
+    directory: "/"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      uv:
+        patterns:
+          - "*"
     ignore:
       - dependency-name: "*"
         update-types:

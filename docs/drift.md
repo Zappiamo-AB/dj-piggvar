@@ -32,7 +32,10 @@ Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas 
 - [x] Budgetlarm 5 USD per månad: `AWS_PROFILE=zappiamo scripts/skapa_budget.sh` (2026-12-12).
 - [x] Driftsätt (första gången manuellt 2026-12-12, från grenen 001-fas1-fas2-sparljus):
       `scripts/paketera_lambda.sh` och sedan
-      `cd infra && AWS_PROFILE=zappiamo npx aws-cdk@2 deploy --all --app "uv run python app.py"`.
+      `cd infra && AWS_PROFILE=zappiamo npx --no-install cdk deploy --all --app "uv run python app.py"`.
+      CDK-klienten är sedan T313 ett utvecklingsberoende med exakt version i `package.json`,
+      låst i `package-lock.json`. Kör `npm ci` först: med `--no-install` hämtar `npx` den
+      aldrig från registret (research R46 punkt 2). Första gången kördes `npx aws-cdk@2`.
       Utan `certifikat_arn` får sajten CloudFronts egen adress (`dxxxx.cloudfront.net`), som går
       att testa direkt. Bygget av sajten kräver att `config/foretag.toml` är ifylld (T098).
 - [x] Lägg in CNAME `djpiggvar` → `delkodtg3ccwo.cloudfront.net` (2026-12-12) (stackens utdata
@@ -93,12 +96,17 @@ Teststeget: HTTP API `8493e275m6`, tabell `djpiggvar-test`, CloudFront `E3C2Z1SA
       *CodeScene Code Health Review (main)* är ett krav i rulesetet *main*, utöver de tre
       CI-jobben. Grinden kräver 10,0 och inga kritiska regler för nya filer, så kör `code_health_review` med
       CodeScene-MCP:n före commit (constitution III).
-- [x] Agentgranskning (research R32, T164, 2026-12-12): installera Claude GitHub App på repot
-      (https://github.com/apps/claude, kräver administratör) och lägg in hemligheten
+- [x] Agentgranskning (research R32, T164, 2026-12-12): lägg in hemligheten
       `CLAUDE_CODE_OAUTH_TOKEN` (Settings → Secrets and variables → Actions → Secrets) med en
       token från `claude setup-token` på ägarens Claude-abonnemang. Utan hemligheten hoppar
       arbetsflödet *Agentgranskning* över granskningen med en notis. Det är medvetet inget krav i
       grenskyddet. Token är långlivad: byt den om den kan ha läckt, och när den går ut.
+      - Sedan T312 (research R46 punkt 1) arbetar granskaren med jobbets token
+        (`github_token: ${{ github.token }}`), inte med en token för Claude GitHub App
+        (https://github.com/apps/claude), som installerades på repot 2026-12-12. Arbetsflödets
+        `permissions:` avgör alltså vad granskarens `gh` får göra: läsning, och skrivrätt bara
+        till PR:ens kommentarer. Granskningen postas av `github-actions[bot]` i stället för
+        `claude[bot]`. Arbetsflödet behöver inte appen längre.
 - [x] Avbockning efter merge (research R33, T172, 2026-12-12): arbetsflödet *Bocka av* pushar
       avbockningarna i `tasks.md` till `main` med en deploy-nyckel. Det klassiska grenskyddet
       släpper inte förbi något, så skyddet är flyttat till rulesetet *main* med samma krav, där
