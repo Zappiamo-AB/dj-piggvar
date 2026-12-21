@@ -4,8 +4,9 @@ Del av [research för 002-arbetssatt](../research.md).
 
 **Bakgrund**: Jobbet `underlag` i `granskning.yml` publicerar skärmbilder av sidorna före
 (`main`) och efter (PR:en) på grenen `granskning` och i en kommentar vid varje push, också när
-inget syns ha ändrats (R30). Ägarens önskemål 2026-12-21, antecknat på #155. Görs med T316,
-som delar samma jobb. Spec 002 user story 1, scenario 1 och 2.
+inget syns ha ändrats. Så stod det i ägarens önskemål 2026-12-21, antecknat på #155. När
+utforskaren läste koden för T319 visade det sig att `scripts/granskning.py` redan gör det som
+står nedan, sedan R30, men utan tester. Spec 002 user story 1, scenario 1 och 2.
 
 **Beslut** (ägarens ja 2026-12-21):
 
@@ -17,7 +18,11 @@ som delar samma jobb. Spec 002 user story 1, scenario 1 och 2.
    listar de andra som oförändrade.
 3. **Bevisen per scenario publiceras som förut** (R30), eftersom de saknar en bild före.
 
-Två bilder skiljer sig när någon pixel skiljer sig. Ger det falska skillnader, till exempel
-från typsnitt som laddas olika snabbt, beslutar ägaren om en tolerans.
+4. **T319 blir tester för det som finns** (ägarens beslut 2026-12-21). Koden ändras bara om
+   testerna visar en skillnad mot scenarierna.
+
+Två bilder skiljer sig med toleransen från R30: en sida räknas som ändrad när mer än
+`TROSKEL_ANDEL` (0,05 %) av pixlarna skiljer sig med mer än `TROSKEL_PIXEL` (24) i någon
+färgkanal, och alltid när storleken skiljer sig.
 
 **Utfall**: fylls i när PR:en för T319 är prövad.
