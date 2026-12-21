@@ -21,6 +21,8 @@ gav T316. Spec 002 user story 6.
      radkommentarer inte gör att `granska-igen` hoppas över. Vanliga kommentarer från
      `github-actions[bot]` utan markör är obetrodda. Undantaget är svagare än en markör, men
      efter T316 har inget jobb som kör PR:ens kod rätt att skriva radkommentarer.
+     Granskningen som GitHub skapar runt radkommentarerna räknas på samma sätt när dess text
+     är tom. En granskning från `github-actions[bot]` med text utan markör är obetrodd.
    - *Inte betrodda*: `dependabot[bot]`, eftersom dess PR-texter citerar ändringsloggar från
      andra repon. Dependabots PR:er granskar ägaren ändå själv (R45 punkt 2).
    - En avsändare räknas på sitt inloggningsnamn hos GitHub, inte på commitens författare,
