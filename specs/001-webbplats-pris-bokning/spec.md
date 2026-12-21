@@ -34,6 +34,7 @@ DJ-verksamhet."
 | 10 | 2026-12-21 | Ägarens beslut i PR #152: fri text i innehållet får nämna tillvalen och vad grundpaketet innehåller, men inga belopp, antal timmar eller andra uppgifter som räknas fram ur prisreglerna (ändrad FR-032 och kantfallet om pris i fri text). Beslutet står i research R50 |
 | 11 | 2026-12-21 | Ägarens beslut om ett tak för bekräftelsemejlen (T311): högst 30 bekräftelser per dygn för hela sajten. En förfrågan över taket sparas och DJ Piggvar får sitt mejl, men besökaren får ingen bekräftelse via mejl och ser det på skärmen. DJ-mejlet säger att bekräftelsen inte skickades, och ett larm går när taket nås (ny FR-059 och US2-15). Beslutet står i research R51 |
 | 11 | 2026-12-21 | Ägarens beslut i issue #18: DJ till klubb har inga tillval, eftersom klubben har egen utrustning. Grundpaketet för klubb är DJ och 4 timmars spelning utan DJ-bänk för samma pris, och resan kostar 500 kr exkl. moms utanför Linköpings, Göteborgs och Mölndals kommun inom prisområdena (ändrade FR-002, FR-003, FR-006 och FR-007, ny FR-059, US1-14–US1-18 och US2-15). Besluten står i research R51 |
+| 11 | 2026-12-21 | Ägarens beslut i issue #18: DJ till klubb har inga tillval, eftersom klubben har egen utrustning. Grundpaketet för klubb är DJ och 4 timmars spelning utan DJ-bänk för samma pris, och resan kostar 500 kr exkl. moms utanför Linköpings, Göteborgs och Mölndals kommun inom prisområdena (ändrade FR-002, FR-003, FR-006, FR-007 och FR-022, ny FR-059, US1-14–US1-18 och US2-15). Besluten står i research R51 |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -430,7 +431,9 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
 - **FR-022**: Serviceområdet (Linköping, Östergötland, Göteborgsregionen, övriga Sverige på
   förfrågan) och prismodellen MÅSTE beskrivas i klartext på sajten.
   Tillvalen och deras priser står i kalkylatorn och upprepas inte i prismodellen. *(Förtydligat
-  2026-12-13.)*
+  2026-12-13.)* Prismodellen MÅSTE också beskriva klubbens villkor (FR-059): grundpaketet med
+  dess timmar och innehåll, att inga tillval ingår, och resan per zon, med beloppen från
+  prisreglerna. *(Revision 11, ägarens beslut 2026-12-22 i PR #164.)*
 - **FR-023**: Sajtens utseende (färger, typsnitt, avstånd med mera) MÅSTE kunna bytas genom att
   ersätta designtokens, utan att sidor eller komponenter ändras.
 - **FR-024**: Redaktionellt innehåll (FR-026) MÅSTE lagras med ett fält per språk. Övrig text,
