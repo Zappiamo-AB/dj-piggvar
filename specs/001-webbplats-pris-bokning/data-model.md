@@ -176,7 +176,7 @@ Python: `@dataclass(frozen=True) class Prisforslag`. Skapas bara av den rena fun
 | Fält | Typ | Beskrivning |
 |------|-----|-------------|
 | `typ` | `grundpaket` \| `extra_timmar` \| `tillval` \| `resa` | |
-| `id` | text | Tillvals- eller zon-id |
+| `id` | text | Tillvals- eller zon-id, eller grundpaketets id: `grundpaket`, eller `grundpaket_<eventtyp>` för en eventtyp med egna regler (FR-059) |
 | `text_id` | text | Id för texten i språkfilen. Mallen sätter in antal, till exempel "2 extra timmar" |
 | `antal` | heltal | Antal extra timmar, annars 1 |
 | `belopp_exkl_moms` | heltal eller saknas | Saknas = "lämnas i vårt svar" |
@@ -184,6 +184,9 @@ Python: `@dataclass(frozen=True) class Prisforslag`. Skapas bara av den rena fun
 
 **Beräkningsregler** (varje regel får egna rader i testtabellen):
 
+0. Eventtypregler: har eventtypen en post i `eventtypregler` används dess grundpaket och zoner
+   i stället för de allmänna. Med `med_tillval = false` tas tillvalen bort ur förfrågan innan
+   den kontrolleras, och förfrågan sparas utan dem (FR-059, R51).
 1. Grundpaket: alltid en rad med `grundpaket.pris`.
 2. Extra timmar: om `timmar > ingaende_timmar`, en rad med `antal = timmar − ingaende_timmar`
    och belopp `antal × pris_per_extra_timme`.
