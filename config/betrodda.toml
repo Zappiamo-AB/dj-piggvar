@@ -20,3 +20,8 @@ markorer = [
   "## Agentgranskning av",
   "<!-- djpiggvar-konflikt -->",
 ]
+
+# Verktygsbotar: inte betrodda, så deras text utelämnas, men de gör inte att agentgranskningen
+# hoppas över, eftersom den annars aldrig skulle köras (R47 punkt 1, *Verktygsbotar*, ägarens
+# beslut 2026-12-21). Kodhälsans resultat syns ändå som en kontroll på PR:en.
+verktygsbotar = ["codescene-access[bot]"]

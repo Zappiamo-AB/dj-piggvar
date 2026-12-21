@@ -52,11 +52,14 @@ class Betrodda:
 
     `avsandare` är betrodda för all text. `med_markor` är betrodda bara för en kommentar som
     börjar med en av `markorer`, och för radkommentarer och granskningar med tom text.
+    `verktygsbotar` är inte betrodda, så deras text utelämnas, men de gör inte att
+    agentgranskningen hoppas över (R47 punkt 1, *Verktygsbotar*).
     """
 
     avsandare: frozenset[str]
     med_markor: frozenset[str]
     markorer: tuple[str, ...]
+    verktygsbotar: frozenset[str] = frozenset()
 
 
 def las_betrodda(fil: Path = LISTAN) -> Betrodda:
@@ -71,6 +74,7 @@ def las_betrodda(fil: Path = LISTAN) -> Betrodda:
         avsandare=frozenset(listan["avsandare"]),
         med_markor=frozenset(listan["med_markor"]),
         markorer=tuple(listan["markorer"]),
+        verktygsbotar=frozenset(listan.get("verktygsbotar", [])),
     )
 
 
@@ -232,12 +236,20 @@ def pr_text(svaren: PrSvaren, betrodda: Betrodda) -> str:
     return _text(rader)
 
 
+def _stoppar_granskningen(inlagg: Inlagg, betrodda: Betrodda) -> bool:
+    """Obetrodd text stoppar granskningen, utom text från en verktygsbot (R47 punkt 1)."""
+    if inlagg.avsandare in betrodda.verktygsbotar:
+        return False
+    return not _ar_betrott(inlagg, betrodda)
+
+
 def _obetrodda_avsandare(svaren: PrSvaren, betrodda: Betrodda) -> list[str]:
+    """Författaren och de som har skrivit på PR:en vars text stoppar granskningen."""
     obetrodda = [
         _namnet(inlagg.avsandare)
         for inlaggen in _pr_ens_inlagg(svaren).values()
         for inlagg in inlaggen
-        if not _ar_betrott(inlagg, betrodda)
+        if _stoppar_granskningen(inlagg, betrodda)
     ]
     if not _ar_betrodd_forfattare(svaren.pr, betrodda):
         obetrodda.append(_namnet(_avsandaren(svaren.pr)))
