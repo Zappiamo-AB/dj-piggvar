@@ -5,10 +5,10 @@ jämför med den visade summan (research R10), kontrollerar honeypot och begrän
 (research R7) och skapar sedan aggregatet.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from djpiggvar.forfragningar.doman.referens import Referens
-from djpiggvar.forfragningar.doman.varden import Forfragningsuppgifter
+from djpiggvar.forfragningar.doman.varden import Eventuppgifter, Forfragningsuppgifter
 from djpiggvar.prissattning import Prisforfragan
 
 
@@ -26,3 +26,18 @@ class Inskick:
     """Honeypot. Är den ifylld är inskicket spam."""
     skicka_igen: Referens | None = None
     """Referensen i frågan om möjlig dubblett som besökaren har svarat ja på (FR-056)."""
+
+    def med_prisforfragan(self, prisforfragan: Prisforfragan) -> "Inskick":
+        """Inskicket med en annan prisförfrågan, och eventet ändrat på samma sätt.
+
+        Används när Prissättning har tagit bort tillval för en eventtyp utan tillval (FR-059).
+        """
+        event = self.uppgifter.event
+        nytt_event = Eventuppgifter.fran_prisforfragan(
+            prisforfragan,
+            adress=event.adress,
+            antal_gaster=event.antal_gaster,
+            fritext=event.fritext,
+        )
+        uppgifter = replace(self.uppgifter, event=nytt_event)
+        return replace(self, uppgifter=uppgifter, prisforfragan=prisforfragan)

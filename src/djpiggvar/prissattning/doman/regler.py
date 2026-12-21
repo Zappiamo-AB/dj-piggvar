@@ -7,8 +7,10 @@ språkfilen. Id:n för dem byggs här, så att valideringen kan kontrollera att 
 from collections.abc import Callable
 from dataclasses import dataclass
 
-GRUNDPAKET_TEXT_ID = "prisrader.grundpaket"
+GRUNDPAKET_ID = "grundpaket"
 EXTRA_TIMMAR_TEXT_ID = "prisrader.extra_timmar"
+EXTRA_TIMME_TEXT_ID = "prisrader.extra_timme"
+"""Texten för en enda extra timme, så att raden blir "1 extra timme" (US1-15)."""
 
 
 class FelIPrisreglerna(ValueError):
@@ -17,9 +19,22 @@ class FelIPrisreglerna(ValueError):
 
 @dataclass(frozen=True)
 class Grundpaket:
+    """Det som alltid ingår. En eventtyp med egna regler har ett eget id (FR-059)."""
+
     pris: int
     ingaende_timmar: int
     ingar: tuple[str, ...]
+    id: str = GRUNDPAKET_ID
+
+    @property
+    def text_id(self) -> str:
+        """Grundpaketets rad i prisförslaget, till exempel "Grundpaket: DJ och 4 timmar"."""
+        return f"prisrader.{self.id}"
+
+
+def grundpaket_id_for(eventtyp: str) -> str:
+    """Id:t för grundpaketet i en eventtyps egna regler, till exempel `grundpaket_klubb`."""
+    return f"{GRUNDPAKET_ID}_{eventtyp}"
 
 
 @dataclass(frozen=True)
@@ -66,6 +81,27 @@ class Zon:
     visa_rad: bool = True
 
 
+def _zon_for(zoner: tuple[Zon, ...], kommunkod: str) -> Zon:
+    """Första zonen som har kommunen, annars den sista (Övriga Sverige)."""
+    return next((z for z in zoner if kommunkod in z.kommuner), zoner[-1])
+
+
+@dataclass(frozen=True)
+class Eventtypregler:
+    """Regler för en eventtyp som ersätter grundpaketet och zonerna (FR-059, research R51).
+
+    Timmarna är gemensamma. `med_tillval` falskt betyder att tillval inte räknas med.
+    """
+
+    eventtyp: str
+    grundpaket: Grundpaket
+    med_tillval: bool
+    zoner: tuple[Zon, ...]
+
+    def zon_for(self, kommunkod: str) -> Zon:
+        return _zon_for(self.zoner, kommunkod)
+
+
 @dataclass(frozen=True)
 class Prisregler:
     """Alla regler för priset. Skapas bara med giltiga värden."""
@@ -78,6 +114,7 @@ class Prisregler:
     zoner: tuple[Zon, ...]
     eventtyper: tuple[str, ...]
     prisversion: str
+    eventtypregler: tuple[Eventtypregler, ...] = ()
 
     def __post_init__(self) -> None:
         _kontrollera_grundvarden(self)
@@ -85,6 +122,7 @@ class Prisregler:
         _kontrollera_unika_id(self)
         _kontrollera_krav(self.tillval)
         _kontrollera_zoner(self.zoner)
+        _kontrollera_eventtypregler(self)
 
     def inkl_moms(self, belopp: int) -> int:
         """Beloppet inklusive moms. Valideringen garanterar att det blir hela kronor (R9)."""
@@ -95,21 +133,40 @@ class Prisregler:
 
     def zon_for(self, kommunkod: str) -> Zon:
         """Första zonen som har kommunen, annars den sista (Övriga Sverige)."""
-        return next((z for z in self.zoner if kommunkod in z.kommuner), self.zoner[-1])
+        return _zon_for(self.zoner, kommunkod)
+
+    def for_eventtyp(self, eventtyp: str) -> Eventtypregler:
+        """Eventtypens egna regler, annars de allmänna med tillval (FR-059)."""
+        allmanna = Eventtypregler(eventtyp, self.grundpaket, med_tillval=True, zoner=self.zoner)
+        return next((e for e in self.eventtypregler if e.eventtyp == eventtyp), allmanna)
+
+    def ingaende_timmar(self, grundpaket_id: str) -> int:
+        """Timmarna i grundpaketet med id:t, för radens text. Okänt id ger de allmänna."""
+        egna = (e.grundpaket for e in self.eventtypregler if e.grundpaket.id == grundpaket_id)
+        return next(egna, self.grundpaket).ingaende_timmar
 
     def text_id(self) -> frozenset[str]:
         """Alla text-id som prisreglerna använder."""
-        id_ = {GRUNDPAKET_TEXT_ID, EXTRA_TIMMAR_TEXT_ID, *self.grundpaket.ingar}
+        id_ = {EXTRA_TIMMAR_TEXT_ID, EXTRA_TIMME_TEXT_ID}
+        id_.update({self.grundpaket.text_id, *self.grundpaket.ingar})
         id_.update(t.text_id for t in self.tillval)
         id_.update(t.kraver_text_id for t in self.tillval if t.kraver)
         id_.update(t.markningsnamn_text_id for t in self.tillval if t.pris is None)
-        id_.update(z.rad_text_id for z in self.zoner)
-        id_.update(z.rad_text_id_med_utrustning for z in self.zoner if z.rad_text_id_med_utrustning)
+        id_.update(_zonernas_text_id(self.zoner))
+        for egna in self.eventtypregler:
+            id_.update({egna.grundpaket.text_id, *egna.grundpaket.ingar})
+            id_.update(_zonernas_text_id(egna.zoner))
         return frozenset(id_)
 
     def saknade_text_id(self, finns: Callable[[str], bool]) -> list[str]:
         """De text-id som inte finns i språkfilen, i bokstavsordning."""
         return sorted(text_id for text_id in self.text_id() if not finns(text_id))
+
+
+def _zonernas_text_id(zoner: tuple[Zon, ...]) -> set[str]:
+    id_ = {z.rad_text_id for z in zoner}
+    id_.update(z.rad_text_id_med_utrustning for z in zoner if z.rad_text_id_med_utrustning)
+    return id_
 
 
 # --- Valideringen -------------------------------------------------------------------
@@ -140,6 +197,15 @@ def _alla_priser(regler: Prisregler) -> list[tuple[str, int | None]]:
     priser += [(f"tillval {t.id}", t.pris) for t in regler.tillval]
     priser += [(f"zon {z.id}", z.pris) for z in regler.zoner]
     priser += [(f"zon {z.id} med utrustning", z.pris_med_utrustning) for z in regler.zoner]
+    for egna in regler.eventtypregler:
+        priser += _eventtypens_priser(egna)
+    return priser
+
+
+def _eventtypens_priser(egna: Eventtypregler) -> list[tuple[str, int | None]]:
+    plats = f"eventtypregler {egna.eventtyp}"
+    priser: list[tuple[str, int | None]] = [(f"{plats} grundpaket.pris", egna.grundpaket.pris)]
+    priser += [(f"{plats} zon {z.id}", z.pris) for z in egna.zoner]
     return priser
 
 
@@ -195,11 +261,7 @@ def _sok_cykel(tillvals_id: str, krav: dict[str, tuple[str, ...]], vag: tuple[st
 
 def _kontrollera_zoner(zoner: tuple[Zon, ...]) -> None:
     """Bara den sista zonen saknar kommuner, och pris med utrustning har en egen radtext."""
-    if not zoner or zoner[-1].kommuner:
-        raise FelIPrisreglerna("Den sista zonen måste ha en tom lista med kommuner.")
-    tomma = [zon.id for zon in zoner[:-1] if not zon.kommuner]
-    if tomma:
-        raise FelIPrisreglerna(f"zon {tomma[0]}: bara den sista zonen får sakna kommuner.")
+    _kontrollera_tomma_kommunlistor(zoner)
     utan_text = [z.id for z in zoner if _saknar_text_med_utrustning(z)]
     if utan_text:
         raise FelIPrisreglerna(
@@ -207,5 +269,45 @@ def _kontrollera_zoner(zoner: tuple[Zon, ...]) -> None:
         )
 
 
+def _kontrollera_tomma_kommunlistor(zoner: tuple[Zon, ...]) -> None:
+    if not zoner or zoner[-1].kommuner:
+        raise FelIPrisreglerna("Den sista zonen måste ha en tom lista med kommuner.")
+    tomma = [zon.id for zon in zoner[:-1] if not zon.kommuner]
+    if tomma:
+        raise FelIPrisreglerna(f"zon {tomma[0]}: bara den sista zonen får sakna kommuner.")
+
+
 def _saknar_text_med_utrustning(zon: Zon) -> bool:
     return zon.pris_med_utrustning is not None and not zon.rad_text_id_med_utrustning
+
+
+def _kontrollera_eventtypregler(regler: Prisregler) -> None:
+    """Varje post gäller en känd eventtyp, högst en gång, och följer de allmänna reglerna."""
+    dubblett = _forsta_dubblett([e.eventtyp for e in regler.eventtypregler])
+    if dubblett is not None:
+        raise FelIPrisreglerna(f"eventtypregler: {dubblett} finns mer än en gång.")
+    for egna in regler.eventtypregler:
+        _kontrollera_eventtypens_regler(egna, regler)
+
+
+def _kontrollera_eventtypens_regler(egna: Eventtypregler, regler: Prisregler) -> None:
+    plats = f"eventtypregler {egna.eventtyp}"
+    if egna.eventtyp not in regler.eventtyper:
+        raise FelIPrisreglerna(f"{plats}: eventtypen finns inte i eventtyper.")
+    _kontrollera_eventtypens_grundpaket(egna.grundpaket, regler.timmar, plats)
+    _kontrollera_zoner(egna.zoner)
+    _kontrollera_unika_kommunkoder(egna.zoner, plats)
+
+
+def _kontrollera_eventtypens_grundpaket(grundpaket: Grundpaket, timmar: Timmar, plats: str) -> None:
+    """Priset är större än 0, och de ingående timmarna går att välja (data-model §1)."""
+    if grundpaket.pris <= 0:
+        raise FelIPrisreglerna(f"{plats}: grundpaket.pris måste vara större än 0.")
+    if not timmar.min <= grundpaket.ingaende_timmar <= timmar.max:
+        raise FelIPrisreglerna(f"{plats}: ingaende_timmar måste vara inom timmar.min–max.")
+
+
+def _kontrollera_unika_kommunkoder(zoner: tuple[Zon, ...], plats: str) -> None:
+    dubblett = _forsta_dubblett([kod for z in zoner for kod in sorted(z.kommuner)])
+    if dubblett is not None:
+        raise FelIPrisreglerna(f"{plats}: kommunkod {dubblett} finns mer än en gång.")

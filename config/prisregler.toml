@@ -95,3 +95,50 @@ rad_text_id_med_utrustning = "prisrader.frakt_goteborgsregionen"
 id = "ovriga_sverige"
 kommuner = []
 rad_text_id = "prisrader.resa_ovriga"
+
+# Egna regler för en eventtyp ersätter grundpaketet och zonerna. Timmarna är gemensamma.
+# med_tillval = false betyder att inga tillval visas och att servern tar bort tillval som
+# skickas (FR-059, research R51).
+
+[[eventtypregler]]
+eventtyp = "klubb"  # ägarens beslut 2026-12-21 (issue #18, R51)
+med_tillval = false  # klubben har egen utrustning
+
+[eventtypregler.grundpaket]
+pris = 3200  # ägarens beslut 2026-12-21 (issue #18, R51)
+ingaende_timmar = 4
+ingar = ["prisrader.ingar_dj"]
+
+[[eventtypregler.zoner]]
+id = "linkoping"
+kommuner = ["0580"]
+pris = 0
+rad_text_id = "prisrader.resa_linkoping"
+visa_rad = false
+
+[[eventtypregler.zoner]]
+id = "goteborg_och_molndal"
+kommuner = ["1480", "1481"]
+pris = 0  # ägarens beslut 2026-12-21 (issue #18, R51): DJ:n åker kollektivt
+rad_text_id = "prisrader.resa_goteborg_och_molndal"
+
+[[eventtypregler.zoner]]
+id = "ostergotland"
+kommuner = [
+  "0509", "0512", "0513", "0560", "0561", "0562", "0563", "0581", "0582", "0583", "0584", "0586",
+]
+pris = 500  # ägarens beslut 2026-12-21 (issue #18, R51)
+rad_text_id = "prisrader.resa_ostergotland"
+
+[[eventtypregler.zoner]]
+id = "goteborgsregionen"
+kommuner = [
+  "1384", "1401", "1402", "1407", "1415", "1419", "1440", "1441", "1462", "1482", "1489",
+]
+pris = 500  # ägarens beslut 2026-12-21 (issue #18, R51)
+rad_text_id = "prisrader.resa_goteborgsregionen"
+
+[[eventtypregler.zoner]]
+id = "ovriga_sverige"
+kommuner = []
+rad_text_id = "prisrader.resa_ovriga"

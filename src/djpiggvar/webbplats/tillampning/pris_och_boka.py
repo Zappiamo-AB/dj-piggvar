@@ -77,6 +77,7 @@ def rendera(miljo: Environment, underlag: Sidunderlag, lage: Kalkylatorlage) -> 
             sprak.text("pris_och_boka.titel"), sprak.text("pris_och_boka.beskrivning"), SOKVAG
         ),
         eventtyper=regler.eventtyper,
+        utan_tillval=" ".join(e.eventtyp for e in regler.eventtypregler if not e.med_tillval),
         timmar=regler.timmar,
         tillval=[
             _tillvalsrad(tillval, regler, sprak, texter.get(tillval.id))

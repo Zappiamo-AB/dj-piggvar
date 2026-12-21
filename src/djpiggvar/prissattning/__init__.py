@@ -13,6 +13,7 @@ from djpiggvar.prissattning.doman.modeller import (
     Prisforslag,
     Prisrad,
 )
+from djpiggvar.prissattning.doman.radtext import radtext_for
 from djpiggvar.prissattning.doman.regler import FelIPrisreglerna, Prisregler, Tillval
 from djpiggvar.prissattning.tillampning.portar import KommunKalla, PrisregelKalla
 from djpiggvar.prissattning.tillampning.tjanst import Prisberakning
@@ -38,4 +39,5 @@ __all__ = [
     "las_kommunkoppling",
     "las_prisforfragan",
     "las_prisregler",
+    "radtext_for",
 ]
