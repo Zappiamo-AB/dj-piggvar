@@ -1,0 +1,12 @@
+# Dependabot håller de fästa actions uppdaterade (T308). Arbetsflödena fäster varje action
+# med commitens SHA och taggen i en kommentar, och Dependabot föreslår en ny SHA i en PR.
+# Katalogen "/" täcker .github/workflows, och den sammansatta actionen i .github/actions
+# behöver en egen rad.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories:
+      - "/"
+      - "/.github/actions/playwright"
+    schedule:
+      interval: weekly
