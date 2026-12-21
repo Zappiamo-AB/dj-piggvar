@@ -174,7 +174,7 @@ jobs:
     needs: [kvalitet, sajt]
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # Jobbet kör PR:ens kod och får bara läsa (T316, research R47 punkt 4).
+    # Jobbet kör PR:ens kod och får bara läsa (T316, research R48 punkt 4).
     permissions:
       contents: read
     steps:
@@ -239,7 +239,7 @@ jobs:
         run: make kravmatrisgrind
 
   # Kommentaren med måtten på PR:en (T292, T294, research R43 punkt 13). Ett eget jobb, så att
-  # jobbet som kör PR:ens kod saknar skrivrätter (T316, research R47 punkt 4). Det här jobbet
+  # jobbet som kör PR:ens kod saknar skrivrätter (T316, research R48 punkt 4). Det här jobbet
   # checkar bara ut main och kör scripts/matt.py därifrån med datorns python3, utan uv och
   # utan cache som PR:ens jobb kan ha skrivit. Måtten från artefakten är data från PR:ens kod:
   # skriptet tar bara kända mått med tal och fallerar på ett annat värde. En ny push uppdaterar

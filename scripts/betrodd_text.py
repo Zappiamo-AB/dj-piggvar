@@ -1,4 +1,4 @@
-"""Text från betrodda avsändare (T309, spec 002 US6, research R47).
+"""Text från betrodda avsändare (T309, spec 002 US6, research R48).
 
 Agenterna läser issues, PR-texter och kommentarer med det här skriptet, inte med `gh` direkt.
 Text från en avsändare som inte står i `config/betrodda.toml` ersätts med en rad som säger att
@@ -12,10 +12,10 @@ GitHub, inte på commitens författare, som går att förfalska.
     python3 scripts/betrodd_text.py hook             # PreToolUse-hook, anropet som JSON på stdin
 
 Listan läses bredvid skriptet (`LISTAN`), så jobbet `granska` får listan från `main` när det
-kör skriptet från sin utcheckning av `main` (R47 punkt 3).
+kör skriptet från sin utcheckning av `main` (R48 punkt 3).
 
 Hooken nekar `gh`-kommandon och `WebFetch`-anrop som läser sådan text direkt, och hänvisar hit
-(R47 punkt 2). Hooken körs med datorns `python3` (3.9), så modulen använder bara
+(R48 punkt 2). Hooken körs med datorns `python3` (3.9), så modulen använder bara
 standardbiblioteket och ingen syntax från senare versioner. `tomllib` (3.11) hämtas först när
 listan läses, vilket hooken inte gör.
 """
@@ -52,12 +52,12 @@ OKAND_AVSANDARE = "en borttagen användare"
 
 @dataclass(frozen=True)
 class Betrodda:
-    """De betrodda avsändarna (R47 punkt 1).
+    """De betrodda avsändarna (R48 punkt 1).
 
     `avsandare` är betrodda för all text. `med_markor` är betrodda bara för en kommentar som
     börjar med en av `markorer`, och för radkommentarer och granskningar med tom text.
     `verktygsbotar` är inte betrodda, så deras text utelämnas, men de gör inte att
-    agentgranskningen hoppas över (R47 punkt 1, *Verktygsbotar*).
+    agentgranskningen hoppas över (R48 punkt 1, *Verktygsbotar*).
     """
 
     avsandare: frozenset[str]
@@ -132,14 +132,14 @@ def _kommentaren(svar: dict[str, Any]) -> Inlagg:
 
 
 def _granskningen(svar: dict[str, Any]) -> Inlagg:
-    """Granskningen som GitHub skapar runt radkommentarer har tom text (R47 punkt 1)."""
+    """Granskningen som GitHub skapar runt radkommentarer har tom text (R48 punkt 1)."""
     texten = _texten(svar)
     slag = f"Granskning ({svar.get('state', '')})"
     return Inlagg(slag, _avsandaren(svar), texten, utan_markor=texten.strip() == "")
 
 
 def _radkommentaren(svar: dict[str, Any]) -> Inlagg:
-    """Radkommentarer från `med_markor` är betrodda utan markör (R47 punkt 1)."""
+    """Radkommentarer från `med_markor` är betrodda utan markör (R48 punkt 1)."""
     platsen = f"`{svar.get('path', '')}`, rad {svar.get('line')}"
     texten = f"{platsen}:\n{_texten(svar)}"
     return Inlagg("Radkommentar", _avsandaren(svar), texten, utan_markor=True)
@@ -199,7 +199,7 @@ def _huvudet(slag: str, svar: dict[str, Any], betrodda: Betrodda) -> list[str]:
 
 def _commitsen(svaren: PrSvaren, betrodda: Betrodda) -> list[str]:
     """Commit-meddelandena räknas som PR-författarens, eftersom commitens författare går att
-    förfalska (R47 punkt 1)."""
+    förfalska (R48 punkt 1)."""
     if not svaren.commits or not _ar_betrodd_forfattare(svaren.pr, betrodda):
         return []
     rader = ["## Commits", ""]
@@ -241,7 +241,7 @@ def pr_text(svaren: PrSvaren, betrodda: Betrodda) -> str:
 
 
 def _stoppar_granskningen(inlagg: Inlagg, betrodda: Betrodda) -> bool:
-    """Obetrodd text stoppar granskningen, utom text från en verktygsbot (R47 punkt 1)."""
+    """Obetrodd text stoppar granskningen, utom text från en verktygsbot (R48 punkt 1)."""
     if inlagg.avsandare in betrodda.verktygsbotar:
         return False
     return not _ar_betrott(inlagg, betrodda)
@@ -262,7 +262,7 @@ def _obetrodda_avsandare(svaren: PrSvaren, betrodda: Betrodda) -> list[str]:
 
 def skal_att_inte_granska(svaren: PrSvaren, betrodda: Betrodda) -> str | None:
     """`None` när författaren och alla som har kommenterat eller granskat PR:en är betrodda,
-    annars skälet att agentgranskningen i CI hoppas över (R47 punkt 3)."""
+    annars skälet att agentgranskningen i CI hoppas över (R48 punkt 3)."""
     obetrodda = _obetrodda_avsandare(svaren, betrodda)
     if not obetrodda:
         return None
@@ -307,7 +307,7 @@ def hamta_pr(nummer: int) -> PrSvaren:
     )
 
 
-# --- Kortet på boarden (R47 punkt 2, *Kortets id på boarden*) ------------------------
+# --- Kortet på boarden (R48 punkt 2, *Kortets id på boarden*) ------------------------
 
 
 def _ar_issuens_kort(kortet: dict[str, Any], issue: int) -> bool:
@@ -334,10 +334,10 @@ def hamta_boarden() -> dict[str, Any]:
     return svaret
 
 
-# --- Hooken (R47 punkt 2) ------------------------------------------------------------
+# --- Hooken (R48 punkt 2) ------------------------------------------------------------
 
 HANVISNINGEN = (
-    "Kommandot läser text som kan komma från obetrodda avsändare (spec 002 US6, research R47 "
+    "Kommandot läser text som kan komma från obetrodda avsändare (spec 002 US6, research R48 "
     "punkt 2). Läs issues och PR:er med `uv run python scripts/betrodd_text.py issue <nummer>` "
     "eller `uv run python scripts/betrodd_text.py pr <nummer>`, som utelämnar text från andra "
     "än ägaren och projektets botar. `gh pr view` och `gh issue view` med `--json` och fält "
@@ -536,7 +536,7 @@ def _kor_kort(issue: int) -> int:
 
 
 def tolken() -> argparse.ArgumentParser:
-    tolk = argparse.ArgumentParser(description="Text från betrodda avsändare (research R47).")
+    tolk = argparse.ArgumentParser(description="Text från betrodda avsändare (research R48).")
     kommandon = tolk.add_subparsers(dest="kommandot", required=True)
     for namn, hjalp in (
         ("issue", "issuen med kommentarerna"),

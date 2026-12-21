@@ -469,7 +469,7 @@ def test_ett_matt_som_saknas_pa_main_ger_ingen_skillnad() -> None:
     assert _celler(cykler[0]).count("saknas") == 2, cykler
 
 
-# --- Värden i fel format (T316, spec 002 US6 scenario 9, research R47 punkt 4) ----------
+# --- Värden i fel format (T316, spec 002 US6 scenario 9, research R48 punkt 4) ----------
 #
 # Måtten kommer från jobbet som kör PR:ens kod. Kommentaren får markören och räknas därför
 # som betrodd text, så bara tal och `null` släpps igenom. `kontrollera_matten(matten)` ger

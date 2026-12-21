@@ -71,7 +71,7 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 ## Arbetssättet
 
 Begrepp för arkitekturgrinden (spec 002 US4, research R42), testtäckningen (spec 002 US5,
-research R43) och text från betrodda avsändare (spec 002 US6, research R47). De hör till
+research R43) och text från betrodda avsändare (spec 002 US6, research R48). De hör till
 utvecklingen, inte till domänen.
 
 | Begrepp | Kodnamn | Betydelse |
@@ -101,7 +101,7 @@ utvecklingen, inte till domänen.
 | Kravmatrisgrind | `kravmatrisgrind` | Kontrollen som fallerar vid en avvikelse eller ett scenario utan test som inte står i matrisens baslinje |
 | Matrisens baslinje | `config/kravmatris-baslinje.json` | De kända luckorna bland scenarierna. Får bara bli färre, ändras bara med motivering och är skyddad för autonoma sessioner |
 | Betrodd avsändare | `config/betrodda.toml` | En avsändare på GitHub vars issues, PR-texter och kommentarer agenterna agerar på: ägaren, `dj-piggvar-agent[bot]` och `github-actions[bot]` med en känd markör. Skyddad för autonoma sessioner |
-| Verktygsbot | `verktygsbotar` | En bot vars text utelämnas som annan obetrodd text, men som inte gör att agentgranskningen hoppas över, i dag `codescene-access[bot]` (research R47 punkt 1) |
+| Verktygsbot | `verktygsbotar` | En bot vars text utelämnas som annan obetrodd text, men som inte gör att agentgranskningen hoppas över, i dag `codescene-access[bot]` (research R48 punkt 1) |
 | Känd markör | `markorer` | Början av en kommentar från `github-actions[bot]` som gör den betrodd, till exempel markören för måtten |
 | Betrodd text | `betrodd_text` | En issue eller PR som den läses med `scripts/betrodd_text.py`, där text från andra än de betrodda avsändarna är utelämnad |
 | Publiceringsjobb | `publicera` | Ett jobb i CI som publicerar bilder och skriver kommentarer ur ett annat jobbs resultat, med skripten från `main` och utan PR:ens kod |

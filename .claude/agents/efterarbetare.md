@@ -27,14 +27,14 @@ Uppdraget har en av fyra former. Gör bara det uppdraget gäller.
 Flytta issuens kort till steget (Specify, Clarify, Plan, Tasks, Implement, Review eller Done).
 Projektet är nummer 1 hos `Zappiamo-AB` och har id:t `PVT_kwDOFe_kO84Bvl-b`. Hämta fältets,
 alternativets id med `gh project field-list` och kortets id med
-`uv run python scripts/betrodd_text.py kort <issue>` (research R47 punkt 2), ett
+`uv run python scripts/betrodd_text.py kort <issue>` (research R48 punkt 2), ett
 kommando i taget, och sätt värdet med `gh project item-edit`. Status Done stänger
 issuen, så sätt Done bara när uppdraget säger att PR:en som gör fasen klar är mergad.
 
 ### `PR-beskrivning för #<pr>`
 
 Sammanställ ett förslag till beskrivning ur `uv run python scripts/betrodd_text.py pr <nr>`
-(PR:ens text och kommentarer från betrodda avsändare, research R47), `git log` för grenen, uppgifternas
+(PR:ens text och kommentarer från betrodda avsändare, research R48), `git log` för grenen, uppgifternas
 rader i `tasks.md` och det huvudagenten skickar med. Du postar det inte, huvudagenten gör det.
 Beskrivningen har:
 

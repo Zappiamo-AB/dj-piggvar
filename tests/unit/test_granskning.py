@@ -1,17 +1,17 @@
 """Granskningsunderlaget: skärmbilder bara av sidor som skiljer sig från `main` (T319, T316).
 
 `scripts/granskning.py` jämför skärmbilderna före (`main`) och efter (PR:en) och skriver
-kommentaren (spec 002 US1 scenario 1 och 2, FR-024, research R48). Testerna skapar små
+kommentaren (spec 002 US1 scenario 1 och 2, FR-024, research R49). Testerna skapar små
 PNG-bilder i en tillfällig katalog och anropar
 
 - `jamfor(fore, efter, namn)`, som ger en `Jamforelse` med `status` "ändrad" eller
-  "oförändrad" med toleransen i R48: skillnaden mellan bilderna görs om till gråskala, en
+  "oförändrad" med toleransen i R49: skillnaden mellan bilderna görs om till gråskala, en
   pixel är ändrad när värdet där är minst 24, och en sida är ändrad när mer än 0,05 % av
   pixlarna är ändrade, och alltid när storleken skiljer sig,
 - `sammanstall(fore, efter, ut, bas_url, kortsha)`, som kopierar bilderna att publicera till
   `ut` och ger kommentarens text.
 
-Bilderna, videorna och namnen kommer från jobbet som kör PR:ens kod (T316, research R47
+Bilderna, videorna och namnen kommer från jobbet som kör PR:ens kod (T316, research R48
 punkt 4). Ett scenario-id, sidnamn eller videonamn i fel format ger ett `ValueError` som
 namnger det, och ingen kommentar skrivs (spec 002 US6 scenario 9).
 """
@@ -183,7 +183,7 @@ def test_002_us1_s2_kommentaren_listar_de_jamforda_sidorna(inga_andrade_sidor: U
     assert OFORANDRAD_SIDA in raden, raden
 
 
-# --- Toleransen i R48 -------------------------------------------------------------------
+# --- Toleransen i R49 -------------------------------------------------------------------
 
 
 def _status(fore: Path, efter: Path) -> str:

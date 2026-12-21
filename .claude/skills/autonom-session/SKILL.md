@@ -41,7 +41,7 @@ skillen säger i vilken ordning du gör saker. Den upprepar inte reglerna.
   frågor med `grep '"beslut": "nekat"'` och `grep '"fraga"'`, inte hela filen.
 - Sessionen slutar på ett av tre sätt (`docs/autonomt.md`, *Så slutar en session*): grön,
   med en fråga eller när tiden är slut. Läs sista svaret i utskriften och PR:en
-  (`uv run python scripts/betrodd_text.py pr <n>`, research R47) när bakgrundskommandot är
+  (`uv run python scripts/betrodd_text.py pr <n>`, research R48) när bakgrundskommandot är
   klart.
 - Kör det sessionen inte kan köra: `gh pr checks`, `make e2e` och `code_health_review` på de
   ändrade filerna. Felen skickas ordagrant i nästa uppdrag.

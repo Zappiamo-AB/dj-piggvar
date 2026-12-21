@@ -1,4 +1,4 @@
-# R47. Text från betrodda avsändare och CI-jobb utan skrivrätter (beslut 2026-12-21)
+# R48. Text från betrodda avsändare och CI-jobb utan skrivrätter (beslut 2026-12-21)
 
 Del av [research för 002-arbetssatt](../research.md).
 

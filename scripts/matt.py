@@ -2,7 +2,7 @@
 
 Jobbet `tackning` i CI räknar fram måtten (research R43 punkt 12), och jobbet
 `matt_kommentar` skriver en kommentar på PR:en med en tabell och trendgrafer i Mermaid. Det
-jobbet kör skriptet från `main` och tar bara tal ur måtten (T316, research R47 punkt 4).
+jobbet kör skriptet från `main` och tar bara tal ur måtten (T316, research R48 punkt 4).
 Kommentaren börjar med en dold markör, så att nästa push uppdaterar samma kommentar (punkt
 13). *Bocka av* lägger efter varje merge till en rad i `docs/matt/historik.json` med måtten
 från PR:ens sista körning (punkt 14). Ett mått som saknas, till exempel e2e när sajtjobbet
@@ -261,7 +261,7 @@ def lagg_till_i_historiken(fil: Path, **raden: Any) -> None:
 #
 # Måtten kommer som en artefakt från ett jobb som kör PR:ens kod. Kommentaren får markören och
 # räknas därför som betrodd text, så bara kända mått med tal eller `null` släpps igenom (T316,
-# spec 002 US6 scenario 9, research R47 punkt 4).
+# spec 002 US6 scenario 9, research R48 punkt 4).
 
 KANDA_MATT = frozenset(matt.nyckel for matt in MATTEN)
 

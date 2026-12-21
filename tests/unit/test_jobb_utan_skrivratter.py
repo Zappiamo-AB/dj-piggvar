@@ -1,5 +1,5 @@
 """Jobben som kör PR:ens kod har inga skrivrätter (T316, spec 002 US6 scenario 8, FR-023,
-research R46 punkt 3 och R47 punkt 4).
+research R46 punkt 3 och R48 punkt 4).
 
 `underlag` i `granskning.yml` och `tackning` i `ci.yml` kör PR:ens kod. De har bara läsrätt,
 sparar inte jobbets token i utcheckningen och lämnar sitt resultat som en artefakt. Ett annat

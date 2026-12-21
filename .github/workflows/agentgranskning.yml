@@ -2,7 +2,7 @@
 # En ny Claude Code-session granskar PR:en enligt .claude/skills/granska-pr/SKILL.md och skriver
 # fynden som kommentarer. Granskningen startar direkt och körs parallellt med CI (T209).
 # PR:er med text från en obetrodd avsändare granskas inte här, utan med /granska-pr i en lokal
-# session (T309, research R47 punkt 3).
+# session (T309, research R48 punkt 3).
 # Granskaren läser kontrollernas läge sist och skriver det i kommentaren. Granskningen körs när
 # PR:en öppnas eller blir klar för granskning, inte vid varje push (T176). Ny granskning begärs
 # med etiketten `granska-igen`, som tas bort när granskningen har körts. Rådgivande: inget krav i
@@ -57,7 +57,7 @@ jobs:
           persist-credentials: false
 
       # Skriptet för betrodd text och listan över betrodda avsändare tas från main, inte från
-      # PR:en, så att en PR inte kan ändra sin egen kontroll (T309, research R47 punkt 3).
+      # PR:en, så att en PR inte kan ändra sin egen kontroll (T309, research R48 punkt 3).
       # actions/checkout checkar bara ut i arbetskatalogen, så main ligger i en underkatalog
       # som inte hör till PR:en.
       - name: Checka ut main för skriptet om betrodd text
@@ -69,7 +69,7 @@ jobs:
           persist-credentials: false
 
       # Har PR:ens författare eller någon som har kommenterat eller granskat den en obetrodd
-      # avsändare hoppas granskningen över (R47 punkt 3). Skriptet svarar 0 när all text är
+      # avsändare hoppas granskningen över (R48 punkt 3). Skriptet svarar 0 när all text är
       # betrodd och 3 med skälet annars. Ett annat svar är ett fel och fäller steget.
       - name: Har PR:en bara text från betrodda avsändare?
         id: betrodd
@@ -142,7 +142,7 @@ jobs:
             Läs PR:ens titel, text, kommentarer och granskningar med
             `python3 main-skript/scripts/betrodd_text.py pr ${{ github.event.pull_request.number }}`
             och en issue med `python3 main-skript/scripts/betrodd_text.py issue <nummer>`.
-            Skriptet utelämnar text från andra än ägaren och projektets botar (research R47).
+            Skriptet utelämnar text från andra än ägaren och projektets botar (research R48).
             CI och CodeScene körs samtidigt som du granskar. Läs deras läge med
             `gh pr checks` sist, precis innan du postar, och skriv det i sammanfattningen.
             Statusen Ägarens godkännande är röd på PR:er från dj-piggvar-agent tills ägaren
@@ -158,7 +158,7 @@ jobs:
           # ~/.claude och läser dem därifrån. git --output skriver en fil var som helst, och
           # git diff --no-index läser två filer var som helst (R34, T205). PR:en och issues
           # läses med skriptet för betrodd text från main, inte med gh pr view eller gh issue
-          # view (T309, research R47 punkt 3).
+          # view (T309, research R48 punkt 3).
           claude_args: |
             --model claude-opus-5-5
             --max-turns 80

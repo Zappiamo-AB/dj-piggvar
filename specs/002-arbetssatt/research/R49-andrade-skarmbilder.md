@@ -1,4 +1,4 @@
-# R48. Skärmbilder bara när de skiljer sig från main (beslut 2026-12-21)
+# R49. Skärmbilder bara när de skiljer sig från main (beslut 2026-12-21)
 
 Del av [research för 002-arbetssatt](../research.md).
 

@@ -3,7 +3,7 @@
 # på dator och mobil, och video av flödena. Bilderna publiceras på grenen `granskning` och visas
 # i en kommentar.
 # Jobbet som kör PR:ens kod (underlag) får bara läsa. Ett annat jobb (publicera) kör skriptet
-# från main, publicerar bilderna och skriver kommentaren (T316, research R47 punkt 4).
+# från main, publicerar bilderna och skriver kommentaren (T316, research R48 punkt 4).
 name: Granskning
 
 on:
@@ -54,7 +54,7 @@ env:
 jobs:
   # Kör PR:ens kod: end-to-end efter (PR:en) och skärmbilderna före (main). Jobbet får bara
   # läsa, sparar inte jobbets token i utcheckningen och lämnar bilderna och videorna som
-  # artefakten granskning-pr-<nummer> till jobbet publicera (T316, research R47 punkt 4).
+  # artefakten granskning-pr-<nummer> till jobbet publicera (T316, research R48 punkt 4).
   underlag:
     if: github.event.action != 'closed'
     runs-on: ubuntu-latest
@@ -107,11 +107,11 @@ jobs:
           path: granskning/
           retention-days: 14
 
-  # Publicerar bilderna på grenen granskning och skriver kommentaren (T316, research R47 punkt
+  # Publicerar bilderna på grenen granskning och skriver kommentaren (T316, research R48 punkt
   # 4). Jobbet checkar inte ut PR:ens kod: scripts/granskning.py och beroendena tas från main,
   # och bilderna och videorna i artefakten är data. Skriptet godtar bara filnamn i känt format
   # och fallerar på ett annat, eftersom kommentaren börjar med en känd markör och räknas som
-  # betrodd text (R47 punkt 1). uv körs utan cache, eftersom underlag kör PR:ens kod och kan
+  # betrodd text (R48 punkt 1). uv körs utan cache, eftersom underlag kör PR:ens kod och kan
   # ha skrivit cachen.
   publicera:
     needs: underlag

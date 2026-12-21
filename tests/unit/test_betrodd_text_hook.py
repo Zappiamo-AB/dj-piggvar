@@ -1,12 +1,12 @@
 """Hooken som nekar andra läsvägar än skriptet för betrodd text (T309, spec 002 US6 scenario 4
-och 5, FR-021, research R47 punkt 2).
+och 5, FR-021, research R48 punkt 2).
 
 `scripts/betrodd_text.py hook` är en PreToolUse-hook. Claude Code skickar anropet som JSON på
 standard in. Hooken svarar 0 för att tillåta och 2 för att neka, med skälet på standard fel.
 Funktionen `skal_att_neka(anrop)` ger skälet, eller `None` när anropet tillåts. Skälet
 hänvisar till `scripts/betrodd_text.py`.
 
-Listorna nedan är den exakta listan i R47 punkt 2: `gh`-kommandon som läser titlar, texter,
+Listorna nedan är den exakta listan i R48 punkt 2: `gh`-kommandon som läser titlar, texter,
 kommentarer, granskningar eller commit-meddelanden nekas, också i en kedja, och `WebFetch`
 mot en issue eller PR. Kommandon som inte läser andras text tillåts.
 """
@@ -77,7 +77,7 @@ TILLATNA_KOMMANDON = [
     "gh pr create --draft",
     "gh pr comment 12 --body-file f.md",
     "gh pr view 12 --json number,headRefName,isDraft",
-    # Resten av listan i R47 punkt 2.
+    # Resten av listan i R48 punkt 2.
     "gh pr edit 12 --body-file f.md",
     "gh pr ready 12",
     "gh issue create --title Fel --body-file f.md",
@@ -136,7 +136,7 @@ def test_002_us6_s5_gh_som_inte_laser_andras_text_tillats(kommando: str) -> None
     assert skript.skal_att_neka(_bash(kommando)) is None
 
 
-# --- Scenario 10: kortet på boarden (R47 punkt 2, *Kortets id på boarden*) ---------------
+# --- Scenario 10: kortet på boarden (R48 punkt 2, *Kortets id på boarden*) ---------------
 
 PROJEKTET = "1 --owner Zappiamo-AB"
 
@@ -243,7 +243,7 @@ def test_002_us6_s5_hooken_tillater_med_kod_0() -> None:
     assert resultat.returncode == TILLAT, resultat
 
 
-# --- Hooken i .claude/settings.json (R47 punkt 2, *Hooken körs inte i CI*) -----------------
+# --- Hooken i .claude/settings.json (R48 punkt 2, *Hooken körs inte i CI*) -----------------
 # Kommandot kör `scripts/betrodd_text.py hook` från `$CLAUDE_PROJECT_DIR` med datorns
 # `python3`, och avslutar med 0 när `GITHUB_ACTIONS` är satt, innan något skript körs. I CI är
 # arbetskatalogen PR:ens utcheckning, så skriptet där är PR:ens kod.

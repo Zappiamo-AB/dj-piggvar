@@ -7,7 +7,7 @@ och flöden till `--ut` och skriver PR-kommentaren `kommentar.md`. Bilderna län
 Bilderna och videorna kommer från jobbet som kör PR:ens kod, och kommentaren börjar med en
 känd markör, så den räknas som betrodd text. Därför godtas bara filnamn i känt format, och ett
 annat namn ger ett fel innan något kopieras eller skrivs (T316, spec 002 US6 scenario 9,
-research R47 punkt 4).
+research R48 punkt 4).
 
     uv run python scripts/granskning.py --fore granskning/fore --efter granskning/efter \
         --ut publicera --bas-url https://raw.githubusercontent.com/... --kortsha abc1234

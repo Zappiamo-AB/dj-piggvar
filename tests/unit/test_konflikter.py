@@ -231,7 +231,7 @@ def test_tomt_nummer_betyder_alla_pr() -> None:
     assert skript.las_nummer(["51"]) == 51
 
 
-# --- Markören (T309, research R47 punkt 1, ägarens beslut 2026-12-21) -----------------------
+# --- Markören (T309, research R48 punkt 1, ägarens beslut 2026-12-21) -----------------------
 # Kommentaren skrivs av github-actions[bot], som är betrodd bara för en kommentar som börjar
 # med en känd markör. Utan markören agentgranskas en PR som har haft etiketten aldrig mer.
 

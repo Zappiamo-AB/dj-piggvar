@@ -1,5 +1,5 @@
 """Jobbet `granska` hoppar över PR:er med text från obetrodda avsändare (T309, spec 002 US6
-scenario 6 och 7, FR-022, research R47 punkt 3).
+scenario 6 och 7, FR-022, research R48 punkt 3).
 
 Ett steg i jobbet kör `scripts/betrodd_text.py granskas <pr>` innan granskaren startar, och
 `anthropics/claude-code-action` körs bara när det steget säger att all text är betrodd.

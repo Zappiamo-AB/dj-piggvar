@@ -24,5 +24,5 @@ Historiken före flytten finns i `git log -- specs/001-webbplats-pris-bokning/re
 - [R44. Versionerna av verktygen (beslut 2026-12-20)](./research/R44-verktygens-versioner.md)
 - [R45. Dependabots PR:er för actions (beslut 2026-12-21)](./research/R45-dependabot.md)
 - [R46. Säkerhetsgenomgången av det publika repot (beslut 2026-12-21)](./research/R46-sakerhetsgenomgangen.md)
-- [R47. Text från betrodda avsändare och CI-jobb utan skrivrätter (beslut 2026-12-21)](./research/R47-betrodd-text.md)
-- [R48. Skärmbilder bara när de skiljer sig från main (beslut 2026-12-21)](./research/R48-andrade-skarmbilder.md)
+- [R48. Text från betrodda avsändare och CI-jobb utan skrivrätter (beslut 2026-12-21)](./research/R48-betrodd-text.md)
+- [R49. Skärmbilder bara när de skiljer sig från main (beslut 2026-12-21)](./research/R49-andrade-skarmbilder.md)

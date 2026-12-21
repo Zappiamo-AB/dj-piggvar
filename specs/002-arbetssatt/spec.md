@@ -23,8 +23,8 @@ arbetsflödet kring en PR. Spec 001 beskriver webbplatsen och dess drift.
 - **Revision 6** (2026-12-21, issue #144): user story 5 får scenario 20, en lucka i baslinjen
   vars scenario nu kontrolleras för hand (research R43 punkt 22, T306).
 - **Revision 7** (2026-12-21, issue #155): user story 6, text från betrodda avsändare och
-  CI-jobb utan skrivrätter för PR:ens kod (research R47, T309, T316). User story 1 får
-  scenario 1 och 2, skärmbilder bara när de skiljer sig från `main` (research R48, T319), och
+  CI-jobb utan skrivrätter för PR:ens kod (research R48, T309, T316). User story 1 får
+  scenario 1 och 2, skärmbilder bara när de skiljer sig från `main` (research R49, T319), och
   user story 5 får scenario 21, en snävare träff för kommentaren med måtten (T317).
 
 ## Gränsen mot spec 001
@@ -57,7 +57,7 @@ koden.
 
 Besluten och deras prov står i research R30, R32 och R33. Den här user storyn beskriver
 redan byggt arbete. Från revision 7 har den scenarier för skärmbilderna i
-granskningsunderlaget (research R48).
+granskningsunderlaget (research R49).
 
 **Acceptance Scenarios**:
 
@@ -269,7 +269,7 @@ kod har inga skrivrätter, så att PR:ens kod inte kan skriva text som projektet
 **Why this priority**: Repot är publikt. GitHubs interaktionsgräns stänger issues och
 kommentarer för utomstående till 2027-06-21 och kan inte förlängas för gott. Efter det kan
 vem som helst skriva text som agenterna läser, och skydden mot prompt-injektion är publikt
-beskrivna (research R46, R47).
+beskrivna (research R46, R48).
 
 **Independent Test**: Skriptet som läser text och hooken som nekar andra läsvägar testas med
 enhetstester mot fixturer med GitHubs svar. Arbetsflödena testas genom att testerna läser
@@ -315,7 +315,7 @@ YAML-filerna, som testet för T308.
    skrivs eller ändras (T316).
 10. **Given** en issue som har ett kort på projektboarden, **When** efterarbetaren kör
     `scripts/betrodd_text.py kort <issue>`, **Then** får den bara kortets id, och hooken nekar
-    `gh project item-list` och `gh project item-view` (T309, research R47 punkt 2).
+    `gh project item-list` och `gh project item-view` (T309, research R48 punkt 2).
 
 ### Edge Cases
 
@@ -353,17 +353,17 @@ YAML-filerna, som testet för T308.
 - En kommentar från `github-actions[bot]` med en känd markör räknas som betrodd också när
   resten av texten kommer ur PR:ens kod, till exempel ett scenario-id i kommentaren med
   måtten. Därför tar publiceringsjobbet bara tal och id i känt format ur resultatet
-  (scenario 9 i user story 6, research R47).
+  (scenario 9 i user story 6, research R48).
 - Radkommentarer i en granskning från `github-actions[bot]`, till exempel granskarens, räknas
   som betrodda utan markör. En vanlig kommentar från `github-actions[bot]` utan markör gör
-  att agentgranskningen hoppas över (research R47 punkt 1, ägarens beslut 2026-12-21).
+  att agentgranskningen hoppas över (research R48 punkt 1, ägarens beslut 2026-12-21).
 - En granskning från en verktygsbot i `config/betrodda.toml`, i dag `codescene-access[bot]`,
   utelämnas när en session läser PR:en men gör inte att agentgranskningen hoppas över
-  (research R47 punkt 1, ägarens beslut 2026-12-21).
+  (research R48 punkt 1, ägarens beslut 2026-12-21).
 - En avsändare som har bytt namn på GitHub är inte längre betrodd förrän listan över
-  betrodda avsändare är uppdaterad (research R47).
+  betrodda avsändare är uppdaterad (research R48).
 - Hooken är ett skyddsräcke, inte en gräns: ett kommando som läser andras text på en väg som
-  listan inte känner till nekas inte. De kända resterna står i research R47.
+  listan inte känner till nekas inte. De kända resterna står i research R48.
 - Är ingen sida i granskningsunderlaget ändrad men ett scenario har bevis, publiceras bevisen
   och kommentaren säger att inga sidor skiljer sig från `main` (user story 1, scenario 2).
 - En PR som bara lägger till scenarier i en spec, innan testerna finns, fäller grinden för
@@ -431,18 +431,18 @@ YAML-filerna, som testet för T308.
   texter, kommentarer, granskningar och commit-meddelanden i issues och PR:er med skriptet
   för betrodd text, som utelämnar text från andra än de betrodda avsändarna i
   `config/betrodda.toml`. `github-actions[bot]` är betrodd bara för en kommentar som börjar
-  med en känd markör. Listan MÅSTE vara en skyddad fil för autonoma sessioner (research R47,
+  med en känd markör. Listan MÅSTE vara en skyddad fil för autonoma sessioner (research R48,
   ägarens beslut 2026-12-21).
 - **FR-021**: En PreToolUse-hook MÅSTE neka de kommandon som läser sådan text på andra vägar
-  och tillåta övriga `gh`-kommandon (research R47).
+  och tillåta övriga `gh`-kommandon (research R48).
 - **FR-022**: Jobbet `granska` MÅSTE hoppa över agentgranskningen, med en rad i loggen, när
   PR:en har text från en obetrodd avsändare. Kontrollen MÅSTE köras med skriptet och listan
-  från `main` (research R47).
+  från `main` (research R48).
 - **FR-023**: Jobben i CI som kör PR:ens kod MÅSTE sakna skrivrätter. Bilder och kommentarer
   MÅSTE publiceras av ett annat jobb, med skripten från `main`, som bara tar värden i känt
-  format ur det första jobbets resultat (research R46 punkt 3, R47).
+  format ur det första jobbets resultat (research R46 punkt 3, R48).
 - **FR-024**: Granskningsunderlaget MÅSTE bara publicera skärmbilder av sidor som skiljer sig
-  från `main`. Bevisen per scenario publiceras som förut (research R48, ägarens beslut
+  från `main`. Bevisen per scenario publiceras som förut (research R49, ägarens beslut
   2026-12-21).
 
 ## Success Criteria *(mandatory)*

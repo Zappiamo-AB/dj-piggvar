@@ -52,7 +52,7 @@ BESKRIVNING = "Konflikt med main (CI körs inte) eller uppgifts-id som redan fin
 FORSOK = 6  # GitHub räknar ut konflikterna i efterhand, så läget kan vara UNKNOWN en stund
 VANTAN_SEKUNDER = 10
 # Kommentaren skrivs av github-actions[bot], som är betrodd bara för en kommentar som börjar med
-# en känd markör (config/betrodda.toml, research R47 punkt 1).
+# en känd markör (config/betrodda.toml, research R48 punkt 1).
 MARKOR = "<!-- djpiggvar-konflikt -->"
 KOMMENTAR = f"""\
 {MARKOR}

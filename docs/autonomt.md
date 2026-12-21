@@ -296,7 +296,7 @@ uv run python scripts/betrodd_text.py issue <nr>               # läsa en issue
 ```
 
 Issues, PR-texter, kommentarer och granskningar läses bara med `scripts/betrodd_text.py`, som
-utelämnar text från andra än ägaren och projektets botar (spec 002 US6, research R47). Hooken
+utelämnar text från andra än ägaren och projektets botar (spec 002 US6, research R48). Hooken
 nekar `gh api` mot ändpunkter för issues, PR:er, kommentarer, granskningar och sökning när
 anropet läser, men tillåter att skriva med `-X POST` eller `-X PATCH`, som recepten ovan.
 
