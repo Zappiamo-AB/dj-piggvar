@@ -123,7 +123,9 @@ koden i `src/` Python, och grimp, som import-linter bygger på, ger samma grafer
     gäller så länge user storyns fas i `tasks.md` har uppgifter som inte är avbockade, så att
     grinden inte behöver fråga GitHub och ger samma svar lokalt, i sandlådan och i CI. Grinden
     skriver ut varje undantag som gäller och hur många uppgifter som återstår, och fallerar
-    när ett undantag har gått ut, tills det har tagits bort ur baslinjen. Ett undantag läggs
+    när ett undantag har gått ut, tills det har tagits bort ur baslinjen. Saknar ett undantag
+    motivering eller beslut, eller finns inte specens `tasks.md` eller user storyns fas, fallerar
+    grinden med ett fel som namnger fältet eller filen. Ett undantag läggs
     till eller tas bort bara med ägarens beslut och motivering i PR:en, eftersom baslinjen är
     skyddad (FR-009). *Alternativ som avböjdes*: att skriva om baslinjen med
     `make arkitekturbaslinje`, som godtar ett filpar för alltid och inte nästa nya par, och ett
