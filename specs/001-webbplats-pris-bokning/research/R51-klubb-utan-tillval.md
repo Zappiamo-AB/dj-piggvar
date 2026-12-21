@@ -20,9 +20,14 @@ FR-006, FR-007, FR-059, US1-14–US1-18 och US2-15) och uppgift T326.
   kostnaden blir lägre (500kr ex moms)"). Utanför prisområdena lämnas priset på resan i svaret,
   som för andra eventtyper ("Då gäller också att vi lämnar pris på resan."). Ingen frakt
   tillkommer, eftersom ingen utrustning fraktas.
-- **Prisreglerna** får uppgifterna per eventtyp i `config/prisregler.toml`, så att FR-011
-  fortsätter att gälla: priser och zoner ändras i prisreglerna, inte i koden. Formen bestäms
-  i T326 och beskrivs i `data-model.md` §1 och `contracts/prisregler.schema.json`.
+- **Prisreglerna** får listan `eventtypregler` i `config/prisregler.toml`, så att FR-011
+  fortsätter att gälla: priser och zoner ändras i prisreglerna, inte i koden. En post för en
+  eventtyp har ett eget grundpaket, `med_tillval` och egna zoner, som ersätter de allmänna.
+  Timmarna är gemensamma. Klubbens zoner listar sina kommuner själva, eftersom Göteborg och
+  Mölndal skiljs från resten av Göteborgsregionen. Formen står i `data-model.md` §1 och
+  `contracts/prisregler.schema.json` (huvudagentens val 2026-12-21: en lista per eventtyp
+  i stället för särskilda fält på zonerna, som `pris_klubb`, så att en annan eventtyp kan få
+  egna regler utan nya fält).
 
 **Alternativ som valdes bort**:
 - Ett lägre pris för klubb utan DJ-bänk: ägaren valde samma pris med en timme mer.
