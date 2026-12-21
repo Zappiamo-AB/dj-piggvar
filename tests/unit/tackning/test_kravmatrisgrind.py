@@ -1,5 +1,5 @@
 """Grinden för kravmatrisen: avvikelser och nya luckor fäller den (T290, spec 002 US5 scenario
-15–17, FR-019, research R43 punkt 16–19).
+15–17 och 19, FR-019, research R43 punkt 16–19 och 21, T301).
 
 `scripts/kravmatrisgrind.py --rot <projekt> --data <katalog>` läser specarna och de märkta
 testerna i fixturens projekt (`tackningsprojekt.py`), som `scripts/kravmatris.py`, och jämför
@@ -186,6 +186,66 @@ def test_002_us5_s17_stangd_lucka_lamnar_baslinjen_oforandrad(
     resultat = kor_skript("kravmatrisgrind", projekt)
 
     assert resultat.returncode == 0, _utskriften(resultat)
+    assert (projekt.rot / BASLINJEN).read_bytes() == fore
+
+
+def _skriv_baslinjen_med_forsvunnet_scenario(kor_skript: KorSkript, projekt: Projekt) -> bytes:
+    """Baslinjen med en lucka för 002 us4_s9, som specen inte har, och dess bytes."""
+    _skriv_baslinjen(kor_skript, _utan_avvikelser(projekt))
+    fil = projekt.rot / BASLINJEN
+    text = fil.read_text(encoding="utf-8")
+    fil.write_text(
+        text.replace('"002 us4_s2"', '"002 us4_s2",\n    "002 us4_s9"'), encoding="utf-8"
+    )
+    assert "002 us4_s9" in fil.read_text(encoding="utf-8")
+    return fil.read_bytes()
+
+
+@pytest.mark.scenario("002", "us5_s19")
+def test_002_us5_s19_forsvunnet_scenario_lyckas_och_sager_att_det_har_forsvunnit(
+    kor_skript: KorSkript, projekt: Projekt
+) -> None:
+    _skriv_baslinjen_med_forsvunnet_scenario(kor_skript, projekt)
+
+    resultat = kor_skript("kravmatrisgrind", projekt)
+
+    assert resultat.returncode == 0, _utskriften(resultat)
+    rader = _rader_med(_utskriften(resultat), "002", "us4_s9")
+    assert any("försvunnit" in rad for rad in rader), _utskriften(resultat)
+
+
+@pytest.mark.scenario("002", "us5_s19")
+def test_002_us5_s19_forsvunnet_scenario_ar_inte_en_stangd_lucka(
+    kor_skript: KorSkript, projekt: Projekt
+) -> None:
+    _skriv_baslinjen_med_forsvunnet_scenario(kor_skript, projekt)
+
+    resultat = kor_skript("kravmatrisgrind", projekt)
+
+    rader = _rader_med(_utskriften(resultat), "002", "us4_s9")
+    assert rader, _utskriften(resultat)
+    assert not any("stängd" in rad.lower() for rad in rader), _utskriften(resultat)
+
+
+@pytest.mark.scenario("002", "us5_s19")
+def test_002_us5_s19_forsvunnet_scenario_ber_om_make_kravmatrisbaslinje(
+    kor_skript: KorSkript, projekt: Projekt
+) -> None:
+    _skriv_baslinjen_med_forsvunnet_scenario(kor_skript, projekt)
+
+    resultat = kor_skript("kravmatrisgrind", projekt)
+
+    assert "make kravmatrisbaslinje" in _utskriften(resultat), _utskriften(resultat)
+
+
+@pytest.mark.scenario("002", "us5_s19")
+def test_002_us5_s19_forsvunnet_scenario_lamnar_baslinjen_oforandrad(
+    kor_skript: KorSkript, projekt: Projekt
+) -> None:
+    fore = _skriv_baslinjen_med_forsvunnet_scenario(kor_skript, projekt)
+
+    kor_skript("kravmatrisgrind", projekt)
+
     assert (projekt.rot / BASLINJEN).read_bytes() == fore
 
 
