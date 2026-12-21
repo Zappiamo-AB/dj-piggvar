@@ -82,7 +82,7 @@ jobs:
             echo "::warning::Måtten från #$PR saknas (ingen artefakt matt), så docs/matt/historik.json får ingen rad."
             echo "Historiken fick ingen rad: måtten från #$PR saknas." >> "$GITHUB_STEP_SUMMARY"
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         if: steps.pr.outputs.nummer != '' && env.HAR_NYCKEL == 'true'
         with:
           ref: main
@@ -125,7 +125,7 @@ jobs:
       HAR_PROJEKT_TOKEN: ${{ secrets.PROJEKT_TOKEN != '' }}
     steps:
       # main på nytt, så att avbockningen från jobbet ovan räknas med.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: main
       - name: Skriv framdriften i fasernas issues

@@ -20,6 +20,8 @@ arbetsflödet kring en PR. Spec 001 beskriver webbplatsen och dess drift.
   story 4 får scenario 9 och user story 5 scenario 15–18.
 - **Revision 5** (2026-12-20, issue #144): user story 5 får scenario 19, en lucka i baslinjen
   vars scenario har försvunnit ur specen (research R43 punkt 21, T301).
+- **Revision 6** (2026-12-21, issue #144): user story 5 får scenario 20, en lucka i baslinjen
+  vars scenario nu kontrolleras för hand (research R43 punkt 22, T306).
 
 ## Gränsen mot spec 001
 
@@ -231,6 +233,11 @@ baslinjen.
     längre finns i specen, till exempel efter en omnumrering, **When** `make kravmatrisgrind`
     körs, **Then** lyckas den, skriver att scenariot har försvunnit och inte att luckan är
     stängd, ber om `make kravmatrisbaslinje` och lämnar baslinjen oförändrad (T301).
+20. **Given** att en lucka i `config/kravmatris-baslinje.json` gäller ett scenario som nu
+    kontrolleras för hand (*Kontrolleras för hand … inget automatiskt test*), **When**
+    `make kravmatrisgrind` körs, **Then** lyckas den, skriver att scenariot kontrolleras för
+    hand och inte att luckan är stängd, ber om `make kravmatrisbaslinje` och lämnar
+    baslinjen oförändrad (T306).
 
 ### Edge Cases
 
@@ -322,7 +329,8 @@ baslinjen.
   Luckorna i baslinjen får bara bli färre. Baslinjen MÅSTE vara en skyddad fil för autonoma
   sessioner och ändras bara med `make kravmatrisbaslinje` och motivering i PR:en. FR-krav
   utan scenario MÅSTE stå kvar som en rapport (research R43 punkt 16–19, ägarens beslut
-  2026-12-20).
+  2026-12-20). En lucka i baslinjen MÅSTE kallas stängd bara när scenariot har fått ett märkt
+  test (research R43 punkt 21 och 22).
 
 ## Success Criteria *(mandatory)*
 

@@ -216,3 +216,13 @@ efter merge av #146):
     vid en stängd lucka, eftersom baslinjen bara blir mindre (spec 002 US5 scenario 19). En
     grind som fallerar avböjdes: en omnumrering är ingen försämring, och den syns ändå i
     PR:ens diff av specen och baslinjen.
+
+**En lucka vars scenario nu kontrolleras för hand** (T306, förgranskningen av #151):
+
+22. **Manuellt scenario är inte en stängd lucka.** `luckorna` räknar inte ett scenario som
+    kontrolleras för hand som en lucka (punkt 5). Blir ett scenario i baslinjen manuellt,
+    skrev grinden därför "luckan är stängd", fast inget märkt test har tillkommit. Ägarens
+    beslut 2026-12-21: luckan får en egen rad som säger att scenariot nu kontrolleras för hand
+    och att luckan därför inte finns längre. Grinden lyckas och ber om `make kravmatrisbaslinje`,
+    som vid ett försvunnet scenario (punkt 21), eftersom baslinjen bara blir mindre och
+    ändringen syns i PR:ens diff av specen (spec 002 US5 scenario 20).

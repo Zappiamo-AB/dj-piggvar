@@ -921,6 +921,24 @@ uppgifter i `tasks.md` eller som kända rester här.
 - *Versionen av nono*: skydden prövades senast med nono 0.84.0 (T279, 2026-12-19). Starten
   kontrollerar versionen enligt R44.
 
+**Sandlådan och paketeringen av Lambda** (T307, issue #153, 2026-12-21): i sandlådan
+fallerade 7 tester i `tests/unit/test_paketera_lambda.py` med "Operation not permitted" på
+`rm -rf` i `scripts/paketera_lambda.sh`. Felet låg varken i temp-katalogen eller i profilen:
+i ett prov med en profil som sessionens gick `mktemp -d`, `mkdir` och `rm -rf` i både
+`TMPDIR` och worktreen bra. Sessionens logg visade
+`/Users/<ägaren>/.claude/rm-guard/<hash>/rm: Operation not permitted`. Claude Code lägger ett
+rm-skydd först i `PATH` för sina skalkommandon, och skyddet kör sedan nästa `rm` i `PATH`.
+Terminalen som startar sessionen ärver ägarens `PATH`, där ägarens eget rm-skydd i
+`~/.claude` står först. Inne i sandlådan kör sessionens rm-skydd (i sessionens hem) därför
+ägarens, som sandlådan inte når.
+
+Ägarens beslut 2026-12-21: orsaken rättas. `agent/start.sh` tar bort katalogerna under
+`${HOME}/.claude/` ur `PATH` innan nono startas. Ägarens Claude-katalog är ändå stängd för
+sandlådan, så inget som sessionen kunde köra försvinner. Att hoppa över testerna i sandlådan
+avböjdes, eftersom en autonom session då inte prövar paketeringen. Att Stop-hooken skulle
+känna igen felet avböjdes, eftersom en röd `make check` då kunde släppas igenom av fel skäl.
+En ändring av profilen behövs inte.
+
 **Källa**: Claude Codes dokumentation om hooks, inställningar, behörigheter och
 behörighetslägen (`code.claude.com/docs/en/hooks`, `/settings`, `/permissions`,
 `/permission-modes`) och `claude --help` (2.1.332), lästa 2026-12-13 för T197.
