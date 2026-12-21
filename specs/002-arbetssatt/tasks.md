@@ -162,6 +162,9 @@ beslut 2026-12-19), från issue #85, #87, #128 och #129 och fas 4. T278 flyttade
 - [ ] T307 `make check` blir grön i den autonoma sessionens sandlåda (issue #153, research R34, *Sandlådan och paketeringen av Lambda*): i dag fallerar 7 tester i `tests/unit/test_paketera_lambda.py`, eftersom sandlådan nekar `rm -rf` i `scripts/paketera_lambda.sh:14` ("Operation not permitted"). Orsaken är ägarens rm-skydd från Claude Code (`~/.claude/rm-guard/<hash>/rm`), som står först i `PATH` i terminalen som startar sessionen. Sessionens eget rm-skydd kör nästa `rm` i `PATH`, och sandlådan nekar att köra det i ägarens `~/.claude`. `agent/start.sh` tar bort katalogerna under `${HOME}/.claude/` ur `PATH` innan nono startas, och `tests/unit/test_agentstart.py` skrivs först. Testerna hoppas inte över, Stop-hooken lär sig inte känna igen felet och profilen ändras inte (ägarens beslut 2026-12-21)
 - [ ] T308 Actions i arbetsflödena fästs med commitens SHA i stället för en tagg, med taggen i en kommentar, och `.github/dependabot.yml` uppdaterar dem (säkerhetsgenomgången 2026-12-21, ägarens beslut: åtgärdas direkt i den här PR:en). Gäller alla `uses:` i `.github/workflows/` och `.github/actions/`
 - [X] T291 `make spar <scenario>` väljer testerna efter märkningen `@pytest.mark.scenario` i stället för namnet, så att ett id som finns i både spec 001 och spec 002 inte väljer båda specarnas tester (research R43, *Utanför den här PR:en*). Förutsätter T289 *(Ändrad 2026-12-20: formen är `make spar [<spec>] <id>`, spec 002 US4 scenario 9, FR-010, research R43 punkt 20.)*
+
+---
+
 ## Fas 6: Framöver
 
 **Purpose**: Uppgifter som väntar på att något händer: fler PR:er att utvärdera, ett verktyg som

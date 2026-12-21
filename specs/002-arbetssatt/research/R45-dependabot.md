@@ -16,11 +16,17 @@ Förgranskningen av #154 påpekade att arbetssättet inte sade något om PR:er f
    `Refs #n` och ingen rad `Klara uppgifter`.
 2. **Ägaren granskar.** Dependabot når inte `CLAUDE_CODE_OAUTH_TOKEN`, så jobbet `granska`
    hoppar över PR:en. Ägaren läser ändringsloggen för den nya versionen och godkänner PR:en.
-   *Ägarens godkännande* är röd till dess.
+   När Dependabot startar ett arbetsflöde får det en token som bara får läsa. *Ägarens
+   godkännande* kan därför inte sätta sin status när PR:en öppnas, och statusen saknas tills
+   ägarens granskning startar kontrollen. Steget i `ci.yml` som skriver kommentaren med måtten
+   hoppas över för `dependabot[bot]`, så att jobbet *Täckning, kravmatris och måtten i PR:en*,
+   som krävs för merge, inte blir rött av att kommentaren nekas. Jobbet `underlag` i
+   `granskning.yml` kan också nekas, men det krävs inte för merge (agentgranskningen av #154).
 3. **Samma huvudversion mergas, en ny huvudversion hör till en uppgift.** En ny SHA inom samma
    huvudversion (till exempel v4.2 till v4.3) mergas när CI är grön och ägaren har godkänt. En
    ny huvudversion (till exempel `actions/checkout` v4 till v6) görs i en egen PR för en
-   uppgift, i dag T248. Dependabots PR stängs då med en hänvisning till den uppgiften.
+   uppgift, i dag T248. Dependabot föreslår därför inte nya huvudversioner (`ignore` med
+   `version-update:semver-major` i `.github/dependabot.yml`, agentgranskningen av #154).
 
 **Alternativ som övervägdes**: att låta Dependabot följa samma regler som andra PR:er
 avböjdes, eftersom den inte kan skriva task-id. Att stänga av versionsuppdateringarna och
