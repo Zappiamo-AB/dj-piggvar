@@ -18,6 +18,11 @@ driftsättningens behörigheter (T310) och taket för mejl (T311) står i spec 0
    - *Följd*: granskningen postas av `github-actions[bot]` i stället för `claude[bot]`.
      Sessionen som skrev PR:en hittar granskningen genom jobbet `granska` och kommentarens
      innehåll, inte genom avsändaren.
+   - *Följd*: granskningen och kommentaren med måtten har nu samma avsändare. Måttens
+     kommentar hittas på avsändaren och en markör (T294), så en granskning som citerar
+     markören ordagrant kan skrivas över av måtten. Risken är liten, eftersom måttens
+     kommentar normalt finns sedan utkastet och den första träffen vinner. T317 gör
+     träffen snävare (förgranskningen av #156, förslag 2).
    - *Alternativ som avfärdades*: att begränsa Claude-appens rätter. De sätts av appen och
      gäller alla som har installerat den.
 2. **CDK-klienten och Lambdans beroenden är låsta (T313).** `npx --yes aws-cdk@2` hämtade den
