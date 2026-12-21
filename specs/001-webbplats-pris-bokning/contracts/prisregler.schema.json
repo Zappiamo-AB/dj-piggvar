@@ -67,6 +67,33 @@
       "minItems": 1,
       "uniqueItems": true,
       "items": { "type": "string", "pattern": "^[a-z_]+$" }
+    },
+    "eventtypsregler": {
+      "description": "Regler som skiljer sig för en eventtyp (spec revision 11, FR-011, FR-059, research R51). Nyckeln är en eventtyp i 'eventtyper', vilket valideringen i koden kontrollerar. En eventtyp utan nyckel följer de gemensamma reglerna.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z_]+$" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "tillval": {
+            "description": "Tillvalen som finns för eventtypen. Saknas = alla. Tom lista = inga, och då krävs text_id_ignorerade_tillval",
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "type": "string" }
+          },
+          "grundpaket_ingar": {
+            "description": "Ersätter grundpaket.ingar för eventtypen. Priset är grundpaketets",
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string" }
+          },
+          "text_id_ignorerade_tillval": {
+            "description": "Text-id för meddelandet i prisförslaget när servern har ignorerat tillval som inte finns för eventtypen (US1-15)",
+            "type": "string"
+          }
+        }
+      }
     }
   },
   "examples": [
@@ -90,7 +117,14 @@
         { "id": "goteborgsregionen", "kommuner": ["1384", "1401", "1402", "1407", "1415", "1419", "1440", "1441", "1462", "1480", "1481", "1482", "1489"], "pris": 0, "pris_med_utrustning": 2000, "rad_text_id": "prisrader.resa_goteborgsregionen", "rad_text_id_med_utrustning": "prisrader.frakt_goteborgsregionen" },
         { "id": "ovriga_sverige", "kommuner": [], "rad_text_id": "prisrader.resa_ovriga" }
       ],
-      "eventtyper": ["brollop", "foretagsfest", "fodelsedag", "student", "klubb", "privatfest"]
+      "eventtyper": ["brollop", "foretagsfest", "fodelsedag", "student", "klubb", "privatfest"],
+      "eventtypsregler": {
+        "klubb": {
+          "tillval": [],
+          "grundpaket_ingar": ["prisrader.ingar_dj"],
+          "text_id_ignorerade_tillval": "prisforslag.tillval_ingar_inte_klubb"
+        }
+      }
     }
   ]
 }

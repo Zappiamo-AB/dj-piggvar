@@ -4,8 +4,8 @@
 
 **Created**: 2026-12-11
 
-**Status**: Approved, revision 10 (2026-12-21, godkänns med merge av PR #152).
-Revision 9 2026-12-19, revision 8 2026-12-18 (PR #135), revision 7 godkändes 2026-12-18 (PR #132), revision 6 godkändes 2026-12-17 (PR #127), revision 5 2026-12-15 (PR #113), revision 4 2026-12-13 (PR #80), revision 3 2026-12-13, revision 2 2026-12-12 och
+**Status**: Approved, revision 11 (2026-12-22, godkänns med merge av PR:en för T326).
+Revision 10 2026-12-21 (PR #152), revision 9 2026-12-19, revision 8 2026-12-18 (PR #135), revision 7 godkändes 2026-12-18 (PR #132), revision 6 godkändes 2026-12-17 (PR #127), revision 5 2026-12-15 (PR #113), revision 4 2026-12-13 (PR #80), revision 3 2026-12-13, revision 2 2026-12-12 och
 revision 1 2026-12-11.
 
 **Input**: User description: "Webbplats för DJ Piggvar på djpiggvar.zappiamo.se där besökaren får ett
@@ -32,6 +32,7 @@ DJ-verksamhet."
 | 8 | 2026-12-18 | Ägarens beslut efter demon av bokningen: tillvalet rökmaskin utan pris (ändrad FR-004, ny US1-13), svarstiden "oftast inom 1–3 dagar" (ändrad FR-049), ingen förvald eventtyp på Pris och boka (ny US1-11), text och foto för tillvalen i kalkylatorn (US1-12, FR-050) och webbläsarens bakåtknapp i formulärets steg (ny US2-13). Besluten står i research R40 |
 | 9 | 2026-12-19 | Ägarens beslut efter testbokningen i produktion: DJ:ns svar citerar DJ-mejlet, så kunden läser det. Märkningen för pris som saknas skrivs för kunden, i rutan och i ämnet (ändrad US2-4 och FR-015), och DJ-mejlet är ett original att citera, med en rubrik och utan ord som bara är för DJ:n (ny US2-14, ändrad FR-015). Besluten står i research R41 |
 | 10 | 2026-12-21 | Ägarens beslut i PR #152: fri text i innehållet får nämna tillvalen och vad grundpaketet innehåller, men inga belopp, antal timmar eller andra uppgifter som räknas fram ur prisreglerna (ändrad FR-032 och kantfallet om pris i fri text). Beslutet står i research R50 |
+| 11 | 2026-12-22 | Ägarens beslut 2026-12-21 och 2026-12-22: prisreglerna kan skilja sig mellan eventtyper. För klubb finns inga tillval, eftersom klubben har egen utrustning, och grundpaketet omfattar DJ och 3 timmars spelning utan DJ-bänk, till samma pris. Resekostnaden är zonens, utan frakt av utrustning (ändrad FR-002, FR-006 och FR-011, ny FR-059, US1-14, US1-15 och US2-15, nytt kantfall). Beslutet står i research R51 |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -85,6 +86,18 @@ nedan och jämföra resultatet med förväntade belopp.
 13. *(Ny i revision 8.)* **Given** besökaren väljer rökmaskin, **When** prisförslaget visas,
     **Then** raden visar "Rökmaskin – pris lämnas i vårt svar" och totalsumman är märkt
     "exklusive rökmaskin". Väljs också silent disco är totalsumman märkt med båda.
+14. *(Ny i revision 11.)* **Given** besökaren väljer eventtypen klubb, 4 timmar och postnummer i
+    Norrköpings kommun, **When** kalkylatorn och prisförslaget visas, **Then** visas inga
+    tillval, grundpaketet anges som DJ och 3 timmars spelning utan DJ-bänk, och raderna är
+    grundpaket 4 000 kr, 1 extra timme 1 000 kr och "Resa inom Östergötland" 1 250 kr, med
+    totalsumman 6 250 kr inkl. moms. Byter besökaren till en annan eventtyp visas tillvalen
+    igen.
+15. *(Ny i revision 11.)* **Given** eventtypen klubb, 3 timmar, postnummer i Göteborgs kommun
+    och tillvalet toppar i förfrågan till servern, till exempel från ett formulär utan
+    JavaScript eller en länk med tillval, **When** prisförslaget räknas, **Then** ignoreras
+    tillvalet: ingen tillvalsrad och ingen frakt av utrustning, resekostnaden är 0 kr och
+    totalsumman är 4 000 kr inkl. moms. Prisförslaget visar "Tillval ingår inte för klubb,
+    eftersom klubben har egen utrustning."
 
 ---
 
@@ -161,6 +174,10 @@ fram med korrekt innehåll och att förfrågan finns sparad.
     för DJ:n: resezonen står som "Prisområde", besökarens meddelande står under "Meddelande"
     och prisreglernas version står som "Priset räknat enligt prisreglerna version X". Rubriken
     visar var förfrågan slutar och dialogen börjar i tråden.
+15. *(Ny i revision 11.)* **Given** besökaren har valt eventtypen klubb, **When** besökaren
+    fyller i och skickar förfrågan, med eller utan JavaScript, **Then** innehåller formuläret,
+    bekräftelsen och båda mejlen inga tillval, grundpaketet anges utan DJ-bänk och beloppen är
+    desamma som i prisförslaget för klubb (US1-14). Tillval som ändå skickas med sparas inte.
 
 ---
 
@@ -301,6 +318,9 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   redigeringsinstruktionen säger att priser inte skrivs i fri text. Detsamma gäller antal
   timmar, till exempel hur många timmar grundpaketet har. Tillvalen och grundpaketets innehåll
   får nämnas, eftersom texten inte blir fel av en prisändring. *(Ändrad i revision 10.)*
+- Besökaren väljer tillval och byter sedan eventtyp till klubb: tillvalen försvinner ur
+  kalkylatorn och ur prisförslaget. Byter besökaren tillbaka visas tillvalen omarkerade, så att
+  ingen gammal markering följer med utan att besökaren ser den. *(Ny i revision 11.)*
 - En DJ saknar foto: designsystemets vinylplatshållare visas.
 - En mixlänk slutar fungera hos musiktjänsten: sajten visar fortfarande titeln, och felet syns
   först när besökaren klickar på Spela. Det är godtagbart i den här versionen.
@@ -316,7 +336,9 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
 - **FR-001**: Systemet MÅSTE beräkna ett prisförslag utifrån eventtyp, datum, starttid, antal
   timmar, postnummer och valda tillval.
 - **FR-002**: Grundpaketet MÅSTE kosta 3 200 kr exkl. moms och omfatta DJ, DJ-bänk och 3 timmars
-  spelning. Kunden väljer inte DJ-bänk.
+  spelning. Kunden väljer inte DJ-bänk. För eventtypen klubb MÅSTE grundpaketet omfatta DJ och
+  3 timmars spelning utan DJ-bänk, eftersom klubben har en, till samma pris (FR-059).
+  *(Ändrad i revision 11.)*
 - **FR-003**: Varje timme utöver 3 MÅSTE kosta 800 kr exkl. moms. Längden anges i hela timmar,
   minst 3 och högst 12. Önskemål om längre spelning anges i fritextfältet och prissätts i DJ
   Piggvars svar.
@@ -325,7 +347,9 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   fyrkanalsmixer 500 kr, samt silent disco och rökmaskin utan pris. Rökmaskinen hyrs in och
   bekräftas i DJ Piggvars svar. *(Rökmaskin ny i revision 8.)*
 - **FR-005**: Baslåda MÅSTE kräva toppar.
-- **FR-006**: Eventtyp, veckodag och datum MÅSTE inte påverka priset.
+- **FR-006**: Veckodag och datum MÅSTE inte påverka priset. Eventtypen påverkar bara det som
+  prisreglerna anger för den eventtypen, i dag tillvalen och grundpaketets innehåll för klubb
+  (FR-059). *(Ändrad i revision 11.)*
 - **FR-007**: Resekostnad MÅSTE bestämmas av vilken kommun postnumret tillhör:
   - Linköpings kommun: 0 kr.
   - Övriga kommuner i Östergötlands län: 1 000 kr exkl. moms.
@@ -342,7 +366,9 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
 - **FR-010**: Prisförslaget MÅSTE uppdateras direkt när besökaren ändrar ett val, utan att sidan
   laddas om.
 - **FR-011**: Priser, tillval, moms och zoner MÅSTE kunna ändras genom att uppdatera en
-  konfiguration, utan ändringar i programlogiken.
+  konfiguration, utan ändringar i programlogiken. Detsamma gäller regler som skiljer sig
+  mellan eventtyper: vilka tillval som finns och vad grundpaketet omfattar.
+  *(Ändrad i revision 11.)*
 
 **Bokningsförfrågan**
 
@@ -533,6 +559,13 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   (WCAG 2.1 AA, kriterium 2.4.7). Ett element som skriptet flyttar fokus till, som rubriken i
   ett nytt steg och kvittot på Pris och boka, MÅSTE visa fokusringen när besökaren använder
   tangentbordet *(revision 7)*. Sidans innehåll, hopplänkens mål, får ingen ring.
+- **FR-059** *(ny 2026-12-22, revision 11)*: För eventtypen klubb MÅSTE kalkylatorn och
+  formuläret på Pris och boka inte visa några tillval, och prisförslaget, förfrågan,
+  bekräftelsen och mejlen MÅSTE inte innehålla några. Servern MÅSTE räkna priset för klubb utan
+  tillval och ignorera tillval som ändå skickas (FR-001, principen att priset alltid räknas om
+  på servern), och prisförslaget visar då att tillval inte ingår för klubb. Resekostnaden är
+  zonens enligt FR-007 utan frakt av utrustning. Formuläret MÅSTE fungera utan JavaScript.
+  Länken i FR-057 och eventsidan för klubb (US3-4) ger samma beteende.
 
 ### Key Entities
 

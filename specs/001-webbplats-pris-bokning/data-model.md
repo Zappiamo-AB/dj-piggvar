@@ -54,6 +54,20 @@ Läses en gång när Lambdan startar och när bygget kör.
 | `tillval[]` | lista | Se nedan. Ordningen i listan är visningsordningen |
 | `zoner[]` | lista | Se nedan. Utvärderas i ordning, första träff gäller |
 | `eventtyper[]` | lista av id | `brollop`, `foretagsfest`, `fodelsedag`, `student`, `klubb`, `privatfest` |
+| `eventtypsregler.<eventtyp>` | tabell, valfri | Regler som skiljer sig för en eventtyp, se nedan (revision 11, research R51) |
+
+**Eventtypsregler** *(revision 11, FR-011, FR-059)*
+
+En eventtyp utan egna regler följer de gemensamma. Priserna är alltid de gemensamma.
+
+| Fält | Typ | Regel |
+|------|-----|-------|
+| `tillval` | lista av tillvals-id, valfri | Tillvalen som finns för eventtypen, i den gemensamma ordningen. Saknas = alla. Tom = inga. Varje id finns, och ett tillvals `kraver` finns också i listan |
+| `grundpaket_ingar` | lista av text-id, valfri | Ersätter `grundpaket.ingar`. Klubb: bara `prisrader.ingar_dj` (ingen DJ-bänk) |
+| `text_id_ignorerade_tillval` | text | Meddelandet i prisförslaget när tillval som inte finns för eventtypen har ignorerats (US1-15). Krävs när `tillval` inte har alla tillval |
+
+I dag: `klubb` med `tillval = []`, `grundpaket_ingar = ["prisrader.ingar_dj"]` och
+`text_id_ignorerade_tillval = "prisforslag.tillval_ingar_inte_klubb"`.
 
 **Tillval**
 
@@ -80,6 +94,7 @@ Läses en gång när Lambdan startar och när bygget kör.
 - Varje pris `p` uppfyller att `p × (100 + momssats_procent)` är delbart med 100 (R9).
 - Varje kommunkod finns i högst en zon.
 - Exakt en zon har tom `kommuner`, och den ligger sist.
+- Varje nyckel i `eventtypsregler` finns i `eventtyper`.
 - Alla text-id finns i `content/sv/ui.toml`. Text-id skrivs med punktnotation, till exempel
   `prisrader.resa_ovriga`. Tillvalens rader har id:t `prisrader.<tillval>`, och felet när ett
   krav inte är uppfyllt har id:t `fel.kraver.<tillval>`.
@@ -132,10 +147,10 @@ Python: `@dataclass(frozen=True) class Prisforfragan`. Skapas efter validering v
 | `starttid` | tid (HH:MM) | 00:00–23:59. Ett event får pågå över midnatt |
 | `timmar` | heltal | `timmar.min`–`timmar.max` |
 | `postnummer` | text | Normaliserat enligt 2. Måste finnas i kommunkopplingen |
-| `tillval` | mängd av tillvals-id | Varje id finns. Varje `kraver` är uppfyllt (US1-8). Dubbletter ignoreras |
+| `tillval` | mängd av tillvals-id | Varje id finns. Varje `kraver` är uppfyllt (US1-8). Dubbletter ignoreras. Ett tillval som inte finns för eventtypen tas bort, utan fel (FR-059, US1-15) |
 
-Eventtyp, datum och starttid påverkar inte priset (FR-006). De valideras och följer med till
-förfrågan.
+Datum och starttid påverkar inte priset (FR-006). Eventtypen påverkar bara det som
+`eventtypsregler` anger. Alla tre valideras och följer med till förfrågan.
 
 ---
 
@@ -152,6 +167,7 @@ Python: `@dataclass(frozen=True) class Prisforslag`. Skapas bara av den rena fun
 | `summa_inkl_moms` | heltal | Summan av radernas `belopp_inkl_moms` |
 | `exklusive_resa` | sant/falskt | Zonen saknar pris (US1-6) |
 | `exklusive_tillval` | lista av tillvals-id | Valda tillval utan pris, i prisreglernas ordning (US1-7, US1-13). Varje ger märkningen "exklusive <tillval>". Ersätter `exklusive_silent_disco` (revision 8) |
+| `ignorerade_tillval` | lista av tillvals-id | Tillval i förfrågan som inte finns för eventtypen och som togs bort innan priset räknades (FR-059, US1-15). Inte tom ger meddelandet `text_id_ignorerade_tillval` |
 | `kraver_kompletterande_offert` | sant/falskt | `exklusive_resa` eller ett valt tillval saknar pris (US2-4) |
 | `zon` | zon-id | För mejlet till DJ Piggvar |
 | `kommunkod` | text | För mejlet till DJ Piggvar |
