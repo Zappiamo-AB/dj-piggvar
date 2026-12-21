@@ -83,8 +83,8 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   rättelse som behövs för att `main` ska gå att driftsätta får en egen PR. Grenar mot
   `main`, Conventional Commits. Varje PR länkar till task-id i `tasks.md` och refererar till
   fasens issue med `Refs #n`, eller `Closes #n` när PR:en gör fasen klar. Dependabots PR:er
-  för actions är undantagna: ägaren läser ändringsloggen och godkänner, och en ny huvudversion
-  görs i en egen PR för en uppgift (research R45).
+  för actions, `npm` och `uv` är undantagna: ägaren läser ändringsloggen och godkänner, och en
+  ny huvudversion görs i en egen PR för en uppgift (research R45).
 - Parallella sessioner (research R33): bocka inte av i PR:en, skriv `Klara uppgifter: T169, T170`
   i beskrivningen så bockar *Bocka av* av efter merge. Nya id tas med
   `uv run python scripts/uppgifter.py nasta`, som räknar med alla specar, eftersom id:na är
