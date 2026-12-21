@@ -4,7 +4,10 @@ GitHub kör actions byggda för Node.js 20 på Node.js 24 med en varning i varje
 senare att köra dem. Varje `uses:` i `.github/workflows/*.yml` och
 `.github/actions/*/action.yml` ska därför ha minst den första huvudversionen som kör på
 Node.js 24. Huvudversionen läses ur taggen i kommentaren efter SHA:n, till exempel `# v5`
-(T308, `test_actions_fasta_med_sha.py`).
+(T308, `test_actions_fasta_med_sha.py`). En extern action som inte står i listan fäller
+kontrollen, så att den som lägger till en action också anger vilken version som kör på
+Node.js 24. Undantagen är de egna actions under `./` och sammansatta actions som redan är
+prövade.
 
 Varje jobb och steg ska också ha ett namn med `name:`, så att listan över kontroller på en PR
 går att läsa utan att känna arbetsflödet (ägarens beslut 2026-12-16).
@@ -32,6 +35,10 @@ FORSTA_VERSIONEN_MED_NODE24 = {
     "astral-sh/setup-uv": 7,
     "aws-actions/configure-aws-credentials": 6,
 }
+
+# Sammansatta actions vars egna steg redan kör på Node.js 24. `anthropics/claude-code-action`
+# kör `oven-sh/setup-bun` v2.2.0, som har `runs.using: node24`.
+SAMMANSATTA_ACTIONS_SOM_AR_PROVADE = {"anthropics/claude-code-action"}
 
 USES_RAD = re.compile(r"^\s*(?:-\s+)?uses:\s*(?P<action>[^@\s]+)@\S+(?P<resten>.*)$")
 HUVUDVERSION_I_KOMMENTAR = re.compile(r"#\s*v(?P<version>\d+)")
@@ -99,16 +106,33 @@ def _huvudversion(resten: str) -> int:
     return int(traff["version"]) if traff else 0
 
 
-def _radens_fel(rad: str) -> str | None:
-    """Felet på en `uses:`-rad med för gammal huvudversion, annars None."""
-    traff = USES_RAD.match(rad)
-    if traff is None or traff["action"] not in FORSTA_VERSIONEN_MED_NODE24:
-        return None
-    lagsta = FORSTA_VERSIONEN_MED_NODE24[traff["action"]]
-    version = _huvudversion(traff["resten"])
+def _okand_action(action: str) -> str:
+    return (
+        f"{action} saknas i FORSTA_VERSIONEN_MED_NODE24: lägg till den där med den första "
+        "huvudversionen som kör på Node.js 24"
+    )
+
+
+def _for_gammal_version(action: str, resten: str) -> str | None:
+    """Felet när huvudversionen är lägre än den första som kör på Node.js 24, annars None."""
+    lagsta = FORSTA_VERSIONEN_MED_NODE24[action]
+    version = _huvudversion(resten)
     if version >= lagsta:
         return None
-    return f"{traff['action']} är v{version}, behöver minst v{lagsta} (Node.js 24)"
+    return f"{action} är v{version}, behöver minst v{lagsta} (Node.js 24)"
+
+
+def _radens_fel(rad: str) -> str | None:
+    """Felet på en `uses:`-rad med okänd action eller för gammal huvudversion, annars None.
+
+    En egen action under `./` har inget `@` och matchar därför inte `USES_RAD`.
+    """
+    traff = USES_RAD.match(rad)
+    if traff is None or traff["action"] in SAMMANSATTA_ACTIONS_SOM_AR_PROVADE:
+        return None
+    if traff["action"] not in FORSTA_VERSIONEN_MED_NODE24:
+        return _okand_action(traff["action"])
+    return _for_gammal_version(traff["action"], traff["resten"])
 
 
 def for_gamla_actions(fil: Path) -> list[str]:
@@ -192,6 +216,25 @@ def test_kontrollen_godkanner_actions_som_kor_pa_node24(tmp_path: Path, rad: str
     fil.write_text(f"jobs:\n  bygg:\n    steps:\n{rad}\n", encoding="utf-8")
 
     assert for_gamla_actions(fil) == []
+
+
+@pytest.mark.parametrize(
+    ("rad", "action"),
+    [
+        (f"      - uses: actions/github-script@{SHA} # v7", "actions/github-script"),
+        (f"        uses: nagon/okand-action@{SHA} # v24", "nagon/okand-action"),
+    ],
+)
+def test_kontrollen_faller_en_extern_action_som_saknas_i_listan(
+    tmp_path: Path, rad: str, action: str
+) -> None:
+    fil = tmp_path / "flode.yml"
+    fil.write_text(f"jobs:\n  bygg:\n    steps:\n{rad}\n", encoding="utf-8")
+
+    assert for_gamla_actions(fil) == [
+        f"{tmp_path.name}/flode.yml:4: {action} saknas i FORSTA_VERSIONEN_MED_NODE24: "
+        "lägg till den där med den första huvudversionen som kör på Node.js 24"
+    ]
 
 
 def test_kontrollen_pekar_ut_jobb_och_steg_utan_namn(tmp_path: Path) -> None:
