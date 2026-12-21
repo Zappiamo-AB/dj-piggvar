@@ -140,6 +140,10 @@ tabellen i data-model.md §4. Gör om US1-1 och US1-9 med JavaScript avstängt.
 - [X] T266 [US1] Text och foto för tillvalen i kalkylatorn från `tillval_text` (US1-12, FR-050, `contracts/innehallsmodell.md`), från ögonblicksbilden, med en `tillval_text` för varje tillval i prisreglerna, också rökmaskinen. Porten `InnehallsKalla.tillvalstexter()` finns, och hämtningen från Sanity görs med dokumenttypen i T107 och adaptern i T110 (ägarens beslut 2026-12-18). Tillval utan foto visar bara texten. Stilen följer designsystemet, och en ändring i `design-system/` publiceras enligt CLAUDE.md. Acceptanstest med `bevis(page, "us1_s12")` *(Tillagd 2026-12-18.)*
 - [X] T267 [US2] Webbläsarens bakåt- och framåtknapp i formulärets steg på Pris och boka (US2-13): varje steg läggs i webbläsarens historik med JavaScript, och de ifyllda värdena finns kvar. Acceptanstest med `bevis(page, "us2_s13")` *(Tillagd 2026-12-18.)*
 
+### Klubb utan tillval (ägarens beslut 2026-12-21)
+
+- [ ] T326 [US1] Ägarens beslut 2026-12-21: "boka DJ till klubb ska ta bort alla tillval (klubben kommer ha utrustning) och att man bara fyller i övriga saker i prisförfrågan". Väljer besökaren eventtypen klubb på Pris och boka visas inga tillval, och förfrågan innehåller bara de övriga fälten. Servern räknar priset utan tillval för klubb och ignorerar tillval som ändå skickas (princip: priset räknas alltid om på servern). Utan JavaScript ska formuläret fortfarande fungera. Specen ändras först (ny revision, FR och acceptansscenario för US1 och US2), och där avgör ägaren om grundpaketets DJ-bänk och frakten i resekostnaden gäller för klubb. Klubbens eventtypsida (`tests/data/innehall/eventtyp.json`, `klubb`) nämner i dag tillvalen och ändras i samma PR. Acceptanstest med `bevis` *(Tillagd 2026-12-21.)*
+
 **Checkpoint**: US1 fungerar i produktion och kan lanseras som MVP.
 
 ---
