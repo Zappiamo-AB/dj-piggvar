@@ -14,7 +14,9 @@ gav T316. Spec 002 user story 6.
 1. **De betrodda avsändarna.** Ägaren (`hangvar`), `dj-piggvar-agent[bot]` och
    `github-actions[bot]`. `github-actions[bot]` är betrodd bara för en kommentar som börjar med
    en känd markör: kommentaren med måtten (`scripts/matt.py`), granskningsunderlaget
-   (`scripts/granskning.py`) och agentgranskningen (`## Agentgranskning av`). Listan och
+   (`scripts/granskning.py`), agentgranskningen (`## Agentgranskning av`) och kommentaren om
+   en konflikt (`scripts/konflikter.py`, ägarens beslut 2026-12-21, så att en PR som har haft
+   etiketten `konflikt` fortfarande agentgranskas). Listan och
    markörerna står i `config/betrodda.toml`, som är en skyddad fil för autonoma sessioner.
    - *Radkommentarer undantas* (ägarens beslut 2026-12-21): radkommentarer i en granskning
      från `github-actions[bot]` räknas som betrodda utan markör, så att granskarens egna
@@ -45,6 +47,12 @@ gav T316. Spec 002 user story 6.
    - Hooken ligger i `.claude/settings.json`, som gäller huvudsessionen, subagenterna och den
      autonoma sessionen (`--setting-sources project` i `agent/i_sandladan.sh`). Läser någon av
      dem inte filen kopplas samma kontroll in i rollens hook eller i `scripts/agentskydd.py`.
+   - *Hooken körs inte i CI* (ägarens beslut 2026-12-21). I CI är arbetskatalogen PR:ens
+     utcheckning, så hooken skulle köra PR:ens version av skriptet vid varje verktygsanrop,
+     med Claude-inloggningen i miljön. Kommandot i `.claude/settings.json` avslutar därför med 0
+     när `GITHUB_ACTIONS` är satt, innan något skript körs. I CI skyddar granskarens
+     `--allowedTools`, som saknar `gh pr view` och `gh issue view` och bara tillåter skriptet
+     från `main` i katalogen `main-skript/`.
    - *Alternativ som avfärdades*: en hook som nekar hela läsningen när en obetrodd avsändare
      finns (agenten blockeras av en enda kommentar), och bara instruktioner i `CLAUDE.md`
      (inget tekniskt skydd).
