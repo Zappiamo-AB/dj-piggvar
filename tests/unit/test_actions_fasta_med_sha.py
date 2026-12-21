@@ -4,12 +4,17 @@ Varje `uses:` i `.github/workflows/*.yml` och `.github/actions/**/action.yml` so
 på en lokal action (`./…`) har en commit-SHA på 40 hexadecimala tecken efter `@`, och taggen
 i en kommentar på samma rad, till exempel `# v4`. En tagg kan flyttas av den som äger
 actionen, men en SHA kan inte det.
+
+Dependabot föreslår nya SHA:er, men inte nya huvudversioner, och jobbet med måtten skriver
+ingen kommentar på Dependabots PR:er, där token bara får läsa (research R45 punkt 2 och 3).
 """
 
 import re
 from pathlib import Path
+from typing import Any
 
 import pytest
+import yaml
 
 ROT = Path(__file__).resolve().parents[2]
 GITHUB = ROT / ".github"
@@ -17,6 +22,10 @@ GITHUB = ROT / ".github"
 USES_RAD = re.compile(r"^\s*(?:-\s+)?uses:\s*(?P<varde>\S+)(?P<resten>.*)$")
 FAST_MED_SHA = re.compile(r"[^@\s]+@[0-9a-f]{40}")
 TAGG_I_KOMMENTAR = re.compile(r"\s+#\s*v\S+")
+
+KOMMENTARSSTEGET = "Skriv eller uppdatera kommentaren på PR:en"
+INTE_DEPENDABOT = "github.actor != 'dependabot[bot]'"
+NY_HUVUDVERSION = "version-update:semver-major"
 
 
 def _filerna_med_uses() -> list[Path]:
@@ -89,3 +98,39 @@ def test_kontrollen_godkanner_lokala_och_fasta_actions(tmp_path: Path, rad: str)
     fil.write_text(f"jobs:\n  bygg:\n    steps:\n{rad}\n", encoding="utf-8")
 
     assert ofasta_rader(fil) == []
+
+
+def _las_yaml(fil: Path) -> Any:
+    return yaml.safe_load(fil.read_text(encoding="utf-8"))
+
+
+def _stegets_villkor(arbetsflodet: str, jobbet: str, steget: str) -> str:
+    flodet = _las_yaml(GITHUB / "workflows" / arbetsflodet)
+    stegen = flodet["jobs"][jobbet]["steps"]
+    villkoren = [str(steg.get("if", "")) for steg in stegen if steg.get("name") == steget]
+    assert len(villkoren) == 1, f"{steget!r} ska finnas en gång i {arbetsflodet}"
+    return " ".join(villkoren[0].split())
+
+
+def _ignore_for_actions() -> list[dict[str, Any]]:
+    uppdateringar = _las_yaml(GITHUB / "dependabot.yml")["updates"]
+    actions = [u for u in uppdateringar if u["package-ecosystem"] == "github-actions"]
+    assert len(actions) == 1
+    ignore: list[dict[str, Any]] = actions[0].get("ignore", [])
+    return ignore
+
+
+def _ignorerar_huvudversioner_for_alla(regel: dict[str, Any]) -> bool:
+    return regel.get("dependency-name") == "*" and NY_HUVUDVERSION in regel.get("update-types", [])
+
+
+def test_kommentaren_med_matten_skrivs_inte_pa_dependabots_pr() -> None:
+    villkoret = _stegets_villkor("ci.yml", "tackning", KOMMENTARSSTEGET)
+
+    assert INTE_DEPENDABOT in villkoret, villkoret
+
+
+def test_dependabot_foreslar_inte_nya_huvudversioner_av_actions() -> None:
+    ignore = _ignore_for_actions()
+
+    assert any(_ignorerar_huvudversioner_for_alla(regel) for regel in ignore), ignore
