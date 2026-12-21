@@ -194,6 +194,24 @@ def test_002_us5_s13_bara_en_kopierad_markor_ger_en_ny_kommentar(anvandaren: str
 
 
 @pytest.mark.scenario("002", "us5_s13")
+def test_002_us5_s13_en_ci_kommentar_som_bara_innehaller_markoren_raknas_inte() -> None:
+    """T317: granskaren i CI postar som `github-actions[bot]` och kan citera markören."""
+    kommentarerna = [
+        _fran(CI, 11, "Granskningen citerar kommentaren:\n" + _kommentar_med_main()),
+        _fran(CI, 12, _kommentar_med_main()),
+    ]
+
+    assert skript.kommentar_att_uppdatera(kommentarerna) == 12
+
+
+@pytest.mark.scenario("002", "us5_s13")
+def test_002_us5_s13_bara_en_citerad_markor_fran_ci_ger_en_ny_kommentar() -> None:
+    kommentarerna = [_fran(CI, 11, "Se " + skript.MARKOR + " i förra kommentaren.")]
+
+    assert skript.kommentar_att_uppdatera(kommentarerna) is None
+
+
+@pytest.mark.scenario("002", "us5_s13")
 def test_002_us5_s13_utan_kommentaren_skrivs_en_ny() -> None:
     kommentarerna = [_fran(CI, 11, "Ser bra ut.")]
 
