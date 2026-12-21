@@ -1,4 +1,4 @@
-# R47. Snabbare `make check` (förslag 2026-12-21, väntar på ägarens beslut)
+# R47. Snabbare `make check` (beslut 2026-12-21)
 
 **Bakgrund**: `make check` tar flera minuter. Det är långt för den som väntar på att en liten
 ändring ska bli grön, och en autonom session kör den varje gång den vill sluta (R34). T318
@@ -48,7 +48,8 @@ ett lugnt läge. Varje del kördes för sig med samma flaggor som i `Makefile`.
   eller märkas så att de körs i följd.
 - Integrationstesterna blir inte snabbare. Varför är inte undersökt.
 
-**Förslag**:
+**Förslag** (ägaren sa ja till punkt 1 och 2 den 2026-12-21: "Ja till R47, gör
+pytest-xdist och make check-dok"):
 
 1. **(b) först, för enhets- och arkitekturtesterna.** `pytest-xdist` blir ett
    utvecklingsberoende, med motivering i planen (konstitutionen, *beroenden i projektet*).
@@ -65,6 +66,48 @@ ett lugnt läge. Varje del kördes för sig med samma flaggor som i `Makefile`.
    verktyg till (till exempel `pytest-testmon`) eller en handskriven karta, som blir fel.
 3. Typkontrollen (27 s) och kravmatrisgrinden (14 s) kan bli egna uppgifter senare, om de
    fortfarande känns långa efter punkt 1.
+
+**Beslut** (ägarens svar 2026-12-21): punkt 1 och 2 byggs, punkt 3 väntar.
+
+- Punkt 1 är T324: `pytest-xdist` för `tests/unit` och `tests/arkitektur`, efter att testerna
+  som skriver i repots rot har rättats.
+- Punkt 2 är T325: `make check-dok` för ändringar som bara rör `specs/`, `docs/` och
+  `CLAUDE.md`.
+  Målet kör också testet för unika uppgifts-id, eftersom en PR som bara rör dokument kan ta
+  ett id som en annan session redan har tagit (förgranskningen av #161, förslag 1).
+- CI kör fortfarande testnivåerna i följd (`.github/workflows/ci.yml`), eftersom CI kör
+  `pytest` per nivå och inte `make test` (ägarens beslut 2026-12-21: "Vi lämnar CI som den
+  är.").
+
+**Resultatet** (T324, 2026-12-21, samma dator): `make check` kördes tre gånger med xdist,
+med tom `.tackning` före varje körning. Alla tre gick igenom och inget test föll.
+
+| Körning | Hela `make check` (s) | `tests/unit` (s) | `tests/arkitektur` (s) | `tests/integration` (s) |
+|---|---|---|---|---|
+| 1 | 87 | 27,9 | 14,7 | 23,4 |
+| 2 | 85 | 28,8 | 14,5 | 21,6 |
+| 3 | 83 | 28,3 | 14,4 | 21,1 |
+
+- I följd, på commiten med testerna före koden, tog `tests/unit` 101,8 s och `tests/arkitektur`
+  47,0 s, och `make test` ensam 2 min 58 s. `make check` tar alltså under halva tiden mot
+  förut, bättre än beräkningen i punkt 1.
+- Täckningen (`make tackning`, `make tackningsgrind`) och `make kravmatris` gav samma utskrift
+  med och utan xdist, utom tiden för insamlingen av testerna.
+- Det enda test som skrev i repots rot, `test_en_jscpd_konfig_i_repots_rot_doljer_inga_dubbletter`,
+  skriver nu i en kopia av `scripts/` i `tmp_path`.
+- `pytest-timeout` med `timeout_method = "signal"` fäller ett test som hänger i en
+  xdist-arbetare (`tests/unit/test_tidsgrans_for_testerna.py`).
+
+**Prov i sandlådan 2026-12-21** (förgranskningen av #161, förslag 2, ägarens beslut samma dag:
+"Testa make test i sandlådan."): `make test` från commit `2d68258` kördes i nono 0.84.0 med
+profilen från `scripts/agentprofil.py`, som i en autonom session, i en egen worktree och med
+`PATH` filtrerad som i `agent/start.sh`. Inloggningarna till GitHub och Anthropic togs bort ur
+profilen, eftersom testerna inte behöver dem. Filsystemet och nätverket var som i en session.
+xdist startade 28 arbetare för både `tests/unit` och `tests/arkitektur`, och alla nivåer gick
+igenom (2 268, 236, 149, 87 och 33 tester) på 1 min 14 s. En första körning med sessionens
+ofiltrerade `PATH` föll i `tests/unit/test_paketera_lambda.py`, eftersom ett `rm` under
+`~/.claude/` nekades i sandlådan. Det beror på provet och inte på xdist: `agent/start.sh` tar
+bort de katalogerna ur `PATH`.
 
 **Alternativ som övervägdes**: att köra testerna utan täckning lokalt och med täckning i CI
 (sparar ungefär en fjärdedel men gör `make tackningsgrind` meningslös lokalt), att köra
