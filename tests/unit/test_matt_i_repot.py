@@ -1,8 +1,9 @@
 """Måtten i repot: historiken, jobbet `tackning` i CI och *Bocka av* (T292, R43 punkt 11–14).
 
-Jobbet `tackning` väntar på `kvalitet` och `sajt`, kör grinden och skriver kommentaren med
-`scripts/matt.py` (FR-017). *Bocka av* lägger till raden i `docs/matt/historik.json` före
-avbockningens commit, så att raden kommer med i samma commit (FR-018).
+Jobbet `tackning` väntar på `kvalitet` och `sajt` och kör grinden. Sedan T316 skriver ett
+annat jobb kommentaren med `scripts/matt.py` (FR-017, FR-023, `test_jobb_utan_skrivratter.py`).
+*Bocka av* lägger till raden i `docs/matt/historik.json` före avbockningens commit, så att
+raden kommer med i samma commit (FR-018).
 """
 
 import json
@@ -27,6 +28,16 @@ def _stegens_kommandon(jobbet: dict[str, Any]) -> str:
     return "\n".join(str(steg.get("run", "")) for steg in jobbet["steps"])
 
 
+def _jobben_med_stegen(arbetsflodet: str) -> list[tuple[str, str]]:
+    """Jobbets namn och kommandona i varje steg, för alla jobb i arbetsflödet."""
+    flodet = yaml.safe_load((ARBETSFLODEN / arbetsflodet).read_text(encoding="utf-8"))
+    return [
+        (namn, str(steg.get("run", "")))
+        for namn, jobb in flodet["jobs"].items()
+        for steg in jobb["steps"]
+    ]
+
+
 def test_historiken_finns_i_repot_som_en_lista() -> None:
     assert isinstance(json.loads(HISTORIKEN.read_text(encoding="utf-8")), list)
 
@@ -37,19 +48,23 @@ def test_jobbet_tackning_vantar_pa_kvalitet_och_sajt() -> None:
     assert {"kvalitet", "sajt"} <= set(behover), behover
 
 
-@pytest.mark.parametrize(
-    "kommandot", ["make tackningsgrind", "make kravmatrisgrind", "scripts/matt.py"]
-)
-def test_jobbet_tackning_kor_grinden_och_skriver_kommentaren(kommandot: str) -> None:
+@pytest.mark.parametrize("kommandot", ["make tackningsgrind", "make kravmatrisgrind"])
+def test_jobbet_tackning_kor_grinderna(kommandot: str) -> None:
     assert kommandot in _stegens_kommandon(_jobbet("ci.yml", "tackning"))
 
 
-def _steget_som_soker_kommentaren() -> str:
-    """Kommandona i steget i jobbet `tackning` som söker kommentaren med `gh api --paginate`."""
-    stegen = [str(steg.get("run", "")) for steg in _jobbet("ci.yml", "tackning")["steps"]]
-    sokande = [kommandona for kommandona in stegen if "gh api --paginate" in kommandona]
+def _jobbet_och_steget_som_soker_kommentaren() -> tuple[str, str]:
+    """Jobbet i `ci.yml` och kommandona i steget som söker kommentaren med `gh api --paginate`."""
+    stegen = _jobben_med_stegen("ci.yml")
+    sokande = [
+        (namn, kommandona) for namn, kommandona in stegen if "gh api --paginate" in kommandona
+    ]
     assert len(sokande) == 1, stegen
     return sokande[0]
+
+
+def _steget_som_soker_kommentaren() -> str:
+    return _jobbet_och_steget_som_soker_kommentaren()[1]
 
 
 @pytest.mark.scenario("002", "us5_s13")
@@ -68,8 +83,8 @@ def test_002_us5_s13_sokningen_tar_med_vem_som_skrev_kommentaren() -> None:
     assert ".user.login" in _steget_som_soker_kommentaren()
 
 
-def test_jobbet_tackning_far_skriva_kommentarer_pa_pr_en() -> None:
-    jobbet = _jobbet("ci.yml", "tackning")
+def test_jobbet_som_skriver_kommentaren_far_skriva_pa_pr_en() -> None:
+    jobbet = _jobbet("ci.yml", _jobbet_och_steget_som_soker_kommentaren()[0])
 
     assert jobbet["permissions"]["pull-requests"] == "write", jobbet.get("permissions")
 

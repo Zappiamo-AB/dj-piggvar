@@ -314,6 +314,9 @@ SKYDDADE = [
     "scripts/agentprofil.py",
     "scripts/subagentskydd.py",
     "scripts/omradesskydd.py",
+    # Listan över betrodda avsändare och skriptet som läser den (T309, research R47 punkt 1).
+    "config/betrodda.toml",
+    "scripts/betrodd_text.py",
     "pyproject.toml",
     "biome.json",
     "frontend/tsconfig.json",
