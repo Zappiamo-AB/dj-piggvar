@@ -179,6 +179,10 @@ rokmaskin = "Rökmaskin"
 silent_disco = "silent disco"
 rokmaskin = "rökmaskin"
 
+# Eventtyperna på startsidan, med länk till respektive sida (US3-4).
+[start]
+eventtyper_rubrik = "Vad ska du fira?"
+
 [eventtyper]
 brollop = "Bröllop"
 foretagsfest = "Företagsfest"

@@ -13,10 +13,11 @@ from jinja2 import Environment
 
 from djpiggvar.foretaget import Foretagsuppgifter
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
-from djpiggvar.innehall import FelIInnehall, InnehallsKalla, Tillvalstext
+from djpiggvar.innehall import Eventtyp, FelIInnehall, InnehallsKalla, Tillvalstext
 from djpiggvar.prissattning import Prisregler
-from djpiggvar.webbplats.tillampning import pris_och_boka
+from djpiggvar.webbplats.tillampning import eventtypssidor, pris_och_boka
 from djpiggvar.webbplats.tillampning.bilder import bildkallor
+from djpiggvar.webbplats.tillampning.kontroll import eventtyper_med_innehall
 from djpiggvar.webbplats.tillampning.meta import Meta
 from djpiggvar.webbplats.tillampning.sidmiljo import Sidunderlag, skapa_sidmiljo
 
@@ -48,8 +49,10 @@ def bygg_sajt(kallor: Kallor, utkatalog: Path) -> list[Path]:
     )
     miljo.globals["bildkallor"] = lambda fil: bildkallor(kallor.statiskt / "bilder", fil)
     _skriv_villkorsdatum(kallor, utkatalog)
+    eventtyper = eventtyper_med_innehall(kallor.prisregler.eventtyper, kallor.innehall.eventtyper())
     return [
-        _rendera(_startsidan(kallor, miljo), utkatalog / "index.html"),
+        _rendera(_startsidan(kallor, miljo, eventtyper), utkatalog / "index.html"),
+        *_eventtypssidor(eventtyper, miljo, utkatalog),
         _rendera(
             pris_och_boka.rendera(
                 miljo,
@@ -81,11 +84,23 @@ def _skriv_villkorsdatum(kallor: Kallor, utkatalog: Path) -> None:
     )
 
 
-def _startsidan(kallor: Kallor, miljo: Environment) -> str:
+def _eventtypssidor(eventtyper: list[Eventtyp], miljo: Environment, utkatalog: Path) -> list[Path]:
+    return [
+        _rendera(
+            eventtypssidor.rendera(miljo, eventtyp),
+            utkatalog / eventtypssidor.ADRESSER[eventtyp.id].strip("/") / "index.html",
+        )
+        for eventtyp in eventtyper
+    ]
+
+
+def _startsidan(kallor: Kallor, miljo: Environment, eventtyper: list[Eventtyp]) -> str:
     start = kallor.innehall.sidor()["start"]
     return miljo.get_template("sidor/start.html.j2").render(
         meta=Meta(start.titel.sv, start.beskrivning.sv, "/"),
         sida=start,
+        eventtyper=eventtyper,
+        adresser=eventtypssidor.ADRESSER,
         senast_uppdaterad=start.uppdaterad,
     )
 

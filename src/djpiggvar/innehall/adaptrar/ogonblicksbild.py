@@ -10,6 +10,7 @@ from typing import Any
 from djpiggvar.innehall.doman.modeller import (
     Bild,
     Bokningsvillkor,
+    Eventtyp,
     FelIInnehall,
     Installningar,
     Sektion,
@@ -39,24 +40,34 @@ def _bild(data: dict[str, Any] | None, dokument: str) -> Bild | None:
     return Bild(fil=data["fil"], alt=_kravd_text(data.get("alt"), dokument, "Alternativtext"))
 
 
-def _sida(data: dict[str, Any]) -> Sida:
+def _sidfalt(data: dict[str, Any]) -> dict[str, Any]:
+    """Fälten som `Sida` och `Eventtyp` har gemensamt."""
     dokument = data["id"]
-    return Sida(
-        id=dokument,
-        uppdaterad=date.fromisoformat(data["uppdaterad"]),
-        titel=_kravd_text(data.get("titel"), dokument, "Titel"),
-        beskrivning=_kravd_text(data.get("beskrivning"), dokument, "Beskrivning"),
-        rubrik=_kravd_text(data.get("rubrik"), dokument, "Rubrik"),
-        ingress=_text(data.get("ingress")),
-        sektioner=tuple(
+    return {
+        "id": dokument,
+        "uppdaterad": date.fromisoformat(data["uppdaterad"]),
+        "titel": _kravd_text(data.get("titel"), dokument, "Titel"),
+        "beskrivning": _kravd_text(data.get("beskrivning"), dokument, "Beskrivning"),
+        "rubrik": _kravd_text(data.get("rubrik"), dokument, "Rubrik"),
+        "ingress": _text(data.get("ingress")),
+        "sektioner": tuple(
             Sektion(
                 rubrik=_kravd_text(s["rubrik"], dokument, "Sektionsrubrik"),
                 stycken=tuple(_kravd_text(t, dokument, "Stycke") for t in s["stycken"]),
             )
             for s in data.get("sektioner", [])
         ),
-        bild=_bild(data.get("bild"), dokument),
-    )
+        "bild": _bild(data.get("bild"), dokument),
+    }
+
+
+def _sida(data: dict[str, Any]) -> Sida:
+    return Sida(**_sidfalt(data))
+
+
+def _eventtyp(data: dict[str, Any]) -> Eventtyp:
+    kort_text = _kravd_text(data.get("kort_text"), data["id"], "Kort text")
+    return Eventtyp(**_sidfalt(data), kort_text=kort_text)
 
 
 def _tillvalstext(data: dict[str, Any]) -> Tillvalstext:
@@ -77,6 +88,14 @@ class Ogonblicksbild:
 
     def sidor(self) -> Mapping[str, Sida]:
         return {sida.id: sida for sida in map(_sida, self._las("sida"))}
+
+    def eventtyper(self) -> Mapping[str, Eventtyp]:
+        eventtyper: dict[str, Eventtyp] = {}
+        for eventtyp in map(_eventtyp, self._las("eventtyp")):
+            if eventtyp.id in eventtyper:
+                raise FelIInnehall(f"Eventtypen '{eventtyp.id}': det finns flera dokument.")
+            eventtyper[eventtyp.id] = eventtyp
+        return eventtyper
 
     def tillvalstexter(self) -> Mapping[str, Tillvalstext]:
         texter: dict[str, Tillvalstext] = {}

@@ -1,4 +1,4 @@
-{#- Startsidans första vy (designsystemets Hero). Bakgrundsbilden tonas med token overlay. -#}
+{#- Första vyn på startsidan och eventtypsidorna (designsystemets Hero, med kalkylator_lank på eventtypsidorna). Bakgrundsbilden tonas med token overlay. -#}
 <section class="sajt-hero{% if sida.bild %} sajt-hero--bild{% endif %}">
   {% if sida.bild %}
   {% set kallor = bildkallor(sida.bild.fil) %}
@@ -12,6 +12,6 @@
   <div class="dp-hero">
     <h1 class="dp-hero__title">{{ sida.rubrik.sv }}<span class="dp-dot">.</span></h1>
     {% if sida.ingress %}<p class="dp-hero__lead">{{ sida.ingress.sv }}</p>{% endif %}
-    <a class="dp-btn dp-btn--primary" href="/pris-och-boka/">{{ t("navigation.knapp") }}</a>
+    <a class="dp-btn dp-btn--primary" href="{{ kalkylator_lank | default('/pris-och-boka/') }}">{{ t("navigation.knapp") }}</a>
   </div>
 </section>

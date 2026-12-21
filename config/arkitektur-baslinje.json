@@ -8,7 +8,29 @@
     "fonster": 200,
     "min_commits_par": 5,
     "min_commits_testfil": 20,
-    "par": []
+    "par": [
+      {
+        "antal_commits": 5,
+        "filer": [
+          "src/djpiggvar/innehall/__init__.py",
+          "src/djpiggvar/webbplats/tillampning/bygg.py"
+        ]
+      },
+      {
+        "antal_commits": 5,
+        "filer": [
+          "src/djpiggvar/innehall/adaptrar/ogonblicksbild.py",
+          "src/djpiggvar/webbplats/tillampning/bygg.py"
+        ]
+      },
+      {
+        "antal_commits": 5,
+        "filer": [
+          "src/djpiggvar/innehall/doman/modeller.py",
+          "src/djpiggvar/webbplats/tillampning/bygg.py"
+        ]
+      }
+    ]
   },
   "ingangar": {
     "importerar": [

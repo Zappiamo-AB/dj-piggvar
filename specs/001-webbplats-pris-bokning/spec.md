@@ -4,8 +4,8 @@
 
 **Created**: 2026-12-11
 
-**Status**: Approved, revision 8 (2026-12-18, godkänns med merge av PR #135).
-Revision 7 godkändes 2026-12-18 (PR #132), revision 6 godkändes 2026-12-17 (PR #127), revision 5 2026-12-15 (PR #113), revision 4 2026-12-13 (PR #80), revision 3 2026-12-13, revision 2 2026-12-12 och
+**Status**: Approved, revision 10 (2026-12-21, godkänns med merge av PR #152).
+Revision 9 2026-12-19, revision 8 2026-12-18 (PR #135), revision 7 godkändes 2026-12-18 (PR #132), revision 6 godkändes 2026-12-17 (PR #127), revision 5 2026-12-15 (PR #113), revision 4 2026-12-13 (PR #80), revision 3 2026-12-13, revision 2 2026-12-12 och
 revision 1 2026-12-11.
 
 **Input**: User description: "Webbplats för DJ Piggvar på djpiggvar.zappiamo.se där besökaren får ett
@@ -31,6 +31,7 @@ DJ-verksamhet."
 | 7 | 2026-12-18 | Ägarens beslut i issue #125: när skriptet flyttar fokus till rubriken i nästa steg eller till kvittot på Pris och boka syns fokusringen där, för en besökare som använder tangentbordet. Hopplänkens mål, sidans innehåll, får ingen ring (ändrad FR-058, ny US3-11) |
 | 8 | 2026-12-18 | Ägarens beslut efter demon av bokningen: tillvalet rökmaskin utan pris (ändrad FR-004, ny US1-13), svarstiden "oftast inom 1–3 dagar" (ändrad FR-049), ingen förvald eventtyp på Pris och boka (ny US1-11), text och foto för tillvalen i kalkylatorn (US1-12, FR-050) och webbläsarens bakåtknapp i formulärets steg (ny US2-13). Besluten står i research R40 |
 | 9 | 2026-12-19 | Ägarens beslut efter testbokningen i produktion: DJ:ns svar citerar DJ-mejlet, så kunden läser det. Märkningen för pris som saknas skrivs för kunden, i rutan och i ämnet (ändrad US2-4 och FR-015), och DJ-mejlet är ett original att citera, med en rubrik och utan ord som bara är för DJ:n (ny US2-14, ändrad FR-015). Besluten står i research R41 |
+| 10 | 2026-12-21 | Ägarens beslut i PR #152: fri text i innehållet får nämna tillvalen och vad grundpaketet innehåller, men inga belopp, antal timmar eller andra uppgifter som räknas fram ur prisreglerna (ändrad FR-032 och kantfallet om pris i fri text). Beslutet står i research R47 |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -297,7 +298,9 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   redigeraren märker det.
 - En redigerare skriver ett pris i en fri text som inte stämmer med prisreglerna: sajten kan
   inte upptäcka det. Därför genereras alla prisuppgifter från prisreglerna (FR-032), och
-  redigeringsinstruktionen säger att priser inte skrivs i fri text.
+  redigeringsinstruktionen säger att priser inte skrivs i fri text. Detsamma gäller antal
+  timmar, till exempel hur många timmar grundpaketet har. Tillvalen och grundpaketets innehåll
+  får nämnas, eftersom texten inte blir fel av en prisändring. *(Ändrad i revision 10.)*
 - En DJ saknar foto: designsystemets vinylplatshållare visas.
 - En mixlänk slutar fungera hos musiktjänsten: sajten visar fortfarande titeln, och felet syns
   först när besökaren klickar på Spela. Det är godtagbart i den här versionen.
@@ -418,7 +421,9 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   redigeringsverktyget inte går att nå.
 - **FR-032**: Priser, tillval, moms och zoner MÅSTE inte redigeras i redigeringsverktyget. De
   ändras enligt FR-011, så att varje prisändring testas. Alla prisuppgifter på sajten och i
-  `llms.txt` MÅSTE genereras från prisreglerna.
+  `llms.txt` MÅSTE genereras från prisreglerna. Prisuppgifter är belopp, antal timmar och
+  andra värden som räknas fram ur prisreglerna. Fri text FÅR nämna tillvalen och vad
+  grundpaketet innehåller (revision 10, research R47).
 - **FR-033**: Besökarnas personuppgifter, till exempel bokningsförfrågningar, MÅSTE aldrig
   lagras i redigeringsverktyget.
 
