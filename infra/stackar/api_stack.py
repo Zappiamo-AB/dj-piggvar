@@ -5,18 +5,26 @@ räknarna för begränsning av anrop. Strömmen från tabellen startar mejlutski
 (stackar/mejlutskick.py, T077), som stackar/steg.py lägger i den här stacken.
 Lambdan svarar bara på anrop med den hemliga headern från CloudFront. Värdet läses från
 SSM Parameter Store vid driftsättningen (scripts/skapa_ursprungshemlighet.sh, T177).
+
+När taket för bekräftelser nås loggar Lambdan `bekraftelsetak_natt` (FR-059, T311). Ett
+mätfilter på loggen räknar träffarna, och ett larm går till larmämnet vid första träffen
+(research R51 punkt 4). Mätvärdet har stegets prefix i namnrymden, så att test och produktion
+inte delar det.
 """
 
 from aws_cdk import Duration, RemovalPolicy, Stack
 from aws_cdk import aws_apigatewayv2 as apigw
 from aws_cdk import aws_apigatewayv2_integrations as integrationer
+from aws_cdk import aws_cloudwatch as cloudwatch
+from aws_cdk import aws_cloudwatch_actions as cloudwatch_atgarder
 from aws_cdk import aws_dynamodb as dynamodb
 from aws_cdk import aws_lambda as lambda_
 from aws_cdk import aws_logs as logs
+from aws_cdk import aws_sns as sns
 from aws_cdk import aws_ssm as ssm
 from constructs import Construct
 
-from stackar.steg_installningar import Steg
+from stackar.steg_installningar import LARMAMNE, Steg
 
 URSPRUNGSHEMLIGHET = "/djpiggvar/ursprungshemlighet"
 GRANS_ANROP_PER_SEKUND = 20
@@ -25,6 +33,7 @@ API_LAMBDANS_RATTIGHETER = ("dynamodb:PutItem", "dynamodb:GetItem", "dynamodb:Up
 # En hel processorkärna. Första anropet efter en kall start tar då cirka 0,17 s i stället för
 # 0,5 s (T186, docs/drift.md §5).
 API_LAMBDANS_MINNE_MB = 1769
+BEKRAFTELSETAK_HANDELSE = "bekraftelsetak_natt"
 
 
 class ApiStack(Stack):
@@ -48,7 +57,14 @@ class ApiStack(Stack):
             stream=dynamodb.StreamViewType.NEW_IMAGE,
             removal_policy=RemovalPolicy.RETAIN,
         )
-        self.api_funktion = self._api_funktion(steg.lambda_paket)
+        loggar = logs.LogGroup(
+            self,
+            "ApiLoggar",
+            retention=logs.RetentionDays.ONE_MONTH,
+            removal_policy=RemovalPolicy.DESTROY,
+        )
+        self.api_funktion = self._api_funktion(steg.lambda_paket, loggar)
+        self._larma_nar_taket_nas(loggar, steg.prefix)
         self.tabell.grant(self.api_funktion, *API_LAMBDANS_RATTIGHETER)
 
         self.http_api = apigw.HttpApi(
@@ -77,13 +93,32 @@ class ApiStack(Stack):
             throttling_burst_limit=GRANS_TOPP,
         )
 
-    def _api_funktion(self, lambda_paket: str) -> lambda_.Function:
-        loggar = logs.LogGroup(
+    def _larma_nar_taket_nas(self, loggar: logs.LogGroup, prefix: str) -> None:
+        """Larm vid första `bekraftelsetak_natt` i loggen (FR-059, research R51 punkt 4)."""
+        matvarde = loggar.add_metric_filter(
+            "BekraftelsetakNatt",
+            filter_pattern=logs.FilterPattern.string_value(
+                "$.handelse", "=", BEKRAFTELSETAK_HANDELSE
+            ),
+            metric_namespace=prefix,
+            metric_name="BekraftelsetakNatt",
+            metric_value="1",
+        ).metric(period=Duration.minutes(5), statistic="Sum")
+        larm = matvarde.create_alarm(
             self,
-            "ApiLoggar",
-            retention=logs.RetentionDays.ONE_MONTH,
-            removal_policy=RemovalPolicy.DESTROY,
+            "BekraftelsetakLarm",
+            alarm_description="Taket för bekräftelsemejl per dygn är nått (FR-059)",
+            threshold=0,
+            comparison_operator=cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
+            evaluation_periods=1,
+            treat_missing_data=cloudwatch.TreatMissingData.NOT_BREACHING,
         )
+        amne = sns.Topic.from_topic_arn(
+            self, "Larmamne", self.format_arn(service="sns", resource=LARMAMNE)
+        )
+        larm.add_alarm_action(cloudwatch_atgarder.SnsAction(amne))
+
+    def _api_funktion(self, lambda_paket: str, loggar: logs.LogGroup) -> lambda_.Function:
         return lambda_.Function(
             self,
             "ApiFunktion",

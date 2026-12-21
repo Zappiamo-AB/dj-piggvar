@@ -257,6 +257,19 @@ Teststeget: HTTP API `8493e275m6`, tabell `djpiggvar-test`, CloudFront `E3C2Z1SA
 - [ ] Bekräfta prenumerationen på SNS-ämnet *DJ Piggvar larm* i mejlet från AWS.
 - [ ] Kontrollera att budgetlarmet `djpiggvar-manadsbudget` skickar till djpiggvar@zappiamo.se.
 
+Larmen till larmämnet `djpiggvar-larm`:
+
+| Larm | Stack | Går när | Källa |
+|------|-------|---------|-------|
+| `KonInteTom` | Api, båda stegen | Ett mejl ligger i kön för misslyckade utskick | T077 |
+| `BekraftelsetakLarm` | Api, båda stegen | API-Lambdan har loggat `bekraftelsetak_natt`: taket på 30 bekräftelser per dygn är nått (FR-059). Mätvärdet `BekraftelsetakNatt` i namnrymden med stegets prefix | T311, research R51 |
+| `SesRykteStudsar` | Drift | SES-kontots `Reputation.BounceRate` når 0,05 | T329, research R51 |
+| `SesRykteKlagomal` | Drift | SES-kontots `Reputation.ComplaintRate` når 0,001 | T329, research R51 |
+
+Når taket nås får besökarna ingen bekräftelse resten av dygnet (UTC), men förfrågningarna sparas
+och DJ-mejlet säger att bekräftelsen inte skickades. Se efter i loggen om förfrågningarna ser
+riktiga ut. Larmen når ingen förrän prenumerationen ovan är bekräftad (T271).
+
 ## 5. Svarstid för prisförslag (T057, SC-001)
 
 Mätt 2026-12-12 i produktion efter driftsättningen av #40: `POST /api/prisforslag` med JSON
