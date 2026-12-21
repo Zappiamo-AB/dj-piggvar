@@ -98,6 +98,17 @@ med tom `.tackning` före varje körning. Alla tre gick igenom och inget test f�
 - `pytest-timeout` med `timeout_method = "signal"` fäller ett test som hänger i en
   xdist-arbetare (`tests/unit/test_tidsgrans_for_testerna.py`).
 
+**Prov i sandlådan 2026-12-21** (förgranskningen av #161, förslag 2, ägarens beslut samma dag:
+"Testa make test i sandlådan."): `make test` från commit `2d68258` kördes i nono 0.84.0 med
+profilen från `scripts/agentprofil.py`, som i en autonom session, i en egen worktree och med
+`PATH` filtrerad som i `agent/start.sh`. Inloggningarna till GitHub och Anthropic togs bort ur
+profilen, eftersom testerna inte behöver dem. Filsystemet och nätverket var som i en session.
+xdist startade 28 arbetare för både `tests/unit` och `tests/arkitektur`, och alla nivåer gick
+igenom (2 268, 236, 149, 87 och 33 tester) på 1 min 14 s. En första körning med sessionens
+ofiltrerade `PATH` föll i `tests/unit/test_paketera_lambda.py`, eftersom ett `rm` under
+`~/.claude/` nekades i sandlådan. Det beror på provet och inte på xdist: `agent/start.sh` tar
+bort de katalogerna ur `PATH`.
+
 **Alternativ som övervägdes**: att köra testerna utan täckning lokalt och med täckning i CI
 (sparar ungefär en fjärdedel men gör `make tackningsgrind` meningslös lokalt), att köra
 nivåerna parallellt med `make -j` (testerna delar samma täckningskatalog och skrivningar i
