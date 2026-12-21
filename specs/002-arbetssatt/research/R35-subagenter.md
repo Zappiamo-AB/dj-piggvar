@@ -311,7 +311,7 @@ tillsammans.
   *Blockerande* och *Bör åtgärdas* tillsammans (0,43 mot 0,88 per PR). De fyra kod-PR:erna utan förgranskning efter T202 ligger
   på samma nivå som före, så skillnaden kommer inte bara av att repot har mognat.
 - Förslagen blir inte färre. Förgranskaren och CI-granskaren föreslår olika saker.
-- Rundorna med `granska-igen` är få både före och efter. Fem av de åtta efter T202 gäller #75,
+- Rundorna med `granska-igen` är få både före och efter. Fem av de åtta i PR:erna med förgranskning gäller #75,
   hooken `agentskydd`, som avrundades efter sex rundor (R34).
 - Förbehåll: underlaget före T202 är litet, och granskningsreglerna har ändrats under tiden.
   `granska-igen` (T176, #33) fanns under hela perioden.

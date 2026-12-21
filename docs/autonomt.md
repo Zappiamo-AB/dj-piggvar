@@ -62,6 +62,11 @@ lägger på dem utanför sandlådan.
 
    - `DJPIGGVAR_AGENT_NYCKEL`: GitHub-appens privata nyckel (`docs/drift.md` §3).
    - `DJPIGGVAR_CLAUDE_TOKEN`: en token från `claude setup-token`.
+
+     De två raderna ovan krävs. Saknas en av dem, eller är den tom, stannar starten med
+     felet att den saknas i inställningarna (`scripts/agentstart.py`, T210). Starten vägrar
+     också en worktree eller en sessionskatalog vars sökväg har en radbrytning, eftersom
+     `agent/start.sh` läser skriptets svar en rad i taget.
    - `DJPIGGVAR_CODESCENE_TOKEN`: lämnas tom tills vidare. CodeScene-MCP:n fungerar inte i
      sandlådan ännu (T208), och en token här syns i sandlådans miljö utan att göra nytta.
    - `DJPIGGVAR_TJANSTEKONTO`: token för tjänstekontot i 1Password som bara har läsrätt
