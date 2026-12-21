@@ -44,7 +44,7 @@
         },
         "stycken": [
           {
-            "sv": "Välj Bröllop i prisräknaren och fyll i datum, speltid och postnummer, så ser ni priset direkt. Grundpaketet innehåller DJ, DJ-bänk och tre timmars spelning, och ni kan boka upp till tolv timmar. Toppar, ljus och annat finns som tillval. Mikrofon går också att lägga till, till exempel till talen."
+            "sv": "Välj Bröllop i prisräknaren och fyll i datum, speltid och postnummer, så ser ni priset direkt. Grundpaketet innehåller DJ och DJ-bänk, och i prisräknaren ser ni hur många timmar som ingår och hur länge ni kan boka. Toppar, ljus och annat finns som tillval. Mikrofon går också att lägga till, till exempel till talen."
           },
           {
             "sv": "Skicka sedan en bokningsförfrågan. Ni får svar oftast inom 1–3 dagar."
@@ -88,7 +88,7 @@
         },
         "stycken": [
           {
-            "sv": "Grundpaketet innehåller DJ, DJ-bänk och tre timmars spelning, och ni kan boka upp till tolv timmar. Behöver ni mer ljud eller ljus finns toppar, discoljus, stroboskop, mikrofon och mixer som tillval. Priset visas direkt, med moms och resa utskrivna."
+            "sv": "Grundpaketet innehåller DJ och DJ-bänk, och i prisräknaren ser ni hur många timmar som ingår och hur länge ni kan boka. Behöver ni mer ljud eller ljus finns toppar, discoljus, stroboskop, mikrofon och mixer som tillval. Priset visas direkt, med moms och resa utskrivna."
           }
         ]
       },
@@ -120,7 +120,7 @@
       "sv": "DJ till födelsedag"
     },
     "ingress": {
-      "sv": "En födelsedag är en bra anledning att dansa. Berätta hur du vill ha det."
+      "sv": "En födelsedag är en bra anledning att dansa. Berätta hur ni vill ha det."
     },
     "sektioner": [
       {
@@ -129,20 +129,20 @@
         },
         "stycken": [
           {
-            "sv": "Gästerna kan önska låtar i en gemensam spellista. Då hörs fler smaker än bara din, och dansgolvet får musik som många känner igen."
+            "sv": "Gästerna kan önska låtar i en gemensam spellista. Då hörs fler smaker än bara er egen, och dansgolvet får musik som många känner igen."
           }
         ]
       },
       {
         "rubrik": {
-          "sv": "Så räknar du priset"
+          "sv": "Så räknar ni priset"
         },
         "stycken": [
           {
-            "sv": "Välj Födelsedag i prisräknaren och fyll i datum, speltid och postnummer. Grundpaketet innehåller DJ, DJ-bänk och tre timmars spelning, och ni kan boka upp till tolv timmar."
+            "sv": "Välj Födelsedag i prisräknaren och fyll i datum, speltid och postnummer. Grundpaketet innehåller DJ och DJ-bänk, och i prisräknaren ser ni hur många timmar som ingår och hur länge ni kan boka."
           },
           {
-            "sv": "Vill du ha mer ljud eller ljus finns toppar, discoljus, stroboskop och mikrofon som tillval. Silent disco och rökmaskin går också att fråga om."
+            "sv": "Vill ni ha mer ljud eller ljus finns toppar, discoljus, stroboskop och mikrofon som tillval. Silent disco och rökmaskin går också att fråga om."
           }
         ]
       },
@@ -152,7 +152,7 @@
         },
         "stycken": [
           {
-            "sv": "När du har sett priset skickar du en bokningsförfrågan. Du får ett bekräftelsemejl direkt, och svar från oss oftast inom 1–3 dagar."
+            "sv": "När ni har sett priset skickar ni en bokningsförfrågan. Ni får ett bekräftelsemejl direkt, och svar från oss oftast inom 1–3 dagar."
           }
         ]
       }
@@ -174,7 +174,7 @@
       "sv": "DJ till studenten"
     },
     "ingress": {
-      "sv": "Studenten ska firas med bra musik och ett dansgolv som fylls. Berätta om festen, så får du priset direkt."
+      "sv": "Studenten ska firas med bra musik och ett dansgolv som fylls. Berätta om festen, så får ni priset direkt."
     },
     "sektioner": [
       {
@@ -193,7 +193,7 @@
         },
         "stycken": [
           {
-            "sv": "Grundpaketet innehåller DJ, DJ-bänk och tre timmars spelning, och ni kan boka upp till tolv timmar. Toppar, discoljus, stroboskop, mikrofon och mixer finns som tillval."
+            "sv": "Grundpaketet innehåller DJ och DJ-bänk, och i prisräknaren ser ni hur många timmar som ingår och hur länge ni kan boka. Toppar, discoljus, stroboskop, mikrofon och mixer finns som tillval."
           },
           {
             "sv": "Priset visas direkt i prisräknaren, med moms och resa utskrivna. Det blir bindande först när vi har bekräftat."
@@ -202,7 +202,7 @@
       },
       {
         "rubrik": {
-          "sv": "Så bokar du"
+          "sv": "Så bokar ni"
         },
         "stycken": [
           {
@@ -257,7 +257,7 @@
         },
         "stycken": [
           {
-            "sv": "Grundpaketet innehåller DJ, DJ-bänk och tre timmars spelning, och ni kan boka upp till tolv timmar. Toppar, baslåda, discoljus och stroboskop finns som tillval. Priset visas direkt i prisräknaren, och vi svarar oftast inom 1–3 dagar på förfrågan."
+            "sv": "Grundpaketet innehåller DJ och DJ-bänk, och i prisräknaren ser ni hur många timmar som ingår och hur länge ni kan boka. Toppar, baslåda, discoljus och stroboskop finns som tillval. Priset visas direkt i prisräknaren, och vi svarar oftast inom 1–3 dagar på förfrågan."
           }
         ]
       }
@@ -298,7 +298,7 @@
         },
         "stycken": [
           {
-            "sv": "Välj Privatfest i prisräknaren och fyll i datum, speltid och postnummer. Grundpaketet innehåller DJ, DJ-bänk och tre timmars spelning, och ni kan boka upp till tolv timmar."
+            "sv": "Välj Privatfest i prisräknaren och fyll i datum, speltid och postnummer. Grundpaketet innehåller DJ och DJ-bänk, och i prisräknaren ser ni hur många timmar som ingår och hur länge ni kan boka."
           },
           {
             "sv": "Toppar, mikrofon, discoljus och annat finns som tillval. Priset visas direkt, med moms och resa utskrivna."

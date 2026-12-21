@@ -17,7 +17,7 @@
     <li>
       <h3 class="h3">{{ namn }}</h3>
       <p>{{ eventtyp.kort_text.sv }}</p>
-      <a href="{{ adresser[eventtyp.id] }}">{{ t("start.till_eventtypen", eventtyp=namn) }}</a>
+      <a href="{{ adresser[eventtyp.id] }}">{{ eventtyp.rubrik.sv }}</a>
     </li>
     {% endfor %}
   </ul>
