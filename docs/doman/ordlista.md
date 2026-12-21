@@ -57,7 +57,7 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | Eventtypsida | `eventtyp`, `eventtypssidor` | Webbplats | Sida | En sida per eventtyp, till exempel `/brollop/`, med egen text och en länk till kalkylatorn med eventtypen förvald. Adressen är fast i koden (US3-4) |
 | Sidan för möjlig dubblett | `mojlig_dubblett` | Webbplats | Sida | Frågan om möjlig dubblett utan JavaScript, med den första förfrågans referensnummer och tid. Knappen ja skickar formuläret igen med `skicka_igen`. `noindex` (FR-056, T219) |
 | Förfrågan mottagen | `ForfraganMottagen` | Förfrågningar | Domänhändelse | En förfrågan har sparats. Startar utskicken |
-| Mejlutskick | `Mejlutskick` | Utskick | Entitet | Ett mejl till DJ Piggvar eller besökaren, med status `vantar`, `skickat` eller `misslyckat` |
+| Mejlutskick | `Mejlutskick` | Utskick | Entitet | Ett mejl till DJ Piggvar eller besökaren, med status `vantar`, `skickat` eller `misslyckat`. En bekräftelse över taket för bekräftelser har `over_taket` och skickas aldrig (FR-059) |
 | Bekräftelse | `bekraftelse` | Utskick | Begrepp | Mejlet till besökaren om att förfrågan har tagits emot |
 | Taket för bekräftelser | `bekraftelser_dygn`, `over_taket` | Förfrågningar | Regel | Högst 30 bekräftelser per dygn för hela sajten (FR-059). En förfrågan över taket sparas med `mejl_besokare = over_taket`: DJ Piggvar får sitt mejl, besökaren ingen bekräftelse, och ett larm går |
 | Sida | `Sida` | Innehåll | Värdeobjekt | Redaktionellt innehåll för en fast sida |
