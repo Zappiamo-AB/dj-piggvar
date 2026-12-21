@@ -34,7 +34,8 @@ Python är redan låst till 3.13 med `.python-version` (R43 punkt 15).
    när `nono --version` är äldre än den lägsta versionen, och skriver en varning när den är
    nyare än den prövade, så att ägaren vet att skydden bör prövas igen (`docs/autonomt.md`, *Starta en session*, stycket *Versionen av nono*). Versionerna står som konstanter i klonen, som
    resten av starten, så att en session inte kan ändra dem. De andra verktygen kontrolleras
-   inte vid starten.
+   inte vid starten. Sedan T210 (2026-12-21) gör `scripts/agentstart.py` kontrollen, och
+   `agent/start.sh` anropar skriptet.
 
 **Motivering**: En lägsta version stoppar det som bevisligen inte fungerar utan att stoppa
 varje uppdatering. Homebrew uppdaterar nono av sig själv, så en exakt version skulle få

@@ -30,6 +30,7 @@ SKRIPTEN_MED_DATORNS_PYTHON = [
     "agentsession",
     "agentstopp",
     "agentprofil",
+    "agentstart",
     "agenttoken",
     "agentbetrodda",
     "agentflaggor",

@@ -270,8 +270,8 @@ baslinjen.
   inte svarar, fallerar steget i stället för att skriva en ny kommentar. Bara kommentarer
   från `github-actions[bot]` räknas som kommentaren med måtten, också om någon annan har
   kopierat markören (T294, scenario 13). Sedan T312 postar granskaren i CI med samma
-  avsändare, så en granskning som citerar markören kan räknas som kommentaren med måtten.
-  T317 gör träffen snävare (research R46 punkt 1).
+  avsändare, så bara en kommentar som börjar med markören räknas, inte en som citerar den
+  längre ner (T317, research R46 punkt 1).
 - En PR som bara lägger till scenarier i en spec, innan testerna finns, fäller grinden för
   luckorna. Baslinjen uppdateras då med `make kravmatrisbaslinje` och motivering i PR:en,
   som arkitekturgrinden (research R43 punkt 18).
