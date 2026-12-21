@@ -25,6 +25,13 @@ spec revision 11 (FR-059, US2-15).
    AWS rekommenderar för larm. De ligger under nivåerna där AWS granskar eller pausar kontot
    ([Creating reputation monitoring alarms using CloudWatch](https://docs.aws.amazon.com/ses/latest/dg/reputationdashboard-cloudwatch-alarm.html)).
 
+6. **Känd rest** (förgranskningen av PR #165): taket räknas precis innan förfrågan sparas,
+   eftersom `mejl_besokare` måste vara bestämd när posten skrivs. Stoppas sparandet ändå, av en
+   möjlig dubblett som kom in samtidigt eller av ett tekniskt fel, har försöket räknats utan att
+   något sparades. Taket nås då något tidigare den dagen, och ingen förfrågan stoppas. Att räkna
+   efter sparandet skulle kräva att statusen ändras i en andra skrivning, och det väger inte upp
+   så sällsynta fall.
+
 **Alternativ som valdes bort**:
 - Att avvisa förfrågan över taket, som vid FR-018: enklast, men riktiga förfrågningar går
   förlorade den dagen.

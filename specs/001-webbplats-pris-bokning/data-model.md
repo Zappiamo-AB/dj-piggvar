@@ -293,7 +293,9 @@ DynamoDB Streams med `NEW_IMAGE` och ett filter för `INSERT` där `pk` börjar 
 `<regel>` är till exempel `ip_timme`, `ip_dygn`, `epost_dygn` eller `pris_ip_timme`.
 Taket för bekräftelser (revision 11, FR-059) är regeln `bekraftelser_dygn` med högst 30 per
 dygn och samma avsändare, `alla`, för varje förfrågan. Den räknas bara när förfrågan sparas,
-efter de andra reglerna och frågan om möjlig dubblett. Över taket stoppas inget: förfrågan
+efter de andra reglerna och frågan om möjlig dubblett, precis före skrivningen. Ett försök som
+ändå inte sparas, vid en samtidig dubblett eller ett tekniskt fel, kan räknas (research R51
+punkt 6). Över taket stoppas inget: förfrågan
 sparas med `mejl_besokare = over_taket`.
 `<fönster>` är början på tidsfönstret, till exempel `2027-06-14T20`.
 
