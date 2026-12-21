@@ -4,26 +4,38 @@ US2-1, US2-5, US2-8, US2-9, US2-12 och US2-15 med och utan JavaScript. Varje tes
 IP-adress och en egen e-postadress, så att begränsningarna (5 förfrågningar per IP och timme,
 3 per e-post och dygn) inte stoppar ett annat test. Varje acceptanstest sparar en skärmbild som
 bevis i PR:ens granskningsunderlag (research R30).
+US2-1, US2-5, US2-8, US2-9 och US2-12 med och utan JavaScript, och US2-15 utan JavaScript.
+Varje test får en egen IP-adress och en egen e-postadress, så att begränsningarna (5
+förfrågningar per IP och timme, 3 per e-post och dygn) inte stoppar ett annat test. Varje
+acceptanstest sparar en skärmbild som bevis i PR:ens granskningsunderlag (research R30).
 """
 
+import email
 import json
 import re
 import uuid
 from collections.abc import Callable, Iterator
 from datetime import UTC, date, datetime, timedelta
+from datetime import date, timedelta
+from email import policy
+from email.message import EmailMessage
 from itertools import count
+from pathlib import Path
 
 import pytest
 from playwright.sync_api import Browser, BrowserContext, Locator, Page, Route, expect
 
 from djpiggvar.gemensamt.adaptrar.minne_begransning import MinnesBegransning
 from djpiggvar.gemensamt.tillampning.begransning import Regel, inom_gransen
+from djpiggvar.ingangar.dev_server import STANDARD_UTKORG
 
 pytestmark = pytest.mark.e2e
 
 Bevis = Callable[[Page, str], None]
 DATUM = (date.today() + timedelta(days=60)).isoformat()
 REFERENS = re.compile(r"DP-[0-9A-HJKMNP-TV-Z]{6}")
+TILLVAL_I_MEJL = ("Toppar", "Discoljus", "tillval=")
+"""Tillvalens rader och tillvalen i länken i bekräftelsen (US2-10)."""
 _ip_nummer = count(1)
 
 
@@ -209,6 +221,52 @@ def test_us2_s15_over_taket_utan_javascript(utan_js: Page, epost: str, bevis: Be
     assert _referens(utan_js)
     expect(utan_js.get_by_text(OVER_TAKET)).to_be_visible()
     expect(utan_js.get_by_text(LOVAR_BEKRAFTELSE)).to_be_hidden()
+# --- US2-15: klubb utan tillval (FR-059, T326) ----------------------------------------------
+
+
+def _las_mejl(fil: Path) -> EmailMessage:
+    meddelande = email.message_from_bytes(fil.read_bytes(), policy=policy.default)
+    assert isinstance(meddelande, EmailMessage)
+    return meddelande
+
+
+def _galler_besokaren(meddelande: EmailMessage, epost: str) -> bool:
+    """Bekräftelsen går till besökaren och mejlet till DJ:n har besökaren som Reply-To."""
+    return epost in f"{meddelande['To']} {meddelande['Reply-To']}"
+
+
+def _textdelen(meddelande: EmailMessage) -> str:
+    del_ = meddelande.get_body(("plain",))
+    assert del_ is not None
+    return str(del_.get_content())
+
+
+def _mejlen_om(epost: str) -> list[str]:
+    """Textdelen av mejlen i den lokala serverns utkorg som gäller besökaren."""
+    mejlen = [_las_mejl(fil) for fil in sorted(STANDARD_UTKORG.glob("*.eml"))]
+    return [_textdelen(m) for m in mejlen if _galler_besokaren(m, epost)]
+
+
+def _utan_js_klubb_med_tillval(sida: Page, epost: str) -> None:
+    _utan_js_fyll_allt(sida, epost)
+    sida.get_by_label("Typ av event").select_option("klubb")
+    sida.get_by_role("checkbox", name=re.compile("^Toppar")).check()
+    sida.get_by_role("checkbox", name=re.compile("^Discoljus")).check()
+
+
+@pytest.mark.scenario("001", "us2_s15")
+def test_us2_s15_klubb_med_tillval_utan_javascript_mejlas_utan_tillval(
+    utan_js: Page, epost: str, bevis: Bevis
+) -> None:
+    _utan_js_klubb_med_tillval(utan_js, epost)
+    utan_js.get_by_role("button", name="Räkna ut pris").click()
+    _godkann(utan_js)
+    _skicka(utan_js)
+    expect(utan_js.get_by_role("heading", name="Tack för din förfrågan")).to_be_visible()
+    mejlen = _mejlen_om(epost)
+    assert len(mejlen) == 2, "bekräftelsen och mejlet till DJ:n"
+    assert all("4 000 kr" in text for text in mejlen)
+    assert not any(tillval in text for text in mejlen for tillval in TILLVAL_I_MEJL)
     bevis(utan_js, "us2_s15_utan_js")
 
 

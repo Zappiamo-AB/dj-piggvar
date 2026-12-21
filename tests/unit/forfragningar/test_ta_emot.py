@@ -244,6 +244,22 @@ def test_us2_s8_foretag_sparas_med_fakturering(miljo: Miljo, foretag: dict[str, 
     assert fakturering.fakturareferens == "Projekt 42"
 
 
+@pytest.mark.scenario("001", "us2_s15")
+def test_us2_s15_klubb_med_tillval_sparas_utan_tillval(
+    miljo: Miljo, privat: dict[str, Any]
+) -> None:
+    """FR-059: tillvalen tas bort och priset räknas för klubb, 4 000 kr i Linköping."""
+    klubb = {**privat, "eventtyp": "klubb", "tillval": ["toppar", "discoljus"]}
+    utfall = miljo.ta_emot(las_bokningsforfragan(klubb))
+
+    assert isinstance(utfall, Mottagen)
+    sparad = miljo.arkiv.sparade[0]
+    assert sparad.event.tillval == frozenset()
+    assert [rad.typ for rad in sparad.prisforslag.rader] == ["grundpaket"]
+    assert sparad.prisforslag.summa_inkl_moms == 4000
+    assert utfall.prisforslag == sparad.prisforslag
+
+
 def test_skicka_igen_saknas_om_besokaren_inte_har_svarat_ja(inskick: Inskick) -> None:
     assert inskick.skicka_igen is None
 

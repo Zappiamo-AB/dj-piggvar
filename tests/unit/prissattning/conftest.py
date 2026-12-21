@@ -26,6 +26,7 @@ POSTNUMMER = {
     "60222": "0581",  # Norrköping
     "43130": "1481",  # Mölndal
     "41105": "1480",  # Göteborg
+    "43430": "1384",  # Kungsbacka (Göteborgsregionen)
     "11120": "0180",  # Stockholm
     "99999": OKAND_KOMMUN,  # giltigt postnummer utan känd kommun
 }

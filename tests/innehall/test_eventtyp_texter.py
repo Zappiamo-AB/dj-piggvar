@@ -2,7 +2,8 @@
 
 Antalet timmar i prisreglerna ska inte stå som fri text i eventtypernas texter, eftersom det
 blir fel utan att något märker det när `config/prisregler.toml` ändras (FR-032). Tillvalen och
-DJ-bänken får nämnas (ägarens beslut 2026-12-21, issue #18).
+DJ-bänken får nämnas (ägarens beslut 2026-12-21, issue #18), utom för klubb, som bokas utan
+DJ-bänk (FR-002, FR-059, T326).
 Texterna tilltalar läsaren med "ni" genomgående (ägarens beslut 2026-12-21, issue #18).
 """
 
@@ -54,5 +55,12 @@ def test_eventtypens_texter_anger_inget_antal_timmar(eventtyp: str) -> None:
 def test_eventtypens_texter_tilltalar_lasaren_med_ni(eventtyp: str) -> None:
     """Ingen text säger du, dig, din, ditt eller dina till läsaren."""
     traffar = [t for t in _texter(_dokument()[eventtyp]) if DU_FORMER.search(t)]
+
+    assert traffar == []
+
+
+def test_klubbens_texter_namner_inte_dj_banken() -> None:
+    """Grundpaketet för klubb är DJ och spelning utan DJ-bänk (FR-002, FR-059)."""
+    traffar = [t for t in _texter(_dokument()["klubb"]) if "DJ-bänk" in t]
 
     assert traffar == []

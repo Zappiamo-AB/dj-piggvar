@@ -101,6 +101,7 @@ def mejl(regler: Prisregler, foretag: Foretagsuppgifter) -> JinjaMejl:
 class Variant:
     """Det som skiljer en testförfrågan från standardförfrågan: ett bröllop i Linköping."""
 
+    eventtyp: str = "brollop"
     kundtyp: str = "privat"
     postnummer: str = "58222"
     tillval: frozenset[str] = frozenset()
@@ -112,7 +113,7 @@ class Variant:
 def _forfragan(regler: Prisregler, variant: Variant = Variant()) -> Bokningsforfragan:
     """En mottagen förfrågan med priset räknat av Prissättning, som när den sparas (FR-014)."""
     prisforfragan = Prisforfragan(
-        eventtyp="brollop",
+        eventtyp=variant.eventtyp,
         datum=date(2027, 6, 14),
         starttid=variant.starttid,
         timmar=variant.timmar,
@@ -284,6 +285,28 @@ def test_us2_s2_beloppen_i_bada_mejlen_ar_den_sparade_posten(
             }
             | sparade
         )
+
+
+# --- US2-15: klubb utan tillval (FR-059, T326) -------------------------------------------------
+
+
+def _grundpaketets_rad(text: str) -> str:
+    """Raden för grundpaketet, från "Grundpaket" till och med beloppet."""
+    traff = re.search(r"Grundpaket.*? kr", text)
+    assert traff is not None, "mejlet har ingen rad för grundpaketet"
+    return traff.group(0)
+
+
+@pytest.mark.scenario("001", "us2_s15")
+def test_us2_s15_bada_mejlen_har_beloppen_for_klubb(mejl: JinjaMejl, regler: Prisregler) -> None:
+    """Klubb i Linköping, 4 timmar: grundpaketet 4 000 kr, varav moms 800 kr (US1-14)."""
+    forfragan = _forfragan(regler, Variant(eventtyp="klubb", timmar=4))
+
+    for meddelande in (mejl.till_dj(forfragan), mejl.till_besokare(forfragan)):
+        text = _text(meddelande)
+        assert _belopp(text) == {"4 000 kr", "800 kr"}
+        assert "4 timmar" in _grundpaketets_rad(text)
+        assert "DJ-bänk" not in _grundpaketets_rad(text)
 
 
 # --- US2-3: bekräftelsen säger att det är en förfrågan -----------------------------------------

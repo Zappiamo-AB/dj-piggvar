@@ -1,5 +1,5 @@
-"""Acceptansscenarierna i US1 genom användningsfallet (spec US1-1 till US1-10, T035, och
-US1-13, T263).
+"""Acceptansscenarierna i US1 genom användningsfallet (spec US1-1 till US1-10, T035,
+US1-13, T263, och klubb utan tillval i US1-14 till US1-18, T326).
 
 Beloppen kommer från tabellen i data-model §4. Kalkylatorn i webbläsaren prövas med samma
 scenarier i tests/e2e/test_us1_kalkylator.py.
@@ -183,3 +183,101 @@ def test_us1_s13_rokmaskin_och_silent_disco_saknar_bada_pris(
     assert forslag.exklusive_tillval == ("silent_disco", "rokmaskin")  # prisreglernas ordning
     assert forslag.summa_inkl_moms == 4000
     assert forslag.kraver_kompletterande_offert
+
+
+# --- Klubb utan tillval (US1-14 till US1-18, FR-059, research R51, T326) -----------------------
+
+KLUBB = "klubb"
+LINKOPING = "582 22"
+KUNGSBACKA = "434 30"
+MOLNDAL = "431 30"
+GOTEBORG = "411 05"
+STOCKHOLM = "111 20"
+
+
+def _typer_och_belopp(forslag: Prisforslag) -> list[tuple[str, int | None]]:
+    return [(rad.typ, rad.belopp_inkl_moms) for rad in forslag.rader]
+
+
+@pytest.mark.scenario("001", "us1_s14")
+def test_us1_s14_klubb_fyra_timmar_i_linkoping(berakning: Prisberakning, fraga: Fraga) -> None:
+    forslag = berakning.rakna_ut(fraga(eventtyp=KLUBB, timmar=4, postnummer=LINKOPING))
+    assert _typer_och_belopp(forslag) == [("grundpaket", 4000)]
+    assert forslag.summa_inkl_moms == 4000
+    assert forslag.moms == 800
+
+
+@pytest.mark.scenario("001", "us1_s15")
+def test_us1_s15_klubb_fem_timmar_i_kungsbacka(berakning: Prisberakning, fraga: Fraga) -> None:
+    forslag = berakning.rakna_ut(fraga(eventtyp=KLUBB, timmar=5, postnummer=KUNGSBACKA))
+    assert _typer_och_belopp(forslag) == [
+        ("grundpaket", 4000),
+        ("extra_timmar", 1000),
+        ("resa", 625),
+    ]
+    assert forslag.rader[1].antal == 1
+    assert forslag.summa_inkl_moms == 5625
+
+
+@pytest.mark.parametrize("postnummer", [MOLNDAL, GOTEBORG], ids=["molndal", "goteborg"])
+@pytest.mark.scenario("001", "us1_s16")
+def test_us1_s16_klubb_tre_timmar_i_molndal_och_goteborg_kostar_som_fyra(
+    berakning: Prisberakning, fraga: Fraga, postnummer: str
+) -> None:
+    tre = berakning.rakna_ut(fraga(eventtyp=KLUBB, timmar=3, postnummer=postnummer))
+    fyra = berakning.rakna_ut(fraga(eventtyp=KLUBB, timmar=4, postnummer=postnummer))
+    assert _typer_och_belopp(tre) == [("grundpaket", 4000), ("resa", 0)]
+    assert tre.summa_inkl_moms == 4000
+    assert fyra.summa_inkl_moms == tre.summa_inkl_moms
+
+
+@pytest.mark.scenario("001", "us1_s17")
+def test_us1_s17_klubb_i_stockholm_ar_exklusive_resa(
+    berakning: Prisberakning, fraga: Fraga
+) -> None:
+    forslag = berakning.rakna_ut(fraga(eventtyp=KLUBB, timmar=4, postnummer=STOCKHOLM))
+    assert _typer_och_belopp(forslag) == [("grundpaket", 4000), ("resa", None)]
+    assert forslag.summa_inkl_moms == 4000
+    assert forslag.exklusive_resa
+    assert forslag.kraver_kompletterande_offert
+
+
+@pytest.mark.scenario("001", "us1_s18")
+def test_us1_s18_klubb_raknas_utan_tillval(berakning: Prisberakning, fraga: Fraga) -> None:
+    forslag = berakning.rakna_ut(
+        fraga(eventtyp=KLUBB, tillval=frozenset({"toppar", "discoljus"}), postnummer=LINKOPING)
+    )
+    assert _typer_och_belopp(forslag) == [("grundpaket", 4000)]
+    assert forslag.summa_inkl_moms == 4000
+
+
+@pytest.mark.scenario("001", "us1_s18")
+def test_us1_s18_klubb_med_tillval_utan_pris_ar_inte_exklusive_tillvalen(
+    berakning: Prisberakning, fraga: Fraga
+) -> None:
+    forslag = berakning.rakna_ut(
+        fraga(eventtyp=KLUBB, tillval=frozenset({"silent_disco", "rokmaskin"}))
+    )
+    assert forslag.exklusive_tillval == ()
+    assert not forslag.kraver_kompletterande_offert
+    assert forslag.summa_inkl_moms == 4000
+
+
+@pytest.mark.scenario("001", "us1_s18")
+def test_us1_s18_klubb_med_baslada_utan_toppar_ger_inget_fel(
+    berakning: Prisberakning, fraga: Fraga
+) -> None:
+    """Tillvalen tas bort för klubb, så kravet på toppar prövas inte (US1-8 gäller inte)."""
+    forslag = berakning.rakna_ut(fraga(eventtyp=KLUBB, tillval=frozenset({"baslada"})))
+    assert _typer_och_belopp(forslag) == [("grundpaket", 4000)]
+
+
+@pytest.mark.scenario("001", "us1_s18")
+def test_us1_s18_klubb_med_tillval_ger_ingen_frakt_till_goteborgsregionen(
+    berakning: Prisberakning, fraga: Fraga
+) -> None:
+    forslag = berakning.rakna_ut(
+        fraga(eventtyp=KLUBB, tillval=frozenset({"toppar"}), postnummer=KUNGSBACKA)
+    )
+    assert _typer_och_belopp(forslag) == [("grundpaket", 4000), ("resa", 625)]
+    assert forslag.summa_inkl_moms == 4625
