@@ -56,27 +56,34 @@ jobs:
   # läsa, sparar inte jobbets token i utcheckningen och lämnar bilderna och videorna som
   # artefakten granskning-pr-<nummer> till jobbet publicera (T316, research R48 punkt 4).
   underlag:
+    name: Skärmbilder och bevis före och efter PR:en
     if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 45  # e2e i Chromium och Firefox före och efter; yttre gräns (T255)
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Hämta PR:ens kod med hela historiken
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+      - name: Installera uv
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
           version: "0.14.0"  # samma som required-version i pyproject.toml (R44)
           enable-cache: true
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - name: Installera Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
           cache: npm
-      - run: uv sync --locked
-      - run: npm ci
-      - uses: ./.github/actions/playwright
+      - name: Installera Python-beroendena
+        run: uv sync --locked
+      - name: Installera npm-beroendena
+        run: npm ci
+      - name: Installera webbläsarna för Playwright
+        uses: ./.github/actions/playwright
 
       - name: Bygg main (före)
         run: |
@@ -101,7 +108,7 @@ jobs:
       # videorna och bilderna går att läsa under *Artifacts*.
       - name: Spara videor och bilder
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: granskning-pr-${{ github.event.pull_request.number }}
           path: granskning/
@@ -114,6 +121,7 @@ jobs:
   # betrodd text (R48 punkt 1). uv körs utan cache, eftersom underlag kör PR:ens kod och kan
   # ha skrivit cachen.
   publicera:
+    name: Publicera granskningsunderlaget i en kommentar
     needs: underlag
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -121,19 +129,22 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Hämta main med skriptet för granskningsunderlaget
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           ref: main
           persist-credentials: false
-      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+      - name: Installera uv utan cache
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
           version: "0.14.0"  # samma som required-version i pyproject.toml (R44)
           enable-cache: false
-      - run: uv sync --locked
+      - name: Installera Python-beroendena
+        run: uv sync --locked
       - name: ffmpeg för GIF
         run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
       - name: Hämta bilderna och videorna från jobbet underlag
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           name: granskning-pr-${{ github.event.pull_request.number }}
           path: granskning
@@ -153,7 +164,7 @@ jobs:
       # Jobbets token sparas i utcheckningen först här, efter att bilderna och videorna har
       # behandlats, eftersom den behövs för att pusha grenen granskning.
       - name: Checka ut main för publiceringen
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           ref: main
           path: publicering
@@ -194,12 +205,14 @@ jobs:
 
   # Utcheckningen är main, inte PR:en. Jobbet kör bara git.
   stadning:
+    name: Ta bort PR:ens bilder när den stängs
     if: github.event.action == 'closed'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Hämta main
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           ref: main
       - name: Ta bort PR:ens bilder

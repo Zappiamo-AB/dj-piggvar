@@ -178,7 +178,7 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   `tasks.md` eller avböjs med en rad i svaret.
   Sessionen som skrev PR:en gör det här utan att ägaren ber om det (research R32 punkt 8,
   ägarens beslut 2026-12-16): när PR:en är markerad som klar väntar den på agentgranskningen i CI (jobbet
-  `granska`), läser den, rättar fynden, pushar och postar sedan en kommentar på PR:en med
+  `granska`, *Agentgranskning med frisk kontext* i listan över kontroller), läser den, rättar fynden, pushar och postar sedan en kommentar på PR:en med
   rubriken *Rättelser efter agentgranskningen av <sha>*. Kommentaren har en rad per fynd
   med commiten som rättade det, eller skälet att det avböjdes eller blev en uppgift. Den
   postas också när inget behövde rättas. PR-beskrivningen får samtidigt avsnittet
