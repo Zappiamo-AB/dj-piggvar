@@ -191,6 +191,7 @@ fungerar i sandlådan, mer trafik eller ett beslut. Samlade i ett kort (ägarens
 - [ ] T321 Hooken för betrodd text nekar inte kommandon där ett nekat `gh`-kommando bara står i text, till exempel i en heredoc eller en sträng som skriver en fil (huvudagenten i PR:en för T309, research R48 punkt 5). I dag är det en falsk träff: hooken blir striktare än den behöver vara, inte svagare. Pröva hur `skal_att_neka` i `scripts/betrodd_text.py` kan skilja text från kommandon utan att släppa igenom `bash -c`, `eval` och liknande, och låt ägaren besluta innan något byggs
 - [ ] T322 Hooken för betrodd text kräver `--silent` eller `--jq` på skrivande `gh api`-anrop mot issues och PR:er, så att svaret med titel och text inte visas (agentgranskningen av #160, research R48 punkt 5)
 - [ ] T323 Jobbet `matt_kommentar` i `.github/workflows/ci.yml` blir inte rött när `tackning` har fallerat innan artefakten `matt` laddades upp, så att ett fel ger en röd kontroll och inte två (agentgranskningen av #160)
+- [ ] T328 Research-numren är unika i hela repot (research R37 punkt 4): `scripts/uppgifter.py` får en kontroll som fallerar när två filer i `specs/*/research/` har samma nummer, och ett kommando som ger nästa lediga nummer, som `nasta` gör för uppgifts-id. Kontrollen ingår i `make check`, och `scripts/konflikter.py` märker en PR vars nya nummer har tagits på `main`. #152 och #158 tog båda R47 samma dag, och spec 001:s beslut blev R50 i #160. Testet skrivs först
 
 ---
 
