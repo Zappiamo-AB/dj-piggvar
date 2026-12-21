@@ -27,6 +27,11 @@ gav T316. Spec 002 user story 6.
      är tom. En granskning från `github-actions[bot]` med text utan markör är obetrodd.
    - *Inte betrodda*: `dependabot[bot]`, eftersom dess PR-texter citerar ändringsloggar från
      andra repon. Dependabots PR:er granskar ägaren ändå själv (R45 punkt 2).
+   - *Verktygsbotar* (ägarens beslut 2026-12-21): `codescene-access[bot]` lägger en granskning
+     på varje PR. Dess text utelämnas som annan obetrodd text, men den gör inte att
+     agentgranskningen hoppas över, eftersom granskningen annars aldrig skulle köras.
+     Verktygsbotarna står i en egen lista i `config/betrodda.toml`. Kodhälsans resultat syns
+     ändå som en kontroll på PR:en.
    - En avsändare räknas på sitt inloggningsnamn hos GitHub, inte på commitens författare,
      som går att förfalska.
 2. **Ett skript för att läsa text, och en hook som nekar andra vägar.** Skriptet

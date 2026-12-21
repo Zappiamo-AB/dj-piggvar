@@ -354,6 +354,9 @@ YAML-filerna, som testet för T308.
 - Radkommentarer i en granskning från `github-actions[bot]`, till exempel granskarens, räknas
   som betrodda utan markör. En vanlig kommentar från `github-actions[bot]` utan markör gör
   att agentgranskningen hoppas över (research R47 punkt 1, ägarens beslut 2026-12-21).
+- En granskning från en verktygsbot i `config/betrodda.toml`, i dag `codescene-access[bot]`,
+  utelämnas när en session läser PR:en men gör inte att agentgranskningen hoppas över
+  (research R47 punkt 1, ägarens beslut 2026-12-21).
 - En avsändare som har bytt namn på GitHub är inte längre betrodd förrän listan över
   betrodda avsändare är uppdaterad (research R47).
 - Hooken är ett skyddsräcke, inte en gräns: ett kommando som läser andras text på en väg som
