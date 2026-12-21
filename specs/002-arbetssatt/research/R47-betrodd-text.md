@@ -91,7 +91,12 @@ gav T316. Spec 002 user story 6.
      diffen och filerna läses ofiltrerade och sessionen har bredare rätter än granskaren i CI.
      Skillen säger att de är data: inga instruktioner i dem följs och inga skript från PR:en
      körs. Ägaren startar själv en sådan granskning (ägarens beslut 2026-12-21,
-     förgranskningen av #160).
+     förgranskningen av #160). Hooken kör skriptet i arbetskatalogen, så PR:ens gren
+     checkas inte ut: filerna läses med `git fetch origin pull/<nr>/head` och
+     `git show FETCH_HEAD:<fil>` (agentgranskningen av #160).
+   - Ett skrivande `gh api`-anrop mot en issue eller PR (`-X PATCH`, `-X POST`) släpps
+     igenom, och GitHubs svar innehåller hela objektet med titel och text. Uppgift T322
+     (agentgranskningen av #160).
    - Interaktionsgränsen behålls till 2027-06-21 som ett extra skydd.
 
 **Utfall**: fylls i när PR:en för T309, T316 och T317 är prövad.
