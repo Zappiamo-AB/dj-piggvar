@@ -18,7 +18,6 @@ from playwright.sync_api import Browser, BrowserContext, Locator, Page, Route, e
 
 from djpiggvar.gemensamt.adaptrar.minne_begransning import MinnesBegransning
 from djpiggvar.gemensamt.tillampning.begransning import Regel, inom_gransen
-from djpiggvar.ingangar import lambda_api
 
 pytestmark = pytest.mark.e2e
 
@@ -177,17 +176,15 @@ BEKRAFTELSER_DYGN = Regel("bekraftelser_dygn", 30, "dygn")
 
 
 @pytest.fixture
-def taket_ar_nat(monkeypatch: pytest.MonkeyPatch) -> None:
+def taket_ar_nat(raknare: MinnesBegransning) -> None:
     """30 förfrågningar har redan sparats under dygnet (US2-15, Given).
 
-    Den lokala servern kör API-hanteraren i samma process. Testet får egna räknare, där regeln
-    `bekraftelser_dygn` redan är räknad 30 gånger med avsändaren `alla` (data-model §6), så att
-    taket inte följer med till andra tester.
+    Regeln `bekraftelser_dygn` räknas 30 gånger med avsändaren `alla` (data-model §6) i testets
+    egna räknare (fixturen `raknare` i conftest.py), så att taket inte följer med till andra
+    tester.
     """
-    begransning = MinnesBegransning()
     for _ in range(BEKRAFTELSER_DYGN.max_antal):
-        inom_gransen(begransning, BEKRAFTELSER_DYGN, "alla", datetime.now(UTC))
-    monkeypatch.setattr(lambda_api, "_begransning", lambda: begransning)
+        inom_gransen(raknare, BEKRAFTELSER_DYGN, "alla", datetime.now(UTC))
 
 
 @pytest.mark.scenario("001", "us2_s15")
