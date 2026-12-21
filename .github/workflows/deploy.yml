@@ -46,10 +46,12 @@ jobs:
       - name: Bygg sajten
         run: uv run python -m djpiggvar.ingangar.bygg --innehall ogonblicksbild
 
+      # CDK-klienten är låst i package-lock.json och installerad av npm ci ovan. Med
+      # --no-install hämtar npx den aldrig från registret (T313, research R45 punkt 2).
       - name: Driftsätt teststeget
         working-directory: infra
         run: >-
-          npx --yes aws-cdk@2 deploy DjPiggvarTestApi DjPiggvarTestSite DjPiggvarDrift
+          npx --no-install cdk deploy DjPiggvarTestApi DjPiggvarTestSite DjPiggvarDrift
           --exclusively --require-approval never --app "uv run python app.py"
           --outputs-file ../build/cdk-test.json
       - name: Synka teststeget
@@ -62,7 +64,7 @@ jobs:
       - name: Driftsätt produktionen
         working-directory: infra
         run: >-
-          npx --yes aws-cdk@2 deploy DjPiggvarApi DjPiggvarSite
+          npx --no-install cdk deploy DjPiggvarApi DjPiggvarSite
           --exclusively --require-approval never --app "uv run python app.py"
           --outputs-file ../build/cdk-produktion.json
       - name: Synka produktionen
