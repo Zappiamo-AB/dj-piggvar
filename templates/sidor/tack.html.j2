@@ -1,16 +1,17 @@
 {#- Tack-sidan efter en förfrågan utan JavaScript (T070, contracts/sajt.md). Renderas av API:t
-    och har noindex. Referensnumret visas i mono (designsystemets BookingForm). -#}
+    och har noindex. Referensnumret visas i mono (designsystemets BookingForm). Över taket för
+    bekräftelser säger sidan att ingen bekräftelse kommer via mejl (FR-059, US2-15). -#}
 {% extends "bas.html.j2" %}
 {% block innehall %}
 <header class="sajt-sidrubrik">
   <h1 class="h1">{{ t("tack.rubrik") }}<span class="dp-dot">.</span></h1>
-  <p class="lead">{{ t("tack.besked") }}</p>
+  <p class="lead">{{ t("tack.besked") if tack.bekraftelse_skickas else t("tack.over_taket") }}</p>
 </header>
 
 <section class="sajt-sektion">
   <dl class="sajt-kvitto">
     <dt class="dp-label">{{ t("tack.referens") }}</dt>
-    <dd class="meta">{{ referens }}</dd>
+    <dd class="meta">{{ tack.referens }}</dd>
   </dl>
   <a class="dp-btn dp-btn--secondary" href="/">{{ t("tack.till_start") }}</a>
 </section>

@@ -197,6 +197,8 @@ titel = "Tack för din förfrågan | DJ Piggvar"
 beskrivning = "Vi har tagit emot din bokningsförfrågan till DJ Piggvar."
 rubrik = "Tack för din förfrågan"
 besked = "Det här är en förfrågan och inte en bekräftad bokning. Du får en bekräftelse via mejl, och DJ Piggvar återkommer till dig."
+# I stället för `besked` när taket för bekräftelsemejl per dygn är nått (FR-059, US2-15).
+over_taket = "Förfrågan är skickad, men vi kan inte skicka någon bekräftelse via mejl just nu. Spara referensnumret. DJ Piggvar svarar som vanligt."
 referens = "Referensnummer"
 till_start = "Till startsidan"
 
@@ -226,6 +228,7 @@ till_start = "Till startsidan"
 [mejl]
 avsandare_dj = "{varumarke} webbplats"
 rubrik_dj = "Förfrågan {referens} som den skickades via {webbplats}"
+over_taket = "Ingen bekräftelse skickades till kunden, eftersom taket för bekräftelsemejl per dygn var nått."
 markning = "Priset är inte komplett. DJ Piggvar sätter pris på det här i svaret:"
 markning_amne = "Pris kompletteras i svaret"
 orsak_plats = "Resa (platsen ligger utanför prisområdena)"

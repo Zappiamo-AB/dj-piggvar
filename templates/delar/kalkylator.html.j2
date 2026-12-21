@@ -152,10 +152,12 @@
     <p class="dp-error" role="alert" data-formularfel hidden></p>
     <p class="dp-note" role="status" data-forsta-galler data-mall="{{ t('mojlig_dubblett.galler', referens='{referens}') }}" hidden></p>
   </div>
-  {#- Bekräftelsen med JavaScript: en förfrågan som besvaras, inte en bokning (US2-1). -#}
+  {#- Bekräftelsen med JavaScript: en förfrågan som besvaras, inte en bokning (US2-1). Över
+      taket för bekräftelser visas texten om att ingen bekräftelse kommer via mejl (US2-15). -#}
   <section class="dp-card sajt-kvitto-ruta" data-kvitto tabindex="-1" aria-labelledby="kvitto-rubrik" hidden>
     <h2 class="h2" id="kvitto-rubrik">{{ t("tack.rubrik") }}<span class="dp-dot">.</span></h2>
-    <p>{{ t("tack.besked") }}</p>
+    <p data-kvitto-besked>{{ t("tack.besked") }}</p>
+    <p data-kvitto-over-taket hidden>{{ t("tack.over_taket") }}</p>
     <dl class="sajt-kvitto">
       <dt class="dp-label">{{ t("tack.referens") }}</dt>
       <dd class="meta" data-referens></dd>
