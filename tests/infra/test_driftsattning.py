@@ -35,7 +35,7 @@ def _stackarna_i_deploy_yml() -> list[list[str]]:
     """Stackarna i varje `cdk deploy` i deploy.yml, i den ordning stegen körs."""
     flode = yaml.safe_load((REPO / ".github/workflows/deploy.yml").read_text(encoding="utf-8"))
     kommandon = [steg.get("run", "") for steg in flode["jobs"]["driftsatt"]["steps"]]
-    return [_stackar_efter_deploy(k) for k in kommandon if "aws-cdk@2 deploy" in k]
+    return [_stackar_efter_deploy(k) for k in kommandon if "npx --no-install cdk deploy" in k]
 
 
 def _stackar_efter_deploy(kommando: str) -> list[str]:
