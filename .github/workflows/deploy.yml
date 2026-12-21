@@ -47,7 +47,7 @@ jobs:
         run: uv run python -m djpiggvar.ingangar.bygg --innehall ogonblicksbild
 
       # CDK-klienten är låst i package-lock.json och installerad av npm ci ovan. Med
-      # --no-install hämtar npx den aldrig från registret (T313, research R45 punkt 2).
+      # --no-install hämtar npx den aldrig från registret (T313, research R46 punkt 2).
       - name: Driftsätt teststeget
         working-directory: infra
         run: >-

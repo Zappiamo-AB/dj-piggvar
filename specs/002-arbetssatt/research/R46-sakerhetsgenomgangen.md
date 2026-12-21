@@ -1,4 +1,4 @@
-# R45. Säkerhetsgenomgången av det publika repot (beslut 2026-12-21)
+# R46. Säkerhetsgenomgången av det publika repot (beslut 2026-12-21)
 
 Repot är publikt. Genomgången 2026-12-21 gick igenom arbetsflödena i `.github/`, repots
 inställningar, OIDC-rollen, boknings-API:t, historiken och texterna på GitHub. Ingen hemlighet
@@ -32,6 +32,8 @@ driftsättningens behörigheter (T310) och taket för mejl (T311) står i spec 0
      ekosystem och vecka. `cooldown` gör att en version måste ha funnits några dagar innan
      den föreslås, eftersom ett kapat paket oftast upptäcks inom den tiden.
      Säkerhetsuppdateringar väntar inte.
+     Reglerna för Dependabots PR:er står i R45. Den gäller actions, och om samma undantag
+     ska gälla PR:erna för `npm` och `uv` beslutar ägaren.
 3. **Jobbens token sparas inte i utcheckningen (T314), och jobben som kör PR:ens kod ska inte
    ha skrivrätter (T316).** `granskning.yml` och jobbet `tackning` kör kod från PR:ens gren
    med en token som får skriva kommentarer, och i `granskning.yml` också till grenar. En PR

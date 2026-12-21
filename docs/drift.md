@@ -35,7 +35,7 @@ Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas 
       `cd infra && AWS_PROFILE=zappiamo npx --no-install cdk deploy --all --app "uv run python app.py"`.
       CDK-klienten är sedan T313 ett utvecklingsberoende med exakt version i `package.json`,
       låst i `package-lock.json`. Kör `npm ci` först: med `--no-install` hämtar `npx` den
-      aldrig från registret (research R45 punkt 2). Första gången kördes `npx aws-cdk@2`.
+      aldrig från registret (research R46 punkt 2). Första gången kördes `npx aws-cdk@2`.
       Utan `certifikat_arn` får sajten CloudFronts egen adress (`dxxxx.cloudfront.net`), som går
       att testa direkt. Bygget av sajten kräver att `config/foretag.toml` är ifylld (T098).
 - [x] Lägg in CNAME `djpiggvar` → `delkodtg3ccwo.cloudfront.net` (2026-12-12) (stackens utdata
@@ -101,7 +101,7 @@ Teststeget: HTTP API `8493e275m6`, tabell `djpiggvar-test`, CloudFront `E3C2Z1SA
       token från `claude setup-token` på ägarens Claude-abonnemang. Utan hemligheten hoppar
       arbetsflödet *Agentgranskning* över granskningen med en notis. Det är medvetet inget krav i
       grenskyddet. Token är långlivad: byt den om den kan ha läckt, och när den går ut.
-      - Sedan T312 (research R45 punkt 1) arbetar granskaren med jobbets token
+      - Sedan T312 (research R46 punkt 1) arbetar granskaren med jobbets token
         (`github_token: ${{ github.token }}`), inte med en token för Claude GitHub App
         (https://github.com/apps/claude), som installerades på repot 2026-12-12. Arbetsflödets
         `permissions:` avgör alltså vad granskarens `gh` får göra: läsning, och skrivrätt bara

@@ -1,5 +1,5 @@
 # Dependabot föreslår nya versioner för actions, npm och uv, en PR per ekosystem och vecka
-# (T308, T313, research R45 punkt 2). Arbetsflödena fäster varje action med commitens SHA och
+# (T308, T313, research R46 punkt 2). Arbetsflödena fäster varje action med commitens SHA och
 # taggen i en kommentar, och Dependabot föreslår en ny SHA i en PR. Katalogen "/" täcker
 # .github/workflows, och den sammansatta actionen i .github/actions behöver en egen rad.
 #

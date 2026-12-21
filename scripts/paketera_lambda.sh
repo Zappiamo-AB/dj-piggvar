@@ -15,7 +15,7 @@ rm -rf "$BYGG" "$ROT/build/lambda.zip"
 mkdir -p "$BYGG"
 
 # Kravfilen behåller hasharna från uv.lock, och --require-hashes gör att uv pip install nekar
-# ett paket som saknar hash eller har en annan än den låsta (T313, research R45 punkt 2).
+# ett paket som saknar hash eller har en annan än den låsta (T313, research R46 punkt 2).
 uv export --frozen --no-default-groups --no-emit-project --format requirements-txt > "$ROT/build/krav.txt"
 uv pip install \
   --quiet \

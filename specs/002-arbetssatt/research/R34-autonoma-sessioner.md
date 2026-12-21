@@ -603,7 +603,7 @@ efter merge. Provet på en PR från appen görs inte, se sist):
   krävs granskarens process-id som en siffra i kommandot, eftersom `$PPID` nekas.
   `actions/checkout` sparar jobbets token från GitHub i `.git/config`, som granskaren kan
   läsa. Den är kortlivad, har bara de rätter som jobbet har och finns redan i `gh`:s miljö.
-  *(Rättat 2026-12-21, research R45 punkt 1: token i `gh`:s miljö var Claude-appens, med
+  *(Rättat 2026-12-21, research R46 punkt 1: token i `gh`:s miljö var Claude-appens, med
   appens rätter. Sedan T312 är den jobbets.)*
   `persist-credentials: false` prövas inte nu, eftersom action:ens egna git-kommandon kan
   behöva den.

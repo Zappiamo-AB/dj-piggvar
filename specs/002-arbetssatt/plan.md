@@ -59,7 +59,7 @@ dynamiska kontexter (R43).
   ingen granskar. Det körs bara lokalt och i CI, av `scripts/v8_till_istanbul.mjs` med
   `node`, som importerar paketet från `node_modules`, aldrig i produktionen.
   Täckningen i Python kräver inget nytt beroende (R43 punkt 1).
-- Nytt beroende (R45 punkt 2): `aws-cdk` blir ett utvecklingsberoende från npm med exakt
+- Nytt beroende (R46 punkt 2): `aws-cdk` blir ett utvecklingsberoende från npm med exakt
   version. Klienten användes redan med `npx --yes aws-cdk@2`, som hämtade den senaste
   versionen vid varje driftsättning. Den körs bara lokalt och i CI, aldrig i produktionen.
 - **II Testerna först**: från revision 3 märks varje scenariotest med

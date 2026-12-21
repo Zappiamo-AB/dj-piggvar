@@ -1,4 +1,4 @@
-"""Utcheckningarna i CI sparar inte jobbets token (T314, research R45 punkt 3).
+"""Utcheckningarna i CI sparar inte jobbets token (T314, research R46 punkt 3).
 
 `actions/checkout` skriver annars jobbets token i `.git/config`, där koden som jobbet kör kan
 läsa den. Varje utcheckning i `.github/workflows/ci.yml` har `persist-credentials: false`,

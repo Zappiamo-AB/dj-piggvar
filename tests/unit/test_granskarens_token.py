@@ -1,11 +1,11 @@
-"""Granskaren i CI får jobbets token (T312, research R45 punkt 1).
+"""Granskaren i CI får jobbets token (T312, research R46 punkt 1).
 
 `anthropics/claude-code-action` byter annars jobbets OIDC-token mot en token för Claude-appen,
 som har appens rätter i repot. Med `github_token: ${{ github.token }}` avgör arbetsflödets
 `permissions:` vad granskarens `gh` får göra: läsning, och skrivrätt bara till PR:ens
 kommentarer. Då behövs inte `id-token: write`.
 
-Prövas på riktigt vid agentgranskningen av PR:en, och utfallet skrivs i R45.
+Prövas på riktigt vid agentgranskningen av PR:en, och utfallet skrivs i R46.
 """
 
 from pathlib import Path

@@ -1,4 +1,4 @@
-"""CDK-klienten och Lambdans beroenden är låsta (T313, research R45 punkt 2).
+"""CDK-klienten och Lambdans beroenden är låsta (T313, research R46 punkt 2).
 
 `npx --yes aws-cdk@2` hämtade den senaste klienten från npm vid varje driftsättning, i ett
 jobb som är inloggat i AWS. `aws-cdk` är i stället ett utvecklingsberoende med exakt version,

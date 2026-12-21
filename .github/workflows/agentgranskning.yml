@@ -7,7 +7,7 @@
 # grenskyddet. Ägarens Claude-abonnemang via hemligheten CLAUDE_CODE_OAUTH_TOKEN
 # (`claude setup-token`). Granskaren arbetar med jobbets token, inte med Claude GitHub App:
 # blocket permissions nedan avgör vad dess gh får göra, och granskningen postas av
-# github-actions[bot] (T312, research R45 punkt 1).
+# github-actions[bot] (T312, research R46 punkt 1).
 name: Agentgranskning
 
 on:
@@ -87,7 +87,7 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # Jobbets token i stället för Claude-appens, så att permissions ovan gäller
-          # granskarens gh (T312, research R45 punkt 1).
+          # granskarens gh (T312, research R46 punkt 1).
           github_token: ${{ github.token }}
           # Autonoma sessioner öppnar sina PR:er som GitHub-appen dj-piggvar-agent (R34).
           # Utan den här raden nekar action:en körningar som en app har startat. Bara den

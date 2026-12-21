@@ -1,4 +1,4 @@
-"""Dependabot föreslår nya versioner för actions, npm och uv (T313, research R45 punkt 2).
+"""Dependabot föreslår nya versioner för actions, npm och uv (T313, research R46 punkt 2).
 
 `.github/dependabot.yml` har ekosystemen `github-actions`, `npm` och `uv`, med en PR per
 ekosystem och vecka. `npm` och `uv` har en grupp var, så att veckans uppdateringar kommer i

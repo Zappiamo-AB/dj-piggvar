@@ -1,6 +1,6 @@
 # Kvalitetsgrindar för varje PR (constitution: Arbetsflöde och kvalitetsgrindar).
 # Utcheckningarna sparar inte jobbets token i .git/config, där koden som jobbet kör kan läsa
-# den (persist-credentials: false, T314, research R45 punkt 3).
+# den (persist-credentials: false, T314, research R46 punkt 3).
 name: CI
 
 on:
@@ -280,7 +280,7 @@ jobs:
           cache: npm
       - run: uv sync --locked
       # CDK-klienten är låst i package-lock.json. Med --no-install hämtar npx den aldrig från
-      # registret (T313, research R45 punkt 2).
+      # registret (T313, research R46 punkt 2).
       - run: npm ci
       - name: Paketera Lambda
         run: scripts/paketera_lambda.sh
