@@ -127,7 +127,12 @@ koden i `src/` Python, och grimp, som import-linter bygger på, ger samma grafer
     motivering eller beslut, eller finns inte specens `tasks.md` eller user storyns fas, fallerar
     grinden med ett fel som namnger fältet eller filen. Ett undantag läggs
     till eller tas bort bara med ägarens beslut och motivering i PR:en, eftersom baslinjen är
-    skyddad (FR-009). *Alternativ som avböjdes*: att skriva om baslinjen med
+    skyddad (FR-009). Den sista uppgiften i user storyn bockas av efter merge, och sedan
+    fallerar grinden på nästa PR. Undantaget tas därför helst bort i user storyns sista PR, i
+    den här ordningen: ta bort undantaget ur baslinjen, kör `make arkitekturbaslinje`, så att
+    paren som har samlats under tiden kommer in i baslinjen, och motivera ändringen i
+    PR:en. `make arkitekturbaslinje` behåller annars också ett undantag som har gått ut.
+    *Alternativ som avböjdes*: att skriva om baslinjen med
     `make arkitekturbaslinje`, som godtar ett filpar för alltid och inte nästa nya par, och ett
     slutdatum, som inte följer arbetet.
 

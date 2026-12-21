@@ -41,6 +41,8 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
    `config/arkitektur-baslinje.json`: en ny cykel, en ny kontext i fan-in eller fan-out, ett nytt
    par filer i olika kontexter som ändras ihop eller en ny dubblett (research R42, skillen
    `arkitekturgrind`). Baslinjen ändras bara med `make arkitekturbaslinje` och motivering i PR:en.
+   Undantaget är `historik.undantag`, som skrivs för hand med ägarens beslut och motivering, och
+   bara gäller medan en user story utvecklas (research R42 punkt 16).
 7. **Domänspråket är svenska** och följer ordlistan. Kodnamn utan å, ä och ö. Nya begrepp läggs in
    i ordlistan i samma PR.
 8. **Inga krossade fönster.** Inga varningar från ruff, mypy, tsc, Biome eller import-linter.

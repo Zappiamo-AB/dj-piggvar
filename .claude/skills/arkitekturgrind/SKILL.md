@@ -18,7 +18,7 @@ fallerar när något blir sämre. Begreppen står i `docs/doman/ordlista.md`, av
 | `make arkitekturgrind` | Jämför måtten med baslinjen. Körs i `make check` och i CI |
 | `make arkitekturmatt` | Skriver hela rapporten som JSON på stdout: strukturen, historiken och dubbletterna |
 | `make spar [<spec>] <scenario>` | Kör testerna som är märkta med scenariot (inte `tests/e2e`) och skriver ut anropen mellan kontexterna, till exempel `make spar us2_s1`. Finns id:t i flera specar anges specen först: `make spar 002 us4_s1` (research R43 punkt 20) |
-| `make arkitekturbaslinje` | Skriver om baslinjen och behåller trösklarna. Bara med motivering i PR:en |
+| `make arkitekturbaslinje` | Skriver om baslinjen och behåller trösklarna och undantagen. Bara med motivering i PR:en |
 
 ## Implementeraren
 
@@ -63,3 +63,6 @@ eller rött (`gh pr checks`).
 - Raden `Bättre:` utan uppdaterad baslinje är ett *Förslag*: uppdatera baslinjen i samma PR.
 - En ny `jscpd:ignore`, en ny import under `if TYPE_CHECKING:` som går runt en kontextgräns
   eller ett nytt sätt att skriva baslinjen utöver `make arkitekturbaslinje` är *Blockerande*, även om grinden är grön.
+  Undantaget är `historik.undantag` (R42 punkt 16), som skrivs för hand. Ett nytt eller ändrat
+  undantag utan fältet `beslut`, eller utan ägarens beslut och motivering i PR-beskrivningen,
+  är *Blockerande*.
