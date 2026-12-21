@@ -39,6 +39,7 @@ defaults:
 
 jobs:
   bocka-av:
+    name: Bocka av uppgifterna och spara måtten
     runs-on: ubuntu-latest
     environment: bocka-av
     # actions: read för att hämta måtten från PR:ens körning av CI.
@@ -82,7 +83,8 @@ jobs:
             echo "::warning::Måtten från #$PR saknas (ingen artefakt matt), så docs/matt/historik.json får ingen rad."
             echo "Historiken fick ingen rad: måtten från #$PR saknas." >> "$GITHUB_STEP_SUMMARY"
           fi
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Hämta main med deploy-nyckeln
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         if: steps.pr.outputs.nummer != '' && env.HAR_NYCKEL == 'true'
         with:
           ref: main
@@ -112,6 +114,7 @@ jobs:
           exit 1
 
   framdrift:
+    name: Skriv framdriften i fasernas issues och på boarden
     needs: bocka-av
     if: always()
     runs-on: ubuntu-latest
@@ -125,7 +128,8 @@ jobs:
       HAR_PROJEKT_TOKEN: ${{ secrets.PROJEKT_TOKEN != '' }}
     steps:
       # main på nytt, så att avbockningen från jobbet ovan räknas med.
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Hämta main med avbockningen från jobbet före
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           ref: main
       - name: Skriv framdriften i fasernas issues
