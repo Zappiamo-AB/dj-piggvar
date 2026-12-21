@@ -110,8 +110,10 @@ kravmatrisbaslinje:  ## Skriv dagens luckor i kravmatrisen till baslinjen (motiv
 check: lint typecheck arkitektur arkitekturgrind kravmatrisgrind validera test sajttest tackningsgrind  ## Allt som CI kör, utom e2e och Lighthouse
 
 # För ändringar som bara rör specs/, docs/ och CLAUDE.md, samma gräns som för förgranskningen
-# (T325, research R47 punkt 2). Hela make check körs i CI före merge.
-check-dok: lint kravmatrisgrind  ## Lint och kravmatrisgrind, för ändringar som bara rör dokument
+# (T325, research R47 punkt 2). Testet för unika uppgifts-id fångar ett id som redan är taget
+# i en annan spec. Hela make check körs i CI före merge.
+check-dok: lint kravmatrisgrind  ## Lint, kravmatrisgrind och testet för unika uppgifts-id, för ändringar som bara rör dokument
+	uv run pytest tests/unit/test_uppgifter.py::test_uppgifts_id_ar_unika_i_alla_specar
 
 dev: build  ## Lokal server på http://localhost:8000 med API och utkorg för mejl
 	uv run python -m djpiggvar.ingangar.dev_server
