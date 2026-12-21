@@ -112,6 +112,18 @@ def _stegets_villkor(arbetsflodet: str, jobbet: str, steget: str) -> str:
     return " ".join(villkoren[0].split())
 
 
+def _jobbet_med_steget(arbetsflodet: str, steget: str) -> str:
+    """Jobbet som har steget. Kommentaren med måtten skrivs i ett eget jobb sedan T316."""
+    jobben = _las_yaml(GITHUB / "workflows" / arbetsflodet)["jobs"]
+    namnen = [namn for namn, jobb in jobben.items() if _har_steget(jobb, steget)]
+    assert len(namnen) == 1, f"{steget!r} ska finnas i ett jobb i {arbetsflodet}"
+    return namnen[0]
+
+
+def _har_steget(jobb: dict[str, Any], steget: str) -> bool:
+    return any(steg.get("name") == steget for steg in jobb.get("steps", []))
+
+
 def _ignore_for_actions() -> list[dict[str, Any]]:
     uppdateringar = _las_yaml(GITHUB / "dependabot.yml")["updates"]
     actions = [u for u in uppdateringar if u["package-ecosystem"] == "github-actions"]
@@ -125,7 +137,8 @@ def _ignorerar_huvudversioner_for_alla(regel: dict[str, Any]) -> bool:
 
 
 def test_kommentaren_med_matten_skrivs_inte_pa_dependabots_pr() -> None:
-    villkoret = _stegets_villkor("ci.yml", "tackning", KOMMENTARSSTEGET)
+    jobbet = _jobbet_med_steget("ci.yml", KOMMENTARSSTEGET)
+    villkoret = _stegets_villkor("ci.yml", jobbet, KOMMENTARSSTEGET)
 
     assert INTE_DEPENDABOT in villkoret, villkoret
 

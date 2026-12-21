@@ -22,6 +22,10 @@ arbetsflödet kring en PR. Spec 001 beskriver webbplatsen och dess drift.
   vars scenario har försvunnit ur specen (research R43 punkt 21, T301).
 - **Revision 6** (2026-12-21, issue #144): user story 5 får scenario 20, en lucka i baslinjen
   vars scenario nu kontrolleras för hand (research R43 punkt 22, T306).
+- **Revision 7** (2026-12-21, issue #155): user story 6, text från betrodda avsändare och
+  CI-jobb utan skrivrätter för PR:ens kod (research R48, T309, T316). User story 1 får
+  scenario 1 och 2, skärmbilder bara när de skiljer sig från `main` (research R49, T319), och
+  user story 5 får scenario 21, en snävare träff för kommentaren med måtten (T317).
 
 ## Gränsen mot spec 001
 
@@ -52,7 +56,18 @@ koden.
 `tests/unit/` och provades på riktiga PR:er (research R30, R32, R33).
 
 Besluten och deras prov står i research R30, R32 och R33. Den här user storyn beskriver
-redan byggt arbete och har inga nya acceptansscenarier.
+redan byggt arbete. Från revision 7 har den scenarier för skärmbilderna i
+granskningsunderlaget (research R49).
+
+**Acceptance Scenarios**:
+
+1. **Given** att en PR ändrar en sida men inte de andra, **When** granskningsunderlaget
+   publiceras, **Then** har grenen `granskning` och kommentaren skärmbilderna före och efter
+   bara för sidan som skiljer sig från `main`, kommentaren listar de andra sidorna som
+   oförändrade, och bevisen per scenario publiceras som förut (T319).
+2. **Given** att ingen sida skiljer sig från `main`, **When** granskningsunderlaget
+   publiceras, **Then** publiceras inga skärmbilder av sidorna, och kommentaren säger att
+   inga sidor skiljer sig från `main` och listar de jämförda sidorna (T319).
 
 ### User Story 2 - Autonoma sessioner och subagenter (Priority: P2)
 
@@ -238,6 +253,69 @@ baslinjen.
     `make kravmatrisgrind` körs, **Then** lyckas den, skriver att scenariot kontrolleras för
     hand och inte att luckan är stängd, ber om `make kravmatrisbaslinje` och lämnar
     baslinjen oförändrad (T306).
+21. **Given** att PR:en har en kommentar från `github-actions[bot]` som innehåller markören
+    för måtten men inte börjar med den, till exempel agentgranskningen när den citerar
+    markören, och ingen kommentar som börjar med markören, **When** jobbet söker kommentaren
+    med måtten, **Then** räknas den inte som kommentaren med måtten, och måtten skrivs i en
+    ny kommentar i stället för över granskningen (T317).
+
+### User Story 6 - Text från betrodda avsändare och CI-jobb utan skrivrätter (Priority: P1)
+
+Agenterna agerar bara på issues, PR-texter och kommentarer från ägaren och projektets botar.
+Text från andra avsändare utelämnas när en session läser den, och agentgranskningen i CI
+körs bara på PR:er där all text kommer från betrodda avsändare. Jobben i CI som kör PR:ens
+kod har inga skrivrätter, så att PR:ens kod inte kan skriva text som projektets egen bot.
+
+**Why this priority**: Repot är publikt. GitHubs interaktionsgräns stänger issues och
+kommentarer för utomstående till 2027-06-21 och kan inte förlängas för gott. Efter det kan
+vem som helst skriva text som agenterna läser, och skydden mot prompt-injektion är publikt
+beskrivna (research R46, R48).
+
+**Independent Test**: Skriptet som läser text och hooken som nekar andra läsvägar testas med
+enhetstester mot fixturer med GitHubs svar. Arbetsflödena testas genom att testerna läser
+YAML-filerna, som testet för T308.
+
+**Acceptance Scenarios**:
+
+1. **Given** en issue med kommentarer från ägaren, från `dj-piggvar-agent[bot]` och från en
+   annan användare, **When** en session läser issuen med skriptet för betrodd text, **Then**
+   visas ägarens och appens text, och i stället för den andra kommentaren står en rad som
+   säger att en kommentar från en obetrodd avsändare är utelämnad och namnger avsändaren
+   (T309).
+2. **Given** en PR med två kommentarer från `github-actions[bot]`, en som börjar med en känd
+   markör och en som inte gör det, **When** en session läser PR:en med skriptet, **Then**
+   visas den första och den andra utelämnas med en rad som namnger avsändaren (T309).
+3. **Given** en PR vars författare inte är betrodd, **When** en session läser PR:en med
+   skriptet, **Then** visas inte titeln, texten eller commit-meddelandena, bara att de är
+   utelämnade och vem som skrev dem (T309).
+4. **Given** att en session, en subagent eller en autonom session kör ett `gh`-kommando som
+   läser titlar, texter, kommentarer, granskningar eller commit-meddelanden i issues och
+   PR:er direkt, till exempel `gh pr view 12 --comments` eller `gh api
+   repos/<repo>/issues/12/comments`, eller hämtar en issue eller PR från github.com med
+   `WebFetch`, **When** hooken prövar anropet, **Then** nekas det med ett skäl som
+   hänvisar till skriptet för betrodd text (T309).
+5. **Given** att en session kör ett `gh`-kommando som inte läser andras text, till exempel
+   `gh pr checks 12`, `gh pr diff 12`, `gh pr create --draft`, `gh pr comment 12
+   --body-file f.md` eller `gh pr view 12 --json number,headRefName,isDraft`, **When** hooken
+   prövar anropet, **Then** tillåts det (T309).
+6. **Given** en PR vars författare inte är betrodd, **When** jobbet `granska` körs, **Then**
+   hoppas agentgranskningen över, och loggen säger att PR:en har text från en obetrodd
+   avsändare och att granskningen görs med `/granska-pr` i en lokal session (T309).
+7. **Given** en PR från ägaren där en obetrodd avsändare har skrivit en kommentar eller en
+   granskning, **When** jobbet `granska` körs, **Then** hoppas agentgranskningen över på
+   samma sätt som i scenario 6 (T309).
+8. **Given** arbetsflödena i `.github/workflows/`, **When** testerna läser dem, **Then** har
+   jobben som kör PR:ens kod (`underlag` i `granskning.yml` och `tackning` i `ci.yml`) bara
+   läsrätt och sparar inte jobbets token i utcheckningen, och jobben som publicerar bilder
+   och skriver kommentarer har inte PR:ens kod utcheckad och kör skripten från `main`
+   (T316).
+9. **Given** att publiceringsjobbet läser resultatet från jobbet som körde PR:ens kod, och ett
+   värde i resultatet har ett annat format än det väntade, **When** jobbet ska skriva
+   kommentaren, **Then** fallerar steget med ett fel som namnger värdet, och ingen kommentar
+   skrivs eller ändras (T316).
+10. **Given** en issue som har ett kort på projektboarden, **When** efterarbetaren kör
+    `scripts/betrodd_text.py kort <issue>`, **Then** får den bara kortets id, och hooken nekar
+    `gh project item-list` och `gh project item-view` (T309, research R48 punkt 2).
 
 ### Edge Cases
 
@@ -270,8 +348,24 @@ baslinjen.
   inte svarar, fallerar steget i stället för att skriva en ny kommentar. Bara kommentarer
   från `github-actions[bot]` räknas som kommentaren med måtten, också om någon annan har
   kopierat markören (T294, scenario 13). Sedan T312 postar granskaren i CI med samma
-  avsändare, så bara en kommentar som börjar med markören räknas, inte en som citerar den
-  längre ner (T317, research R46 punkt 1).
+  avsändare, så bara en kommentar som börjar med markören räknas (T317, scenario 21,
+  research R46 punkt 1).
+- En kommentar från `github-actions[bot]` med en känd markör räknas som betrodd också när
+  resten av texten kommer ur PR:ens kod, till exempel ett scenario-id i kommentaren med
+  måtten. Därför tar publiceringsjobbet bara tal och id i känt format ur resultatet
+  (scenario 9 i user story 6, research R48).
+- Radkommentarer i en granskning från `github-actions[bot]`, till exempel granskarens, räknas
+  som betrodda utan markör. En vanlig kommentar från `github-actions[bot]` utan markör gör
+  att agentgranskningen hoppas över (research R48 punkt 1, ägarens beslut 2026-12-21).
+- En granskning från en verktygsbot i `config/betrodda.toml`, i dag `codescene-access[bot]`,
+  utelämnas när en session läser PR:en men gör inte att agentgranskningen hoppas över
+  (research R48 punkt 1, ägarens beslut 2026-12-21).
+- En avsändare som har bytt namn på GitHub är inte längre betrodd förrän listan över
+  betrodda avsändare är uppdaterad (research R48).
+- Hooken är ett skyddsräcke, inte en gräns: ett kommando som läser andras text på en väg som
+  listan inte känner till nekas inte. De kända resterna står i research R48.
+- Är ingen sida i granskningsunderlaget ändrad men ett scenario har bevis, publiceras bevisen
+  och kommentaren säger att inga sidor skiljer sig från `main` (user story 1, scenario 2).
 - En PR som bara lägger till scenarier i en spec, innan testerna finns, fäller grinden för
   luckorna. Baslinjen uppdateras då med `make kravmatrisbaslinje` och motivering i PR:en,
   som arkitekturgrinden (research R43 punkt 18).
@@ -333,6 +427,23 @@ baslinjen.
   utan scenario MÅSTE stå kvar som en rapport (research R43 punkt 16–19, ägarens beslut
   2026-12-20). En lucka i baslinjen MÅSTE kallas stängd bara när scenariot har fått ett märkt
   test (research R43 punkt 21 och 22).
+- **FR-020**: Sessionerna, subagenterna och de autonoma sessionerna MÅSTE läsa titlar,
+  texter, kommentarer, granskningar och commit-meddelanden i issues och PR:er med skriptet
+  för betrodd text, som utelämnar text från andra än de betrodda avsändarna i
+  `config/betrodda.toml`. `github-actions[bot]` är betrodd bara för en kommentar som börjar
+  med en känd markör. Listan MÅSTE vara en skyddad fil för autonoma sessioner (research R48,
+  ägarens beslut 2026-12-21).
+- **FR-021**: En PreToolUse-hook MÅSTE neka de kommandon som läser sådan text på andra vägar
+  och tillåta övriga `gh`-kommandon (research R48).
+- **FR-022**: Jobbet `granska` MÅSTE hoppa över agentgranskningen, med en rad i loggen, när
+  PR:en har text från en obetrodd avsändare. Kontrollen MÅSTE köras med skriptet och listan
+  från `main` (research R48).
+- **FR-023**: Jobben i CI som kör PR:ens kod MÅSTE sakna skrivrätter. Bilder och kommentarer
+  MÅSTE publiceras av ett annat jobb, med skripten från `main`, som bara tar värden i känt
+  format ur det första jobbets resultat (research R46 punkt 3, R48).
+- **FR-024**: Granskningsunderlaget MÅSTE bara publicera skärmbilder av sidor som skiljer sig
+  från `main`. Bevisen per scenario publiceras som förut (research R49, ägarens beslut
+  2026-12-21).
 
 ## Success Criteria *(mandatory)*
 
@@ -346,6 +457,8 @@ baslinjen.
 - **SC-005**: När PR:en för user story 5 är mergad har varje test med ett scenario-id i namnet
   en märkning, och matrisen visar antalet luckor per spec, så att ägaren kan besluta om en
   grind för luckorna (T290).
+- **SC-006**: Före 2027-06-21, när interaktionsgränsen löper ut, är user story 6 mergad, och
+  ingen agent har agerat på text från en obetrodd avsändare (T309).
 
 ## Assumptions
 

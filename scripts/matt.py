@@ -1,10 +1,12 @@
-"""Måtten i varje PR och historiken efter merge (T292, spec 002 US5 scenario 12–14, R43).
+"""Måtten i varje PR och historiken efter merge (T292, spec 002 US5 scenario 12–14 och 21, R43).
 
-Jobbet `tackning` i CI räknar fram måtten (research R43 punkt 12) och skriver en kommentar på
-PR:en med en tabell och trendgrafer i Mermaid. Kommentaren börjar med en dold markör, så att nästa
-push uppdaterar samma kommentar (punkt 13). *Bocka av* lägger efter varje merge till en rad i
-`docs/matt/historik.json` med måtten från PR:ens sista körning (punkt 14). Ett mått som saknas,
-till exempel e2e när sajtjobbet hoppades över, är `null` och står som "saknas".
+Jobbet `tackning` i CI räknar fram måtten (research R43 punkt 12), och jobbet
+`matt_kommentar` skriver en kommentar på PR:en med en tabell och trendgrafer i Mermaid. Det
+jobbet kör skriptet från `main` och tar bara tal ur måtten (T316, research R48 punkt 4).
+Kommentaren börjar med en dold markör, så att nästa push uppdaterar samma kommentar (punkt
+13). *Bocka av* lägger efter varje merge till en rad i `docs/matt/historik.json` med måtten
+från PR:ens sista körning (punkt 14). Ett mått som saknas, till exempel e2e när sajtjobbet
+hoppades över, är `null` och står som "saknas".
 
 Kommandona:
 
@@ -209,16 +211,17 @@ def kommentar(matten: dict[str, Varde], historiken: list[dict[str, Any]], lanken
 
 
 def _ar_mattens_kommentar(kommentaren: dict[str, Any]) -> bool:
-    """Sant när kommentaren börjar med markören och är skriven av CI. En borttagen användare
-    är `null`."""
+    """Sant när kommentaren börjar med markören och är skriven av CI. En kommentar som bara
+    citerar markören, som agentgranskningen, räknas inte (T317). En borttagen användare är
+    `null`."""
     anvandaren = kommentaren.get("user") or {}
     texten = kommentaren.get("body") or ""
     return anvandaren.get("login") == CI_ANVANDAREN and texten.startswith(MARKOR)
 
 
 def kommentar_att_uppdatera(kommentarerna: list[dict[str, Any]]) -> int | None:
-    """Id:t för PR:ens kommentar som börjar med markören och kommer från `github-actions[bot]`,
-    eller None när en ny ska skrivas (T294)."""
+    """Id:t för PR:ens kommentar som börjar med markören och är från `github-actions[bot]`,
+    eller None när en ny ska skrivas (T294, T317)."""
     for kommentaren in kommentarerna:
         if _ar_mattens_kommentar(kommentaren):
             identitet: int = kommentaren["id"]
@@ -254,9 +257,39 @@ def lagg_till_i_historiken(fil: Path, **raden: Any) -> None:
 # --- Kommandona ------------------------------------------------------------------
 
 
-def _las_matten(fil: Path) -> dict[str, Varde]:
-    matten: dict[str, Varde] = json.loads(fil.read_text(encoding="utf-8"))
+# --- Måtten från jobbet som kör PR:ens kod ---------------------------------------------
+#
+# Måtten kommer som en artefakt från ett jobb som kör PR:ens kod. Kommentaren får markören och
+# räknas därför som betrodd text, så bara kända mått med tal eller `null` släpps igenom (T316,
+# spec 002 US6 scenario 9, research R48 punkt 4).
+
+KANDA_MATT = frozenset(matt.nyckel for matt in MATTEN)
+
+
+def _ar_ett_tal(varde: object) -> bool:
+    """Sant för ett heltal eller decimaltal. `True` och `False` räknas inte, fast de är `int`."""
+    return isinstance(varde, (int, float)) and not isinstance(varde, bool)
+
+
+def _kontrollera_mattet(nyckel: str, varde: object) -> None:
+    if nyckel not in KANDA_MATT:
+        raise ValueError(f"okänt mått i måtten: {nyckel!r}")
+    if varde is not None and not _ar_ett_tal(varde):
+        raise ValueError(f"måttet {nyckel!r} är inte ett tal: {varde!r}")
+
+
+def kontrollera_matten(matten: object) -> dict[str, Varde]:
+    """Måtten tillbaka när varje mått är känt och dess värde ett tal eller `None`, annars ett
+    `ValueError` som namnger värdet."""
+    if not isinstance(matten, dict):
+        raise ValueError(f"måtten är inte ett objekt: {matten!r}")
+    for nyckel, varde in matten.items():
+        _kontrollera_mattet(str(nyckel), varde)
     return matten
+
+
+def _las_matten(fil: Path) -> dict[str, Varde]:
+    return kontrollera_matten(json.loads(fil.read_text(encoding="utf-8")))
 
 
 def _kor_kommentar(args: argparse.Namespace) -> None:
@@ -302,7 +335,10 @@ def tolken() -> argparse.ArgumentParser:
 
 def main() -> None:
     args = tolken().parse_args()
-    args.kor(args)
+    try:
+        args.kor(args)
+    except ValueError as fel:
+        sys.exit(f"matt.py: {fel}")
 
 
 if __name__ == "__main__":

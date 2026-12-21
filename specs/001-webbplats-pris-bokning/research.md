@@ -50,4 +50,4 @@ Besluten står i en fil per beslut i `research/` (issue #103, research R37 i
 - [R39. End-to-end-testerna i Firefox och tidsgränser för testerna (beslut 2026-12-17)](./research/R39-e2e-i-firefox.md)
 - [R40. Feedback från demon av bokningen (beslut 2026-12-18)](./research/R40-feedback-fran-demon.md)
 - [R41. DJ-mejlet som original att citera (beslut 2026-12-19)](./research/R41-mejlet-att-citera.md)
-- [R47. Tillval och timmar i fri text (beslut 2026-12-21)](./research/R47-tillval-i-fri-text.md)
+- [R50. Tillval och timmar i fri text (beslut 2026-12-21)](./research/R50-tillval-i-fri-text.md)

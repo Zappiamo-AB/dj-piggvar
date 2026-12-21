@@ -166,18 +166,17 @@ jobs:
 
   # Täckningen, kravmatrisen och arkitekturens mått för hela PR:en (T288, T289, T292, research
   # R43 punkt 11–13). Datan från kvalitet och sajt slås ihop, grinden jämför totalen med
-  # baslinjen och rapporterna står i jobbets sammanfattning. På en PR skrivs måtten i en
-  # kommentar, som en ny push uppdaterar i stället för att skriva en ny. Måtten sparas som
-  # artefakten matt, som Bocka av lägger till i docs/matt/historik.json efter merge.
+  # baslinjen och rapporterna står i jobbets sammanfattning. Måtten sparas som artefakten
+  # matt, som jobbet matt_kommentar skriver i en kommentar på PR:en och Bocka av lägger till i
+  # docs/matt/historik.json efter merge.
   tackning:
     name: Täckning, kravmatris och måtten i PR:en
     needs: [kvalitet, sajt]
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # Bara det här jobbet får skriva kommentarer på PR:en.
+    # Jobbet kör PR:ens kod och får bara läsa (T316, research R48 punkt 4).
     permissions:
       contents: read
-      pull-requests: write
     steps:
       # Hela gitloggen, eftersom arkitekturmåtten läser historiken (research R42 punkt 13).
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -231,6 +230,43 @@ jobs:
           name: matt
           path: matt.json
           if-no-files-found: error
+      # Efter artefakten, så att kommentaren visar måtten också när grinden fallerar.
+      - name: Täckningsgrind
+        run: make tackningsgrind
+      # Också när täckningsgrinden fallerar, så att båda fynden syns (research R43 punkt 19).
+      - name: Kravmatrisgrind
+        if: ${{ !cancelled() }}
+        run: make kravmatrisgrind
+
+  # Kommentaren med måtten på PR:en (T292, T294, research R43 punkt 13). Ett eget jobb, så att
+  # jobbet som kör PR:ens kod saknar skrivrätter (T316, research R48 punkt 4). Det här jobbet
+  # checkar bara ut main och kör scripts/matt.py därifrån med datorns python3, utan uv och
+  # utan cache som PR:ens jobb kan ha skrivit. Måtten från artefakten är data från PR:ens kod:
+  # skriptet tar bara kända mått med tal och fallerar på ett annat värde. En ny push uppdaterar
+  # kommentaren i stället för att skriva en ny. Jobbet körs också när en grind i tackning
+  # fallerar, så att måtten syns, men inte när tackning hoppades över.
+  matt_kommentar:
+    name: Kommentaren med måtten på PR:en
+    needs: tackning
+    if: >-
+      !cancelled() && github.event_name == 'pull_request'
+      && needs.tackning.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      # main, inte PR:en: historiken och skriptet tas därifrån.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Hämta måtten från jobbet tackning
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: matt
+          path: matt-fran-pr
       # Inte vid push till main, inte från en fork och inte på Dependabots PR:er, där token
       # bara får läsa (research R45 punkt 2).
       - name: Skriv eller uppdatera kommentaren på PR:en
@@ -246,22 +282,15 @@ jobs:
           # en ny kommentar (T294).
           set -o pipefail
           LANKEN="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          uv run python scripts/matt.py kommentar --matten matt.json --lanken "$LANKEN" > kommentar.md
+          python3 scripts/matt.py kommentar --matten matt-fran-pr/matt.json --lanken "$LANKEN" > kommentar.md
           ID=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
             --jq '.[] | {id, body, user: {login: .user.login}}' \
-            | uv run python scripts/matt.py kommentar-id)
+            | python3 scripts/matt.py kommentar-id)
           if [ -n "$ID" ]; then
             gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$ID" -F body=@kommentar.md > /dev/null
           else
             gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@kommentar.md > /dev/null
           fi
-      # Sist, så att kommentaren visar måtten också när grinden fallerar.
-      - name: Täckningsgrind
-        run: make tackningsgrind
-      # Också när täckningsgrinden fallerar, så att båda fynden syns (research R43 punkt 19).
-      - name: Kravmatrisgrind
-        if: ${{ !cancelled() }}
-        run: make kravmatrisgrind
 
   infra:
     name: Syntes av infrastrukturen

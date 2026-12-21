@@ -22,7 +22,8 @@ driftsättningens behörigheter (T310) och taket för mejl (T311) står i spec 0
      kommentar hittas på avsändaren och en markör (T294), så en granskning som citerar
      markören ordagrant kan skrivas över av måtten. Risken är liten, eftersom måttens
      kommentar normalt finns sedan utkastet och den första träffen vinner. T317 gör
-     träffen snävare (förgranskningen av #156, förslag 2).
+     träffen snävare (förgranskningen av #156, förslag 2): bara en kommentar som börjar med
+     markören räknas (spec 002 US5 scenario 21).
    - *Alternativ som avfärdades*: att begränsa Claude-appens rätter. De sätts av appen och
      gäller alla som har installerat den.
 2. **CDK-klienten och Lambdans beroenden är låsta (T313).** `npx --yes aws-cdk@2` hämtade den
@@ -45,9 +46,10 @@ driftsättningens behörigheter (T310) och taket för mejl (T311) står i spec 0
    från en fork får bara en token som läser, så det gäller grenar i repot, alltså en autonom
    sessions kod. T314 är städning: `persist-credentials: false` i `ci.yml`, som T295 gjorde
    för agentgranskningen. Det stänger inte vägen, eftersom senare steg i samma jobb ändå får
-   token i miljön. T316 delar jobben, och ägaren beslutar när.
+   token i miljön. T316 delar jobben (R48 punkt 4).
    - *Följd för T309*: text från `github-actions[bot]` kan komma från en PR:s kod och ska inte
-     räknas som betrodd bara för avsändarens skull.
+     räknas som betrodd bara för avsändarens skull. Den räknas som betrodd bara med en känd
+     markör (R48 punkt 1).
 4. **En kanal för säkerhetshål (T315).** GitHubs privata sårbarhetsrapportering är påslagen,
    och `SECURITY.md` pekar dit. Interaktionsgränsen (T309) stänger issues för utomstående, så
    utan den fanns ingen väg att rapportera ett hål utan att publicera det.
