@@ -82,11 +82,9 @@
             "uniqueItems": true,
             "items": { "type": "string" }
           },
-          "grundpaket_ingar": {
-            "description": "Ersätter grundpaket.ingar för eventtypen. Priset är grundpaketets",
-            "type": "array",
-            "minItems": 1,
-            "items": { "type": "string" }
+          "text_id_grundpaket": {
+            "description": "Radtext för grundpaketet för eventtypen, i stället för prisrader.grundpaket. Priset och timmarna är grundpaketets",
+            "type": "string"
           },
           "text_id_ignorerade_tillval": {
             "description": "Text-id för meddelandet i prisförslaget när servern har ignorerat tillval som inte finns för eventtypen (US1-15)",
@@ -121,8 +119,8 @@
       "eventtypsregler": {
         "klubb": {
           "tillval": [],
-          "grundpaket_ingar": ["prisrader.ingar_dj"],
-          "text_id_ignorerade_tillval": "prisforslag.tillval_ingar_inte_klubb"
+          "text_id_grundpaket": "prisrader.grundpaket_klubb",
+          "text_id_ignorerade_tillval": "pris.tillval_ingar_inte_klubb"
         }
       }
     }

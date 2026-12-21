@@ -7,7 +7,9 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 |---------|---------|---------|-----|-----------|
 | Prisregler | `Prisregler` | Prissättning | Värdeobjekt | Alla regler för priset: grundpaket, timpris, tillval, moms och resezoner. Läses från `config/prisregler.toml` |
 | Prisversion | `prisversion` | Prissättning | Värde | De första 12 tecknen av SHA-256 av prisreglerna. Visar om reglerna har ändrats |
-| Grundpaket | `grundpaket` | Prissättning | Begrepp | DJ, DJ-bänk och 3 timmars spelning. Ingår alltid |
+| Grundpaket | `grundpaket` | Prissättning | Begrepp | DJ, DJ-bänk och 3 timmars spelning. Ingår alltid. För klubb utan DJ-bänk, till samma pris (eventtypsregler) |
+| Eventtypsregler | `eventtypsregler` | Prissättning | Värdeobjekt | Regler i prisreglerna som skiljer sig för en eventtyp: vilka tillval som finns och grundpaketets radtext. I dag bara klubb, utan tillval och utan DJ-bänk (spec 001 FR-059, research R51) |
+| Ignorerade tillval | `ignorerade_tillval` | Prissättning | Värde | Tillval i en förfrågan som inte finns för eventtypen. Servern tar bort dem innan priset räknas, och prisförslaget säger det (FR-059) |
 | Extra timme | `extra_timmar` | Prissättning | Begrepp | Varje timme utöver de som ingår i grundpaketet |
 | Tillval | `Tillval` | Prissättning | Värdeobjekt | Utrustning som kunden kan välja till, med eller utan fast pris |
 | Tillvalstext | `Tillvalstext` | Innehåll | Värdeobjekt | Beskrivning och valfritt foto för ett tillval, redigeras i CMS:et (`tillval_text`, FR-050). Priset finns aldrig där |

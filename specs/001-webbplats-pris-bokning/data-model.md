@@ -63,11 +63,11 @@ En eventtyp utan egna regler följer de gemensamma. Priserna är alltid de gemen
 | Fält | Typ | Regel |
 |------|-----|-------|
 | `tillval` | lista av tillvals-id, valfri | Tillvalen som finns för eventtypen, i den gemensamma ordningen. Saknas = alla. Tom = inga. Varje id finns, och ett tillvals `kraver` finns också i listan |
-| `grundpaket_ingar` | lista av text-id, valfri | Ersätter `grundpaket.ingar`. Klubb: bara `prisrader.ingar_dj` (ingen DJ-bänk) |
+| `text_id_grundpaket` | text, valfri | Radtext för grundpaketet i stället för `prisrader.grundpaket`. Klubb: `prisrader.grundpaket_klubb`, "Grundpaket: DJ och {timmar} timmar" (ingen DJ-bänk) |
 | `text_id_ignorerade_tillval` | text | Meddelandet i prisförslaget när tillval som inte finns för eventtypen har ignorerats (US1-15). Krävs när `tillval` inte har alla tillval |
 
-I dag: `klubb` med `tillval = []`, `grundpaket_ingar = ["prisrader.ingar_dj"]` och
-`text_id_ignorerade_tillval = "prisforslag.tillval_ingar_inte_klubb"`.
+I dag: `klubb` med `tillval = []`, `text_id_grundpaket = "prisrader.grundpaket_klubb"` och
+`text_id_ignorerade_tillval = "pris.tillval_ingar_inte_klubb"`.
 
 **Tillval**
 
