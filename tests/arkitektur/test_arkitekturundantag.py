@@ -1,6 +1,6 @@
 """Undantag i historikmåttet medan en user story utvecklas (T327, spec 002 US4 scenario 10, 11).
 
-Besluten står i research R42 punkt 16 och FR-020. Baslinjen får listan `historik.undantag`,
+Besluten står i research R42 punkt 16 och FR-025. Baslinjen får listan `historik.undantag`,
 där varje undantag har den här formen:
 
     {
