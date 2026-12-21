@@ -351,6 +351,9 @@ YAML-filerna, som testet för T308.
   resten av texten kommer ur PR:ens kod, till exempel ett scenario-id i kommentaren med
   måtten. Därför tar publiceringsjobbet bara tal och id i känt format ur resultatet
   (scenario 9 i user story 6, research R47).
+- Radkommentarer i en granskning från `github-actions[bot]`, till exempel granskarens, räknas
+  som betrodda utan markör. En vanlig kommentar från `github-actions[bot]` utan markör gör
+  att agentgranskningen hoppas över (research R47 punkt 1, ägarens beslut 2026-12-21).
 - En avsändare som har bytt namn på GitHub är inte längre betrodd förrän listan över
   betrodda avsändare är uppdaterad (research R47).
 - Hooken är ett skyddsräcke, inte en gräns: ett kommando som läser andras text på en väg som

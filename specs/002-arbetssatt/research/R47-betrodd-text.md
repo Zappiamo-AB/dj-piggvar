@@ -16,6 +16,11 @@ gav T316. Spec 002 user story 6.
    en känd markör: kommentaren med måtten (`scripts/matt.py`), granskningsunderlaget
    (`scripts/granskning.py`) och agentgranskningen (`## Agentgranskning av`). Listan och
    markörerna står i `config/betrodda.toml`, som är en skyddad fil för autonoma sessioner.
+   - *Radkommentarer undantas* (ägarens beslut 2026-12-21): radkommentarer i en granskning
+     från `github-actions[bot]` räknas som betrodda utan markör, så att granskarens egna
+     radkommentarer inte gör att `granska-igen` hoppas över. Vanliga kommentarer från
+     `github-actions[bot]` utan markör är obetrodda. Undantaget är svagare än en markör, men
+     efter T316 har inget jobb som kör PR:ens kod rätt att skriva radkommentarer.
    - *Inte betrodda*: `dependabot[bot]`, eftersom dess PR-texter citerar ändringsloggar från
      andra repon. Dependabots PR:er granskar ägaren ändå själv (R45 punkt 2).
    - En avsändare räknas på sitt inloggningsnamn hos GitHub, inte på commitens författare,

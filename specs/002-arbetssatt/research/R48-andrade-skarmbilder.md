@@ -17,12 +17,12 @@ står nedan, sedan R30, men utan tester. Spec 002 user story 1, scenario 1 och 2
    listar de jämförda sidorna. När några sidor har ändrats visar den bilderna för dem och
    listar de andra som oförändrade.
 3. **Bevisen per scenario publiceras som förut** (R30), eftersom de saknar en bild före.
-
 4. **T319 blir tester för det som finns** (ägarens beslut 2026-12-21). Koden ändras bara om
    testerna visar en skillnad mot scenarierna.
 
-Två bilder skiljer sig med toleransen från R30: en sida räknas som ändrad när mer än
-`TROSKEL_ANDEL` (0,05 %) av pixlarna skiljer sig med mer än `TROSKEL_PIXEL` (24) i någon
-färgkanal, och alltid när storleken skiljer sig.
+Två bilder skiljer sig med toleransen från R30. Skillnaden mellan bilderna görs om till
+gråskala, och en pixel räknas som ändrad när dess värde där är minst `TROSKEL_PIXEL` (24). En
+sida räknas som ändrad när mer än `TROSKEL_ANDEL` (0,05 %) av pixlarna är ändrade, och alltid
+när storleken skiljer sig.
 
 **Utfall**: fylls i när PR:en för T319 är prövad.
