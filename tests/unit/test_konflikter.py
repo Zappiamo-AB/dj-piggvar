@@ -229,3 +229,21 @@ def test_tomt_nummer_betyder_alla_pr() -> None:
     assert skript.las_nummer([""]) is None
     assert skript.las_nummer([]) is None
     assert skript.las_nummer(["51"]) == 51
+
+
+# --- Markören (T309, research R47 punkt 1, ägarens beslut 2026-12-21) -----------------------
+# Kommentaren skrivs av github-actions[bot], som är betrodd bara för en kommentar som börjar
+# med en känd markör. Utan markören agentgranskas en PR som har haft etiketten aldrig mer.
+
+
+def test_kommentarens_markor_ar_en_dold_html_kommentar() -> None:
+    assert skript.MARKOR == "<!-- djpiggvar-konflikt -->"
+
+
+@pytest.mark.parametrize(
+    "pr",
+    [_pr(1, "CONFLICTING"), _pr_med_krock("MERGEABLE"), _pr_med_krock("CONFLICTING")],
+    ids=["textkonflikt", "id-krock", "bada"],
+)
+def test_kommentaren_borjar_med_markoren(pr: skript.Pr) -> None:
+    assert skript.kommentar(pr).startswith(skript.MARKOR), skript.kommentar(pr)

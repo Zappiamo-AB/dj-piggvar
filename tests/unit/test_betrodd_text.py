@@ -34,6 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
 import betrodd_text as skript
 import granskning
+import konflikter
 import matt
 
 ROT = Path(__file__).resolve().parents[2]
@@ -323,6 +324,20 @@ def test_002_us6_s7_granskningen_runt_radkommentarerna_med_tom_text_ar_betrodd()
     assert skript.skal_att_inte_granska(svaren, BETRODDA) is None
 
 
+@pytest.mark.scenario("002", "us6_s7")
+def test_002_us6_s7_pr_med_konfliktkommentaren_granskas() -> None:
+    """En PR som har haft etiketten `konflikt` agentgranskas ändå (R47 punkt 1)."""
+    betrodda = skript.Betrodda(
+        avsandare=BETRODDA.avsandare,
+        med_markor=BETRODDA.med_markor,
+        markorer=(*BETRODDA.markorer, konflikter.MARKOR),
+    )
+    konflikten = konflikter.Pr(nummer=12, mergeable="CONFLICTING", etiketter=frozenset())
+    svaren = _pr_svaren(kommentarer=(_kommentar(CI, konflikter.kommentar(konflikten)),))
+
+    assert skript.skal_att_inte_granska(svaren, betrodda) is None
+
+
 def test_pr_med_bara_betrodd_text_granskas() -> None:
     svaren = _pr_svaren(
         login=APPEN,
@@ -352,7 +367,8 @@ def test_listan_i_repot_har_de_tre_betrodda_avsandarna(repots_lista: skript.Betr
     assert repots_lista.med_markor == {CI}, repots_lista
 
 
-def test_listan_i_repot_har_de_tre_markorerna(repots_lista: skript.Betrodda) -> None:
-    forvantade = {matt.MARKOR, granskning.MARKOR, AGENTGRANSKNINGENS_MARKOR}
+def test_listan_i_repot_har_de_fyra_markorerna(repots_lista: skript.Betrodda) -> None:
+    """Konfliktkommentaren har en markör sedan ägarens beslut 2026-12-21 (R47 punkt 1)."""
+    forvantade = {matt.MARKOR, granskning.MARKOR, AGENTGRANSKNINGENS_MARKOR, konflikter.MARKOR}
 
     assert set(repots_lista.markorer) == forvantade, repots_lista

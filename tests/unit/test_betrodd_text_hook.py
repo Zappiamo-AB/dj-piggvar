@@ -12,6 +12,7 @@ mot en issue eller PR. Kommandon som inte läser andras text tillåts.
 """
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -207,3 +208,82 @@ def test_002_us6_s5_hooken_tillater_med_kod_0() -> None:
     resultat = _kor_hooken(_bash("gh pr checks 12"))
 
     assert resultat.returncode == TILLAT, resultat
+
+
+# --- Hooken i .claude/settings.json (R47 punkt 2, *Hooken körs inte i CI*) -----------------
+# Kommandot kör `scripts/betrodd_text.py hook` från `$CLAUDE_PROJECT_DIR` med datorns
+# `python3`, och avslutar med 0 när `GITHUB_ACTIONS` är satt, innan något skript körs. I CI är
+# arbetskatalogen PR:ens utcheckning, så skriptet där är PR:ens kod.
+
+INSTALLNINGARNA = ROT / ".claude" / "settings.json"
+
+
+def _hookarnas_kommandon() -> list[str]:
+    """Kommandona i PreToolUse-hookarna med matcher "*"."""
+    installningarna = json.loads(INSTALLNINGARNA.read_text(encoding="utf-8"))
+    posterna = installningarna.get("hooks", {}).get("PreToolUse", [])
+    alla = [post for post in posterna if post.get("matcher") == "*"]
+    return [str(hook.get("command", "")) for post in alla for hook in post.get("hooks", [])]
+
+
+def _hookens_kommando() -> str:
+    kommandona = [k for k in _hookarnas_kommandon() if "scripts/betrodd_text.py hook" in k]
+    assert len(kommandona) == 1, _hookarnas_kommandon()
+    return kommandona[0]
+
+
+def _miljon(katalog: Path, projektet: Path, i_ci: bool) -> dict[str, str]:
+    """Miljön för kommandot: datorns python3 först i PATH, och GITHUB_ACTIONS bara i CI."""
+    miljon = {nyckel: varde for nyckel, varde in os.environ.items() if nyckel != "GITHUB_ACTIONS"}
+    (katalog / "python3").symlink_to(DATORNS_PYTHON)
+    miljon["PATH"] = f"{katalog}{os.pathsep}{miljon.get('PATH', '')}"
+    miljon["CLAUDE_PROJECT_DIR"] = str(projektet)
+    return miljon | ({"GITHUB_ACTIONS": "true"} if i_ci else {})
+
+
+def _kor_installningarnas_kommando(
+    miljon: dict[str, str], anrop: dict[str, Any]
+) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["/bin/sh", "-c", _hookens_kommando()],
+        input=json.dumps(anrop),
+        env=miljon,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def test_installningarna_har_hooken_med_projektkatalogen() -> None:
+    assert "CLAUDE_PROJECT_DIR" in _hookens_kommando(), _hookens_kommando()
+
+
+@UTAN_DATORNS_PYTHON
+def test_hooken_i_installningarna_kor_inget_skript_i_ci(tmp_path: Path) -> None:
+    """Projektkatalogen saknar skriptet. Kommandot ska ändå avsluta med 0 i CI."""
+    utan_skriptet = tmp_path / "projekt"
+    utan_skriptet.mkdir()
+    miljon = _miljon(tmp_path, utan_skriptet, i_ci=True)
+
+    resultat = _kor_installningarnas_kommando(miljon, _bash("gh pr view 12 --comments"))
+
+    assert resultat.returncode == TILLAT, resultat.stderr
+
+
+@UTAN_DATORNS_PYTHON
+def test_hooken_i_installningarna_nekar_utanfor_ci(tmp_path: Path) -> None:
+    anrop = _bash("gh pr view 12 --comments")
+
+    resultat = _kor_installningarnas_kommando(_miljon(tmp_path, ROT, i_ci=False), anrop)
+
+    assert resultat.returncode == NEKA, resultat.stderr
+    assert str(skript.skal_att_neka(anrop)) in resultat.stderr, resultat.stderr
+
+
+@UTAN_DATORNS_PYTHON
+def test_hooken_i_installningarna_tillater_utanfor_ci(tmp_path: Path) -> None:
+    resultat = _kor_installningarnas_kommando(
+        _miljon(tmp_path, ROT, i_ci=False), _bash("gh pr checks 12")
+    )
+
+    assert resultat.returncode == TILLAT, resultat.stderr
