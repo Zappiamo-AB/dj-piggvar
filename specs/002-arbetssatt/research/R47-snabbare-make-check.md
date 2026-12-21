@@ -73,6 +73,8 @@ pytest-xdist och make check-dok"):
   som skriver i repots rot har rättats.
 - Punkt 2 är T325: `make check-dok` för ändringar som bara rör `specs/`, `docs/` och
   `CLAUDE.md`.
+  Målet kör också testet för unika uppgifts-id, eftersom en PR som bara rör dokument kan ta
+  ett id som en annan session redan har tagit (förgranskningen av #161, förslag 1).
 - CI kör fortfarande testnivåerna i följd (`.github/workflows/ci.yml`), eftersom CI kör
   `pytest` per nivå och inte `make test` (ägarens beslut 2026-12-21: "Vi lämnar CI som den
   är.").
