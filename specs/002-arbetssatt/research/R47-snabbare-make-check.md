@@ -1,4 +1,4 @@
-# R47. Snabbare `make check` (förslag 2026-12-21, väntar på ägarens beslut)
+# R47. Snabbare `make check` (beslut 2026-12-21)
 
 **Bakgrund**: `make check` tar flera minuter. Det är långt för den som väntar på att en liten
 ändring ska bli grön, och en autonom session kör den varje gång den vill sluta (R34). T318
@@ -48,7 +48,8 @@ ett lugnt läge. Varje del kördes för sig med samma flaggor som i `Makefile`.
   eller märkas så att de körs i följd.
 - Integrationstesterna blir inte snabbare. Varför är inte undersökt.
 
-**Förslag**:
+**Förslag** (ägaren sa ja till punkt 1 och 2 den 2026-12-21: "Ja till R47, gör
+pytest-xdist och make check-dok"):
 
 1. **(b) först, för enhets- och arkitekturtesterna.** `pytest-xdist` blir ett
    utvecklingsberoende, med motivering i planen (konstitutionen, *beroenden i projektet*).
@@ -65,6 +66,13 @@ ett lugnt läge. Varje del kördes för sig med samma flaggor som i `Makefile`.
    verktyg till (till exempel `pytest-testmon`) eller en handskriven karta, som blir fel.
 3. Typkontrollen (27 s) och kravmatrisgrinden (14 s) kan bli egna uppgifter senare, om de
    fortfarande känns långa efter punkt 1.
+
+**Beslut** (ägarens svar 2026-12-21): punkt 1 och 2 byggs, punkt 3 väntar.
+
+- Punkt 1 är T324: `pytest-xdist` för `tests/unit` och `tests/arkitektur`, efter att testerna
+  som skriver i repots rot har rättats.
+- Punkt 2 är T325: `make check-dok` för ändringar som bara rör `specs/`, `docs/` och
+  `CLAUDE.md`.
 
 **Alternativ som övervägdes**: att köra testerna utan täckning lokalt och med täckning i CI
 (sparar ungefär en fjärdedel men gör `make tackningsgrind` meningslös lokalt), att köra
