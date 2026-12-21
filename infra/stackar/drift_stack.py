@@ -11,9 +11,14 @@ det formatet.
 SES-identiteten gäller hela kontot i regionen och skapas därför här, en gång, och inte i
 ApiStack, som finns i både test och produktion (research R4, R6, T188). Easy DKIM signerar för
 domänen, och den egna MAIL FROM-domänen gör att domänens SPF-post inte behöver ändras.
+
+Larmen på SES-kontots rykte ligger här av samma skäl (research R51 punkt 5, T329). Trösklarna
+är de som AWS rekommenderar för larm, under nivåerna där AWS granskar eller pausar kontot.
 """
 
-from aws_cdk import CfnOutput, Stack
+from aws_cdk import CfnOutput, Duration, Stack
+from aws_cdk import aws_cloudwatch as cloudwatch
+from aws_cdk import aws_cloudwatch_actions as cloudwatch_atgarder
 from aws_cdk import aws_iam as iam
 from aws_cdk import aws_ses as ses
 from aws_cdk import aws_sns as sns
@@ -24,6 +29,11 @@ from stackar.site_stack import SiteStack
 from stackar.steg_installningar import LARMAMNE
 
 GITHUB_OIDC = "token.actions.githubusercontent.com"
+# Mätvärdet i SES och tröskeln för larm (research R51 punkt 5).
+SES_RYKTE = (
+    ("Studsar", "Reputation.BounceRate", 0.05),
+    ("Klagomal", "Reputation.ComplaintRate", 0.001),
+)
 
 
 class DriftStack(Stack):
@@ -41,6 +51,7 @@ class DriftStack(Stack):
 
         self.larm = sns.Topic(self, "Larm", topic_name=LARMAMNE, display_name="DJ Piggvar larm")
         self.larm.add_subscription(prenumerationer.EmailSubscription(larm_epost))
+        self._larma_om_ses_ryktet()
 
         leverantor = iam.OpenIdConnectProvider(
             self, "GithubOidc", url=f"https://{GITHUB_OIDC}", client_ids=["sts.amazonaws.com"]
@@ -77,6 +88,25 @@ class DriftStack(Stack):
                 resources=[self._distributionens_arn(sajt) for sajt in sajter],
             )
         )
+
+    def _larma_om_ses_ryktet(self) -> None:
+        """Larm när andelen studsar eller klagomål når tröskeln (T329)."""
+        for namn, matvarde, troskel in SES_RYKTE:
+            larm = cloudwatch.Metric(
+                namespace="AWS/SES",
+                metric_name=matvarde,
+                period=Duration.hours(1),
+                statistic="Maximum",
+            ).create_alarm(
+                self,
+                f"SesRykte{namn}",
+                alarm_description=f"SES-kontots {matvarde} har nått {troskel}",
+                threshold=troskel,
+                comparison_operator=cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+                evaluation_periods=1,
+                treat_missing_data=cloudwatch.TreatMissingData.NOT_BREACHING,
+            )
+            larm.add_alarm_action(cloudwatch_atgarder.SnsAction(self.larm))
 
     def _distributionens_arn(self, sajt: SiteStack) -> str:
         distribution_id = sajt.distribution.distribution_id

@@ -277,7 +277,7 @@ class Forfragan {
 
   private hanteraSvar({ status, kropp }: Svar): void {
     if (status === 201) {
-      this.visaKvitto(String(kropp.referens));
+      this.visaKvitto(String(kropp.referens), kropp.bekraftelse_skickas !== false);
       return;
     }
     if (status === 422) this.visaFel(this.visaServerfel(kropp.fel));
@@ -344,17 +344,26 @@ class Forfragan {
     besked.hidden = false;
   }
 
-  private visaKvitto(referens: string): void {
+  // Över taket för bekräftelser säger kvittot att ingen bekräftelse kommer via mejl (US2-15).
+  private visaKvitto(referens: string, bekraftelseSkickas: boolean): void {
     const kvitto = this.formular.querySelector<HTMLElement>("[data-kvitto]");
     const falt = this.formular.querySelector<HTMLElement>("[data-referens]");
     if (kvitto === null || falt === null) return;
     falt.textContent = referens;
+    this.visaBekraftelsebesked(kvitto, bekraftelseSkickas);
     for (const del of this.formular.querySelectorAll<HTMLElement>("[data-formulardel]")) {
       del.hidden = true;
     }
     kvitto.hidden = false;
     kvitto.focus();
     this.gaTillbakaTillSteg1();
+  }
+
+  private visaBekraftelsebesked(kvitto: HTMLElement, bekraftelseSkickas: boolean): void {
+    const besked = kvitto.querySelector<HTMLElement>("[data-kvitto-besked]");
+    const overTaket = kvitto.querySelector<HTMLElement>("[data-kvitto-over-taket]");
+    if (besked !== null) besked.hidden = !bekraftelseSkickas;
+    if (overTaket !== null) overTaket.hidden = bekraftelseSkickas;
   }
 
   // Formuläret ska bara ha en post i historiken: går vi tillbaka till posten för steg 1 blir den

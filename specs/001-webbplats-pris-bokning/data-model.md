@@ -235,7 +235,7 @@ Python: Pydantic-modell vid API-gränsen, `dataclass` i domänen. Sparas i Dynam
 | `event` | objekt | `eventtyp`, `datum`, `starttid`, `timmar`, `postnummer`, `tillval`, `adress`, `antal_gaster`, `fritext` |
 | `prisforslag` | objekt | Hela Prisförslaget, omräknat av servern (FR-014) |
 | `mejl_dj` | status | `vantar` → `skickat` \| `misslyckat` |
-| `mejl_besokare` | status | `vantar` → `skickat` \| `misslyckat` |
+| `mejl_besokare` | status | `vantar` → `skickat` \| `misslyckat`, eller `over_taket` från början när taket för bekräftelser var nått (revision 11, FR-059). `over_taket` skickas aldrig |
 | `forsok` | heltal | Antal utskicksförsök |
 | `radera_efter` | epoch-sekunder | Eventdatum + 12 månader, 00:00 Europe/Stockholm. DynamoDB TTL (FR-019) |
 
@@ -249,7 +249,8 @@ invariant går inte att skapa (design by contract):
    gällande reglerna. Ett belopp från klienten blir aldrig ett prisförslag.
 3. `samtycke` är sant.
 4. `radera_efter` = eventdatum + 12 månader, uträknat i aggregatet, aldrig angivet utifrån.
-5. `mejl_dj` och `mejl_besokare` börjar som `vantar`.
+5. `mejl_dj` börjar som `vantar`. `mejl_besokare` börjar som `vantar`, eller som `over_taket`
+   när taket för bekräftelser var nått när förfrågan togs emot (revision 11, FR-059).
 6. Eventtyp, datum, starttid, timmar, postnummer och tillval är desamma i `event` och i den
    `Prisforfragan` som priset räknades från. Alla sex fälten i prisförfrågan jämförs, även de
    som inte påverkar priset, så att mejlen visar exakt det eventet som priset gäller.
@@ -290,6 +291,12 @@ DynamoDB Streams med `NEW_IMAGE` och ett filter för `INSERT` där `pk` börjar 
 | Begränsning | `GRANS#<regel>#<sha256 av ip eller e-post>#<fönster>` | `antal` (atomisk ökning) | Fönstrets slut |
 
 `<regel>` är till exempel `ip_timme`, `ip_dygn`, `epost_dygn` eller `pris_ip_timme`.
+Taket för bekräftelser (revision 11, FR-059) är regeln `bekraftelser_dygn` med högst 30 per
+dygn och samma avsändare, `alla`, för varje förfrågan. Den räknas bara när förfrågan sparas,
+efter de andra reglerna och frågan om möjlig dubblett, precis före skrivningen. Ett försök som
+ändå inte sparas, vid en samtidig dubblett eller ett tekniskt fel, kan räknas (research R51
+punkt 6). Över taket stoppas inget: förfrågan
+sparas med `mejl_besokare = over_taket`.
 `<fönster>` är början på tidsfönstret, till exempel `2027-06-14T20`.
 
 **Åtkomst per komponent (minsta behörighet)**

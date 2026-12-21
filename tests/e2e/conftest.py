@@ -17,6 +17,8 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Page
 
+from djpiggvar.gemensamt.adaptrar.minne_begransning import MinnesBegransning
+from djpiggvar.ingangar import lambda_api
 from djpiggvar.ingangar.bygg import Skripten, kor_bygget
 from djpiggvar.ingangar.dev_server import starta_i_bakgrunden
 
@@ -65,6 +67,19 @@ def bas_url(dist: Path) -> Iterator[str]:
     server = starta_i_bakgrunden(dist)
     yield f"http://127.0.0.1:{server.server_address[1]}"
     server.shutdown()
+
+
+@pytest.fixture(autouse=True)
+def raknare(monkeypatch: pytest.MonkeyPatch) -> MinnesBegransning:
+    """Egna räknare för begränsningarna i varje test (FR-018, FR-059).
+
+    Den lokala servern kör API-hanteraren i en tråd i samma process som testerna, så bytet når
+    servern. Utan det delar alla tester räknarna under hela körningen, och ett test som sparar
+    en förfrågan kan få ett senare test att hamna över taket för bekräftelser.
+    """
+    egna = MinnesBegransning()
+    monkeypatch.setattr(lambda_api, "_begransning", lambda: egna)
+    return egna
 
 
 @pytest.fixture(scope="session")

@@ -13,6 +13,9 @@
   <ul style="margin:{{ s.rot['space-2'] }} 0 0">{% for orsak in v.orsaker %}<li>{{ orsak }}</li>{% endfor %}</ul>
 </div>
 {% endif %}
+{% if v.over_taket %}
+<p style="margin:{{ s.rot['space-4'] }} 0 0;padding:{{ s.rot['space-3'] }} {{ s.rot['space-4'] }};border:{{ s.rot['border-width'] }} solid {{ s.dag['gold-text'] }};border-radius:{{ s.rot['radius-md'] }};color:{{ s.dag['gold-text'] }}"><strong>{{ t("mejl.over_taket") }}</strong></p>
+{% endif %}
 <table role="presentation" style="margin-top:{{ s.rot['space-4'] }}">
   {{ rad(t("mejl.referens"), v.referens) }}
   {{ rad(t("mejl.skickad"), v.skickad) }}

@@ -6,14 +6,15 @@ vantar ──(SES ok)──> skickat
 ```
 
 `skickat` och `misslyckat` är slutliga. Därför kan ett mejl som redan är skickat inte skickas
-igen, och ett omförsök rör bara mejl som fortfarande väntar.
+igen, och ett omförsök rör bara mejl som fortfarande väntar. En bekräftelse som är
+`over_taket` från början väntar aldrig och skickas inte (taket per dygn, FR-059).
 """
 
 from dataclasses import dataclass
 from typing import Literal
 
 Mottagare = Literal["dj", "besokare"]
-Status = Literal["vantar", "skickat", "misslyckat"]
+Status = Literal["vantar", "skickat", "misslyckat", "over_taket"]
 
 MAX_FORSOK = 10
 """Antal försök att skicka ett mejl innan det räknas som misslyckat (research R6)."""
