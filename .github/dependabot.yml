@@ -7,11 +7,8 @@
 # paket oftast upptäcks inom den tiden. Säkerhetsuppdateringar väntar inte.
 # groups: npm och uv har en grupp var som samlar alla uppdateringar, så att veckans förslag
 # kommer i en PR per ekosystem.
-# Dependabot håller de fästa actions uppdaterade (T308). Arbetsflödena fäster varje action
-# med commitens SHA och taggen i en kommentar, och Dependabot föreslår en ny SHA i en PR.
-# Katalogen "/" täcker .github/workflows, och den sammansatta actionen i .github/actions
-# behöver en egen rad. Nya huvudversioner föreslås inte, eftersom de görs i en egen PR för
-# en uppgift (research R45 punkt 3).
+# ignore: nya huvudversioner föreslås inte, eftersom de görs i en egen PR för en uppgift
+# (research R45 punkt 3 och 4).
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -22,6 +19,10 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
 
   - package-ecosystem: npm
     directory: "/"
@@ -33,6 +34,10 @@ updates:
       npm:
         patterns:
           - "*"
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
 
   - package-ecosystem: uv
     directory: "/"

@@ -25,14 +25,13 @@ Förgranskningen av #154 påpekade att arbetssättet inte sade något om PR:er f
 3. **Samma huvudversion mergas, en ny huvudversion hör till en uppgift.** En ny SHA inom samma
    huvudversion (till exempel v4.2 till v4.3) mergas när CI är grön och ägaren har godkänt. En
    ny huvudversion (till exempel `actions/checkout` v4 till v6) görs i en egen PR för en
-   uppgift, i dag T248. Dependabots PR stängs då med en hänvisning till den uppgiften.
+   uppgift, i dag T248. Dependabot föreslår därför inte nya huvudversioner (`ignore` med
+   `version-update:semver-major` i `.github/dependabot.yml`, agentgranskningen av #154).
 4. **Samma undantag för `npm` och `uv`** (ägarens beslut 2026-12-21, T313, research R46
    punkt 2). Dependabot föreslår också nya versioner av paketen i `package-lock.json` och
    `uv.lock`, en PR per ekosystem och vecka. Punkt 1–3 gäller dem på samma sätt: inget
-   task-id, ägaren läser ändringsloggarna och godkänner, och en ny huvudversion av ett paket
-   görs i en egen PR för en uppgift.
-   uppgift, i dag T248. Dependabot föreslår därför inte nya huvudversioner (`ignore` med
-   `version-update:semver-major` i `.github/dependabot.yml`, agentgranskningen av #154).
+   task-id, ägaren läser ändringsloggarna och godkänner, och nya huvudversioner föreslås
+   inte, utan görs i en egen PR för en uppgift.
 
 **Alternativ som övervägdes**: att låta Dependabot följa samma regler som andra PR:er
 avböjdes, eftersom den inte kan skriva task-id. Att stänga av versionsuppdateringarna och
