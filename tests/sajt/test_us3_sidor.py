@@ -2,6 +2,7 @@
 
 import html
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -92,3 +93,21 @@ def test_us3_s4_startsidan_lankar_till_eventtypsidan(
     start = html_sidor["index.html"]
 
     assert f'href="{ADRESSER[eventtyp]}"' in start
+
+
+def _lanktexter(sida: str, adress: str) -> list[str]:
+    """Texten i varje länk på sidan som går till adressen, utan taggar och extra mellanslag."""
+    lankar = re.findall(rf'<a href="{re.escape(adress)}"[^>]*>(.*?)</a>', sida, re.DOTALL)
+    return [" ".join(re.sub(r"<[^>]+>", " ", lank).split()) for lank in lankar]
+
+
+@pytest.mark.scenario("001", "us3_s4")
+@pytest.mark.parametrize("eventtyp", ADRESSER)
+def test_us3_s4_startsidans_lank_har_eventtypsidans_rubrik_som_text(
+    eventtyp: str, html_sidor: dict[str, str]
+) -> None:
+    start = html.unescape(html_sidor["index.html"])
+
+    rubrik = _dokument()[eventtyp]["rubrik"]["sv"]
+
+    assert rubrik in _lanktexter(start, ADRESSER[eventtyp])
