@@ -1,4 +1,4 @@
-# R47. Tillval och timmar i fri text (beslut 2026-12-21)
+# R50. Tillval och timmar i fri text (beslut 2026-12-21)
 
 [Tillbaka till indexet](../research.md)
 
