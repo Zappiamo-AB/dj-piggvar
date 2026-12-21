@@ -95,8 +95,9 @@ gav T316. Spec 002 user story 6.
      checkas inte ut: filerna läses med `git fetch origin pull/<nr>/head` och
      `git show FETCH_HEAD:<fil>` (agentgranskningen av #160).
    - Ett skrivande `gh api`-anrop mot en issue eller PR (`-X PATCH`, `-X POST`) släpps
-     igenom, och GitHubs svar innehåller hela objektet med titel och text. Uppgift T322
-     (agentgranskningen av #160).
+     igenom, och GitHubs svar innehåller hela objektet med titel och text (agentgranskningen
+     av #160). Sedan T322 tillåts ett sådant anrop bara med `--silent` eller `--jq`, och
+     `-f`, `-F` eller `--input` utan metod räknas som en skrivning, som i `gh api`.
    - Interaktionsgränsen behålls till 2027-06-21 som ett extra skydd.
 
 **Utfall**: fylls i när PR:en för T309, T316 och T317 är prövad.
