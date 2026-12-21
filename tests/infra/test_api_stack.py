@@ -196,7 +196,11 @@ def _kopplingen(mall: Template) -> dict[str, Any]:
 
 
 def _larmet(mall: Template) -> dict[str, Any]:
-    return _ensam_resurs(mall, "AWS::CloudWatch::Alarm")[1]
+    """Larmet på kön för misslyckade utskick. Stacken har också larmet för taket (T311)."""
+    (resurs,) = mall.find_resources(
+        "AWS::CloudWatch::Alarm", {"Properties": {"Namespace": "AWS/SQS"}}
+    ).values()
+    return dict(resurs["Properties"])
 
 
 def _atgarder_pa(satser: list[dict[str, Any]], resurs: dict[str, Any]) -> list[str]:

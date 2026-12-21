@@ -1,6 +1,6 @@
 """Acceptanstesterna för US2 i webbläsaren (T079): bokningsförfrågan på Pris och boka.
 
-US2-1, US2-5, US2-8, US2-9 och US2-12 med och utan JavaScript. Varje test får en egen
+US2-1, US2-5, US2-8, US2-9, US2-12 och US2-15 med och utan JavaScript. Varje test får en egen
 IP-adress och en egen e-postadress, så att begränsningarna (5 förfrågningar per IP och timme,
 3 per e-post och dygn) inte stoppar ett annat test. Varje acceptanstest sparar en skärmbild som
 bevis i PR:ens granskningsunderlag (research R30).
@@ -10,11 +10,15 @@ import json
 import re
 import uuid
 from collections.abc import Callable, Iterator
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from itertools import count
 
 import pytest
 from playwright.sync_api import Browser, BrowserContext, Locator, Page, Route, expect
+
+from djpiggvar.gemensamt.adaptrar.minne_begransning import MinnesBegransning
+from djpiggvar.gemensamt.tillampning.begransning import Regel, inom_gransen
+from djpiggvar.ingangar import lambda_api
 
 pytestmark = pytest.mark.e2e
 
@@ -158,6 +162,57 @@ def test_us2_s1_ett_dubbelklick_ger_en_forfragan(med_js: Page, epost: str) -> No
     med_js.get_by_role("button", name="Skicka bokningsförfrågan").dblclick()
     expect(med_js.locator("[data-kvitto]")).to_be_visible()
     assert len(forfragningar) == 1
+
+
+# --- US2-15: taket för bekräftelsemejl per dygn ----------------------------------------------
+
+# Texten ordagrant ur specen (US2-15) och contracts/sajt.md.
+OVER_TAKET = (
+    "Förfrågan är skickad, men vi kan inte skicka någon bekräftelse via mejl just nu. "
+    "Spara referensnumret. DJ Piggvar svarar som vanligt."
+)
+LOVAR_BEKRAFTELSE = "Du får en bekräftelse via mejl"
+BEKRAFTELSER_DYGN = Regel("bekraftelser_dygn", 30, "dygn")
+"""Regeln för taket i data-model §6: högst 30 bekräftelser per dygn (FR-059)."""
+
+
+@pytest.fixture
+def taket_ar_nat(monkeypatch: pytest.MonkeyPatch) -> None:
+    """30 förfrågningar har redan sparats under dygnet (US2-15, Given).
+
+    Den lokala servern kör API-hanteraren i samma process. Testet får egna räknare, där regeln
+    `bekraftelser_dygn` redan är räknad 30 gånger med avsändaren `alla` (data-model §6), så att
+    taket inte följer med till andra tester.
+    """
+    begransning = MinnesBegransning()
+    for _ in range(BEKRAFTELSER_DYGN.max_antal):
+        inom_gransen(begransning, BEKRAFTELSER_DYGN, "alla", datetime.now(UTC))
+    monkeypatch.setattr(lambda_api, "_begransning", lambda: begransning)
+
+
+@pytest.mark.scenario("001", "us2_s15")
+@pytest.mark.usefixtures("taket_ar_nat")
+def test_us2_s15_over_taket_med_javascript(med_js: Page, epost: str, bevis: Bevis) -> None:
+    _med_js_till_sista_steget(med_js, epost)
+    _skicka(med_js)
+    kvitto = med_js.locator("[data-kvitto]")
+    expect(kvitto).to_be_visible()
+    expect(kvitto.locator("[data-referens]")).to_have_text(REFERENS)
+    expect(kvitto.get_by_text(OVER_TAKET)).to_be_visible()
+    expect(kvitto.get_by_text(LOVAR_BEKRAFTELSE)).to_be_hidden()
+    bevis(med_js, "us2_s15")
+
+
+@pytest.mark.scenario("001", "us2_s15")
+@pytest.mark.usefixtures("taket_ar_nat")
+def test_us2_s15_over_taket_utan_javascript(utan_js: Page, epost: str, bevis: Bevis) -> None:
+    _utan_js_fyll_allt(utan_js, epost)
+    _skicka(utan_js)
+    expect(utan_js.get_by_role("heading", name="Tack för din förfrågan")).to_be_visible()
+    assert _referens(utan_js)
+    expect(utan_js.get_by_text(OVER_TAKET)).to_be_visible()
+    expect(utan_js.get_by_text(LOVAR_BEKRAFTELSE)).to_be_hidden()
+    bevis(utan_js, "us2_s15_utan_js")
 
 
 # --- US2-5: fel vid fältet -------------------------------------------------------------------

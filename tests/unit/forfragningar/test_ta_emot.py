@@ -497,7 +497,8 @@ def test_us2_s9_ja_med_skicka_igen_raknas_mot_begransningarna(
 
     miljo.ta_emot(_skicka_igen(inskick, forsta.referens))
 
-    assert len(miljo.begransning.anrop) == raknade + 3
+    # De tre gränserna per avsändare, och taket för bekräftelser när förfrågan sparas (FR-059).
+    assert len(miljo.begransning.anrop) == raknade + 4
 
 
 # --- Begränsningar (FR-018, research R7) ---
