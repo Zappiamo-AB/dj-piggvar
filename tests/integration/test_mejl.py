@@ -518,6 +518,30 @@ def test_us2_s15_mejlen_for_klubb_har_grundpaketet_utan_djbank_och_inga_tillval(
     assert _belopp(_text(meddelande)) == {"4 000 kr", "1 000 kr", "1 250 kr", "6 250 kr"}
 
 
+# --- Raden för extra timmar i singular och plural (T330, US1-2) ------------------------------
+
+
+def _har_raden(innehall: str, rad: str) -> bool:
+    """Raden följd av något annat än en bokstav, så att "1 extra timme" inte hittas i
+    "1 extra timmar"."""
+    return re.search(rf"{re.escape(rad)}(?!\w)", innehall) is not None
+
+
+RADEN_FOR_EXTRA_TIMMAR = {4: "1 extra timme", 5: "2 extra timmar"}
+"""Raden för speltiden: en eller två timmar utöver grundpaketets tre."""
+
+
+@pytest.mark.parametrize("mottagare", ["till_dj", "till_besokare"])
+@pytest.mark.parametrize("timmar", sorted(RADEN_FOR_EXTRA_TIMMAR))
+def test_mejlen_har_raden_for_extra_timmar_i_singular_och_plural(
+    mejl: JinjaMejl, regler: Prisregler, mottagare: str, timmar: int
+) -> None:
+    meddelande = getattr(mejl, mottagare)(_forfragan(regler, Variant(timmar=timmar)))
+
+    for innehall in (_text(meddelande), _html(meddelande)):
+        assert _har_raden(innehall, RADEN_FOR_EXTRA_TIMMAR[timmar])
+
+
 # --- US2-8: fakturering för företag ------------------------------------------------------------
 
 

@@ -143,6 +143,32 @@ def test_formulardata_ger_html_med_prisforslaget() -> None:
     assert 'value="toppar" checked' in svar["body"]
 
 
+# Raden för extra timmar i singular och plural (T330, US1-2).
+EXTRA_TIMMAR = [(4, "1 extra timme"), (5, "2 extra timmar")]
+
+
+def _har_raden(innehall: str, rad: str) -> bool:
+    """Raden följd av något annat än en bokstav, så att "1 extra timme" inte hittas i
+    "1 extra timmar"."""
+    return re.search(rf"{re.escape(rad)}(?!\w)", innehall) is not None
+
+
+@pytest.mark.parametrize(("timmar", "rad"), EXTRA_TIMMAR)
+def test_html_svaret_har_raden_for_extra_timmar_i_singular_och_plural(
+    timmar: int, rad: str
+) -> None:
+    html = _prisforslag_som_html_for({**GILTIG, "timmar": timmar})
+    assert _har_raden(html, rad)
+
+
+@pytest.mark.parametrize(("timmar", "rad"), EXTRA_TIMMAR)
+def test_json_svaret_har_raden_for_extra_timmar_i_singular_och_plural(
+    timmar: int, rad: str
+) -> None:
+    _, kropp = _anropa_json({**GILTIG, "timmar": timmar})
+    assert kropp["rader"][1]["text"] == rad
+
+
 def _prisforslag_som_html(tillval: list[str]) -> str:
     return _prisforslag_som_html_for({**GILTIG, "tillval": tillval})
 
