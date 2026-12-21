@@ -1,6 +1,8 @@
 # Agentgranskning med frisk kontext (constitution 2.4.0: Arbetsflöde, research R32).
 # En ny Claude Code-session granskar PR:en enligt .claude/skills/granska-pr/SKILL.md och skriver
 # fynden som kommentarer. Granskningen startar direkt och körs parallellt med CI (T209).
+# PR:er med text från en obetrodd avsändare granskas inte här, utan med /granska-pr i en lokal
+# session (T309, research R47 punkt 3).
 # Granskaren läser kontrollernas läge sist och skriver det i kommentaren. Granskningen körs när
 # PR:en öppnas eller blir klar för granskning, inte vid varje push (T176). Ny granskning begärs
 # med etiketten `granska-igen`, som tas bort när granskningen har körts. Rådgivande: inget krav i
@@ -54,6 +56,41 @@ jobs:
           # Jobbets token sparas inte i .git/config, som granskaren kan läsa (T295, R34).
           persist-credentials: false
 
+      # Skriptet för betrodd text och listan över betrodda avsändare tas från main, inte från
+      # PR:en, så att en PR inte kan ändra sin egen kontroll (T309, research R47 punkt 3).
+      # actions/checkout checkar bara ut i arbetskatalogen, så main ligger i en underkatalog
+      # som inte hör till PR:en.
+      - name: Checka ut main för skriptet om betrodd text
+        if: env.HAR_TOKEN == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          path: main-skript
+          persist-credentials: false
+
+      # Har PR:ens författare eller någon som har kommenterat eller granskat den en obetrodd
+      # avsändare hoppas granskningen över (R47 punkt 3). Skriptet svarar 0 när all text är
+      # betrodd och 3 med skälet annars. Ett annat svar är ett fel och fäller steget.
+      - name: Har PR:en bara text från betrodda avsändare?
+        id: betrodd
+        if: env.HAR_TOKEN == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          KOD=0
+          SKALET=$(python3 main-skript/scripts/betrodd_text.py granskas "$PR") || KOD=$?
+          if [ "$KOD" -eq 0 ]; then
+            echo "betrodd=true" >> "$GITHUB_OUTPUT"
+          elif [ "$KOD" -eq 3 ]; then
+            echo "::notice::$SKALET"
+            echo "betrodd=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "$SKALET"
+            exit "$KOD"
+          fi
+
       # Med bubblewrap kör Claude Code underprocesserna i ett eget PID-namnrum, så att de inte
       # kan läsa granskarens miljö genom /proc. Stegen är desamma som action:en kör själv
       # när allowed_non_write_users används: paketen, och sysctl-raden som låter en vanlig
@@ -81,7 +118,7 @@ jobs:
 
       - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1
         if: >-
-          env.HAR_TOKEN == 'true' &&
+          env.HAR_TOKEN == 'true' && steps.betrodd.outputs.betrodd == 'true' &&
           (steps.isolering.outcome == 'success' ||
           github.event.pull_request.user.login != 'dj-piggvar-agent[bot]')
         with:
@@ -101,6 +138,11 @@ jobs:
           prompt: |
             Du granskar PR #${{ github.event.pull_request.number }} i ${{ github.repository }},
             commit ${{ github.event.pull_request.head.sha }}. PR:en är utcheckad i arbetskatalogen.
+            Katalogen main-skript/ är en utcheckning av main och hör inte till PR:en.
+            Läs PR:ens titel, text, kommentarer och granskningar med
+            `python3 main-skript/scripts/betrodd_text.py pr ${{ github.event.pull_request.number }}`
+            och en issue med `python3 main-skript/scripts/betrodd_text.py issue <nummer>`.
+            Skriptet utelämnar text från andra än ägaren och projektets botar (research R47).
             CI och CodeScene körs samtidigt som du granskar. Läs deras läge med
             `gh pr checks` sist, precis innan du postar, och skriv det i sammanfattningen.
             Statusen Ägarens godkännande är röd på PR:er från dj-piggvar-agent tills ägaren
@@ -114,13 +156,15 @@ jobs:
           # inloggningar i hemkatalogen nekas var för sig. Hela hemkatalogen går inte att
           # neka: utcheckningen ligger i den, och Claude Code sparar långa verktygssvar i
           # ~/.claude och läser dem därifrån. git --output skriver en fil var som helst, och
-          # git diff --no-index läser två filer var som helst (R34, T205).
+          # git diff --no-index läser två filer var som helst (R34, T205). PR:en och issues
+          # läses med skriptet för betrodd text från main, inte med gh pr view eller gh issue
+          # view (T309, research R47 punkt 3).
           claude_args: |
             --model claude-opus-5-5
             --max-turns 80
             --permission-mode default
             --disallowedTools "Read(//proc/**),Read(//sys/**),Read(//home/runner/work/_temp/**),Read(//home/runner/.gitconfig),Read(//home/runner/.git-credentials),Read(//home/runner/.netrc),Read(//home/runner/.config/**),Read(//home/runner/.ssh/**),Bash(git *--output*),Bash(git *--no-index*)"
-            --allowedTools "Read(./**),Glob,Grep,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checks:*),Bash(gh pr comment:*),Bash(gh issue view:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),mcp__github_inline_comment__create_inline_comment"
+            --allowedTools "Read(./**),Glob,Grep,Bash(python3 main-skript/scripts/betrodd_text.py pr:*),Bash(python3 main-skript/scripts/betrodd_text.py issue:*),Bash(gh pr diff:*),Bash(gh pr checks:*),Bash(gh pr comment:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),mcp__github_inline_comment__create_inline_comment"
 
       - name: Ta bort etiketten granska-igen
         if: always() && github.event.action == 'labeled'

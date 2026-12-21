@@ -4,13 +4,20 @@ Jämför skärmbilderna i `--fore` (main) och `--efter` (PR:en), kopierar ändra
 och flöden till `--ut` och skriver PR-kommentaren `kommentar.md`. Bilderna länkas från
 `--bas-url`, där arbetsflödet publicerar `--ut`.
 
+Bilderna och videorna kommer från jobbet som kör PR:ens kod, och kommentaren börjar med en
+känd markör, så den räknas som betrodd text. Därför godtas bara filnamn i känt format, och ett
+annat namn ger ett fel innan något kopieras eller skrivs (T316, spec 002 US6 scenario 9,
+research R47 punkt 4).
+
     uv run python scripts/granskning.py --fore granskning/fore --efter granskning/efter \
         --ut publicera --bas-url https://raw.githubusercontent.com/... --kortsha abc1234
 """
 
 import argparse
+import re
 import shutil
 import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -19,6 +26,10 @@ from PIL import Image, ImageChops
 MARKOR = "<!-- visuell-granskning -->"
 TROSKEL_PIXEL = 24  # skillnad per färgkanal som räknas som ändrad
 TROSKEL_ANDEL = 0.0005  # andel ändrade pixlar innan en sida räknas som ändrad
+# Ett scenario-id, sidnamn eller videonamn: små bokstäver och siffror, med - eller _ emellan.
+NAMNET = re.compile(r"[a-z0-9]+(?:[_-][a-z0-9]+)*")
+# Katalogerna från PR:ens jobb, och filändelsen som filerna där ska ha.
+KATALOGERNA = (("sidor", ".png"), ("bevis", ".png"), ("video", ".webm"))
 
 
 @dataclass(frozen=True)
@@ -72,36 +83,63 @@ def _avsnitt_bevis(efter: Path, ut: Path, bas_url: str) -> list[str]:
     return [*rader, ""]
 
 
-def _cell(bilder: dict[str, Path], namn: str, del_: str, ut: Path, bas_url: str) -> str:
+@dataclass(frozen=True)
+class Publicering:
+    """Katalogen som publiceras och adressen där den syns."""
+
+    ut: Path
+    bas_url: str
+
+
+def _cell(bilder: dict[str, Path], namn: str, del_: str, publicering: Publicering) -> str:
     if namn not in bilder:
         return "–"
-    shutil.copy(bilder[namn], ut / "sidor" / f"{del_}-{namn}")
-    return _bild(f"{bas_url}/sidor/{del_}-{namn}", f"{del_} {namn}", 360)
+    shutil.copy(bilder[namn], publicering.ut / "sidor" / f"{del_}-{namn}")
+    return _bild(f"{publicering.bas_url}/sidor/{del_}-{namn}", f"{del_} {namn}", 360)
 
 
-def _avsnitt_sidor(fore: Path, efter: Path, ut: Path, bas_url: str) -> list[str]:
-    fore_bilder = {f.name: f for f in (fore / "sidor").glob("*.png")}
-    efter_bilder = {f.name: f for f in (efter / "sidor").glob("*.png")}
-    resultat = [
+def _sidorna(katalog: Path) -> dict[str, Path]:
+    return {fil.name: fil for fil in (katalog / "sidor").glob("*.png")}
+
+
+def _tabellen_med_andrade(
+    andrade: list[Jamforelse], fore: Path, efter: Path, publicering: Publicering
+) -> list[str]:
+    (publicering.ut / "sidor").mkdir(exist_ok=True)
+    fore_bilder, efter_bilder = _sidorna(fore), _sidorna(efter)
+    rader = ["| Sida | Före (main) | Efter (PR) |", "|---|---|---|"]
+    for r in andrade:
+        fore_cell = _cell(fore_bilder, r.namn, "fore", publicering)
+        efter_cell = _cell(efter_bilder, r.namn, "efter", publicering)
+        etikett = f"`{r.namn.removesuffix('.png')}` ({r.status}, {r.andel:.1%})"
+        rader.append(f"| {etikett} | {fore_cell} | {efter_cell} |")
+    return rader
+
+
+def _raden_med_oforandrade(resultat: list[Jamforelse]) -> list[str]:
+    oforandrade = [r.namn.removesuffix(".png") for r in resultat if r.status == "oförändrad"]
+    if not oforandrade:
+        return []
+    return ["", "Oförändrade: " + ", ".join(f"`{n}`" for n in oforandrade)]
+
+
+def _jamfor_sidorna(fore: Path, efter: Path) -> list[Jamforelse]:
+    fore_bilder, efter_bilder = _sidorna(fore), _sidorna(efter)
+    return [
         jamfor(fore_bilder.get(namn), efter_bilder.get(namn), namn)
         for namn in sorted(set(fore_bilder) | set(efter_bilder))
     ]
+
+
+def _avsnitt_sidor(fore: Path, efter: Path, publicering: Publicering) -> list[str]:
+    resultat = _jamfor_sidorna(fore, efter)
     andrade = [r for r in resultat if r.status != "oförändrad"]
     rader = ["### Sidor som skiljer sig från main", ""]
     if andrade:
-        (ut / "sidor").mkdir(exist_ok=True)
-        rader += ["| Sida | Före (main) | Efter (PR) |", "|---|---|---|"]
-        for r in andrade:
-            fore_cell = _cell(fore_bilder, r.namn, "fore", ut, bas_url)
-            efter_cell = _cell(efter_bilder, r.namn, "efter", ut, bas_url)
-            etikett = f"`{r.namn.removesuffix('.png')}` ({r.status}, {r.andel:.1%})"
-            rader.append(f"| {etikett} | {fore_cell} | {efter_cell} |")
+        rader += _tabellen_med_andrade(andrade, fore, efter, publicering)
     else:
         rader.append("Inga sidor ser annorlunda ut än i main.")
-    oforandrade = [r.namn.removesuffix(".png") for r in resultat if r.status == "oförändrad"]
-    if oforandrade:
-        rader += ["", "Oförändrade: " + ", ".join(f"`{n}`" for n in oforandrade)]
-    return [*rader, ""]
+    return [*rader, *_raden_med_oforandrade(resultat), ""]
 
 
 def _avsnitt_floden(efter: Path, ut: Path, bas_url: str) -> list[str]:
@@ -118,11 +156,36 @@ def _avsnitt_floden(efter: Path, ut: Path, bas_url: str) -> list[str]:
     return [*rader, "Originalvideorna finns under *Artifacts* i körningen."]
 
 
+def _ar_kant_namn(namnet: str, filandelse: str) -> bool:
+    utan_andelse = namnet.removesuffix(filandelse)
+    return namnet.endswith(filandelse) and NAMNET.fullmatch(utan_andelse) is not None
+
+
+def _filerna(katalog: Path) -> list[Path]:
+    """Alla filer i katalogen, också i underkataloger, så att ett namn med `/` syns."""
+    return sorted(fil for fil in katalog.rglob("*") if fil.is_file())
+
+
+def _kontrollera_katalogen(katalog: Path, filandelse: str) -> None:
+    for fil in _filerna(katalog):
+        namnet = fil.relative_to(katalog).as_posix()
+        if not _ar_kant_namn(namnet, filandelse):
+            raise ValueError(f"namn i fel format i {katalog}: {namnet}")
+
+
+def kontrollera_namnen(fore: Path, efter: Path) -> None:
+    """Ett `ValueError` som namnger den första filen vars namn inte har känt format."""
+    for bas in (fore, efter):
+        for del_, filandelse in KATALOGERNA:
+            _kontrollera_katalogen(bas / del_, filandelse)
+
+
 def sammanstall(fore: Path, efter: Path, ut: Path, bas_url: str, kortsha: str) -> str:
+    kontrollera_namnen(fore, efter)
     ut.mkdir(parents=True, exist_ok=True)
     rader = [MARKOR, "## Visuellt granskningsunderlag", "", f"Commit `{kortsha}`.", ""]
     rader += _avsnitt_bevis(efter, ut, bas_url)
-    rader += _avsnitt_sidor(fore, efter, ut, bas_url)
+    rader += _avsnitt_sidor(fore, efter, Publicering(ut, bas_url))
     rader += _avsnitt_floden(efter, ut, bas_url)
     return "\n".join(rader) + "\n"
 
@@ -135,9 +198,12 @@ def main() -> None:
     tolk.add_argument("--bas-url", required=True)
     tolk.add_argument("--kortsha", required=True)
     argument = tolk.parse_args()
-    text = sammanstall(
-        argument.fore, argument.efter, argument.ut, argument.bas_url, argument.kortsha
-    )
+    try:
+        text = sammanstall(
+            argument.fore, argument.efter, argument.ut, argument.bas_url, argument.kortsha
+        )
+    except ValueError as fel:
+        sys.exit(f"granskning.py: {fel}")
     (argument.ut / "kommentar.md").write_text(text, encoding="utf-8")
     print(text)
 

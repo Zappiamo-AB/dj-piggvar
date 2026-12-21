@@ -1,0 +1,505 @@
+"""Text från betrodda avsändare (T309, spec 002 US6, research R47).
+
+Agenterna läser issues, PR-texter och kommentarer med det här skriptet, inte med `gh` direkt.
+Text från en avsändare som inte står i `config/betrodda.toml` ersätts med en rad som säger att
+den är utelämnad och namnger avsändaren. En avsändare räknas på sitt inloggningsnamn hos
+GitHub, inte på commitens författare, som går att förfalska.
+
+    uv run python scripts/betrodd_text.py issue 12   # issuen med kommentarerna
+    uv run python scripts/betrodd_text.py pr 12      # PR:en med commits, kommentarer, granskningar
+    python3 scripts/betrodd_text.py granskas 12      # 0 när all text är betrodd, annars 3 och skäl
+    python3 scripts/betrodd_text.py hook             # PreToolUse-hook, anropet som JSON på stdin
+
+Listan läses bredvid skriptet (`LISTAN`), så jobbet `granska` får listan från `main` när det
+kör skriptet från sin utcheckning av `main` (R47 punkt 3).
+
+Hooken nekar `gh`-kommandon och `WebFetch`-anrop som läser sådan text direkt, och hänvisar hit
+(R47 punkt 2). Hooken körs med datorns `python3` (3.9), så modulen använder bara
+standardbiblioteket och ingen syntax från senare versioner. `tomllib` (3.11) hämtas först när
+listan läses, vilket hooken inte gör.
+"""
+
+from __future__ import annotations
+
+import argparse
+import importlib
+import json
+import re
+import shlex
+import subprocess
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+LISTAN = Path(__file__).resolve().parents[1] / "config" / "betrodda.toml"
+REPOT = "repos/{owner}/{repo}"
+
+TILLAT = 0
+NEKA = 2  # hooken nekar anropet
+OBETRODD = 3  # `granskas`: PR:en har text från en obetrodd avsändare
+
+UTELAMNAD = "*Texten är utelämnad: den är från en obetrodd avsändare ({avsandare}).*"
+OKAND_AVSANDARE = "en borttagen användare"
+
+
+# --- Listan ----------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Betrodda:
+    """De betrodda avsändarna (R47 punkt 1).
+
+    `avsandare` är betrodda för all text. `med_markor` är betrodda bara för en kommentar som
+    börjar med en av `markorer`, och för radkommentarer och granskningar med tom text.
+    """
+
+    avsandare: frozenset[str]
+    med_markor: frozenset[str]
+    markorer: tuple[str, ...]
+
+
+def las_betrodda(fil: Path = LISTAN) -> Betrodda:
+    """Listan i `config/betrodda.toml`. Kräver Python 3.11 eller senare, till exempel med `uv`.
+
+    `tomllib` hämtas här och inte överst i filen, eftersom hooken körs med Python 3.9, där
+    modulen saknas."""
+    tomllib = importlib.import_module("tomllib")
+    with fil.open("rb") as innehall:
+        listan = tomllib.load(innehall)
+    return Betrodda(
+        avsandare=frozenset(listan["avsandare"]),
+        med_markor=frozenset(listan["med_markor"]),
+        markorer=tuple(listan["markorer"]),
+    )
+
+
+# --- Svaren från GitHub ------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class IssueSvaren:
+    """Svaren från `issues/<n>` och `issues/<n>/comments`."""
+
+    issue: dict[str, Any]
+    kommentarer: list[dict[str, Any]]
+
+
+@dataclass(frozen=True)
+class PrSvaren:
+    """Svaren från `pulls/<n>`, `issues/<n>/comments`, `pulls/<n>/reviews`,
+    `pulls/<n>/comments` (radkommentarerna) och `pulls/<n>/commits`."""
+
+    pr: dict[str, Any]
+    kommentarer: list[dict[str, Any]]
+    granskningar: list[dict[str, Any]]
+    radkommentarer: list[dict[str, Any]]
+    commits: list[dict[str, Any]]
+
+
+@dataclass(frozen=True)
+class Inlagg:
+    """En kommentar, granskning eller radkommentar. `utan_markor` är sant när en avsändare i
+    `med_markor` är betrodd för inlägget utan markör."""
+
+    slag: str
+    avsandare: str | None
+    text: str
+    utan_markor: bool = False
+
+
+def _avsandaren(svar: dict[str, Any]) -> str | None:
+    """Inloggningsnamnet. GitHub ger `null` för en borttagen användare."""
+    anvandaren = svar.get("user") or {}
+    login = anvandaren.get("login")
+    return None if login is None else str(login)
+
+
+def _texten(svar: dict[str, Any]) -> str:
+    return str(svar.get("body") or "")
+
+
+def _kommentaren(svar: dict[str, Any]) -> Inlagg:
+    return Inlagg("Kommentar", _avsandaren(svar), _texten(svar))
+
+
+def _granskningen(svar: dict[str, Any]) -> Inlagg:
+    """Granskningen som GitHub skapar runt radkommentarer har tom text (R47 punkt 1)."""
+    texten = _texten(svar)
+    slag = f"Granskning ({svar.get('state', '')})"
+    return Inlagg(slag, _avsandaren(svar), texten, utan_markor=texten.strip() == "")
+
+
+def _radkommentaren(svar: dict[str, Any]) -> Inlagg:
+    """Radkommentarer från `med_markor` är betrodda utan markör (R47 punkt 1)."""
+    platsen = f"`{svar.get('path', '')}`, rad {svar.get('line')}"
+    texten = f"{platsen}:\n{_texten(svar)}"
+    return Inlagg("Radkommentar", _avsandaren(svar), texten, utan_markor=True)
+
+
+# --- Vem är betrodd ----------------------------------------------------------------
+
+
+def _ar_betrott(inlagg: Inlagg, betrodda: Betrodda) -> bool:
+    if inlagg.avsandare in betrodda.avsandare:
+        return True
+    if inlagg.avsandare not in betrodda.med_markor:
+        return False
+    return inlagg.utan_markor or inlagg.text.startswith(betrodda.markorer)
+
+
+def _ar_betrodd_forfattare(svar: dict[str, Any], betrodda: Betrodda) -> bool:
+    """Titeln, texten och commit-meddelandena är författarens. Ingen markör gäller för dem."""
+    return _avsandaren(svar) in betrodda.avsandare
+
+
+def _namnet(avsandare: str | None) -> str:
+    return OKAND_AVSANDARE if avsandare is None else avsandare
+
+
+def _utelamnad(avsandare: str | None) -> str:
+    return UTELAMNAD.format(avsandare=_namnet(avsandare))
+
+
+# --- Texten ------------------------------------------------------------------------
+
+
+def _inlagget(inlagg: Inlagg, betrodda: Betrodda) -> list[str]:
+    rubrik = f"### {inlagg.slag} från {_namnet(inlagg.avsandare)}"
+    text = inlagg.text if _ar_betrott(inlagg, betrodda) else _utelamnad(inlagg.avsandare)
+    return [rubrik, "", text, ""]
+
+
+def _avsnitt(rubrik: str, inlaggen: list[Inlagg], betrodda: Betrodda) -> list[str]:
+    if not inlaggen:
+        return []
+    rader = [f"## {rubrik}", ""]
+    for inlagg in inlaggen:
+        rader += _inlagget(inlagg, betrodda)
+    return rader
+
+
+def _huvudet(slag: str, svar: dict[str, Any], betrodda: Betrodda) -> list[str]:
+    """Rubriken med titeln och texten, eller en rad om att de är utelämnade."""
+    avsandare = _avsandaren(svar)
+    forfattaren = f"Författare: {_namnet(avsandare)}"
+    if not _ar_betrodd_forfattare(svar, betrodda):
+        return [f"# {slag} #{svar.get('number')}", forfattaren, "", _utelamnad(avsandare), ""]
+    titeln = f"# {slag} #{svar.get('number')}: {svar.get('title') or ''}"
+    return [titeln, forfattaren, "", _texten(svar), ""]
+
+
+def _commitsen(svaren: PrSvaren, betrodda: Betrodda) -> list[str]:
+    """Commit-meddelandena räknas som PR-författarens, eftersom commitens författare går att
+    förfalska (R47 punkt 1)."""
+    if not svaren.commits or not _ar_betrodd_forfattare(svaren.pr, betrodda):
+        return []
+    rader = ["## Commits", ""]
+    for commit in svaren.commits:
+        rader += [f"### {str(commit.get('sha', ''))[:7]}", "", commit["commit"]["message"], ""]
+    return rader
+
+
+def _text(rader: list[str]) -> str:
+    return "\n".join(rader).rstrip() + "\n"
+
+
+def issue_text(svaren: IssueSvaren, betrodda: Betrodda) -> str:
+    """Issuen med kommentarerna. Text från en obetrodd avsändare är utelämnad."""
+    kommentarerna = [_kommentaren(svar) for svar in svaren.kommentarer]
+    return _text(
+        [
+            *_huvudet("Issue", svaren.issue, betrodda),
+            *_avsnitt("Kommentarer", kommentarerna, betrodda),
+        ]
+    )
+
+
+def _pr_ens_inlagg(svaren: PrSvaren) -> dict[str, list[Inlagg]]:
+    return {
+        "Kommentarer": [_kommentaren(svar) for svar in svaren.kommentarer],
+        "Granskningar": [_granskningen(svar) for svar in svaren.granskningar],
+        "Radkommentarer": [_radkommentaren(svar) for svar in svaren.radkommentarer],
+    }
+
+
+def pr_text(svaren: PrSvaren, betrodda: Betrodda) -> str:
+    """PR:en med commits, kommentarer, granskningar och radkommentarer. Text från en obetrodd
+    avsändare är utelämnad."""
+    rader = [*_huvudet("PR", svaren.pr, betrodda), *_commitsen(svaren, betrodda)]
+    for rubrik, inlaggen in _pr_ens_inlagg(svaren).items():
+        rader += _avsnitt(rubrik, inlaggen, betrodda)
+    return _text(rader)
+
+
+def _obetrodda_avsandare(svaren: PrSvaren, betrodda: Betrodda) -> list[str]:
+    obetrodda = [
+        _namnet(inlagg.avsandare)
+        for inlaggen in _pr_ens_inlagg(svaren).values()
+        for inlagg in inlaggen
+        if not _ar_betrott(inlagg, betrodda)
+    ]
+    if not _ar_betrodd_forfattare(svaren.pr, betrodda):
+        obetrodda.append(_namnet(_avsandaren(svaren.pr)))
+    return sorted(set(obetrodda))
+
+
+def skal_att_inte_granska(svaren: PrSvaren, betrodda: Betrodda) -> str | None:
+    """`None` när författaren och alla som har kommenterat eller granskat PR:en är betrodda,
+    annars skälet att agentgranskningen i CI hoppas över (R47 punkt 3)."""
+    obetrodda = _obetrodda_avsandare(svaren, betrodda)
+    if not obetrodda:
+        return None
+    return (
+        f"PR:en har text från en obetrodd avsändare ({', '.join(obetrodda)}), så "
+        "agentgranskningen i CI hoppas över. Granska PR:en med /granska-pr i en lokal session."
+    )
+
+
+# --- Hämtningen från GitHub ----------------------------------------------------------
+
+
+def _gh(*argument: str) -> str:
+    return subprocess.run(("gh", *argument), check=True, capture_output=True, text=True).stdout
+
+
+def _ett_svar(sokvag: str) -> dict[str, Any]:
+    svaret: dict[str, Any] = json.loads(_gh("api", f"{REPOT}/{sokvag}"))
+    return svaret
+
+
+def _alla_sidor(sokvag: str) -> list[dict[str, Any]]:
+    """Alla sidor från `gh api --paginate --slurp`, ihopslagna till en lista."""
+    sidorna = json.loads(_gh("api", "--paginate", "--slurp", f"{REPOT}/{sokvag}"))
+    return [svar for sida in sidorna for svar in sida]
+
+
+def hamta_issue(nummer: int) -> IssueSvaren:
+    return IssueSvaren(
+        issue=_ett_svar(f"issues/{nummer}"),
+        kommentarer=_alla_sidor(f"issues/{nummer}/comments"),
+    )
+
+
+def hamta_pr(nummer: int) -> PrSvaren:
+    return PrSvaren(
+        pr=_ett_svar(f"pulls/{nummer}"),
+        kommentarer=_alla_sidor(f"issues/{nummer}/comments"),
+        granskningar=_alla_sidor(f"pulls/{nummer}/reviews"),
+        radkommentarer=_alla_sidor(f"pulls/{nummer}/comments"),
+        commits=_alla_sidor(f"pulls/{nummer}/commits"),
+    )
+
+
+# --- Hooken (R47 punkt 2) ------------------------------------------------------------
+
+HANVISNINGEN = (
+    "Kommandot läser text som kan komma från obetrodda avsändare (spec 002 US6, research R47 "
+    "punkt 2). Läs issues och PR:er med `uv run python scripts/betrodd_text.py issue <nummer>` "
+    "eller `uv run python scripts/betrodd_text.py pr <nummer>`, som utelämnar text från andra "
+    "än ägaren och projektets botar. `gh pr view` och `gh issue view` med `--json` och fält "
+    "som inte är text, till exempel `number,state,headRefName`, går också."
+)
+
+# `gh pr view`, `gh issue list` och de andra som visar titlar och texter utan `--json`.
+LASANDE_KOMMANDON = frozenset(
+    {
+        ("pr", "view"),
+        ("pr", "list"),
+        ("pr", "status"),
+        ("issue", "view"),
+        ("issue", "list"),
+        ("issue", "status"),
+    }
+)
+TEXTFALTEN = frozenset({"title", "body", "comments", "reviews", "latestReviews", "commits"})
+KOMMENTARSFLAGGOR = frozenset({"-c", "--comments"})
+# Ändpunkter i `gh api` som ger issues, PR:er, kommentarer, granskningar, sökning och GraphQL.
+API_MED_TEXT = re.compile(r"(^|/)(issues|pulls|comments|reviews|search|graphql)(/|\?|$)")
+SKRIVANDE_METODER = frozenset({"POST", "PATCH", "PUT", "DELETE"})
+METODFLAGGOR = frozenset({"-X", "--method"})
+# Flaggor i `gh api` som tar ett värde, så att värdet inte tas för ändpunkten.
+API_FLAGGOR_MED_VARDE = frozenset(
+    {
+        *METODFLAGGOR,
+        *("-f", "--raw-field", "-F", "--field", "-H", "--header", "-q", "--jq"),
+        *("-t", "--template", "--input", "--hostname", "--cache", "-p", "--preview"),
+    }
+)
+# Ett kommando delas vid ;, &, |, radbrytningar, parenteser, backticks och $( ).
+SKILJETECKEN = re.compile(r"\$\(|[;&|\n()`]")
+GITHUB_SIDA_MED_TEXT = re.compile(
+    r"^https?://(www\.)?github\.com/[^/]+/[^/]+/(issues|pull|pulls|discussions)([/?#]|$)"
+)
+GITHUBS_API = re.compile(r"^https?://api\.github\.com/(?P<sokvag>.*)$")
+
+
+def _orden(delkommando: str) -> list[str]:
+    try:
+        return shlex.split(delkommando)
+    except ValueError:
+        return delkommando.split()
+
+
+def _gh_argumenten(orden: list[str]) -> list[str] | None:
+    """Argumenten efter `gh`, eller `None` när delkommandot inte kör `gh`."""
+    for plats, ordet in enumerate(orden):
+        if ordet == "gh" or ordet.endswith("/gh"):
+            return orden[plats + 1 :]
+    return None
+
+
+def _json_falten(argument: list[str]) -> list[str] | None:
+    """Fälten i `--json`, eller `None` när flaggan saknas."""
+    for plats, ordet in enumerate(argument):
+        if ordet.startswith("--json="):
+            return ordet.split("=", 1)[1].split(",")
+        if ordet == "--json":
+            return argument[plats + 1].split(",") if plats + 1 < len(argument) else []
+    return None
+
+
+def _visar_text(argument: list[str]) -> bool:
+    """Sant för `gh pr view` och de andra utan `--json`, med ett textfält eller `--comments`."""
+    falten = _json_falten(argument)
+    if falten is None or KOMMENTARSFLAGGOR.intersection(argument):
+        return True
+    return bool(TEXTFALTEN.intersection(falten))
+
+
+def _api_adressen(argument: list[str]) -> str | None:
+    """Ändpunkten i `gh api`: det första argumentet som inte är en flagga eller dess värde."""
+    hoppa_over = False
+    for ordet in argument:
+        if hoppa_over:
+            hoppa_over = False
+        elif ordet in API_FLAGGOR_MED_VARDE:
+            hoppa_over = True
+        elif not ordet.startswith("-"):
+            return ordet
+    return None
+
+
+def _metoden_i_flaggan(ordet: str, nasta: str) -> str:
+    """Metoden när `ordet` är en metodflagga, annars en tom sträng."""
+    if ordet in METODFLAGGOR:
+        return nasta
+    if ordet.startswith("--method="):
+        return ordet.split("=", 1)[1]
+    return ""
+
+
+def _api_metoden(argument: list[str]) -> str:
+    """Metoden i `-X POST`, `--method POST` eller `--method=POST`. Utan flaggan GET."""
+    nasta_ord = [*argument[1:], ""]  # ordet efter varje ord, så att -X POST hittas
+    for plats, ordet in enumerate(argument):
+        metoden = _metoden_i_flaggan(ordet, nasta_ord[plats])
+        if metoden:
+            return metoden.upper()
+    return "GET"
+
+
+def _api_laser_text(argument: list[str]) -> bool:
+    """Sant när `gh api` läser en ändpunkt med text. Att skriva, till exempel en kommentar med
+    `-X POST`, är tillåtet, men inte GraphQL, där en läsning också är en POST."""
+    adressen = _api_adressen(argument)
+    if adressen is None or not API_MED_TEXT.search(adressen):
+        return False
+    return adressen == "graphql" or _api_metoden(argument) not in SKRIVANDE_METODER
+
+
+def _gh_laser_text(argument: list[str]) -> bool:
+    if argument[:1] == ["api"]:
+        return _api_laser_text(argument[1:])
+    if argument[:1] == ["search"]:
+        return True
+    if tuple(argument[:2]) in LASANDE_KOMMANDON:
+        return _visar_text(argument[2:])
+    return False
+
+
+def _kommandot_laser_text(kommando: str) -> bool:
+    for delkommando in SKILJETECKEN.split(kommando):
+        argumenten = _gh_argumenten(_orden(delkommando))
+        if argumenten is not None and _gh_laser_text(argumenten):
+            return True
+    return False
+
+
+def _adressen_har_text(adress: str) -> bool:
+    if GITHUB_SIDA_MED_TEXT.match(adress):
+        return True
+    api = GITHUBS_API.match(adress)
+    return api is not None and API_MED_TEXT.search(api.group("sokvag")) is not None
+
+
+def skal_att_neka(anrop: dict[str, Any]) -> str | None:
+    """Skälet att hooken nekar anropet, eller `None` när det tillåts."""
+    indata = anrop.get("tool_input") or {}
+    verktyget = anrop.get("tool_name")
+    if verktyget == "Bash" and _kommandot_laser_text(str(indata.get("command", ""))):
+        return HANVISNINGEN
+    if verktyget == "WebFetch" and _adressen_har_text(str(indata.get("url", ""))):
+        return HANVISNINGEN
+    return None
+
+
+# --- Kommandona ----------------------------------------------------------------------
+
+
+def _kor_hook() -> int:
+    """Claude Code skickar anropet som JSON. 0 tillåter, 2 nekar med skälet på standard fel."""
+    try:
+        anrop = json.load(sys.stdin)
+    except ValueError:
+        print("betrodd_text.py: anropet är inte JSON, så det nekas.", file=sys.stderr)
+        return NEKA
+    skalet = skal_att_neka(anrop) if isinstance(anrop, dict) else None
+    if skalet is None:
+        return TILLAT
+    print(skalet, file=sys.stderr)
+    return NEKA
+
+
+def _kor_issue(nummer: int) -> int:
+    print(issue_text(hamta_issue(nummer), las_betrodda()), end="")
+    return 0
+
+
+def _kor_pr(nummer: int) -> int:
+    print(pr_text(hamta_pr(nummer), las_betrodda()), end="")
+    return 0
+
+
+def _kor_granskas(nummer: int) -> int:
+    skalet = skal_att_inte_granska(hamta_pr(nummer), las_betrodda())
+    if skalet is None:
+        print("All text i PR:en är från betrodda avsändare.")
+        return 0
+    print(skalet)
+    return OBETRODD
+
+
+def tolken() -> argparse.ArgumentParser:
+    tolk = argparse.ArgumentParser(description="Text från betrodda avsändare (research R47).")
+    kommandon = tolk.add_subparsers(dest="kommandot", required=True)
+    for namn, hjalp in (
+        ("issue", "issuen med kommentarerna"),
+        ("pr", "PR:en med commits, kommentarer och granskningar"),
+        ("granskas", "0 när all text i PR:en är betrodd, annars 3 och skälet"),
+    ):
+        kommandon.add_parser(namn, help=hjalp).add_argument("nummer", type=int)
+    kommandon.add_parser("hook", help="PreToolUse-hook, anropet som JSON på standard in")
+    return tolk
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = tolken().parse_args(argv)
+    if args.kommandot == "hook":
+        return _kor_hook()
+    kor = {"issue": _kor_issue, "pr": _kor_pr, "granskas": _kor_granskas}[args.kommandot]
+    return kor(args.nummer)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

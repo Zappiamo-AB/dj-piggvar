@@ -120,6 +120,9 @@ SKYDDADE_FILER = (
     "scripts/agentprofil.py",
     "scripts/subagentskydd.py",
     "scripts/omradesskydd.py",
+    # Listan över betrodda avsändare och skriptet som läser den (T309, research R47 punkt 1).
+    "config/betrodda.toml",
+    "scripts/betrodd_text.py",
     # Verktygens konfiguration: ruff, mypy, import-linter, täckning, Biome, tsc och `make check`.
     "pyproject.toml",
     "biome.json",

@@ -2,6 +2,8 @@
 # constitution: Arbetsflöde). Bevis per acceptansscenario, skärmbilder före (main) och efter (PR)
 # på dator och mobil, och video av flödena. Bilderna publiceras på grenen `granskning` och visas
 # i en kommentar.
+# Jobbet som kör PR:ens kod (underlag) får bara läsa. Ett annat jobb (publicera) kör skriptet
+# från main, publicerar bilderna och skriver kommentaren (T316, research R47 punkt 4).
 name: Granskning
 
 on:
@@ -37,9 +39,9 @@ on:
       - "agent/**"
       - "scripts/sajtandring.py"
 
+# Skrivrätterna står på jobben publicera och stadning.
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: granskning-${{ github.event.pull_request.number }}
@@ -50,14 +52,20 @@ env:
   DJPIGGVAR_FORETAG: tests/data/foretag.toml
 
 jobs:
+  # Kör PR:ens kod: end-to-end efter (PR:en) och skärmbilderna före (main). Jobbet får bara
+  # läsa, sparar inte jobbets token i utcheckningen och lämnar bilderna och videorna som
+  # artefakten granskning-pr-<nummer> till jobbet publicera (T316, research R47 punkt 4).
   underlag:
     if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 45  # e2e i Chromium och Firefox före och efter; yttre gräns (T255)
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
         with:
           version: "0.14.0"  # samma som required-version i pyproject.toml (R44)
@@ -69,8 +77,6 @@ jobs:
       - run: uv sync --locked
       - run: npm ci
       - uses: ./.github/actions/playwright
-      - name: ffmpeg för GIF
-        run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
 
       - name: Bygg main (före)
         run: |
@@ -91,26 +97,76 @@ jobs:
           GRANSKNING_DIST: dist-fore
         run: uv run pytest tests/e2e/test_granskning.py -k skarmbilder -q
 
+      # Jobbet publicera hämtar artefakten. Den sparas också när ett steg fallerar, så att
+      # videorna och bilderna går att läsa under *Artifacts*.
+      - name: Spara videor och bilder
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: granskning-pr-${{ github.event.pull_request.number }}
+          path: granskning/
+          retention-days: 14
+
+  # Publicerar bilderna på grenen granskning och skriver kommentaren (T316, research R47 punkt
+  # 4). Jobbet checkar inte ut PR:ens kod: scripts/granskning.py och beroendena tas från main,
+  # och bilderna och videorna i artefakten är data. Skriptet godtar bara filnamn i känt format
+  # och fallerar på ett annat, eftersom kommentaren börjar med en känd markör och räknas som
+  # betrodd text (R47 punkt 1). uv körs utan cache, eftersom underlag kör PR:ens kod och kan
+  # ha skrivit cachen.
+  publicera:
+    needs: underlag
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+        with:
+          version: "0.14.0"  # samma som required-version i pyproject.toml (R44)
+          enable-cache: false
+      - run: uv sync --locked
+      - name: ffmpeg för GIF
+        run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Hämta bilderna och videorna från jobbet underlag
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: granskning-pr-${{ github.event.pull_request.number }}
+          path: granskning
+
       - name: Sammanställ
         id: sammanstall
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          SHA=$(git rev-parse --short "${{ github.event.pull_request.head.sha }}")
+          SHA="${HEAD_SHA:0:7}"
           MAPP="pr-$PR/$SHA"
           BAS="https://raw.githubusercontent.com/${{ github.repository }}/granskning/$MAPP"
           uv run python scripts/granskning.py --fore granskning/fore --efter granskning/efter \
             --ut "publicera/$MAPP" --bas-url "$BAS" --kortsha "$SHA" > /dev/null
           echo "mapp=$MAPP" >> "$GITHUB_OUTPUT"
 
+      # Jobbets token sparas i utcheckningen först här, efter att bilderna och videorna har
+      # behandlats, eftersom den behövs för att pusha grenen granskning.
+      - name: Checka ut main för publiceringen
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          path: publicering
+
       - name: Publicera bilderna på grenen granskning
+        working-directory: publicering
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if git fetch -q origin granskning; then
-            git worktree add ../publicering origin/granskning
-            cd ../publicering && git switch -q -c granskning
+            git switch -q -c granskning FETCH_HEAD
           else
-            git worktree add --detach ../publicering
-            cd ../publicering && git switch -q --orphan granskning
+            git switch -q --orphan granskning
           fi
           mkdir -p "${{ steps.sammanstall.outputs.mapp }}"
           cp -R "$GITHUB_WORKSPACE/publicera/${{ steps.sammanstall.outputs.mapp }}/." "${{ steps.sammanstall.outputs.mapp }}/"
@@ -121,32 +177,31 @@ jobs:
             git pull -q --rebase origin granskning
           done
 
+      # Bara en kommentar från github-actions[bot] uppdateras, inte en som någon annan har
+      # skrivit med markören.
       - name: Kommentera PR:en
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           KOMMENTAR="publicera/${{ steps.sammanstall.outputs.mapp }}/kommentar.md"
           ID=$(gh api "repos/${{ github.repository }}/issues/$PR/comments" --paginate \
-            -q '.[] | select(.body | startswith("<!-- visuell-granskning -->")) | .id' | head -1)
+            -q '.[] | select(.user.login == "github-actions[bot]") | select(.body | startswith("<!-- visuell-granskning -->")) | .id' | head -1)
           if [ -n "$ID" ]; then
             gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$ID" -F body=@"$KOMMENTAR" > /dev/null
           else
-            gh pr comment "$PR" --body-file "$KOMMENTAR"
+            gh pr comment "$PR" --repo "${{ github.repository }}" --body-file "$KOMMENTAR"
           fi
 
-      - name: Spara videor och bilder
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: granskning-pr-${{ github.event.pull_request.number }}
-          path: granskning/
-          retention-days: 14
-
+  # Utcheckningen är main, inte PR:en. Jobbet kör bara git.
   stadning:
     if: github.event.action == 'closed'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
       - name: Ta bort PR:ens bilder
         run: |
           git fetch -q origin granskning || exit 0

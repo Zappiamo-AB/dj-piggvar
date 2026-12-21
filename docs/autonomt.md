@@ -184,7 +184,7 @@ Hooken är ett skyddsräcke som ger ett tydligt besked. Gränserna är sandlåda
 | GitHub | `gh pr merge`, alla färdiga `gh`-kommandon, `gh api` mot rulesets, hemligheter, merge och GraphQL | recepten med `gh api` nedan |
 | Utanför sessionen | `orca`, `op`, `aws`, `claude`, `nono`, `cdk` utom `synth`, `ls` och `doctor` | stanna och fråga ägaren |
 | Beroenden | `uv add`, `uv remove`, `npm install <paket>`, `npm uninstall` och npm:s alias för dem | stanna och fråga ägaren |
-| Skyddade filer | skrivning med filverktygen, `>`, `tee`, `sed -i`, `cp` och `ln` till filen, `mv`, `rm`, `git checkout` med flera till `specs/*/spec.md`, konstitutionen, `config/prisregler.toml`, `config/arkitektur-baslinje.json`, `config/tackning-baslinje.json`, `config/kravmatris-baslinje.json`, `docs/matt/historik.json`, `docs/doman/ordlista.md`, `infra/`, `.github/`, `.claude/`, `agent/`, skyddsskripten (`scripts/agent*.py` och `scripts/subagentskydd.py`), `pyproject.toml`, `package.json`, `biome.json`, `frontend/tsconfig.json` och `Makefile` | stanna och fråga ägaren |
+| Skyddade filer | skrivning med filverktygen, `>`, `tee`, `sed -i`, `cp` och `ln` till filen, `mv`, `rm`, `git checkout` med flera till `specs/*/spec.md`, konstitutionen, `config/prisregler.toml`, `config/arkitektur-baslinje.json`, `config/tackning-baslinje.json`, `config/kravmatris-baslinje.json`, `docs/matt/historik.json`, `docs/doman/ordlista.md`, `infra/`, `.github/`, `.claude/`, `agent/`, skyddsskripten (`scripts/agent*.py` och `scripts/subagentskydd.py`), listan över betrodda avsändare (`config/betrodda.toml`) och skriptet som läser den (`scripts/betrodd_text.py`), `pyproject.toml`, `package.json`, `biome.json`, `frontend/tsconfig.json` och `Makefile` | stanna och fråga ägaren |
 | MCP | alla MCP-verktyg utom CodeScenes fem granskningsverktyg | – |
 | Efter 30 minuter | allt utom `git add`, `git commit`, `git push`, `git status`, `gh api` och kommandot `fraga` | lämna över: pusha och öppna ett utkast till PR som säger vad som återstår |
 
@@ -291,8 +291,14 @@ gh api -X POST $R/pulls -f title="…" -f head=<gren> -f base=main -F draft=true
 gh api -X PATCH $R/pulls/<nr> -f body="…"                       # ändra beskrivningen
 gh api -X POST $R/issues/<nr>/comments -f body="…"              # kommentera
 gh api $R/commits/<sha>/check-runs --jq '.check_runs[] | "\(.name): \(.conclusion)"'   # CI
-gh api $R/issues/<nr>/comments --jq '.[].body'                  # läsa granskningen
+uv run python scripts/betrodd_text.py pr <nr>                  # läsa PR:en och granskningen
+uv run python scripts/betrodd_text.py issue <nr>               # läsa en issue
 ```
+
+Issues, PR-texter, kommentarer och granskningar läses bara med `scripts/betrodd_text.py`, som
+utelämnar text från andra än ägaren och projektets botar (spec 002 US6, research R47). Hooken
+nekar `gh api` mot ändpunkter för issues, PR:er, kommentarer, granskningar och sökning när
+anropet läser, men tillåter att skriva med `-X POST` eller `-X PATCH`, som recepten ovan.
 
 Ett anrop som inte är tillåtet får svaret 401 *Bad credentials*. Det betyder att proxyn inte
 lade på någon token, inte att inloggningen är trasig. Försök inte gå runt det.
