@@ -8,8 +8,10 @@
 # sin worktree, så en kopia där kan vara ändrad. Skriptet hämtar därför main från GitHub till
 # klonen och startar om sig självt därifrån. Går hämtningen inte, startas ingen session.
 #
-# Sessionen körs med nono. Profilen skapas av scripts/agentprofil.py i klonen. Efter 35 minuter
-# stoppas sessionen, också det som körs i sandlådan.
+# Kontrollerna före start, inställningarna, sessionens kataloger, git-konfigurationen och
+# profilen sköts av scripts/agentstart.py i klonen (T210). Kvar här är det som formar miljön i
+# processen som startar nono. Sessionen körs med nono. Efter 35 minuter stoppas sessionen, också
+# det som körs i sandlådan.
 #
 # 1Password (research R34, T211): starten läser token för ett tjänstekonto som bara når
 # agentens valv, genom 1Password-appen (Touch ID), och avslutar sedan appens inloggning. Nono
@@ -18,17 +20,9 @@
 # litar på. Också då avslutas appens inloggning. Utan flaggan används den variabeln inte.
 set -euo pipefail
 
-KATALOG="${HOME}/.local/share/dj-piggvar-agent"
-KLON="${KATALOG}/regler"
-HEM="${KATALOG}/hem"
-INSTALLNINGAR="${HOME}/.config/dj-piggvar-agent/installningar"
-SESSIONER="${HOME}/.local/state/dj-piggvar-agent/sessioner"
+KLON="${HOME}/.local/share/dj-piggvar-agent/regler"
 REPO="https://github.com/Zappiamo-AB/dj-piggvar.git"
 TIDSGRANS_SEKUNDER=2100
-# Versionerna av nono (research R44 punkt 2 och 3): en äldre än den lägsta stoppar starten, och
-# en nyare än den som skydden är prövade med ger en varning (docs/autonomt.md).
-LAGSTA_NONO="0.84.0"
-PROVADE_NONO="0.84.0"
 
 avbryt() {
   echo "start: $*" >&2
@@ -41,68 +35,6 @@ uppdatera_klonen() {
     avbryt "Kunde inte hämta main från GitHub. Ingen session startas."
   git -C "${KLON}" checkout --quiet --force --detach FETCH_HEAD ||
     avbryt "Kunde inte uppdatera klonen till main."
-}
-
-# Versionen som ett tal som går att jämföra: 0.84.0 blir 000000084000000.
-versionen_som_tal() {
-  local storre mindre rattelse
-  IFS=. read -r storre mindre rattelse <<<"$1"
-  printf '%03d%06d%06d' "${storre:-0}" "${mindre:-0}" "${rattelse:-0}"
-}
-
-kontrollera_nono() {
-  local utskrift version
-  utskrift="$(nono --version 2>/dev/null)" || avbryt "nono saknas eller svarar inte på --version."
-  version="$(printf '%s\n' "${utskrift}" | sed -n 's/^nono \([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p' | head -n 1)"
-  [ -n "${version}" ] || avbryt "Versionen av nono går inte att läsa: ${utskrift}"
-  if [ "$(versionen_som_tal "${version}")" -lt "$(versionen_som_tal "${LAGSTA_NONO}")" ]; then
-    avbryt "nono ${version} är äldre än ${LAGSTA_NONO}, den lägsta versionen. Uppgradera med brew upgrade nono."
-  fi
-  if [ "$(versionen_som_tal "${version}")" -gt "$(versionen_som_tal "${PROVADE_NONO}")" ]; then
-    echo "start: varning: nono ${version} är nyare än ${PROVADE_NONO}, som skydden är prövade med (docs/autonomt.md)." >&2
-  fi
-}
-
-las_installning() {
-  [ -f "${INSTALLNINGAR}" ] || avbryt "Inställningarna saknas: ${INSTALLNINGAR} (docs/autonomt.md)"
-  sed -n "s/^$1=//p" "${INSTALLNINGAR}" | head -n 1
-}
-
-# Varje session får en egen, ny katalog för Claude Codes konfiguration och för cachar. Den
-# gemensamma katalogen ovanför är inte skrivbar i någon sandlåda, så bara starten skriver där.
-# En session når alltså inte en annan sessions inställningar, hooks, minne eller cachar, och
-# kan inte lägga länkar där starten skriver. mkdir utan -p vägrar om namnet redan finns.
-skapa_sessionens_hem() {
-  [ ! -L "${HEM}" ] || avbryt "Agentens katalog är en länk: ${HEM}. Ta bort den och starta igen."
-  mkdir -p "${HEM}" || avbryt "Kunde inte skapa ${HEM}"
-  HEM="$(cd "${HEM}" && pwd -P)"
-  SESSIONSHEM="${HEM}/${NAMN}"
-  mkdir "${SESSIONSHEM}" || avbryt "Sessionens katalog finns redan: ${SESSIONSHEM}"
-}
-
-# Sessionens git-konfiguration skrivs i sessionens egen katalog, som sandlådan bara får läsa
-# den här filen i. Ägarens ~/.gitconfig används inte.
-skriv_gitconfig() {
-  mkdir -p "${SESSION}/delat"
-  cp "${KLON}/agent/gitconfig" "${GITCONFIG}"
-  # Om adressen till origin har ett användarnamn tas det bort, så att proxyn loggar in som appen.
-  local origin anvandare
-  origin="$(git -C "${WORKTREE}" remote get-url origin)"
-  anvandare="$(printf '%s' "${origin}" | sed -n 's|^https://\([^@/]*\)@github.com/.*|\1|p')"
-  if [ -n "${anvandare}" ]; then
-    printf '[url "https://github.com/"]\n\tinsteadOf = https://%s@github.com/\n' "${anvandare}" >>"${GITCONFIG}"
-  fi
-}
-
-skapa_profil() {
-  local claude_token codescene_token
-  claude_token="$(las_installning DJPIGGVAR_CLAUDE_TOKEN)"
-  codescene_token="$(las_installning DJPIGGVAR_CODESCENE_TOKEN)"
-  /usr/bin/python3 "${KLON}/scripts/agentprofil.py" \
-    --worktree "${WORKTREE}" --gitdir "${GITDIR}" --egen-gitdata "${EGEN_GITDATA}" \
-    --gitconfig "${GITCONFIG}" --klon "${KLON}" --hem "${SESSIONSHEM}" \
-    --claude-token "${claude_token}" --codescene-token "${codescene_token}" \
-    >"${SESSION}/profil.json" || avbryt "Profilen kunde inte skapas."
 }
 
 # Appens inloggning når hela ägarens 1Password och ska inte ligga kvar under sessionen.
@@ -128,7 +60,7 @@ las_tjanstekontots_token() {
     avsluta_appens_inloggning
     return
   fi
-  plats="$(las_installning DJPIGGVAR_TJANSTEKONTO)"
+  plats="${TJANSTEKONTOTS_PLATS}"
   if [ -z "${plats}" ]; then
     echo "start: inget tjänstekonto i inställningarna, 1Password läses genom appen." >&2
     return
@@ -179,42 +111,19 @@ if [ "${1:-}" = "--tjanstekonto-ur-miljon" ]; then
     avbryt "--tjanstekonto-ur-miljon kräver DJPIGGVAR_TJANSTEKONTO_TOKEN (docs/autonomt.md)."
 fi
 
-kontrollera_nono
-
 [ $# -ge 1 ] ||
   avbryt "Ange sessionens worktree: start.sh [--tjanstekonto-ur-miljon] <worktree> [argument]"
-WORKTREE="$(cd "$1" && pwd -P)" || avbryt "Worktreen finns inte: $1"
+# Skriptet skriver felet självt. Raderna på stdout står i dess docstring.
+FORBEREDD="$(/usr/bin/python3 "${KLON}/scripts/agentstart.py" "$1")" || exit 1
 shift
-GITDIR="$(cd "${WORKTREE}" && cd "$(git rev-parse --git-common-dir)" && pwd -P)" ||
-  avbryt "Inte en git-worktree: ${WORKTREE}"
-EGEN_GITDATA="$(cd "${WORKTREE}" && cd "$(git rev-parse --git-dir)" && pwd -P)"
-# Gits data ska ligga utanför det som en session får skriva fritt i. Pekarfilerna är
-# skrivskyddade i sandlådan, och det här är en andra kontroll före start.
-case "${GITDIR}/" in
-"${HEM}/"*) avbryt "Worktreen pekar på gits data i agentens katalog: ${GITDIR}" ;;
-esac
-# I huvudutcheckningen ligger index och HEAD i roten av .git, som är skrivskyddad i sandlådan.
-[ "${GITDIR}" != "${WORKTREE}/.git" ] ||
-  avbryt "En autonom session körs i en egen worktree, inte i huvudutcheckningen."
-# Ett repo utan .git (bara HEAD, objects och refs i en katalog) går inte att förbjuda i
-# sandlådan. Den här inställningen gör att git inte läser ett sådant.
-[ "$(git config --global --get safe.bareRepository)" = "explicit" ] ||
-  avbryt "Kör först: git config --global safe.bareRepository explicit (docs/autonomt.md)"
-# En tidigare session ska inte ha lämnat ett eget repo eller en undermodul i worktreen.
-# git status läser en sådan konfiguration, också utanför sandlådan.
-if [ -n "$(find "${WORKTREE}" -mindepth 2 -name .git -not -path "${WORKTREE}/.git/*" -print -quit)" ] ||
-  git -C "${WORKTREE}" ls-files --stage | grep -q '^160000 '; then
-  avbryt "Worktreen innehåller ett eget repo eller en undermodul. Ta bort det före start."
-fi
-NAMN="djp-$(date +%H%M%S)-$$"
-SESSION="${SESSIONER}/$(date +%Y%m%d)-${NAMN}"
-GITCONFIG="${SESSION}/delat/gitconfig"
-
-DJPIGGVAR_AGENT_NYCKEL="$(las_installning DJPIGGVAR_AGENT_NYCKEL)"
+{
+  IFS= read -r NAMN
+  IFS= read -r SESSION
+  IFS= read -r WORKTREE
+  IFS= read -r DJPIGGVAR_AGENT_NYCKEL
+  IFS= read -r TJANSTEKONTOTS_PLATS || true
+} <<<"${FORBEREDD}"
 export DJPIGGVAR_AGENT_NYCKEL
-skapa_sessionens_hem
-skriv_gitconfig
-skapa_profil
 las_tjanstekontots_token
 starta_vakten
 

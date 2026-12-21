@@ -118,6 +118,7 @@ SKYDDADE_FILER = (
     "scripts/agentstopp.py",
     "scripts/agenttoken.py",
     "scripts/agentprofil.py",
+    "scripts/agentstart.py",
     "scripts/subagentskydd.py",
     "scripts/omradesskydd.py",
     # Verktygens konfiguration: ruff, mypy, import-linter, täckning, Biome, tsc och `make check`.

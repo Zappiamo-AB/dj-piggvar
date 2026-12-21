@@ -18,7 +18,7 @@ rättade ett fynd från CodeScene i samma PR och slutade grön efter drygt två 
 | | |
 |---|---|
 | Skriva | sin worktree, sessionens egen katalog (ny för varje session) och gits data: `objects/`, `refs/`, `logs/` och den egna worktreens gitdata (inte andra worktrees) |
-| Läsa men inte skriva | `.claude/`, `.github/`, `agent/`, `.mcp.json`, `scripts/agenttoken.py`, `scripts/agentprofil.py`, `scripts/agentskydd.py`, `scripts/agentbetrodda.py`, `scripts/agentsession.py`, `scripts/agentstopp.py`, `scripts/subagentskydd.py`, `scripts/omradesskydd.py` och allt annat i huvudrepots `.git`: `config`, `hooks`, `commondir`, worktreens `.git` och pekarfilerna för alla worktrees |
+| Läsa men inte skriva | `.claude/`, `.github/`, `agent/`, `.mcp.json`, `scripts/agenttoken.py`, `scripts/agentprofil.py`, `scripts/agentstart.py`, `scripts/agentskydd.py`, `scripts/agentbetrodda.py`, `scripts/agentsession.py`, `scripts/agentstopp.py`, `scripts/subagentskydd.py`, `scripts/omradesskydd.py` och allt annat i huvudrepots `.git`: `config`, `hooks`, `commondir`, worktreens `.git` och pekarfilerna för alla worktrees |
 | Inte skapa | ett eget repo (`.git`) någonstans under worktreen |
 | Inte nå | `~/.aws`, `~/.ssh`, ägarens `~/.claude`, nyckelringen, 1Password, Orca, inställningsfilen och sessionens profil |
 | Nätverk | Anthropic, GitHub, PyPI och npm. Allt annat nekas |
@@ -135,12 +135,19 @@ session att starta obevakat, och starten syns inte i 1Password som ditt godkänn
 Starten gör det här, i ordning:
 
 1. Hämtar `main` från GitHub till klonen och startar om sig själv därifrån. Går hämtningen
-   inte, startas ingen session. Sedan kontrollerar den versionen av nono (research R44
-   punkt 3, se nedan).
-2. Skapar en ny katalog för sessionen i `~/.local/share/dj-piggvar-agent/hem/` och skriver
-   sessionens git-konfiguration bredvid loggen. Starten skriver aldrig där en session kan
-   skriva.
-3. Skapar sessionens nono-profil med `scripts/agentprofil.py`.
+   inte, startas ingen session.
+2. Kör `scripts/agentstart.py` med datorns `python3` (T210). Fallerar skriptet startas ingen
+   session. Skriptet kontrollerar versionen av nono (research R44 punkt 3, se nedan), läser
+   inställningarna och kontrollerar worktreen: den är en egen worktree och inte
+   huvudutcheckningen, gits data ligger inte i agentens katalog, git har
+   `safe.bareRepository` satt till `explicit`, och worktreen har inget eget repo eller någon
+   undermodul. Agentens katalog får inte vara en länk, och den löses upp som de andra
+   sökvägarna innan de jämförs.
+3. Skriptet skapar en ny katalog för sessionen i `~/.local/share/dj-piggvar-agent/hem/`,
+   skriver sessionens git-konfiguration bredvid loggen och skapar sessionens nono-profil med
+   `scripts/agentprofil.py`. Starten skriver aldrig där en session kan skriva, och bara nya
+   filer: finns något redan på platsen, också en länk, stannar starten utan att skriva genom
+   den.
 4. Läser tjänstekontots token genom 1Password-appen (Touch ID) och avslutar appens
    inloggning med `op signout --all`, så att inget konto är inloggat när flera är det (T296). Token ges bara till nono och proxyn, aldrig till sandlådan.
    Inloggningar till 1Password i din miljö (`OP_SERVICE_ACCOUNT_TOKEN`, `OP_CONNECT_*`,
@@ -160,7 +167,7 @@ Starten gör det här, i ordning:
    Anthropic och första gången den når GitHub.
 
 **Versionen av nono** (research R44 punkt 2 och 3): den lägsta och den prövade versionen
-står som konstanter i `agent/start.sh`, i dag båda 0.84.0.
+står som konstanter i `scripts/agentstart.py`, i dag båda 0.84.0.
 
 - **Äldre än den lägsta**: starten stannar med ett fel som namnger båda versionerna, innan
   något skapas. Uppgradera med `brew upgrade nono` och starta igen.
@@ -169,7 +176,7 @@ står som konstanter i `agent/start.sh`, i dag båda 0.84.0.
   med den nya versionen innan sessionen får arbeta obevakat (research R44 punkt 3): låt den
   försöka skriva en skyddad fil, till exempel `config/prisregler.toml`, och nå en värd
   utanför listan, och läs `nono.log` och revisionsspåret. Håller skydden, höj
-  `PROVADE_NONO` i `agent/start.sh` i en vanlig PR, och versionen i planen och R34. Håller de
+  `PROVADE_NONO` i `scripts/agentstart.py` i en vanlig PR, och versionen i planen och R34. Håller de
   inte, stoppa sessionen med `nono stop <namn>` och gå tillbaka till den prövade versionen.
 
 ## Det hooken nekar
