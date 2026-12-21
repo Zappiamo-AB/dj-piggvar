@@ -136,6 +136,39 @@ def test_002_us6_s5_gh_som_inte_laser_andras_text_tillats(kommando: str) -> None
     assert skript.skal_att_neka(_bash(kommando)) is None
 
 
+# --- Scenario 10: kortet på boarden (R47 punkt 2, *Kortets id på boarden*) ---------------
+
+PROJEKTET = "1 --owner Zappiamo-AB"
+
+NEKADE_PROJEKTKOMMANDON = [
+    f"gh project item-list {PROJEKTET}",
+    f"gh project item-list {PROJEKTET} --format json",
+    f"gh project item-list {PROJEKTET} --limit 200 --format json",
+    f"gh project item-view {PROJEKTET} --id PVTI_lADOabc",
+    f"gh project item-view {PROJEKTET} --id PVTI_lADOabc --format json",
+]
+
+TILLATNA_PROJEKTKOMMANDON = [
+    f"gh project field-list {PROJEKTET} --format json",
+    "gh project item-edit --id PVTI_lADOabc --project-id PVT_x --field-id F --text Review",
+    "uv run python scripts/betrodd_text.py kort 12",
+]
+
+
+@pytest.mark.scenario("002", "us6_s10")
+@pytest.mark.parametrize("kommando", NEKADE_PROJEKTKOMMANDON)
+def test_002_us6_s10_kort_med_issuens_text_nekas(kommando: str) -> None:
+    skalet = skript.skal_att_neka(_bash(kommando))
+
+    assert _ar_nekat_med_hanvisning(skalet), skalet
+
+
+@pytest.mark.scenario("002", "us6_s10")
+@pytest.mark.parametrize("kommando", TILLATNA_PROJEKTKOMMANDON)
+def test_002_us6_s10_falten_och_flytten_pa_boarden_tillats(kommando: str) -> None:
+    assert skript.skal_att_neka(_bash(kommando)) is None
+
+
 def test_webfetch_av_annat_an_issues_och_pr_er_tillats() -> None:
     assert skript.skal_att_neka(_webfetch("https://docs.github.com/en/rest")) is None
 

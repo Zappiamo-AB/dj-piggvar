@@ -425,3 +425,47 @@ def test_listan_i_repot_har_de_fyra_markorerna(repots_lista: skript.Betrodda) ->
     forvantade = {matt.MARKOR, granskning.MARKOR, AGENTGRANSKNINGENS_MARKOR, konflikter.MARKOR}
 
     assert set(repots_lista.markorer) == forvantade, repots_lista
+
+
+# --- Scenario 10: kortets id på boarden (R47 punkt 2, *Kortets id på boarden*) -----------
+# `kortets_id(svaret, issue)` tar svaret från `gh project item-list 1 --owner Zappiamo-AB
+# --format json` och ger id:t för kortet med issuen, och inget annat. Utan kort ger den ett
+# `ValueError` som namnger issuen. Underkommandot `kort <issue>` skriver id:t.
+
+KORTETS_TITEL = "[002] US6: text från betrodda avsändare"
+
+
+def _kortet(id_: str, nummer: int | None, titel: str) -> dict[str, Any]:
+    """Ett kort som `gh project item-list --format json` ger det. Ett utkast saknar nummer."""
+    innehallet: dict[str, Any] = {"type": "Issue" if nummer else "DraftIssue", "title": titel}
+    innehallet["body"] = INJEKTIONEN
+    if nummer:
+        innehallet |= {"number": nummer, "repository": "Zappiamo-AB/dj-piggvar"}
+    return {"id": id_, "title": titel, "status": "Implement", "content": innehallet}
+
+
+def _boarden() -> dict[str, Any]:
+    kort = [
+        _kortet("PVTI_utkast", None, "Ett utkast"),
+        _kortet("PVTI_elva", 11, "[002] US5: måtten"),
+        _kortet("PVTI_tolv", 12, KORTETS_TITEL),
+    ]
+    return {"items": kort, "totalCount": len(kort)}
+
+
+@pytest.mark.scenario("002", "us6_s10")
+def test_002_us6_s10_kortets_id_for_issuen() -> None:
+    assert skript.kortets_id(_boarden(), 12) == "PVTI_tolv"
+
+
+@pytest.mark.scenario("002", "us6_s10")
+def test_002_us6_s10_bara_id_t_och_ingen_text() -> None:
+    svaret = skript.kortets_id(_boarden(), 12)
+
+    assert KORTETS_TITEL not in svaret
+    assert INJEKTIONEN not in svaret
+
+
+def test_en_issue_utan_kort_ger_ett_fel_som_namnger_issuen() -> None:
+    with pytest.raises(ValueError, match="13"):
+        skript.kortets_id(_boarden(), 13)
