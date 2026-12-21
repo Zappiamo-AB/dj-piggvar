@@ -7,6 +7,9 @@ stackspår och körningen går vidare. Det yttre är `timeout-minutes` på varje
 
 Provet med ett test som hänger kör pytest i en underprocess med projektets inställningar.
 Bara gränsen sänks, med `-o timeout=2`, så att provet inte behöver vänta ut projektets gräns.
+Samma prov körs också med `pytest-xdist` (`-n 2`), eftersom `make test` kör enhets- och
+arkitekturtesterna parallellt och gränsen med `timeout_method = "signal"` ska gälla i
+arbetarna också (T324, research R47 punkt 1).
 """
 
 import subprocess
@@ -40,8 +43,8 @@ def _pytests_installningar() -> dict[str, object]:
     return installningar
 
 
-def _kor_pytest_pa(testfil: Path) -> subprocess.CompletedProcess[str]:
-    """Kör pytest med projektets inställningar på en testfil utanför `tests/`."""
+def _kor_pytest_pa(testfil: Path, *argument: str) -> subprocess.CompletedProcess[str]:
+    """Kör pytest med projektets inställningar och argumenten på en testfil utanför `tests/`."""
     kommando = [
         sys.executable,
         "-m",
@@ -55,6 +58,7 @@ def _kor_pytest_pa(testfil: Path) -> subprocess.CompletedProcess[str]:
         f"timeout={PROVETS_GRANS_SEKUNDER}",
         "-p",
         "no:cacheprovider",
+        *argument,
     ]
     try:
         return subprocess.run(
@@ -69,27 +73,49 @@ def _kor_pytest_pa(testfil: Path) -> subprocess.CompletedProcess[str]:
         raise AssertionError("testet som hänger fällde inte sig självt inom gränsen") from fel
 
 
-def test_pytests_installningar_har_en_tidsgrans_per_test() -> None:
-    grans = _pytests_installningar().get("timeout")
-    assert grans is not None, "pytests inställningar i pyproject.toml saknar timeout"
-    assert float(str(grans)) > 0
-
-
-def test_ett_test_som_hanger_faller_sig_sjalvt_med_namn(tmp_path: Path) -> None:
-    testfil = tmp_path / "test_prov_som_hanger.py"
-    testfil.write_text(ETT_TEST_SOM_HANGER, encoding="utf-8")
-
-    start = time.monotonic()
-    svar = _kor_pytest_pa(testfil)
-    tid = time.monotonic() - start
-
+def _testet_som_hanger_fallde_och_korningen_gick_vidare(
+    svar: subprocess.CompletedProcess[str],
+) -> None:
+    """Testet som hänger fälldes av tidsgränsen, med namn, och testet efter det kördes."""
     utskrift = svar.stdout + svar.stderr
     assert svar.returncode == 1, utskrift
     assert "Timeout" in utskrift, utskrift
     assert "FAILED" in utskrift, utskrift
     assert "test_som_hanger" in utskrift, utskrift
     assert "1 failed, 1 passed" in utskrift, "körningen gick inte vidare efter testet som hängde"
+
+
+def test_pytests_installningar_har_en_tidsgrans_per_test() -> None:
+    grans = _pytests_installningar().get("timeout")
+    assert grans is not None, "pytests inställningar i pyproject.toml saknar timeout"
+    assert float(str(grans)) > 0
+
+
+def _skriv_testet_som_hanger(katalog: Path) -> Path:
+    testfil = katalog / "test_prov_som_hanger.py"
+    testfil.write_text(ETT_TEST_SOM_HANGER, encoding="utf-8")
+    return testfil
+
+
+def test_ett_test_som_hanger_faller_sig_sjalvt_med_namn(tmp_path: Path) -> None:
+    testfil = _skriv_testet_som_hanger(tmp_path)
+
+    start = time.monotonic()
+    svar = _kor_pytest_pa(testfil)
+    tid = time.monotonic() - start
+
+    _testet_som_hanger_fallde_och_korningen_gick_vidare(svar)
     assert tid < UNDERPROCESSENS_GRANS_SEKUNDER
+
+
+def test_ett_test_som_hanger_i_en_xdist_arbetare_faller_sig_sjalvt_med_namn(
+    tmp_path: Path,
+) -> None:
+    testfil = _skriv_testet_som_hanger(tmp_path)
+
+    svar = _kor_pytest_pa(testfil, "-n", "2")
+
+    _testet_som_hanger_fallde_och_korningen_gick_vidare(svar)
 
 
 def _kor_tester(steg: dict[str, object]) -> bool:
