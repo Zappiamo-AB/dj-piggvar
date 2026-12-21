@@ -26,6 +26,9 @@ arbetsflödet kring en PR. Spec 001 beskriver webbplatsen och dess drift.
   CI-jobb utan skrivrätter för PR:ens kod (research R48, T309, T316). User story 1 får
   scenario 1 och 2, skärmbilder bara när de skiljer sig från `main` (research R49, T319), och
   user story 5 får scenario 21, en snävare träff för kommentaren med måtten (T317).
+- **Revision 8** (2026-12-21, issue #18): undantag i historikmåttet för ett kontextpar medan
+  en user story utvecklas. User story 4 får scenario 10 och 11 och FR-025 (research R42
+  punkt 16, T327).
 
 ## Gränsen mot spec 001
 
@@ -165,6 +168,16 @@ temporärt git-repo, och grinden körs på `main` mot baslinjen.
    spec, **Then** fallerar kommandot och namnger specarna som har id:t. Ett id som bara finns
    i en spec, som `us2_s1`, går att spåra utan spec. Anges en spec som inte har id:t
    fallerar kommandot och namnger specen och id:t (research R43 punkt 20).
+10. **Given** ett undantag i baslinjen för kontextparet `innehall` och `webbplats` som gäller
+    medan user story 3 i spec 001 har uppgifter kvar, och ett nytt par filer i de två
+    kontexterna över tröskeln, **When** `make arkitekturgrind` körs, **Then** lyckas den och
+    skriver att undantaget gäller, för vilket kontextpar, och hur många uppgifter som återstår.
+    Ett nytt par filer i ett annat kontextpar, en cykel eller en ny kontext i fan-in eller
+    fan-out mellan `innehall` och `webbplats` fallerar som förut (research R42 punkt 16).
+11. **Given** samma undantag och att alla uppgifter i user story 3 är avbockade, **When**
+    `make arkitekturgrind` körs, **Then** fallerar den och säger att undantaget har gått ut
+    och ska tas bort ur baslinjen, och paren i kontextparet prövas som förut (research R42
+    punkt 16).
 
 ### User Story 5 - Testtäckning på fler nivåer och per krav (Priority: P2)
 
@@ -443,6 +456,11 @@ YAML-filerna, som testet för T308.
   format ur det första jobbets resultat (research R46 punkt 3, R48).
 - **FR-024**: Granskningsunderlaget MÅSTE bara publicera skärmbilder av sidor som skiljer sig
   från `main`. Bevisen per scenario publiceras som förut (research R49, ägarens beslut
+- **FR-025**: Baslinjen för arkitekturen FÅR ha undantag i historikmåttet för ett kontextpar
+  medan en user story utvecklas. Ett undantag MÅSTE ha en motivering och ägarens beslut, och
+  gäller bara så länge user storyns fas i specens `tasks.md` har uppgifter kvar. Grinden
+  MÅSTE skriva ut varje undantag som gäller, och MÅSTE fallera när ett undantag har gått ut.
+  Undantaget gäller inte strukturen eller dubbletterna (research R42 punkt 16, ägarens beslut
   2026-12-21).
 
 ## Success Criteria *(mandatory)*
