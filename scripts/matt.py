@@ -1,7 +1,7 @@
 """Måtten i varje PR och historiken efter merge (T292, spec 002 US5 scenario 12–14, R43).
 
 Jobbet `tackning` i CI räknar fram måtten (research R43 punkt 12) och skriver en kommentar på
-PR:en med en tabell och trendgrafer i Mermaid. Kommentaren har en dold markör, så att nästa
+PR:en med en tabell och trendgrafer i Mermaid. Kommentaren börjar med en dold markör, så att nästa
 push uppdaterar samma kommentar (punkt 13). *Bocka av* lägger efter varje merge till en rad i
 `docs/matt/historik.json` med måtten från PR:ens sista körning (punkt 14). Ett mått som saknas,
 till exempel e2e när sajtjobbet hoppades över, är `null` och står som "saknas".
@@ -209,14 +209,16 @@ def kommentar(matten: dict[str, Varde], historiken: list[dict[str, Any]], lanken
 
 
 def _ar_mattens_kommentar(kommentaren: dict[str, Any]) -> bool:
-    """Sant när kommentaren har markören och är skriven av CI. En borttagen användare är `null`."""
+    """Sant när kommentaren börjar med markören och är skriven av CI. En borttagen användare
+    är `null`."""
     anvandaren = kommentaren.get("user") or {}
-    return anvandaren.get("login") == CI_ANVANDAREN and MARKOR in (kommentaren.get("body") or "")
+    texten = kommentaren.get("body") or ""
+    return anvandaren.get("login") == CI_ANVANDAREN and texten.startswith(MARKOR)
 
 
 def kommentar_att_uppdatera(kommentarerna: list[dict[str, Any]]) -> int | None:
-    """Id:t för PR:ens kommentar med markören från `github-actions[bot]`, eller None när en ny
-    ska skrivas (T294)."""
+    """Id:t för PR:ens kommentar som börjar med markören och kommer från `github-actions[bot]`,
+    eller None när en ny ska skrivas (T294)."""
     for kommentaren in kommentarerna:
         if _ar_mattens_kommentar(kommentaren):
             identitet: int = kommentaren["id"]
