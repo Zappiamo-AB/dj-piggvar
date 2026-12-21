@@ -11,10 +11,12 @@ avsandare = ["hangvar", "dj-piggvar-agent[bot]"]
 # *Radkommentarer undantas*, ägarens beslut 2026-12-21).
 med_markor = ["github-actions[bot]"]
 
-# Kommentaren med måtten (scripts/matt.py), granskningsunderlaget (scripts/granskning.py) och
-# agentgranskningen (.claude/skills/granska-pr/SKILL.md).
+# Kommentaren med måtten (scripts/matt.py), granskningsunderlaget (scripts/granskning.py),
+# agentgranskningen (.claude/skills/granska-pr/SKILL.md) och konfliktkommentaren
+# (scripts/konflikter.py).
 markorer = [
   "<!-- djpiggvar-matt: täckning och arkitektur (research R43 punkt 13) -->",
   "<!-- visuell-granskning -->",
   "## Agentgranskning av",
+  "<!-- djpiggvar-konflikt -->",
 ]

@@ -51,7 +51,11 @@ FARG = "d93f0b"
 BESKRIVNING = "Konflikt med main (CI körs inte) eller uppgifts-id som redan finns på main"
 FORSOK = 6  # GitHub räknar ut konflikterna i efterhand, så läget kan vara UNKNOWN en stund
 VANTAN_SEKUNDER = 10
-KOMMENTAR = """\
+# Kommentaren skrivs av github-actions[bot], som är betrodd bara för en kommentar som börjar med
+# en känd markör (config/betrodda.toml, research R47 punkt 1).
+MARKOR = "<!-- djpiggvar-konflikt -->"
+KOMMENTAR = f"""\
+{MARKOR}
 **Konflikt med `main`.** GitHub kör inte CI-arbetsflödena för en PR som har konflikt, så
 kontrollerna saknas tills grenen är ombaserad:
 
@@ -167,7 +171,7 @@ def kommentar(pr: Pr) -> str:
     om_id_krock = ID_KROCK.format(id_lista=", ".join(pr.id_krockar))
     if pr.mergeable == "CONFLICTING":
         return f"{KOMMENTAR}\n{om_id_krock}"
-    return om_id_krock
+    return f"{MARKOR}\n{om_id_krock}"
 
 
 def las_pr(data: str) -> list[Pr]:
