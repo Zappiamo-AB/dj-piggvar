@@ -9,7 +9,9 @@ cykeln eller filerna, värdet och baslinjens värde:
 - en ny cykel mellan kontexter, eller en ny kontext i en cykel som finns i baslinjen,
 - ett nytt filpar med dubbletter, eller fler block i ett par än i baslinjen,
 - en kommentar `jscpd:ignore-start` eller `jscpd:ignore-end`, som gömmer dubbletter för jscpd,
-- ett nytt par filer i olika kontexter som ändras ihop minst så ofta som tröskeln anger.
+- ett nytt par filer i olika kontexter som ändras ihop minst så ofta som tröskeln anger, utom
+  i ett kontextpar med ett undantag som gäller (T327, research R42 punkt 16),
+- ett undantag i baslinjen som har gått ut och ska tas bort.
 
 Instabiliteten, de publicerade modulernas användare, kompositionsroten, ändringsfrekvensen och
 de ofta ändrade testfilerna styr inte grinden (research R42 punkt 7, 10 och 13). Det som blev
@@ -29,14 +31,16 @@ from pathlib import Path
 from typing import Any
 
 from arkitekturmatt import BASLINJEN, Dubblettblock, Matningen, argumenten, mat
+from arkitekturundantag import Undantagen, Undantaget, las_undantagen
 
 UPPDATERA = "Uppdatera baslinjen med `make arkitekturbaslinje` och motivera ändringen i PR:en."
 
 
 @dataclass
 class Jamforelsen:
-    """Fynden: det som blev sämre och det som blev bättre än baslinjen."""
+    """Fynden: undantagen som gäller, det som blev sämre och det som blev bättre."""
 
+    undantag: list[str] = field(default_factory=list)
     samre: list[str] = field(default_factory=list)
     battre: list[str] = field(default_factory=list)
 
@@ -190,12 +194,16 @@ def _antal_commits_per_par(par: list[dict[str, Any]]) -> dict[tuple[str, ...], i
 
 
 def jamfor_historiken(
-    nu: list[dict[str, Any]], bas: list[dict[str, Any]], fynd: Jamforelsen
+    nu: list[dict[str, Any]], bas: list[dict[str, Any]], undantagen: Undantagen, fynd: Jamforelsen
 ) -> None:
-    """Ett nytt par filer i olika kontexter över tröskeln är en försämring (R42 punkt 13)."""
+    """Ett nytt par filer i olika kontexter över tröskeln är en försämring (R42 punkt 13).
+
+    Ett nytt par i ett kontextpar med ett undantag som gäller prövas inte (R42 punkt 16).
+    """
     antal_nu = _antal_commits_per_par(nu)
     antal_bas = _antal_commits_per_par(bas)
-    for par in sorted(set(antal_nu) - set(antal_bas)):
+    nya = [par for par in set(antal_nu) - set(antal_bas) if not undantagen.galler_for(par)]
+    for par in sorted(nya):
         fynd.samre.append(
             f"Försämring: {' och '.join(par)} ligger i olika kontexter och har ändrats i samma "
             f"commit {antal_nu[par]} gånger (baslinjen 0)"
@@ -204,6 +212,15 @@ def jamfor_historiken(
         fynd.battre.append(
             f"Bättre: {' och '.join(par)} ändras inte längre ihop så ofta som tröskeln anger"
         )
+
+
+def jamfor_undantagen(undantagen: list[Undantaget], fynd: Jamforelsen) -> None:
+    """Undantagen som gäller skrivs ut, och ett som har gått ut är en försämring."""
+    for undantaget in undantagen:
+        if undantaget.galler:
+            fynd.undantag.append(undantaget.galler_text())
+        else:
+            fynd.samre.append(undantaget.gatt_ut_text())
 
 
 # --- Grinden -----------------------------------------------------------------
@@ -217,22 +234,30 @@ def las_baslinjen(rot: Path) -> dict[str, Any]:
     return baslinjen
 
 
-def jamfor(matningen: Matningen, bas: dict[str, Any]) -> Jamforelsen:
+def jamfor(
+    matningen: Matningen, bas: dict[str, Any], undantagen: list[Undantaget], paket: str
+) -> Jamforelsen:
     """Jämför mätningen med baslinjen, mått för mått."""
     nu = matningen.rapport
     fynd = Jamforelsen()
+    jamfor_undantagen(undantagen, fynd)
     jamfor_kontexterna(nu["kontexter"], bas["kontexter"], fynd)
     jamfor_cyklerna(nu["cykler"], bas["cykler"], fynd)
     jamfor_dubbletterna(
         nu["dubbletter"]["par"], bas["dubbletter"]["par"], matningen.dubblettblock, fynd
     )
     jamfor_ignore(matningen.ignorerade, fynd)
-    jamfor_historiken(nu["historik"]["par"], bas.get("historik", {}).get("par", []), fynd)
+    jamfor_historiken(
+        nu["historik"]["par"],
+        bas.get("historik", {}).get("par", []),
+        Undantagen.som_galler(undantagen, paket),
+        fynd,
+    )
     return fynd
 
 
 def skriv_ut(fynd: Jamforelsen) -> None:
-    for rad in [*fynd.samre, *fynd.battre]:
+    for rad in [*fynd.undantag, *fynd.samre, *fynd.battre]:
         print(rad)
     if fynd.battre:
         print(f"Måtten är bättre än baslinjen. {UPPDATERA}")
@@ -245,8 +270,9 @@ def skriv_ut(fynd: Jamforelsen) -> None:
 def main() -> None:
     args = argumenten("Jämför arkitekturmåtten med baslinjen (research R42).")
     baslinjen = las_baslinjen(args.rot)
+    undantagen = las_undantagen(args.rot, baslinjen.get("historik", {}))
     matningen = mat(args.rot, args.paket)
-    fynd = jamfor(matningen, baslinjen)
+    fynd = jamfor(matningen, baslinjen, undantagen, args.paket)
     skriv_ut(fynd)
     sys.exit(1 if fynd.samre else 0)
 

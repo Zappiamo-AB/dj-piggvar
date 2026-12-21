@@ -139,7 +139,7 @@ def commitarna_i_fonstret(rot: Path, fonster: int) -> list[Commit]:
 # --- Måtten ------------------------------------------------------------------
 
 
-def _kontexten_for_filen(fil: str, paket: str) -> str | None:
+def kontexten_for_filen(fil: str, paket: str) -> str | None:
     """Kontexten som filen ligger i under `src/<paket>/`, eller None utanför kontexterna."""
     delar = fil.split("/")
     if len(delar) < 4 or delar[:2] != ["src", paket]:
@@ -152,7 +152,7 @@ def _kontexten_for_filen(fil: str, paket: str) -> str | None:
 def _paren_i_commiten(filer: Commit, paket: str) -> set[tuple[str, str]]:
     """Paren av filer i olika kontexter, med filerna i bokstavsordning."""
     i_kontexterna = sorted(
-        {(fil, kontext) for fil in filer if (kontext := _kontexten_for_filen(fil, paket))}
+        {(fil, kontext) for fil in filer if (kontext := kontexten_for_filen(fil, paket))}
     )
     return {
         (forsta, andra)
