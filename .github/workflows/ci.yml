@@ -226,11 +226,13 @@ jobs:
           name: matt
           path: matt.json
           if-no-files-found: error
-      # Inte vid push till main, och inte från en fork, där token bara får läsa.
+      # Inte vid push till main, inte från en fork och inte på Dependabots PR:er, där token
+      # bara får läsa (research R45 punkt 2).
       - name: Skriv eller uppdatera kommentaren på PR:en
         if: >-
           github.event_name == 'pull_request'
           && github.event.pull_request.head.repo.full_name == github.repository
+          && github.actor != 'dependabot[bot]'
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
