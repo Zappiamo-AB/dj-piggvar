@@ -1,5 +1,5 @@
-"""Acceptansscenarierna i US1 genom användningsfallet (spec US1-1 till US1-10, T035, och
-US1-13, T263).
+"""Acceptansscenarierna i US1 genom användningsfallet (spec US1-1 till US1-10, T035,
+US1-13, T263, och US1-14 och US1-15, T326).
 
 Beloppen kommer från tabellen i data-model §4. Kalkylatorn i webbläsaren prövas med samma
 scenarier i tests/e2e/test_us1_kalkylator.py.
@@ -183,3 +183,34 @@ def test_us1_s13_rokmaskin_och_silent_disco_saknar_bada_pris(
     assert forslag.exklusive_tillval == ("silent_disco", "rokmaskin")  # prisreglernas ordning
     assert forslag.summa_inkl_moms == 4000
     assert forslag.kraver_kompletterande_offert
+
+
+@pytest.mark.scenario("001", "us1_s14")
+def test_us1_s14_klubb_fyra_timmar_i_norrkoping(berakning: Prisberakning, fraga: Fraga) -> None:
+    forslag = berakning.rakna_ut(fraga(eventtyp="klubb", timmar=4, postnummer="602 22"))
+    assert _belopp(forslag) == [
+        ("grundpaket", 4000),
+        ("extra_timmar", 1000),
+        ("ostergotland", 1250),
+    ]
+    assert forslag.rader[0].text_id == "prisrader.grundpaket_klubb"
+    assert forslag.rader[-1].text_id == "prisrader.resa_ostergotland"
+    assert forslag.summa_inkl_moms == 6250
+    assert forslag.ignorerade_tillval == ()
+
+
+@pytest.mark.scenario("001", "us1_s15")
+def test_us1_s15_tillval_for_klubb_ignoreras_och_ger_ingen_frakt(
+    berakning: Prisberakning, fraga: Fraga
+) -> None:
+    forfragan = fraga(
+        eventtyp="klubb", timmar=3, postnummer="411 05", tillval=frozenset({"toppar"})
+    )
+    forslag = berakning.rakna_ut(forfragan)
+    resa = forslag.rader[-1]
+    assert _belopp(forslag) == [("grundpaket", 4000), ("goteborgsregionen", 0)]
+    assert (resa.typ, resa.text_id) == ("resa", "prisrader.resa_goteborgsregionen")
+    assert forslag.summa_inkl_moms == 4000
+    assert forslag.ignorerade_tillval == ("toppar",)
+    assert forslag.exklusive_tillval == ()
+    assert not forslag.kraver_kompletterande_offert

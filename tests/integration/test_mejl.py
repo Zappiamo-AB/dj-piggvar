@@ -107,12 +107,13 @@ class Variant:
     fritext: str | None = "Vi vill ha mycket 80-tal."
     starttid: time = time(20, 0)
     timmar: int = 3
+    eventtyp: str = "brollop"
 
 
 def _forfragan(regler: Prisregler, variant: Variant = Variant()) -> Bokningsforfragan:
     """En mottagen förfrågan med priset räknat av Prissättning, som när den sparas (FR-014)."""
     prisforfragan = Prisforfragan(
-        eventtyp="brollop",
+        eventtyp=variant.eventtyp,
         datum=date(2027, 6, 14),
         starttid=variant.starttid,
         timmar=variant.timmar,
@@ -493,6 +494,28 @@ def test_us1_s13_bekraftelsen_med_rokmaskin_och_silent_disco_har_bada_markningar
         assert ROKMASKIN_RAD in innehall
         assert "exklusive rökmaskin" in innehall
         assert "exklusive silent disco" in innehall
+
+
+# --- US2-15: klubb utan tillval (FR-059) ------------------------------------------------------
+
+KLUBB_I_NORRKOPING = Variant(eventtyp="klubb", postnummer="60222", timmar=4)
+"""Klubb i Norrköping i 4 timmar, som sparad: utan tillval (US1-14)."""
+
+GRUNDPAKET_KLUBB = "Grundpaket: DJ och 3 timmar"  # data-model §1, prisrader.grundpaket_klubb
+
+
+@pytest.mark.scenario("001", "us2_s15")
+@pytest.mark.parametrize("mottagare", ["till_dj", "till_besokare"])
+def test_us2_s15_mejlen_for_klubb_har_grundpaketet_utan_djbank_och_inga_tillval(
+    mejl: JinjaMejl, regler: Prisregler, mottagare: str
+) -> None:
+    meddelande = getattr(mejl, mottagare)(_forfragan(regler, KLUBB_I_NORRKOPING))
+
+    for innehall in (_text(meddelande), _html(meddelande)):
+        assert GRUNDPAKET_KLUBB in innehall
+        assert "DJ-bänk" not in innehall
+        assert "Toppar" not in innehall
+    assert _belopp(_text(meddelande)) == {"4 000 kr", "1 000 kr", "1 250 kr", "6 250 kr"}
 
 
 # --- US2-8: fakturering för företag ------------------------------------------------------------

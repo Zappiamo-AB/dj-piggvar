@@ -1,20 +1,25 @@
 """Acceptanstesterna för US2 i webbläsaren (T079): bokningsförfrågan på Pris och boka.
 
-US2-1, US2-5, US2-8, US2-9 och US2-12 med och utan JavaScript. Varje test får en egen
+US2-1, US2-5, US2-8, US2-9, US2-12 och US2-15 med och utan JavaScript. Varje test får en egen
 IP-adress och en egen e-postadress, så att begränsningarna (5 förfrågningar per IP och timme,
 3 per e-post och dygn) inte stoppar ett annat test. Varje acceptanstest sparar en skärmbild som
 bevis i PR:ens granskningsunderlag (research R30).
 """
 
+import email
 import json
 import re
 import uuid
 from collections.abc import Callable, Iterator
 from datetime import date, timedelta
+from email import policy
+from email.message import EmailMessage
 from itertools import count
 
 import pytest
-from playwright.sync_api import Browser, BrowserContext, Locator, Page, Route, expect
+from playwright.sync_api import Browser, BrowserContext, Locator, Page, Request, Route, expect
+
+from djpiggvar.ingangar.dev_server import STANDARD_UTKORG
 
 pytestmark = pytest.mark.e2e
 
@@ -246,6 +251,79 @@ def test_us2_s8_fel_kontrollsiffra_utan_javascript(utan_js: Page, epost: str) ->
     expect(utan_js.locator("#fel-organisationsnummer")).to_have_text(
         "Kontrollera organisationsnumret"
     )
+
+
+# --- US2-15: klubb utan tillval (FR-059) ------------------------------------------------------
+
+GRUNDPAKET_KLUBB = "Grundpaket: DJ och 3 timmar"  # data-model §1, prisrader.grundpaket_klubb
+
+
+def _fyll_klubb(sida: Page) -> None:
+    """Klubb i Norrköping i 4 timmar, som i US1-14. Priset är 6 250 kr."""
+    sida.get_by_label("Typ av event").select_option("klubb")
+    sida.get_by_label("Datum").fill(DATUM)
+    sida.get_by_label("Speltid (timmar)").fill("4")
+    sida.get_by_label("Postnummer").fill("602 22")
+    sida.get_by_label("Eventets adress").fill("Storgatan 1, Norrköping")
+
+
+def _bekraftelsen_till(epost: str) -> str:
+    """Textdelen i bekräftelsen till besökaren i den lokala serverns utkorg."""
+    for fil in sorted(STANDARD_UTKORG.glob("*.eml")):
+        meddelande = email.message_from_bytes(fil.read_bytes(), policy=policy.default)
+        if epost in str(meddelande["To"]) and isinstance(meddelande, EmailMessage):
+            return _textdelen(meddelande)
+    raise AssertionError(f"ingen bekräftelse till {epost} i {STANDARD_UTKORG}")
+
+
+def _textdelen(meddelande: EmailMessage) -> str:
+    text = meddelande.get_body(("plain",))
+    assert text is not None
+    return str(text.get_content())
+
+
+def _bekraftelsen_har_klubben_utan_tillval(epost: str) -> None:
+    text = _bekraftelsen_till(epost)
+    assert GRUNDPAKET_KLUBB in text
+    assert "6 250 kr" in text
+    assert "Toppar" not in text
+
+
+def _tillvalen_i(anrop: list[Request]) -> list[object]:
+    """Tillvalen i varje förfrågan som skriptet skickade till /api/forfragan."""
+    return [(a.post_data_json or {}).get("tillval", []) for a in anrop]
+
+
+@pytest.mark.scenario("001", "us2_s15")
+def test_us2_s15_klubb_med_javascript(med_js: Page, epost: str, bevis: Bevis) -> None:
+    anrop: list[Request] = []
+    med_js.on("request", lambda a: anrop.append(a) if a.url.endswith("/api/forfragan") else None)
+    _fyll_klubb(med_js)
+    expect(med_js.get_by_role("group", name="Tillval", exact=True)).to_be_hidden()
+    _fortsatt(med_js)
+    _fyll_kontakt(med_js, epost)
+    _fortsatt(med_js)
+    _godkann(med_js)
+    resultat = med_js.locator("[data-resultat]")
+    expect(resultat.locator(".dp-calc__row").first).to_contain_text(GRUNDPAKET_KLUBB)
+    expect(resultat.locator(".dp-calc__amount")).to_have_text("6 250 kr")
+    _skicka(med_js)
+    expect(med_js.locator("[data-kvitto] [data-referens]")).to_have_text(REFERENS)
+    assert _tillvalen_i(anrop) == [[]]
+    _bekraftelsen_har_klubben_utan_tillval(epost)
+    bevis(med_js, "us2_s15")
+
+
+@pytest.mark.scenario("001", "us2_s15")
+def test_us2_s15_klubb_utan_javascript(utan_js: Page, epost: str, bevis: Bevis) -> None:
+    _fyll_klubb(utan_js)
+    utan_js.get_by_role("checkbox", name=re.compile("^Toppar")).check()  # skickas ändå
+    _fyll_kontakt(utan_js, epost)
+    _godkann(utan_js)
+    _skicka(utan_js)
+    expect(utan_js.get_by_role("heading", name="Tack för din förfrågan")).to_be_visible()
+    _bekraftelsen_har_klubben_utan_tillval(epost)
+    bevis(utan_js, "us2_s15_utan_js")
 
 
 # --- US2-9: omsändning inom 10 minuter (FR-056) ----------------------------------------------

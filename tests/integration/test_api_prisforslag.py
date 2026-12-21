@@ -6,6 +6,7 @@ Begränsningen av anrop räknas i en DynamoDB-tabell som moto låtsas vara.
 
 import base64
 import json
+import re
 from collections.abc import Iterator
 from datetime import date, timedelta
 from pathlib import Path
@@ -143,7 +144,10 @@ def test_formulardata_ger_html_med_prisforslaget() -> None:
 
 
 def _prisforslag_som_html(tillval: list[str]) -> str:
-    data = {**GILTIG, "tillval": tillval}
+    return _prisforslag_som_html_for({**GILTIG, "tillval": tillval})
+
+
+def _prisforslag_som_html_for(data: dict[str, Any]) -> str:
     svar = lambda_api.hantera(_handelse(_formular(data), "application/x-www-form-urlencoded"), None)
     assert svar["statusCode"] == 200
     return str(svar["body"])
@@ -175,6 +179,79 @@ def test_us1_s13_rokmaskin_och_silent_disco_ger_bada_markningarna_utan_javascrip
     sida = _prisforslag_som_html(["rokmaskin", "silent_disco"])
     assert "exklusive rökmaskin" in sida
     assert "exklusive silent disco" in sida
+
+
+# --- Klubb utan tillval (US1-14, US1-15, FR-059) ---------------------------------------------
+
+KLUBB_I_NORRKOPING: dict[str, Any] = {
+    **GILTIG,
+    "eventtyp": "klubb",
+    "timmar": 4,
+    "postnummer": "602 22",
+}
+KLUBB_I_GOTEBORG_MED_TOPPAR: dict[str, Any] = {
+    **GILTIG,
+    "eventtyp": "klubb",
+    "timmar": 3,
+    "postnummer": "411 05",
+    "tillval": ["toppar"],
+}
+# Texterna ordagrant ur specen (US1-15) och data-model §1 (prisrader.grundpaket_klubb).
+GRUNDPAKET_KLUBB = "Grundpaket: DJ och 3 timmar"
+TILLVAL_INGAR_INTE_KLUBB = "Tillval ingår inte för klubb, eftersom klubben har egen utrustning."
+
+
+def _raderna_i_html(sida: str) -> list[str]:
+    """Texten på varje rad i prisförslaget på sidan (designsystemets Calculator)."""
+    return re.findall(r'<div class="dp-calc__row"><span>(.*?)</span>', sida)
+
+
+@pytest.mark.scenario("001", "us1_s14")
+def test_us1_s14_json_for_klubb_har_grundpaketet_utan_djbank() -> None:
+    status, kropp = _anropa_json(KLUBB_I_NORRKOPING)
+    assert status == 200
+    _foljer_schemat(kropp, "Prisforslag")
+    texter = [rad["text"] for rad in kropp["rader"]]
+    assert (texter[0], texter[-1]) == (GRUNDPAKET_KLUBB, "Resa inom Östergötland")
+    assert [rad["belopp_inkl_moms"] for rad in kropp["rader"]] == [4000, 1000, 1250]
+    assert kropp["summa_inkl_moms"] == 6250
+    assert kropp["ignorerade_tillval"] == []
+
+
+@pytest.mark.scenario("001", "us1_s14")
+def test_us1_s14_klubb_utan_javascript_visar_grundpaketet_utan_djbank() -> None:
+    sida = _prisforslag_som_html_for(KLUBB_I_NORRKOPING)
+    rader = _raderna_i_html(sida)
+    assert (rader[0], rader[-1]) == (GRUNDPAKET_KLUBB, "Resa inom Östergötland")
+    assert not any("DJ-bänk" in rad for rad in rader)
+    assert "6 250 kr" in sida
+
+
+@pytest.mark.scenario("001", "us1_s15")
+def test_us1_s15_json_ignorerar_tillval_for_klubb() -> None:
+    status, kropp = _anropa_json(KLUBB_I_GOTEBORG_MED_TOPPAR)
+    assert status == 200
+    _foljer_schemat(kropp, "Prisforslag")
+    rader = [(rad["text"], rad["belopp_inkl_moms"]) for rad in kropp["rader"]]
+    assert rader == [(GRUNDPAKET_KLUBB, 4000), ("Resa till Göteborgsregionen", 0)]
+    assert kropp["summa_inkl_moms"] == 4000
+    assert kropp["ignorerade_tillval"] == ["toppar"]
+    assert kropp["exklusive_tillval"] == []
+    assert kropp["kraver_kompletterande_offert"] is False
+
+
+@pytest.mark.scenario("001", "us1_s15")
+def test_us1_s15_formular_utan_javascript_visar_att_tillval_inte_ingar_for_klubb() -> None:
+    sida = _prisforslag_som_html_for(KLUBB_I_GOTEBORG_MED_TOPPAR)
+    assert _raderna_i_html(sida) == [GRUNDPAKET_KLUBB, "Resa till Göteborgsregionen"]
+    assert TILLVAL_INGAR_INTE_KLUBB in sida
+    assert "4 000 kr" in sida
+
+
+def test_meddelandet_om_tillval_visas_inte_for_klubb_utan_tillval() -> None:
+    sida = _prisforslag_som_html_for(KLUBB_I_NORRKOPING)
+    assert GRUNDPAKET_KLUBB in sida
+    assert TILLVAL_INGAR_INTE_KLUBB not in sida
 
 
 def test_formulardata_i_base64_avkodas() -> None:
