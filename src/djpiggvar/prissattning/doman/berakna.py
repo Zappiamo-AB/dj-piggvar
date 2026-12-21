@@ -1,4 +1,4 @@
-"""Beräkningen av prisförslag enligt beräkningsreglerna 1–5 i data-model §4.
+"""Beräkningen av prisförslag enligt beräkningsreglerna 0–5 i data-model §4.
 
 En ren funktion: samma regler, kommunkoppling och prisförfrågan ger alltid samma prisförslag.
 En eventtyp med egna regler får sitt grundpaket och sina zoner, och en eventtyp utan tillval

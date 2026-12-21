@@ -12,7 +12,7 @@ from jinja2 import Environment
 from djpiggvar.gemensamt.adaptrar.mallar import kronor
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
 from djpiggvar.innehall import Bild, Tillvalstext
-from djpiggvar.prissattning import Prisregler, Tillval
+from djpiggvar.prissattning import Eventtypregler, Prisregler, Tillval
 from djpiggvar.webbplats.tillampning.meta import Meta
 from djpiggvar.webbplats.tillampning.prisvisning import Prisvisning
 
@@ -53,7 +53,8 @@ class Tillvalsrad:
 def text_id_for_sidan(regler: Prisregler) -> frozenset[str]:
     """Text-id som sidan behöver utöver de fasta, för valideringen (T047)."""
     zoner = {f"prismodell.zon_{zon.id}" for zon in regler.zoner}
-    return frozenset(zoner | {_namn_id(tillval) for tillval in regler.tillval})
+    eventtyper = {t for e in regler.eventtypregler for t in _eventtypens_text_id(e)}
+    return frozenset(zoner | eventtyper | {_namn_id(tillval) for tillval in regler.tillval})
 
 
 def _namn_id(tillval: Tillval) -> str:
@@ -114,7 +115,7 @@ def _prismodell(regler: Prisregler, sprak: Sprakfil) -> dict[str, object]:
     """Prismodellen i klartext med beloppen från prisreglerna (FR-022)."""
 
     def pris(belopp: int | None) -> str:
-        return kronor(regler.inkl_moms(belopp or 0))
+        return _kronor(regler, belopp)
 
     return {
         "grundpaket": sprak.text(
@@ -135,4 +136,45 @@ def _prismodell(regler: Prisregler, sprak: Sprakfil) -> dict[str, object]:
             )
             for zon in regler.zoner
         ],
+        "eventtyper": [_eventtypens_villkor(e, regler, sprak) for e in regler.eventtypregler],
     }
+
+
+@dataclass(frozen=True)
+class Eventtypvillkor:
+    """Villkoren för en eventtyp med egna regler i prismodellen, som klubb (FR-022, FR-059)."""
+
+    grundpaket: str
+    omraden: str
+    zoner: list[str]
+
+
+def _eventtypens_villkor(
+    eventtyp: Eventtypregler, regler: Prisregler, sprak: Sprakfil
+) -> Eventtypvillkor:
+    prefix = f"prismodell.{eventtyp.eventtyp}"
+    paket = eventtyp.grundpaket
+    return Eventtypvillkor(
+        grundpaket=sprak.text(
+            f"{prefix}_grundpaket",
+            pris=_kronor(regler, paket.pris),
+            ingar=", ".join(sprak.text(text_id) for text_id in paket.ingar),
+            timmar=paket.ingaende_timmar,
+            extra=_kronor(regler, regler.timmar.pris_per_extra_timme),
+        ),
+        omraden=sprak.text(f"{prefix}_omraden"),
+        zoner=[
+            sprak.text(f"{prefix}_zon_{zon.id}", pris=_kronor(regler, zon.pris))
+            for zon in eventtyp.zoner
+        ],
+    )
+
+
+def _eventtypens_text_id(eventtyp: Eventtypregler) -> set[str]:
+    prefix = f"prismodell.{eventtyp.eventtyp}"
+    zoner = {f"{prefix}_zon_{zon.id}" for zon in eventtyp.zoner}
+    return zoner | {f"{prefix}_grundpaket", f"{prefix}_omraden"}
+
+
+def _kronor(regler: Prisregler, belopp: int | None) -> str:
+    return kronor(regler.inkl_moms(belopp or 0))

@@ -14,13 +14,19 @@ from djpiggvar.prissattning.doman.modeller import (
     Prisrad,
 )
 from djpiggvar.prissattning.doman.radtext import radtext_for
-from djpiggvar.prissattning.doman.regler import FelIPrisreglerna, Prisregler, Tillval
+from djpiggvar.prissattning.doman.regler import (
+    Eventtypregler,
+    FelIPrisreglerna,
+    Prisregler,
+    Tillval,
+)
 from djpiggvar.prissattning.tillampning.portar import KommunKalla, PrisregelKalla
 from djpiggvar.prissattning.tillampning.tjanst import Prisberakning
 
 __all__ = [
     "FELTEXTER",
     "INDATA_FELTEXTER",
+    "Eventtypregler",
     "Faltfel",
     "FelIPrisreglerna",
     "JsonKommunKalla",
