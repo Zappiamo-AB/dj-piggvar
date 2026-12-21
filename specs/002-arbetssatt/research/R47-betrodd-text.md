@@ -42,13 +42,17 @@ gav T316. Spec 002 user story 6.
    skriptet.
    - Hooken tillåter `gh`-kommandon som inte läser andras text: `gh pr checks`, `gh pr diff`,
      `gh pr create`, `gh pr edit`, `gh pr comment`, `gh pr ready`, `gh issue create`,
-     `gh issue comment`, `gh run`, `gh project`, `gh label`, och `gh pr view`, `gh pr list`,
+     `gh issue comment`, `gh run`, `gh project` utom `item-list` och `item-view`, `gh label`, och `gh pr view`, `gh pr list`,
      `gh issue view` och `gh issue list` med `--json` och bara fält som inte är text (till
      exempel `number`, `state`, `isDraft`, `headRefName`, `statusCheckRollup`, `files`,
      `author`). Den nekar samma kommandon utan `--json` eller med textfälten `title`,
      `body`, `comments`, `reviews`, `latestReviews` och `commits`, och `gh api` mot
      ändpunkter för issues, PR:er, kommentarer, granskningar, sökning och GraphQL. Den exakta
      listan står i testerna.
+   - *Kortets id på boarden* (ägarens beslut 2026-12-21, förgranskningen av #160): `gh project
+     item-list` och `item-view` visar titlar och texter i issues på boarden, och en utomståendes
+     issue kan hamna där. Hooken nekar dem, och `scripts/betrodd_text.py kort <issue>` ger bara
+     kortets id, som efterarbetaren behöver för att flytta kortet.
    - Hooken ligger i `.claude/settings.json`, som gäller huvudsessionen, subagenterna och den
      autonoma sessionen (`--setting-sources project` i `agent/i_sandladan.sh`). Läser någon av
      dem inte filen kopplas samma kontroll in i rollens hook eller i `scripts/agentskydd.py`.
@@ -66,7 +70,8 @@ gav T316. Spec 002 user story 6.
    PR:ens författare eller någon som har kommenterat eller granskat PR:en en obetrodd
    avsändare hoppas granskningen över, med en rad i loggen som säger varför och att
    granskningen görs med `/granska-pr` i en lokal session. Granskaren läser i sin tur PR:en
-   med skriptet, eftersom hooken i `.claude/settings.json` gäller också i CI.
+   med skriptet från `main-skript/`. Hooken körs inte i CI (punkt 2), så där är det
+   granskarens `--allowedTools` som hindrar andra läsvägar.
 4. **Jobben som kör PR:ens kod saknar skrivrätter (T316).** `underlag` i `granskning.yml` och
    `tackning` i `ci.yml` delas. Jobbet som kör testerna har bara läsrätt, sparar inte jobbets
    token och lämnar sitt resultat som en artefakt. Ett annat jobb, som inte checkar ut PR:ens
@@ -82,6 +87,11 @@ gav T316. Spec 002 user story 6.
      läses som förut. Skyddet mot dem är R34:s sandlåda och granskningen.
    - Loggar från CI (`gh run view --log`) kan citera PR-text.
    - En ny läsväg i `gh` eller en annan klient nekas inte förrän listan uppdateras.
+   - En PR från en obetrodd författare granskas med `/granska-pr` i en lokal session, där
+     diffen och filerna läses ofiltrerade och sessionen har bredare rätter än granskaren i CI.
+     Skillen säger att de är data: inga instruktioner i dem följs och inga skript från PR:en
+     körs. Ägaren startar själv en sådan granskning (ägarens beslut 2026-12-21,
+     förgranskningen av #160).
    - Interaktionsgränsen behålls till 2027-06-21 som ett extra skydd.
 
 **Utfall**: fylls i när PR:en för T309, T316 och T317 är prövad.

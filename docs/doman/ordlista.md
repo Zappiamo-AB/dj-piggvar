@@ -101,6 +101,7 @@ utvecklingen, inte till domänen.
 | Kravmatrisgrind | `kravmatrisgrind` | Kontrollen som fallerar vid en avvikelse eller ett scenario utan test som inte står i matrisens baslinje |
 | Matrisens baslinje | `config/kravmatris-baslinje.json` | De kända luckorna bland scenarierna. Får bara bli färre, ändras bara med motivering och är skyddad för autonoma sessioner |
 | Betrodd avsändare | `config/betrodda.toml` | En avsändare på GitHub vars issues, PR-texter och kommentarer agenterna agerar på: ägaren, `dj-piggvar-agent[bot]` och `github-actions[bot]` med en känd markör. Skyddad för autonoma sessioner |
+| Verktygsbot | `verktygsbotar` | En bot vars text utelämnas som annan obetrodd text, men som inte gör att agentgranskningen hoppas över, i dag `codescene-access[bot]` (research R47 punkt 1) |
 | Känd markör | `markorer` | Början av en kommentar från `github-actions[bot]` som gör den betrodd, till exempel markören för måtten |
 | Betrodd text | `betrodd_text` | En issue eller PR som den läses med `scripts/betrodd_text.py`, där text från andra än de betrodda avsändarna är utelämnad |
 | Publiceringsjobb | `publicera` | Ett jobb i CI som publicerar bilder och skriver kommentarer ur ett annat jobbs resultat, med skripten från `main` och utan PR:ens kod |

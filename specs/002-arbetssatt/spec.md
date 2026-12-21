@@ -313,6 +313,9 @@ YAML-filerna, som testet för T308.
    värde i resultatet har ett annat format än det väntade, **When** jobbet ska skriva
    kommentaren, **Then** fallerar steget med ett fel som namnger värdet, och ingen kommentar
    skrivs eller ändras (T316).
+10. **Given** en issue som har ett kort på projektboarden, **When** efterarbetaren kör
+    `scripts/betrodd_text.py kort <issue>`, **Then** får den bara kortets id, och hooken nekar
+    `gh project item-list` och `gh project item-view` (T309, research R47 punkt 2).
 
 ### Edge Cases
 

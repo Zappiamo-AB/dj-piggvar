@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ -n \"$GITHUB_ACTIONS\" ] || python3 \"$CLAUDE_PROJECT_DIR\"/scripts/betrodd_text.py hook"
+            "command": "[ -n \"$GITHUB_ACTIONS\" ] || python3 -I \"$CLAUDE_PROJECT_DIR\"/scripts/betrodd_text.py hook"
           }
         ]
       }
