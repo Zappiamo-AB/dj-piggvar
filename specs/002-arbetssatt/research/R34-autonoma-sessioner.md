@@ -103,8 +103,9 @@ En worktree har sina git-data i huvudrepots `.git`, som delas med alla andra ses
      kör git utanför sandlådan, så skrivrätt dit vore en väg ut. På macOS kan nono neka en
      sökväg inne i en tillåten katalog (`filesystem.deny`), på Linux går det inte. Hur en
      sökväg görs läsbar men inte skrivbar prövas i T196.
-   - *Det som körs utanför sandlådan*: `agent/start.sh`, `scripts/agentprofil.py` (som
-     skapar nono-profilen) och `scripts/agenttoken.py`
+   - *Det som körs utanför sandlådan*: `agent/start.sh`, `scripts/agentstart.py` (kontrollerna
+     före start, sedan T210), `scripts/agentprofil.py` (som skapar nono-profilen) och
+     `scripts/agenttoken.py`
      körs aldrig från worktreen, där sessionen har skrivrätt, och läses inte heller genom
      huvudrepots `.git`. Där kan en session peka om `origin/main`, och nästa session skulle då
      köra dess kod utanför sandlådan. Filerna körs i stället från **en egen klon av `main`**
@@ -355,7 +356,25 @@ stegen, den rollen.
    GraphQL och är stängt i sandlådan.
 
 Hur huvudagenten gör steg för steg står i skillen `.claude/skills/autonom-session/SKILL.md`
-(T233). Den prövas på nästa autonoma session.
+(T233). Den användes första gången för T301 i #151 och prövades 2026-12-21 på T317 i #158
+(session `djp-111102-81573`):
+
+- *En autonom uppgift i en större PR.* Sessionen tog över huvudagentens worktree och gren
+  för fas 6 och öppnade utkastet #158 med alla PR:ens uppgifter i titeln. Huvudagenten gjorde
+  resten av uppgifterna efter att sessionen hade slutat. Det fungerar när sessionens
+  uppgift görs först och ingen annan skriver i grenen medan den kör.
+- *Före starten* behövdes `uv sync` och `npm ci` i den nya worktreen, som steg 1 säger.
+- *Starten*: den första frågan från 1Password fick timeout ("authorization timeout"), som i
+  #151. En ny start gick igenom.
+- *Sessionen* tog 23 minuter från första anropet till grön. Den följde testerna först, med
+  testskrivaren och implementeraren i var sin commit, och ställde inga frågor. Stop-hooken
+  nekade fyra gånger med "make check är röd" medan implementeraren arbetade, eftersom
+  sessionen försökte sluta medan den väntade. `gh pr create` nekades, och sessionen använde
+  receptet med `gh api` i `docs/autonomt.md`.
+- *Efteråt* körde huvudagenten `code_health_review` på de ändrade filerna (10,0 på båda).
+  Inget behövde rättas i en ny start.
+- Skillen behöver inte ändras. Det enda nya är att sessionen kan ta över huvudagentens egen
+  gren, och det följer redan av steg 1.
 
 **Alternativ som övervägdes**: ett maskinkonto i stället för en GitHub App (enklare, med en fast
 token, men ett konto till att sköta, en token som gäller tills den dras in, och kontot
@@ -486,8 +505,10 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
 
   Prövat: en session kan varken läsa eller skriva i en annan sessions katalog, och inte
   skapa något i den gemensamma katalogen. Regeln för allt som körs utanför sandlådan: skriv,
-  kopiera och radera aldrig där en session kan skriva. `agent/start.sh` har inga
-  automatiska tester, och T210 flyttar det mesta av det till Python med tester.
+  kopiera och radera aldrig där en session kan skriva. Sedan T210 (2026-12-21) ligger
+  kontrollerna före start, sessionens kataloger och skrivningen av filerna i
+  `scripts/agentstart.py`, med tester. I `agent/start.sh` är bara det kvar som formar miljön
+  i processen som startar nono.
 - *Den riktiga profilen*: skrivning nekas i `.claude/`, `agent/`, skyddsskripten och klonen.
   Inställningsfilen, sessionens profil, `op` och `orca` går inte att nå. Sessionen körs utan
   MCP-servrar, alltså också utan anslutningarna från claude.ai (se *Efter merge av #69*).

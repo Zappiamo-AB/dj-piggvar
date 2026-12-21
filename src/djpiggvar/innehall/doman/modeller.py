@@ -3,7 +3,7 @@
 Fler dokumenttyper (eventtyp, fraga, omrade, dj, omdome …) läggs till i sina user stories.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 
 
@@ -47,14 +47,33 @@ class Sida:
     sektioner: tuple[Sektion, ...]
     bild: Bild | None = None
 
+    def _dokument(self) -> str:
+        return f"Sidan '{self.id}'"
+
     def __post_init__(self) -> None:
-        _langd(f"Sidan '{self.id}'", "Titel", self.titel, 1, 60)
-        _langd(f"Sidan '{self.id}'", "Beskrivning", self.beskrivning, 50, 155)
-        _langd(f"Sidan '{self.id}'", "Rubrik", self.rubrik, 1, 80)
+        dokument = self._dokument()
+        _langd(dokument, "Titel", self.titel, 1, 60)
+        _langd(dokument, "Beskrivning", self.beskrivning, 50, 155)
+        _langd(dokument, "Rubrik", self.rubrik, 1, 80)
         if self.ingress is not None:
-            _langd(f"Sidan '{self.id}'", "Ingress", self.ingress, 0, 300)
+            _langd(dokument, "Ingress", self.ingress, 0, 300)
         if self.bild is not None:
-            _langd(f"Sidan '{self.id}'", "Alternativtext", self.bild.alt, 10, 160)
+            _langd(dokument, "Alternativtext", self.bild.alt, 10, 160)
+
+
+@dataclass(frozen=True, kw_only=True)
+class Eventtyp(Sida):
+    """En eventtypssida: fälten som `Sida` plus `kort_text` för listor och `llms.txt`.
+    Id:t är samma som i prisreglerna, adressen styrs av koden."""
+
+    kort_text: Text = field()
+
+    def _dokument(self) -> str:
+        return f"Eventtypen '{self.id}'"
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        _langd(self._dokument(), "Kort text", self.kort_text, 1, 160)
 
 
 @dataclass(frozen=True)

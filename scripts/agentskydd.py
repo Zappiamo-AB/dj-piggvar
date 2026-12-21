@@ -118,6 +118,7 @@ SKYDDADE_FILER = (
     "scripts/agentstopp.py",
     "scripts/agenttoken.py",
     "scripts/agentprofil.py",
+    "scripts/agentstart.py",
     "scripts/subagentskydd.py",
     "scripts/omradesskydd.py",
     # Listan över betrodda avsändare och skriptet som läser den (T309, research R48 punkt 1).

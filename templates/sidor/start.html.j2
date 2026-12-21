@@ -8,4 +8,18 @@
   {% for stycke in sektion.stycken %}<p>{{ stycke.sv }}</p>{% endfor %}
 </section>
 {% endfor %}
+
+<section class="sajt-sektion">
+  <h2 class="h2">{{ t("start.eventtyper_rubrik") }}</h2>
+  <ul>
+    {% for eventtyp in eventtyper %}
+    {% set namn = t("eventtyper." ~ eventtyp.id) %}
+    <li>
+      <h3 class="h3">{{ namn }}</h3>
+      <p>{{ eventtyp.kort_text.sv }}</p>
+      <a href="{{ adresser[eventtyp.id] }}">{{ eventtyp.rubrik.sv }}</a>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
 {% endblock %}

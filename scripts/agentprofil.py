@@ -1,8 +1,9 @@
 """Skapar nono-profilen för en autonom session (research R34 punkt 2).
 
 Profilen säger vad sandlådan får göra. Den skapas per session, eftersom skrivskydden kräver
-hela sökvägar till sessionens worktree. Körs av `agent/start.sh` **utanför sandlådan**, från
-klonen av `main`, och skriver profilen som JSON på stdout:
+hela sökvägar till sessionens worktree. Körs **utanför sandlådan**, från klonen av `main`:
+`scripts/agentstart.py` anropar `profil` när `agent/start.sh` startar en session (T210). Körs
+skriptet för hand skriver det profilen som JSON på stdout:
 
     python3 scripts/agentprofil.py --worktree <sökväg> --gitdir <sökväg> \\
         --egen-gitdata <sökväg> --gitconfig <sökväg> \\
@@ -47,6 +48,7 @@ SKYDDADE_FILER = (
     ".mcp.json",
     "scripts/agenttoken.py",
     "scripts/agentprofil.py",
+    "scripts/agentstart.py",
     "scripts/agentskydd.py",
     "scripts/agentbetrodda.py",
     "scripts/agentflaggor.py",

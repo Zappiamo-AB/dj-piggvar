@@ -1,10 +1,11 @@
-"""Starten av en autonom session: versionen av nono, utloggningen ur 1Password och PATH utan
-ägarens Claude-katalog (T287, T296, T307, research R44 punkt 3 och R34, *Genomgången av issue
-#85* och *Sandlådan och paketeringen av Lambda*).
+"""Starten av en autonom session: versionen av nono, utloggningen ur 1Password, PATH utan
+ägarens Claude-katalog och kontrollerna före start (T287, T296, T307, T210, research R44
+punkt 3 och R34, *Genomgången av issue #85*, *Sandlådan och paketeringen av Lambda* och
+*En egen katalog per session, och starten skriver aldrig där en session kan skriva*).
 
 `agent/start.sh` körs här utanför sandlådan i en temporär hemkatalog, med en klon som bara
-har det starten läser (`agent/` och `scripts/agentprofil.py`), en worktree till ett litet
-repo och falska `nono` och `op` först i PATH. De falska programmen skriver sina argument i en
+har det starten läser (`agent/` och `scripts/`), en worktree till ett litet repo och falska
+`nono` och `op` först i PATH. De falska programmen skriver sina argument i en
 logg, den falska `nono` också sin PATH, och `nono --version` svarar med versionen i
 `FALSK_NONO_VERSION`, i samma form som nono själv (`nono 0.84.0`).
 Med `DJPIGGVAR_AGENT_FRAN_KLONEN=1` hämtar starten inte `main`.
@@ -13,9 +14,11 @@ Den lägsta och den prövade versionen av nono är 0.84.0 (research R44 punkt 2 
 nono stoppar starten med ett fel innan sessionen startar, och en nyare ger en varning.
 """
 
+import dataclasses
 import os
 import shutil
 import subprocess
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -81,18 +84,19 @@ def _skapa_hemmet(hem: Path) -> None:
     installningar.write_text(INSTALLNINGAR, encoding="utf-8")
     klonen = hem / ".local" / "share" / "dj-piggvar-agent" / "regler"
     shutil.copytree(ROT / "agent", klonen / "agent")
-    (klonen / "scripts").mkdir()
-    shutil.copy(ROT / "scripts" / "agentprofil.py", klonen / "scripts" / "agentprofil.py")
+    shutil.copytree(
+        ROT / "scripts", klonen / "scripts", ignore=shutil.ignore_patterns("__pycache__")
+    )
 
 
-def _skapa_worktreen(katalog: Path, hem: Path) -> Path:
+def _skapa_worktreen(
+    repo: Path, worktree: Path, hem: Path, origin: str = "https://github.com/exempel/repo.git"
+) -> Path:
     """Ett repo med en commit och en adress till origin, och en worktree till det."""
-    repo = katalog / "repo"
-    repo.mkdir()
+    repo.mkdir(parents=True)
     _git(repo, hem, "init", "--quiet")
-    _git(repo, hem, "remote", "add", "origin", "https://github.com/exempel/repo.git")
+    _git(repo, hem, "remote", "add", "origin", origin)
     _git(repo, hem, "commit", "--quiet", "--allow-empty", "--message", "feat: start")
-    worktree = katalog / "worktree"
     _git(repo, hem, "worktree", "add", "--quiet", "-b", "gren", str(worktree))
     return worktree
 
@@ -104,7 +108,7 @@ def starten(tmp_path: Path) -> Starten:
     bin_ = tmp_path / "bin"
     _skriv_programmet(bin_ / "nono", FALSK_NONO)
     _skriv_programmet(bin_ / "op", FALSK_OP)
-    worktree = _skapa_worktreen(tmp_path, hem)
+    worktree = _skapa_worktreen(tmp_path / "repo", tmp_path / "worktree", hem)
     return Starten(hem=hem, worktree=worktree, bin=bin_, logg=tmp_path / "anrop.log")
 
 
@@ -229,3 +233,169 @@ def test_nono_far_ovriga_kataloger_i_path_i_samma_ordning(starten: Starten) -> N
 
     assert resultat.returncode == 0, resultat.stderr
     assert _path_som_nono_fick(starten) == _vanliga_kataloger(starten), _anropen(starten)
+
+
+# Kontrollerna före start och skrivningen i sessionens katalog (T210, research R34, *En egen
+# katalog per session, och starten skriver aldrig där en session kan skriva*). Kontrollerna
+# görs av `scripts/agentstart.py`, som `agent/start.sh` anropar.
+
+FALSK_AGENTSTART = """import sys
+from pathlib import Path
+
+with open(Path(__file__).with_name("agentstart-anrop.log"), "a", encoding="utf-8") as logg:
+    logg.write("agentstart " + " ".join(sys.argv[1:]) + "\\n")
+sys.exit(1)
+"""
+
+
+def _klonen(hem: Path) -> Path:
+    return hem / ".local" / "share" / "dj-piggvar-agent" / "regler"
+
+
+def _agentens_katalog(hem: Path) -> Path:
+    """Katalogen där varje session får en egen katalog, som bara starten skriver i."""
+    return hem / ".local" / "share" / "dj-piggvar-agent" / "hem"
+
+
+def _sessionernas_gitconfig(hem: Path) -> list[Path]:
+    sessionerna = hem / ".local" / "state" / "dj-piggvar-agent" / "sessioner"
+    return sorted(sessionerna.glob("*/delat/gitconfig"))
+
+
+def _stoppades(starten: Starten, resultat: subprocess.CompletedProcess[str]) -> bool:
+    return resultat.returncode != 0 and not _sessionen_startade(starten)
+
+
+def test_starten_anropar_agentstart_och_stannar_nar_det_fallerar(starten: Starten) -> None:
+    skriptet = _klonen(starten.hem) / "scripts" / "agentstart.py"
+    skriptet.write_text(FALSK_AGENTSTART, encoding="utf-8")
+
+    resultat = _starta(starten)
+
+    assert _stoppades(starten, resultat), resultat.stderr
+    assert skriptet.with_name("agentstart-anrop.log").exists(), resultat.stderr
+
+
+def _lank_till_agarens_katalog(starten: Starten) -> Path:
+    agarens = starten.hem.parent / "agarens"
+    agarens.mkdir()
+    return agarens
+
+
+def _lank_till_ingenting(starten: Starten) -> Path:
+    return starten.hem.parent / "finns-inte"
+
+
+@pytest.mark.parametrize("malet", [_lank_till_agarens_katalog, _lank_till_ingenting])
+def test_agentens_katalog_som_lank_stoppar_starten_utan_att_skriva_genom_den(
+    malet: Callable[[Starten], Path], starten: Starten
+) -> None:
+    """En länk där en katalog väntas: starten skapar inget genom länken (granskningen av #69)."""
+    lankens_mal = malet(starten)
+    katalogen = _agentens_katalog(starten.hem)
+    katalogen.parent.mkdir(parents=True, exist_ok=True)
+    katalogen.symlink_to(lankens_mal, target_is_directory=True)
+
+    resultat = _starta(starten)
+
+    assert _stoppades(starten, resultat), resultat.stderr
+    assert not lankens_mal.exists() or not any(lankens_mal.iterdir()), resultat.stderr
+
+
+def _hemmet_via_lank(starten: Starten) -> Path:
+    """Samma hemkatalog genom en länk, så att HOME inte är en upplöst sökväg."""
+    lanken = starten.hem.parent / "hem-via-lank"
+    lanken.symlink_to(starten.hem, target_is_directory=True)
+    return lanken
+
+
+@pytest.mark.parametrize("via_lank", [False, True], ids=["hemmet", "hemmet-via-lank"])
+def test_en_worktree_med_gits_data_i_agentens_katalog_stoppar_starten(
+    via_lank: bool, starten: Starten
+) -> None:
+    """Agentens katalog löses upp som de andra sökvägarna innan de jämförs (T210)."""
+    repo = _agentens_katalog(starten.hem) / "repo"
+    worktree = _skapa_worktreen(repo, starten.hem.parent / "worktree-i-agentens", starten.hem)
+    hem = _hemmet_via_lank(starten) if via_lank else starten.hem
+    i_agentens = dataclasses.replace(starten, hem=hem, worktree=worktree)
+
+    resultat = _starta(i_agentens)
+
+    assert _stoppades(starten, resultat), resultat.stderr
+    assert str(repo.resolve() / ".git") in resultat.stderr, resultat.stderr
+
+
+def _huvudutcheckningen(starten: Starten) -> Starten:
+    return dataclasses.replace(starten, worktree=starten.hem.parent / "repo")
+
+
+def _ett_eget_repo_i_worktreen(starten: Starten) -> Starten:
+    (starten.worktree / "underkatalog" / ".git").mkdir(parents=True)
+    return starten
+
+
+def _en_undermodul_i_worktreen(starten: Starten) -> Starten:
+    objektet = "0123456789abcdef0123456789abcdef01234567"
+    _git(
+        starten.worktree,
+        starten.hem,
+        "update-index",
+        "--add",
+        "--cacheinfo",
+        f"160000,{objektet},modul",
+    )
+    return starten
+
+
+def _utan_safe_bare_repository(starten: Starten) -> Starten:
+    (starten.hem / ".gitconfig").write_text("", encoding="utf-8")
+    return starten
+
+
+def _utan_installningar(starten: Starten) -> Starten:
+    (starten.hem / ".config" / "dj-piggvar-agent" / "installningar").unlink()
+    return starten
+
+
+@pytest.mark.parametrize(
+    "forberedelsen",
+    [
+        _huvudutcheckningen,
+        _ett_eget_repo_i_worktreen,
+        _en_undermodul_i_worktreen,
+        _utan_safe_bare_repository,
+        _utan_installningar,
+    ],
+)
+def test_kontrollerna_fore_start_stoppar_sessionen(
+    forberedelsen: Callable[[Starten], Starten], starten: Starten
+) -> None:
+    resultat = _starta(forberedelsen(starten))
+
+    assert _stoppades(starten, resultat), resultat.stderr
+    assert not any(_agentens_katalog(starten.hem).glob("djp-*")), resultat.stderr
+
+
+def _starta_med_origin(starten: Starten, origin: str) -> str:
+    """Startar med en worktree vars origin har adressen, och läser sessionens gitconfig."""
+    tmp = starten.hem.parent
+    worktree = _skapa_worktreen(tmp / "repo-origin", tmp / "worktree-origin", starten.hem, origin)
+    resultat = _starta(dataclasses.replace(starten, worktree=worktree))
+    assert resultat.returncode == 0, resultat.stderr
+    [gitconfig] = _sessionernas_gitconfig(starten.hem)
+    return gitconfig.read_text(encoding="utf-8")
+
+
+def test_sessionens_gitconfig_har_appens_namn(starten: Starten) -> None:
+    gitconfig = _starta_med_origin(starten, "https://github.com/exempel/repo.git")
+
+    assert "name = dj-piggvar-agent[bot]" in gitconfig
+    assert "insteadOf" not in gitconfig
+
+
+def test_ett_anvandarnamn_i_origin_tas_bort_i_sessionens_gitconfig(starten: Starten) -> None:
+    """Proxyn loggar då in som appen, inte som användaren i adressen."""
+    gitconfig = _starta_med_origin(starten, "https://agare@github.com/exempel/repo.git")
+
+    assert '[url "https://github.com/"]' in gitconfig
+    assert "insteadOf = https://agare@github.com/" in gitconfig

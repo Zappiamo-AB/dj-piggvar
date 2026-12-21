@@ -219,6 +219,9 @@ nästa spec skrivs).
     hook och `permissions.deny` gäller. Rollens egen hook körde inte (T229).
 - T204: om förgranskningen minskar antalet fynd i CI-granskningen och antalet rundor med
   `granska-igen`.
+  - *Resultat*: förgranskningen halverar ungefär de allvarliga fynden i CI-granskningen men
+    inte förslagen, och rundorna med `granska-igen` är få. Förgranskningen blir kvar. Se
+    *Utvärderingen av förgranskningen* nedan.
 
 **Prov av subagenter i sandlådan 2026-12-13** (T203, Claude Code 2.1.332, nono 0.83.0,
 session `djp-214250-33643`): en egen kort start med `agent/start.sh` i en tillfällig
@@ -282,6 +285,37 @@ där rollernas hook först skrev en rad i en loggfil):
   debugloggen visade "Registered 1 frontmatter hook(s) from agent 'testskrivare'". `Write`
   till `src/` nekades av rollens hook ("testskrivaren skriver bara under tests/"), och `Write`
   till `tests/` gick igenom. En autonom session får därför starta alla roller.
+
+**Utvärderingen av förgranskningen 2026-12-21** (T204): den första CI-granskningen av varje
+mergad PR från #40 till #156, räknad med `gh` ur kommentarerna som börjar med
+"Agentgranskning" (de numrerade punkterna under *Blockerande*, *Bör åtgärdas* och *Förslag*)
+och ur händelserna där etiketten `granska-igen` sattes. En PR räknas som förgranskad när
+beskrivningen har avsnittet *Förgranskning*. PR:er som bara ändrar `specs/`, `docs/` och
+`CLAUDE.md` förgranskas inte och står för sig. PR:er utan agentgranskning är inte med.
+
+| Urval | PR:er | Blockerande per PR | Bör åtgärdas per PR | Förslag per PR | Rundor med `granska-igen` |
+|---|---|---|---|---|---|
+| Fem kod-PR:er före T202 (#45, #47, #50, #55, #56) | 5 | 0,20 | 0,80 | 1,60 | 0 |
+| Fem första med förgranskning (#65, #72, #75, #76, #77) | 5 | 0 | 0,60 | 2,00 | 5, alla i #75 |
+| Alla kod-PR:er före T202, från #40 | 8 | 0,12 | 0,75 | 1,62 | 0 |
+| Alla med förgranskning, #65–#156 | 44 | 0,02 | 0,41 | 1,52 | 8 |
+| Kod-PR:er efter T202 utan förgranskning (#69, #71, #112, #130) | 4 | 0,25 | 1,00 | 1,50 | 1 |
+| Bara dokument, före T202 | 8 | 0 | 0,75 | 1,00 | 2 |
+| Bara dokument, efter T202 | 16 | 0 | 0,62 | 1,69 | 2 |
+
+Blockerande fynd är så få (ett före och ett efter, bland kod-PR:erna med förgranskning) att
+de inte säger mycket var för sig. Jämförelsen nedan gäller därför de två allvarsgraderna
+tillsammans.
+
+- Med förgranskning får CI-granskningen ungefär hälften så många fynd av slagen
+  *Blockerande* och *Bör åtgärdas* tillsammans (0,43 mot 0,88 per PR). De fyra kod-PR:erna utan förgranskning efter T202 ligger
+  på samma nivå som före, så skillnaden kommer inte bara av att repot har mognat.
+- Förslagen blir inte färre. Förgranskaren och CI-granskaren föreslår olika saker.
+- Rundorna med `granska-igen` är få både före och efter. Fem av de åtta i PR:erna med förgranskning gäller #75,
+  hooken `agentskydd`, som avrundades efter sex rundor (R34).
+- Förbehåll: underlaget före T202 är litet, och granskningsreglerna har ändrats under tiden.
+  `granska-igen` (T176, #33) fanns under hela perioden.
+- Beslut: förgranskningen blir kvar som den är.
 
 **Källa**: transkripten för Orcas arbetsytor i `~/.claude/projects/`, `.github/workflows/agentgranskning.yml`
 (utkast hoppas över) och `.claude/skills/granska-pr/SKILL.md`, lästa 2026-12-13. Claude Codes

@@ -54,12 +54,13 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | Begränsad | `Begransad` | Förfrågningar | Utfall | En begränsning stoppade inskicket (`overskriden_regel`). Inget sparas (FR-018) |
 | Pris ändrat | `PrisAndrat`, `pris_andrat` | Förfrågningar | Utfall | Det omräknade priset skiljer sig från det visade. Har det nya prisförslaget. Inget sparas (research R10) |
 | Tack-sidan | `tack` | Webbplats | Sida | Bekräftelsen med referensnumret som API:t visar efter en förfrågan utan JavaScript. `noindex`. Vid honeypot visas den med en nyskapad referens som inte sparas (US2-7) |
+| Eventtypsida | `eventtyp`, `eventtypssidor` | Webbplats | Sida | En sida per eventtyp, till exempel `/brollop/`, med egen text och en länk till kalkylatorn med eventtypen förvald. Adressen är fast i koden (US3-4) |
 | Sidan för möjlig dubblett | `mojlig_dubblett` | Webbplats | Sida | Frågan om möjlig dubblett utan JavaScript, med den första förfrågans referensnummer och tid. Knappen ja skickar formuläret igen med `skicka_igen`. `noindex` (FR-056, T219) |
 | Förfrågan mottagen | `ForfraganMottagen` | Förfrågningar | Domänhändelse | En förfrågan har sparats. Startar utskicken |
 | Mejlutskick | `Mejlutskick` | Utskick | Entitet | Ett mejl till DJ Piggvar eller besökaren, med status `vantar`, `skickat` eller `misslyckat` |
 | Bekräftelse | `bekraftelse` | Utskick | Begrepp | Mejlet till besökaren om att förfrågan har tagits emot |
 | Sida | `Sida` | Innehåll | Värdeobjekt | Redaktionellt innehåll för en fast sida |
-| Eventtyp | `Eventtyp` | Innehåll, Prissättning | Värdeobjekt | Bröllop, företagsfest, födelsedag, student, klubb eller privatfest. Samma id i båda kontexterna |
+| Eventtyp | `Eventtyp` | Innehåll, Prissättning | Värdeobjekt | Bröllop, företagsfest, födelsedag, student, klubb eller privatfest. Samma id i båda kontexterna. I Innehåll är det också eventtypsidans dokument: sidans fält plus `kort_text`, som visas i listor och i `llms.txt` |
 | Område | `Omrade` | Innehåll | Värdeobjekt | Redaktionellt innehåll för en områdessida, kopplad till en resezon |
 | DJ-profil | `DjProfil` | Innehåll | Värdeobjekt | En DJ:s presentation. Kan inte bokas för sig |
 | Mix | `Mix` | Innehåll | Värdeobjekt | En mix eller spellista hos en musiktjänst |

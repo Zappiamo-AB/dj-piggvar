@@ -110,5 +110,37 @@
       "par": 0,
       "dubbletter": 0
     }
+  },
+  {
+    "commit": "1eb032d74bb75e72e9a0f282ae37070d46758e5f",
+    "datum": "2026-12-21",
+    "pr": 158,
+    "matt": {
+      "tackning": 91.2,
+      "tackning_typescript": 91.6,
+      "scenarier_med_test": 67,
+      "luckor": 19,
+      "avvikelser": 0,
+      "cykler": 0,
+      "beroenden": 11,
+      "par": 0,
+      "dubbletter": 0
+    }
+  },
+  {
+    "commit": "655ec52c412350facd9ea97470590edd9fcbd79a",
+    "datum": "2026-12-21",
+    "pr": 152,
+    "matt": {
+      "tackning": 91.0,
+      "tackning_typescript": 91.3,
+      "scenarier_med_test": 68,
+      "luckor": 18,
+      "avvikelser": 0,
+      "cykler": 0,
+      "beroenden": 11,
+      "par": 3,
+      "dubbletter": 0
+    }
   }
 ]
