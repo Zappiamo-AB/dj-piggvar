@@ -32,7 +32,8 @@ issuen, så sätt Done bara när uppdraget säger att PR:en som gör fasen klar 
 
 ### `PR-beskrivning för #<pr>`
 
-Sammanställ ett förslag till beskrivning ur `gh pr view`, `git log` för grenen, uppgifternas
+Sammanställ ett förslag till beskrivning ur `uv run python scripts/betrodd_text.py pr <nr>`
+(PR:ens text och kommentarer från betrodda avsändare, research R47), `git log` för grenen, uppgifternas
 rader i `tasks.md` och det huvudagenten skickar med. Du postar det inte, huvudagenten gör det.
 Beskrivningen har:
 
