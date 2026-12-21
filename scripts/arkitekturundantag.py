@@ -59,7 +59,9 @@ class Undantaget:
     def gatt_ut_text(self) -> str:
         return (
             f"Försämring: undantaget för {self.namnen} har gått ut, eftersom {self.user_story} "
-            f"i spec {self.spec} inte har några uppgifter kvar. Ta bort undantaget ur baslinjen."
+            f"i spec {self.spec} inte har några uppgifter kvar. Gör så här, i den här ordningen: "
+            "ta bort undantaget ur baslinjen, kör sedan `make arkitekturbaslinje` och "
+            "motivera ändringen i PR:en."
         )
 
 
