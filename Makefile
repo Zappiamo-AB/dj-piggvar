@@ -1,5 +1,5 @@
 # DJ Piggvar – vanliga kommandon (quickstart.md). Kör `make help` för en lista.
-.PHONY: help install check lint typecheck arkitektur arkitekturmatt arkitekturbaslinje arkitekturgrind spar test sajttest tackning tackningsgrind tackningsbaslinje kravmatris kravmatrisgrind kravmatrisbaslinje build dev e2e lighthouse synth validera
+.PHONY: help install check check-dok lint typecheck arkitektur arkitekturmatt arkitekturbaslinje arkitekturgrind spar test sajttest tackning tackningsgrind tackningsbaslinje kravmatris kravmatrisgrind kravmatrisbaslinje build dev e2e lighthouse synth validera
 
 INNEHALL ?= ogonblicksbild
 
@@ -18,7 +18,7 @@ MAKE_TEST_NIVAER = unit integration arkitektur infra innehall
 KRAV_NODE_MODULES = @test -d node_modules || { echo 'node_modules saknas: kör npm ci' >&2; exit 1; }
 
 help:  ## Visa kommandona
-	@grep -E '^[a-z]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
 
 install:  ## Installera Python- och Node-beroenden och Chromium, Firefox och WebKit för Playwright
 	uv sync
@@ -67,12 +67,14 @@ spar:  ## Anropen mellan kontexterna i ett scenarios tester: make spar [<spec>] 
 validera:  ## Validera konfigurationen (prisregler, företagsuppgifter, text-id)
 	uv run python -m djpiggvar.ingangar.validera
 
+# Enhets- och arkitekturtesterna körs på alla kärnor med pytest-xdist (`-n auto`, T324,
+# research R47 punkt 1). De andra nivåerna blir inte snabbare parallellt och körs i följd.
 test:  ## Enhets-, integrations- och arkitekturtester med grentäckning
 	@mkdir -p $(TACKNINGSDATA)
 	@status=0; \
-	COVERAGE_FILE=$(TACKNINGSDATA)/unit.coverage uv run pytest tests/unit $(MED_TACKNING) || status=1; \
+	COVERAGE_FILE=$(TACKNINGSDATA)/unit.coverage uv run pytest tests/unit -n auto $(MED_TACKNING) || status=1; \
 	COVERAGE_FILE=$(TACKNINGSDATA)/integration.coverage uv run pytest tests/integration $(MED_TACKNING) || status=1; \
-	COVERAGE_FILE=$(TACKNINGSDATA)/arkitektur.coverage uv run pytest tests/arkitektur $(MED_TACKNING) || status=1; \
+	COVERAGE_FILE=$(TACKNINGSDATA)/arkitektur.coverage uv run pytest tests/arkitektur -n auto $(MED_TACKNING) || status=1; \
 	COVERAGE_FILE=$(TACKNINGSDATA)/infra.coverage uv run pytest tests/infra $(MED_TACKNING) || status=1; \
 	COVERAGE_FILE=$(TACKNINGSDATA)/innehall.coverage uv run pytest tests/innehall $(MED_TACKNING) || status=1; \
 	exit $$status
@@ -106,6 +108,10 @@ kravmatrisbaslinje:  ## Skriv dagens luckor i kravmatrisen till baslinjen (motiv
 	uv run python scripts/kravmatris.py --skriv-baslinjen
 
 check: lint typecheck arkitektur arkitekturgrind kravmatrisgrind validera test sajttest tackningsgrind  ## Allt som CI kör, utom e2e och Lighthouse
+
+# För ändringar som bara rör specs/, docs/ och CLAUDE.md, samma gräns som för förgranskningen
+# (T325, research R47 punkt 2). Hela make check körs i CI före merge.
+check-dok: lint kravmatrisgrind  ## Lint och kravmatrisgrind, för ändringar som bara rör dokument
 
 dev: build  ## Lokal server på http://localhost:8000 med API och utkorg för mejl
 	uv run python -m djpiggvar.ingangar.dev_server
