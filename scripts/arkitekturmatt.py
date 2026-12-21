@@ -14,7 +14,8 @@ gitloggen räknas i `arkitekturhistorik.py`, med trösklarna ur baslinjen (T274)
 
 Rapporten är JSON med sorterade nycklar på stdout. Med `--skriv-baslinjen` skrivs den i stället
 till baslinjen, utan historikens ändringsfrekvens och ofta ändrade testfiler, som bara står i
-rapporten. Trösklarna läses innan baslinjen skrivs, så de behålls (T281).
+rapporten. Trösklarna och undantagen i historiken läses innan baslinjen skrivs, så de behålls
+(T281, T327).
 
     uv run python scripts/arkitekturmatt.py [--rot KATALOG] [--paket NAMN] [--skriv-baslinjen]
 """
@@ -317,6 +318,14 @@ def las_baslinjen_om_den_finns(rot: Path) -> dict[str, Any]:
     return baslinjen
 
 
+def undantagen_i_baslinjen(baslinjen: dict[str, Any]) -> dict[str, Any]:
+    """Undantagen i historiken, som behålls när baslinjen skrivs om (T327, R42 punkt 16)."""
+    historik = baslinjen.get("historik", {})
+    if "undantag" not in historik:
+        return {}
+    return {"undantag": historik["undantag"]}
+
+
 def mat(rot: Path, paket: str) -> Matningen:
     """Räknar fram rapporten för paketet under `<rot>/src`, och dubbletterna och historiken."""
     baslinjen = las_baslinjen_om_den_finns(rot)
@@ -326,7 +335,7 @@ def mat(rot: Path, paket: str) -> Matningen:
     blocken = dubblettblocken(rot, min_tokens)
     rapport = strukturen(beroenden, paket) | {
         "dubbletter": dubbletterna(blocken, min_tokens),
-        "historik": historiken(rot, paket, trosklarna),
+        "historik": historiken(rot, paket, trosklarna) | undantagen_i_baslinjen(baslinjen),
     }
     return Matningen(rapport=rapport, dubblettblock=blocken, ignorerade=ignorerade_rader(rot))
 

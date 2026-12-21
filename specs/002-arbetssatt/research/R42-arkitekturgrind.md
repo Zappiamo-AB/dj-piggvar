@@ -109,6 +109,32 @@ koden i `src/` Python, och grimp, som import-linter bygger på, ger samma grafer
     mellan kontexterna".
 15. **Agenterna.** En ny skill, `arkitekturgrind`, förladdas hos implementeraren och
     `forgranskare` (T277).
+16. **Undantag medan en user story utvecklas** (ägarens beslut 2026-12-21, issue #18). När en
+    user story lägger till en ny sorts innehåll ändras innehållsporten och bygget i samma
+    commit, och då når nya filpar mellan `innehall` och `webbplats` tröskeln i historiken
+    (först `innehall/tillampning/portar.py` och `webbplats/tillampning/bygg.py` i skiva A av
+    US3). Ägaren: "I det här fallet skapar arkitekturgrinden inget värde, det är självklart
+    att dessa filer behöver ändras när vi lägger till events. Jag vill bortse från den här
+    checken medan US3 utvecklas, gärna på något smart sätt som inte sätter resten av
+    arkitekturgrinden ur spel." Baslinjen får därför en lista `historik.undantag`, där varje
+    undantag har kontextparet, specen och user storyn (`001`, `US3`), en motivering och
+    ägarens beslut. Undantaget gäller bara nya filpar i det kontextparet i historikmåttet.
+    Strukturen och dubbletterna prövas som förut, också mellan de två kontexterna. Undantaget
+    gäller så länge user storyns fas i `tasks.md` har uppgifter som inte är avbockade, så att
+    grinden inte behöver fråga GitHub och ger samma svar lokalt, i sandlådan och i CI. Grinden
+    skriver ut varje undantag som gäller och hur många uppgifter som återstår, och fallerar
+    när ett undantag har gått ut, tills det har tagits bort ur baslinjen. Saknar ett undantag
+    motivering eller beslut, eller finns inte specens `tasks.md` eller user storyns fas, fallerar
+    grinden med ett fel som namnger fältet eller filen. Ett undantag läggs
+    till eller tas bort bara med ägarens beslut och motivering i PR:en, eftersom baslinjen är
+    skyddad (FR-009). Den sista uppgiften i user storyn bockas av efter merge, och sedan
+    fallerar grinden på nästa PR. Undantaget tas därför helst bort i user storyns sista PR, i
+    den här ordningen: ta bort undantaget ur baslinjen, kör `make arkitekturbaslinje`, så att
+    paren som har samlats under tiden kommer in i baslinjen, och motivera ändringen i
+    PR:en. `make arkitekturbaslinje` behåller annars också ett undantag som har gått ut.
+    *Alternativ som avböjdes*: att skriva om baslinjen med
+    `make arkitekturbaslinje`, som godtar ett filpar för alltid och inte nästa nya par, och ett
+    slutdatum, som inte följer arbetet.
 
 **Beroenden**: grimp finns redan i `uv.lock` genom import-linter och blir ett direkt
 utvecklingsberoende, eftersom skriptet använder det själv. jscpd är nytt, ett

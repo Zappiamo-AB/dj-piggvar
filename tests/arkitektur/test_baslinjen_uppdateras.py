@@ -1,4 +1,4 @@
-"""Att uppdatera baslinjen behåller trösklarna (T281, research R42 punkt 13).
+"""Att uppdatera baslinjen behåller trösklarna och undantagen (T281, T327, research R42).
 
 `make arkitekturmatt > config/arkitektur-baslinje.json` tömmer baslinjen innan skriptet läser
 trösklarna i den. Uppdateringen görs i stället med `make arkitekturbaslinje`, som kör
@@ -106,3 +106,24 @@ def test_grinden_foreslar_att_uppdatera_med_det_egna_malet(
     assert rader, resultat.stdout + resultat.stderr
     assert all("make arkitekturbaslinje" in rad for rad in rader), rader
     assert all("> config" not in rad for rad in rader), rader
+
+
+# Ett undantag i historikmåttet medan en user story utvecklas (T327, research R42 punkt 16).
+UNDANTAGET = {
+    "kontexter": ["kassa", "lager"],
+    "spec": "001",
+    "user_story": "US3",
+    "motivering": "Porten och bygget ändras ihop när en ny sorts innehåll läggs till.",
+    "beslut": "Ägarens beslut 2026-12-21, issue #18",
+}
+
+
+def test_uppdaterad_baslinje_behaller_undantagen(matprojekt: Path) -> None:
+    baslinjen = _baslinje(matprojekt)
+    baslinjen["historik"]["undantag"] = [UNDANTAGET]
+    _skriv_baslinje(matprojekt, baslinjen)
+
+    uppdateringen = _skriv_baslinjen_med_skriptet(matprojekt)
+
+    assert uppdateringen.returncode == 0, uppdateringen.stdout + uppdateringen.stderr
+    assert _baslinje(matprojekt)["historik"]["undantag"] == [UNDANTAGET]

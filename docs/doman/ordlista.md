@@ -85,6 +85,7 @@ utvecklingen, inte till domänen.
 | Kompositionsrot | `ingangar` | Kopplar ihop användningsfall och adaptrar. Räknas inte som kontext i måtten |
 | Ändringsfrekvens | `andringsfrekvens` | Antalet commits som har ändrat en fil i historikens fönster |
 | Par som ändras ihop | `par` | Två filer i olika kontexter som har ändrats i samma commit minst så ofta som tröskeln anger |
+| Undantag | `undantag` | Ett kontextpar vars nya par som ändras ihop grinden hoppar över så länge en user story har uppgifter kvar. Kräver ägarens beslut (research R42 punkt 16) |
 | Spår | `spar` | Anropen mellan kontexternas publicerade moduler när ett scenarios tester körs |
 | Historikens fönster | `fonster` | De senaste commitarna som historiken räknar, utan avbockningarna och merge-commits. Grenens commits som inte finns på `main` räknas som en |
 | Tröskel för par | `min_commits_par` | Hur många gemensamma commits som gör två filer i olika kontexter till ett par |

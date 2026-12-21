@@ -30,6 +30,18 @@
           "src/djpiggvar/webbplats/tillampning/bygg.py"
         ]
       }
+    ],
+    "undantag": [
+      {
+        "beslut": "Ägarens beslut 2026-12-21, issue #18",
+        "kontexter": [
+          "innehall",
+          "webbplats"
+        ],
+        "motivering": "Nya sorters innehåll i US3 ändrar innehållsporten och bygget i samma commit (research R42 punkt 16).",
+        "spec": "001",
+        "user_story": "US3"
+      }
     ]
   },
   "ingangar": {
