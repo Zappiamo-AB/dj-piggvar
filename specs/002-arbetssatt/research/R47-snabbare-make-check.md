@@ -73,6 +73,28 @@ pytest-xdist och make check-dok"):
   som skriver i repots rot har rättats.
 - Punkt 2 är T325: `make check-dok` för ändringar som bara rör `specs/`, `docs/` och
   `CLAUDE.md`.
+- CI kör fortfarande testnivåerna i följd (`.github/workflows/ci.yml`), eftersom CI kör
+  `pytest` per nivå och inte `make test` (ägarens beslut 2026-12-21: "Vi lämnar CI som den
+  är.").
+
+**Resultatet** (T324, 2026-12-21, samma dator): `make check` kördes tre gånger med xdist,
+med tom `.tackning` före varje körning. Alla tre gick igenom och inget test föll.
+
+| Körning | Hela `make check` (s) | `tests/unit` (s) | `tests/arkitektur` (s) | `tests/integration` (s) |
+|---|---|---|---|---|
+| 1 | 87 | 27,9 | 14,7 | 23,4 |
+| 2 | 85 | 28,8 | 14,5 | 21,6 |
+| 3 | 83 | 28,3 | 14,4 | 21,1 |
+
+- I följd, på commiten med testerna före koden, tog `tests/unit` 101,8 s och `tests/arkitektur`
+  47,0 s, och `make test` ensam 2 min 58 s. `make check` tar alltså under halva tiden mot
+  förut, bättre än beräkningen i punkt 1.
+- Täckningen (`make tackning`, `make tackningsgrind`) och `make kravmatris` gav samma utskrift
+  med och utan xdist, utom tiden för insamlingen av testerna.
+- Det enda test som skrev i repots rot, `test_en_jscpd_konfig_i_repots_rot_doljer_inga_dubbletter`,
+  skriver nu i en kopia av `scripts/` i `tmp_path`.
+- `pytest-timeout` med `timeout_method = "signal"` fäller ett test som hänger i en
+  xdist-arbetare (`tests/unit/test_tidsgrans_for_testerna.py`).
 
 **Alternativ som övervägdes**: att köra testerna utan täckning lokalt och med täckning i CI
 (sparar ungefär en fjärdedel men gör `make tackningsgrind` meningslös lokalt), att köra
