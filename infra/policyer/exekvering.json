@@ -1,0 +1,101 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "Tjansterna",
+      "Effect": "Allow",
+      "Action": [
+        "apigateway:*",
+        "cloudfront:*",
+        "cloudwatch:*",
+        "dynamodb:*",
+        "lambda:*",
+        "logs:*",
+        "s3:*",
+        "ses:*",
+        "sns:*",
+        "sqs:*",
+        "acm:DescribeCertificate",
+        "acm:ListCertificates",
+        "ssm:GetParameter",
+        "ssm:GetParameters"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "LasaIam",
+      "Effect": "Allow",
+      "Action": ["iam:Get*", "iam:List*"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "SkickaRollerTillLambda",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": [
+        "arn:aws:iam::*:role/DjPiggvar*",
+        "arn:aws:iam::*:role/djpiggvar-*"
+      ],
+      "Condition": {
+        "StringEquals": { "iam:PassedToService": "lambda.amazonaws.com" }
+      }
+    },
+    {
+      "Sid": "RollerMedBoundaryn",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateRole",
+        "iam:PutRolePolicy",
+        "iam:AttachRolePolicy",
+        "iam:DetachRolePolicy",
+        "iam:DeleteRolePolicy",
+        "iam:PutRolePermissionsBoundary"
+      ],
+      "Resource": [
+        "arn:aws:iam::*:role/DjPiggvar*",
+        "arn:aws:iam::*:role/djpiggvar-*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::${aws:PrincipalAccount}:policy/djpiggvar-cdk-grans"
+        }
+      }
+    },
+    {
+      "Sid": "AppensRoller",
+      "Effect": "Allow",
+      "Action": [
+        "iam:DeleteRole",
+        "iam:TagRole",
+        "iam:UntagRole",
+        "iam:UpdateRole",
+        "iam:UpdateRoleDescription",
+        "iam:UpdateAssumeRolePolicy"
+      ],
+      "Resource": [
+        "arn:aws:iam::*:role/DjPiggvar*",
+        "arn:aws:iam::*:role/djpiggvar-*"
+      ]
+    },
+    {
+      "Sid": "IngenRollUtanBoundary",
+      "Effect": "Deny",
+      "Action": "iam:DeleteRolePermissionsBoundary",
+      "Resource": "*"
+    },
+    {
+      "Sid": "PolicyernaAndrasInte",
+      "Effect": "Deny",
+      "Action": [
+        "iam:CreatePolicyVersion",
+        "iam:DeletePolicy",
+        "iam:DeletePolicyVersion",
+        "iam:SetDefaultPolicyVersion"
+      ],
+      "Resource": [
+        "arn:aws:iam::*:policy/djpiggvar-cdk-grans",
+        "arn:aws:iam::*:policy/djpiggvar-cdk-exekvering"
+      ]
+    }
+  ]
+}

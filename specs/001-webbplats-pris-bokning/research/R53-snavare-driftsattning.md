@@ -17,10 +17,13 @@ eftersom *Bocka av* pushar till `main` med en deploy key (research R33). Beslute
    roller bara när de har den boundaryn, och får inte ändra eller ta bort de två policyerna
    eller ta bort en boundary. En policy som bara räknar upp tjänsterna räcker inte, eftersom
    rätten att skapa roller annars ger alla andra rättigheter.
-3. **Ordningen.** Boundaryn läggs på rollerna i den här PR:en och driftsätts medan
-   exekveringsrollen har sina gamla rättigheter. Efter merge kör ägaren skriptet och den nya
-   bootstrapen, och en driftsättning prövar policyn. Fallerar den görs bootstrap om utan
+3. **Ordningen** (`docs/drift.md` §1). Ägaren kör skriptet före merge, eftersom boundaryn
+   måste finnas innan en roll kan få den. Boundaryn läggs på rollerna i PR:en och driftsätts
+   medan exekveringsrollen har sina gamla rättigheter. Efter merge görs bootstrap om med
+   policyn, och en driftsättning prövar den. Fallerar den görs bootstrap om utan
    `--cloudformation-execution-policies`, och rollen har då sina gamla rättigheter igen.
+   Rollerna som exekveringsrollen får ändra är avgränsade till appens namn (`DjPiggvar*` och
+   `djpiggvar-*`), så att den inte kan ändra andra roller i projektet.
 4. **Testerna fångar en ny tjänst.** `tests/infra/` kontrollerar att varje roll i syntesen
    har boundaryn och att varje resurstyp i syntesen hör till en tjänst som
    exekveringspolicyn tillåter. En ny tjänst i en stack fäller då CI i stället för
@@ -32,8 +35,10 @@ eftersom *Bocka av* pushar till `main` med en deploy key (research R33). Beslute
 6. **En kontroll av historiken på `main`.** En commit på `main` som inte är mergen av en PR
    får bara ändra `specs/*/tasks.md` och `docs/matt/historik.json`, de filer som *Bocka av*
    skriver. Kontrollen körs efter varje push till `main` och på schema, eftersom en commit
-   med `[skip ci]` inte startar några körningar vid push. Den upptäcker en otillåten commit
-   men hindrar den inte.
+   med `[skip ci]` inte startar några körningar vid push. Den går igenom de senaste
+   commitarna på `main` räknat i antal, inte i dygn, eftersom en commits datum sätts av den
+   som skriver den. Om en commit är mergen av en PR avgör GitHubs API. Kontrollen upptäcker
+   en otillåten commit men hindrar den inte.
 7. **Push-ruleset prövades och går inte** (2026-12-22): GitHub svarar
    `Source public repos cannot have push rules` för ett publikt repo. Ett ruleset kan alltså
    inte begränsa vilka filer en push får ändra.

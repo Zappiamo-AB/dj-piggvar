@@ -9,6 +9,23 @@ Engångssteg och rutiner som inte kan göras i kod (constitution VII). Stegen f�
       `zappiamo` (`aws login --profile zappiamo`), konto 830393773877.
 - [x] CDK-bootstrap i eu-north-1:
       `npx aws-cdk@2 bootstrap aws://830393773877/eu-north-1` (2026-12-12).
+- [ ] Snävare exekveringspolicy (T310, research R53). Stegen görs i den här ordningen:
+      1. Före merge av PR:en för T310: `AWS_PROFILE=zappiamo scripts/skapa_exekveringspolicy.sh`.
+         Skriptet skapar boundaryn `djpiggvar-cdk-grans` och policyn `djpiggvar-cdk-exekvering`
+         ur `infra/policyer/`, eller gör filernas innehåll till en ny förvald version. Ingen av
+         dem används förrän i nästa steg, men boundaryn måste finnas innan rollerna får den.
+      2. Merge. Driftsättningen lägger boundaryn på appens roller, medan exekveringsrollen har
+         sina gamla rättigheter.
+      3. Bootstrap om med policyn, med kommandot som skriptet skriver ut:
+         `npx --no-install cdk bootstrap aws://830393773877/eu-north-1 --cloudformation-execution-policies arn:aws:iam::830393773877:policy/djpiggvar-cdk-exekvering`
+         (från `infra/`).
+      4. Pröva med en driftsättning som ändrar en roll eller en resurs (`workflow_dispatch` på
+         *Driftsätt* efter en liten ändring). Fallerar den på en saknad rättighet: lägg till
+         den i `infra/policyer/exekvering.json` i en PR och kör steg 1 igen, eller bootstrap om
+         utan `--cloudformation-execution-policies` för att få tillbaka de gamla rättigheterna.
+
+      En ny tjänst i en stack kräver en ändring i `exekvering.json` (testerna i
+      `tests/infra/test_exekveringspolicy.py` säger till) och att steg 1 körs före merge.
 
 ### Projektets regler (SCP)
 
@@ -114,8 +131,10 @@ Teststeget: HTTP API `8493e275m6`, tabell `djpiggvar-test`, CloudFront `E3C2Z1SA
       arbetsflödet över avbockningen med en varning, och då bockas uppgifterna av för hand.
       - Deploy-nycklar är påslagna för organisationen Zappiamo-AB (Settings → Member
         privileges), eftersom de var avstängda. Se över det när någon mer blir administratör.
-      - Nyckeln *Bocka av (R33)* kan pusha förbi alla kontroller, och merge till `main`
-        driftsätter. Den privata delen finns bara i miljön `bocka-av`. Byt nyckeln en gång om
+      - Nyckeln *Bocka av (R33)* kan pusha förbi kraven för en merge, och merge till `main`
+        driftsätter. Den kan inte ta bort `main` eller skriva om historiken (rulesetet
+        *main-historik*), och arbetsflödet *Kontrollera main* blir rött om en commit utanför en
+        PR ändrar något annat än `specs/*/tasks.md` och `docs/matt/historik.json` (T333). Den privata delen finns bara i miljön `bocka-av`. Byt nyckeln en gång om
         året och direkt om den kan ha läckt: ta bort den under Settings → Deploy keys och kör
         steg 1 nedan igen.
 
@@ -131,13 +150,21 @@ Teststeget: HTTP API `8493e275m6`, tabell `djpiggvar-test`, CloudFront `E3C2Z1SA
       gh secret set BOCKA_AV_NYCKEL --env bocka-av < ./bocka-av
       rm ./bocka-av ./bocka-av.pub
 
-      # 2. Ruleset med samma krav som grenskyddet ovan, och undantag för deploy-nycklar.
+      # 2. Två ruleset (T310, research R53 punkt 5). Det första saknar undantag: ingen får ta
+      #    bort main eller skriva om historiken. Det andra har kraven för en merge, och bara
+      #    där får deploy-nycklar gå förbi. Ett undantag kan inte gälla en enskild nyckel, så
+      #    repot har bara nyckeln för Bocka av. Push-ruleset finns inte för publika repon.
+      gh api -X POST $R/rulesets --input - <<'EOF'
+      {"name": "main-historik", "target": "branch", "enforcement": "active",
+       "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
+       "bypass_actors": [],
+       "rules": [{"type": "deletion"}, {"type": "non_fast_forward"}]}
+      EOF
       gh api -X POST $R/rulesets --input - <<'EOF'
       {"name": "main", "target": "branch", "enforcement": "active",
        "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
        "bypass_actors": [{"actor_type": "DeployKey", "bypass_mode": "always"}],
        "rules": [
-         {"type": "deletion"}, {"type": "non_fast_forward"},
          {"type": "pull_request", "parameters": {"required_approving_review_count": 0,
            "dismiss_stale_reviews_on_push": false, "require_code_owner_review": false,
            "require_last_push_approval": false, "required_review_thread_resolution": false}},
