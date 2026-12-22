@@ -527,3 +527,22 @@ def test_inga_regler_for_webkit(namn: str) -> None:
     """WebKit läses från CI. Dess regler skulle öppna ägarens kataloger och systemtjänster."""
     for regel in _seatbelt():
         assert namn not in regel.lower()
+
+
+PLAYWRIGHTS_WEBBLASARE = "$HOME/Library/Caches/ms-playwright"  # nono byter ut $HOME
+
+
+@pytest.mark.parametrize("codescene_token", ["", "op://valv/codescene/credential"])
+def test_webblasarna_som_playwright_installerat_gar_att_lasa(codescene_token: str) -> None:
+    """Utan läsrätt nekas starten av webbläsarna (`BrowserType.launch: spawn EPERM`).
+    Katalogen behövs i varje session, inte bara när CodeScene används."""
+    filsystem = _profil(codescene_token)["filesystem"]
+    assert isinstance(filsystem, dict)
+    assert PLAYWRIGHTS_WEBBLASARE in filsystem["read"]
+
+
+def test_webblasarna_som_playwright_installerat_gar_inte_att_skriva() -> None:
+    """En session ska inte kunna byta ut webbläsarna som ägaren också kör utanför sandlådan."""
+    filsystem = _profil()["filesystem"]
+    assert isinstance(filsystem, dict)
+    assert PLAYWRIGHTS_WEBBLASARE not in filsystem["allow"]
