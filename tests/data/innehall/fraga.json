@@ -24,7 +24,7 @@
       "sv": "Hur länge spelar DJ:n, och kan vi förlänga?"
     },
     "svar": {
-      "sv": "Grundpaketet har {pris:timmar} timmars spelning, och fler timmar väljer ni i prisräknaren för {pris:extra_timme} per timme inklusive moms. Ni kan också förlänga under kvällen för samma pris, {pris:extra_timme} per påbörjad timme. Säg till DJ:n på plats, så kommer förlängningen med på fakturan efteråt."
+      "sv": "Grundpaketet har {pris:timmar} timmars spelning, och fler timmar väljer ni i prisräknaren för {pris:extra_timme} per timme inklusive moms. Ni kan också förlänga under kvällen för samma pris, per påbörjad timme. Säg till DJ:n på plats, så kommer förlängningen med på fakturan efteråt."
     },
     "amne": "speltid",
     "ordning": 30
