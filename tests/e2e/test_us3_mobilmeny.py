@@ -92,9 +92,14 @@ def _utanfor_skarmen(sida: Page) -> dict[str, Any]:
     return resultat
 
 
+def _bevisets_namn(javascript: bool) -> str:
+    """Ett bevis per läge, så att underlaget visar menyn både med och utan JavaScript."""
+    return "us3_s12" if javascript else "us3_s12_utan_js"
+
+
 @pytest.mark.scenario("001", "us3_s12")
 def test_us3_s12_menyknappen_visar_lankarna_i_huvudmenyn(
-    smal_sida: Page, bas_url: str, bevis: Bevis
+    smal_sida: Page, bas_url: str, javascript: bool, bevis: Bevis
 ) -> None:
     smal_sida.goto(f"{bas_url}/")
     expect(_menyknappen(smal_sida)).to_be_visible()
@@ -105,7 +110,7 @@ def test_us3_s12_menyknappen_visar_lankarna_i_huvudmenyn(
 
     _forvanta_lankarna_synliga(smal_sida)
     expect(_knappen_till_prisraknaren(smal_sida)).to_be_visible()
-    bevis(smal_sida, "us3_s12")
+    bevis(smal_sida, _bevisets_namn(javascript))
 
 
 @pytest.mark.scenario("001", "us3_s12")
