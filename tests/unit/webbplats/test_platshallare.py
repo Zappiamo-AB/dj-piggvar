@@ -3,8 +3,9 @@
 Platshållarna fylls i med belopp inklusive moms från prisreglerna. Beloppen nedan är specens
 (US1-1 och US1-2: grundpaket 4 000 kr, toppar 1 250 kr, baslåda 625 kr; US1-15: 1 extra timme
 1 000 kr), inte uträknade med samma formel som koden. `{pris:timmar}` är grundpaketets 3 timmar
-(FR-002). Ett tillval utan pris ger texten `pris.pa_forfragan` i `content/sv/ui.toml`, som i
-kalkylatorn (spec revision 13).
+(FR-002). Ett tillval utan pris ger texten `pris.pa_forfragan_i_text` i `content/sv/ui.toml`,
+med liten bokstav eftersom den står mitt i en mening (spec revision 13,
+contracts/innehallsmodell.md).
 """
 
 from pathlib import Path
@@ -17,8 +18,8 @@ from djpiggvar.prissattning import Prisregler, las_prisregler
 from djpiggvar.webbplats.tillampning import platshallare as platshallarna
 
 ROT = Path(__file__).resolve().parents[3]
-PA_FORFRAGAN = "Pris på förfrågan"
-"""Texten `pris.pa_forfragan` i content/sv/ui.toml."""
+PA_FORFRAGAN = "pris på förfrågan"
+"""Texten `pris.pa_forfragan_i_text` i content/sv/ui.toml (contracts/innehallsmodell.md)."""
 
 
 @pytest.fixture(scope="module")

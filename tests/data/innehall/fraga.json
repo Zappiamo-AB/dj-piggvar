@@ -24,7 +24,7 @@
       "sv": "Hur länge spelar DJ:n, och kan vi förlänga?"
     },
     "svar": {
-      "sv": "Grundpaketet har {pris:timmar} timmars spelning, och fler timmar väljer ni i prisräknaren för {pris:extra_timme} per timme inklusive moms. Ni kan också förlänga under kvällen. Säg till DJ:n på plats, så faktureras förlängningen efteråt per påbörjad timme."
+      "sv": "Grundpaketet har {pris:timmar} timmars spelning, och fler timmar väljer ni i prisräknaren för {pris:extra_timme} per timme inklusive moms. Ni kan också förlänga under kvällen för samma pris, {pris:extra_timme} per påbörjad timme. Säg till DJ:n på plats, så kommer förlängningen med på fakturan efteråt."
     },
     "amne": "speltid",
     "ordning": 30
@@ -124,7 +124,7 @@
       "sv": "Vad ingår av ljus och ljud?"
     },
     "svar": {
-      "sv": "Grundpaketet har DJ och DJ-bänk. Mer ljud och ljus lägger ni till som tillval i prisräknaren, med priser inklusive moms: toppar ({pris:tillval.toppar}), baslåda ({pris:tillval.baslada}), discoljus ({pris:tillval.discoljus}), stroboskop ({pris:tillval.stroboskop}), trådlös mikrofon och mygga ({pris:tillval.mikrofon}) och fyrkanalsmixer ({pris:tillval.mixer}). Baslådan kräver toppar. Silent disco ({pris:tillval.silent_disco}) och rökmaskin ({pris:tillval.rokmaskin}) bekräftas i vårt svar. Till klubb ingår inga tillval, eftersom klubben har egen utrustning."
+      "sv": "Grundpaketet har DJ och DJ-bänk. Mer ljud och ljus lägger ni till som tillval i prisräknaren, med priser inklusive moms: toppar ({pris:tillval.toppar}), baslåda ({pris:tillval.baslada}), discoljus ({pris:tillval.discoljus}), stroboskop ({pris:tillval.stroboskop}), trådlös mikrofon och mygga ({pris:tillval.mikrofon}), fyrkanalsmixer ({pris:tillval.mixer}), silent disco ({pris:tillval.silent_disco}) och rökmaskin ({pris:tillval.rokmaskin}). Baslådan kräver toppar. Till klubb ingår inga tillval, eftersom klubben har egen utrustning."
     },
     "amne": "ljus_och_ljud",
     "ordning": 130

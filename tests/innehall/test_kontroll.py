@@ -148,11 +148,13 @@ def test_us3_s7_timmarna_fylls_i_fran_prisreglerna(tmp_path: Path) -> None:
 
 @pytest.mark.scenario("001", "us3_s7")
 def test_us3_s7_tillval_utan_pris_visas_som_pris_pa_forfragan(tmp_path: Path) -> None:
-    """Rökmaskinen har inget pris i prisreglerna, så svaret får `pris.pa_forfragan` i ui.toml."""
-    svar = "Rökmaskin: {pris:tillval.rokmaskin}."
+    """Rökmaskinen har inget pris i prisreglerna, så svaret får `pris.pa_forfragan_i_text` i
+    ui.toml, "pris på förfrågan" med liten bokstav mitt i meningen (contracts/innehallsmodell.md).
+    """
+    svar = "Rökmaskin ({pris:tillval.rokmaskin})."
     sida = _bygg_med_andrade_fragor(tmp_path, _med_svar(svar))
 
-    assert "Rökmaskin: Pris på förfrågan." in _text_pa_sidan(sida)
+    assert "Rökmaskin (pris på förfrågan)." in _text_pa_sidan(sida)
 
 
 @pytest.mark.scenario("001", "us3_s7")
