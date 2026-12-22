@@ -1,12 +1,7 @@
 """Acceptanstesterna för US2 i webbläsaren (T079): bokningsförfrågan på Pris och boka.
 
-US2-1, US2-5, US2-8, US2-9, US2-12 och US2-15 med och utan JavaScript. Varje test får en egen
-IP-adress och en egen e-postadress, så att begränsningarna (5 förfrågningar per IP och timme,
-3 per e-post och dygn) inte stoppar ett annat test. Varje acceptanstest sparar en skärmbild som
-bevis i PR:ens granskningsunderlag (research R30).
-US2-1, US2-5, US2-8, US2-9 och US2-12 med och utan JavaScript, och US2-15 utan JavaScript.
-US2-1, US2-5, US2-8, US2-9 och US2-12 med och utan JavaScript, och US2-16 utan JavaScript.
-Varje test får en egen IP-adress och en egen e-postadress, så att begränsningarna (5
+US2-1, US2-5, US2-8, US2-9, US2-12 och US2-15 med och utan JavaScript, och US2-16 utan
+JavaScript. Varje test får en egen IP-adress och en egen e-postadress, så att begränsningarna (5
 förfrågningar per IP och timme, 3 per e-post och dygn) inte stoppar ett annat test. Varje
 acceptanstest sparar en skärmbild som bevis i PR:ens granskningsunderlag (research R30).
 """
@@ -17,7 +12,6 @@ import re
 import uuid
 from collections.abc import Callable, Iterator
 from datetime import UTC, date, datetime, timedelta
-from datetime import date, timedelta
 from email import policy
 from email.message import EmailMessage
 from itertools import count
@@ -222,7 +216,9 @@ def test_us2_s15_over_taket_utan_javascript(utan_js: Page, epost: str, bevis: Be
     assert _referens(utan_js)
     expect(utan_js.get_by_text(OVER_TAKET)).to_be_visible()
     expect(utan_js.get_by_text(LOVAR_BEKRAFTELSE)).to_be_hidden()
-# --- US2-15: klubb utan tillval (FR-059, T326) ----------------------------------------------
+    bevis(utan_js, "us2_s15_utan_js")
+
+
 # --- US2-16: klubb utan tillval (FR-060, T326) ----------------------------------------------
 
 
