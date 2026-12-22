@@ -298,6 +298,12 @@ Teststeget: HTTP API `8493e275m6`, tabell `djpiggvar-test`, CloudFront `E3C2Z1SA
       DriftStack pekar på den borttagna prenumerationen. Ersätts resursen vid en senare
       driftsättning kan det bli två prenumerationer, och då tas den som skapades för hand bort.
       Bekräftelsemejlet från AWS fastnade i Google-gruppens moderering och godkändes där.
+- [x] Google-gruppen djpiggvar släpper igenom larmen (2026-12-22, ägaren): *Moderering av
+      meddelanden* är *Ingen moderering* och *Hantering av skräppost* hoppar över
+      modereringskön. Ägarens Gmail har ett filter för `no-reply@sns.amazonaws.com` som aldrig
+      skickar till skräppost och markerar som viktigt. Ett andra provmeddelande kom direkt till
+      inkorgen. Budgetlarmet har en annan avsändare och läggs till i filtret när det första
+      mejlet kommer.
 - [ ] Kontrollera att budgetlarmet `djpiggvar-manadsbudget` skickar till djpiggvar@zappiamo.se.
 
 Larmen till larmämnet `djpiggvar-larm`:
