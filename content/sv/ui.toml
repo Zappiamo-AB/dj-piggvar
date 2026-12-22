@@ -165,6 +165,8 @@ zon_linkoping = "Linköpings kommun: resan ingår."
 zon_ostergotland = "Övriga Östergötland: resan kostar {pris}."
 zon_goteborgsregionen = "Göteborgsregionen: resan ingår. Med utrustning tillkommer frakt för {frakt}."
 zon_ovriga_sverige = "Övriga Sverige: resekostnaden lämnas i vårt svar."
+# Visas när prisreglerna har egna regler för klubb (FR-060).
+klubb = "För klubb ingår ingen DJ-bänk och inga tillval, eftersom klubben har egen utrustning. Grundpaketet kostar detsamma."
 
 # Tillvalens namn i kalkylatorn och prismodellen. Nyckeln är tillvalets id.
 [tillvalsnamn]

@@ -14,6 +14,7 @@
   <h2 class="h2" id="prismodell">{{ t("prismodell.rubrik") }}</h2>
   <p>{{ prismodell.grundpaket }}</p>
   <p>{{ prismodell.extra_timme }}</p>
+  {% if prismodell.klubb %}<p>{{ prismodell.klubb }}</p>{% endif %}
   <p>{{ t("prismodell.omraden") }}</p>
   <ul>
     {% for omrade in prismodell.omraden %}<li>{{ omrade }}</li>{% endfor %}

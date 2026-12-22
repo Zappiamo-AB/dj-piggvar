@@ -144,4 +144,10 @@ def _prismodell(regler: Prisregler, sprak: Sprakfil) -> dict[str, object]:
             )
             for zon in regler.zoner
         ],
+        "klubb": sprak.text("prismodell.klubb") if _har_egna_regler(regler, "klubb") else None,
     }
+
+
+def _har_egna_regler(regler: Prisregler, eventtyp: str) -> bool:
+    """Om eventtypen har regler som skiljer sig från de gemensamma (FR-060)."""
+    return any(egna.eventtyp == eventtyp for egna in regler.eventtypsregler)
