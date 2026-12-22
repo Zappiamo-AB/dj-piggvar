@@ -164,7 +164,10 @@ class JinjaMejl:
         meddelande["From"] = huvud.fran
         meddelande["To"] = huvud.till
         meddelande["Reply-To"] = huvud.svara_till
-        meddelande.set_content(self._miljo.get_template(TEXTMALL.format(namn=mall)).render(v=vy))
+        text = self._miljo.get_template(TEXTMALL.format(namn=mall)).render(v=vy)
+        # Quoted-printable håller textdelen i 7 bitar. Utan `cte` väljer `email` 8 bitar när
+        # alla rader är korta, och då når å, ä och ö mottagaren bara om varje led klarar 8 bitar.
+        meddelande.set_content(text, cte="quoted-printable")
         meddelande.add_alternative(
             self._miljo.get_template(HTMLMALL.format(namn=mall)).render(v=vy, rubrik=huvud.amne),
             subtype="html",

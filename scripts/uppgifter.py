@@ -15,10 +15,11 @@ varning på stderr. `nasta` skriver ändå ut ett id, och `scripts/konflikter.py
 efter merge (T231).
 
 Research-numren är också unika i hela repot (research R37 punkt 4, T328). Varje beslut är en
-fil `specs/<spec>/research/R<nummer>-<namn>.md`. `kontrollera-research` fallerar när två filer i
-arbetskatalogen har samma nummer. Testet `test_researchnummer_ar_unika_i_alla_specar` kör den i
-`make check` och `make check-dok`. `nasta-research` skriver ut nästa lediga nummer och räknar
-med samma källor som `nasta`:
+fil `specs/<spec>/research/R<nummer>-<namn>.md`. `kontrollera-research` läser besluten från
+repots rot, också när den körs från en underkatalog, och fallerar när två filer har samma nummer
+eller när den inte hittar något beslut (T332). Testet `test_researchnummer_ar_unika_i_alla_specar`
+kör den i `make check` och `make check-dok`. `nasta-research` skriver ut nästa lediga nummer och
+räknar med samma källor som `nasta`:
 
     uv run python scripts/uppgifter.py kontrollera-research
     uv run python scripts/uppgifter.py nasta-research
@@ -59,6 +60,7 @@ TASKS_FIL = re.compile(r"specs/[^/]+/tasks\.md")
 TASKS_FIL_I_DIFF = re.compile(r"^\+\+\+ b/(specs/[^/]+/tasks\.md)$", re.MULTILINE)
 RESEARCH_FIL = re.compile(r"specs/[^/]+/research/R(\d+)-[^/]*\.md")
 RESEARCH_FIL_I_DIFF = re.compile(r"^\+\+\+ b/(specs/[^/]+/research/R\d+-[^/]*\.md)$", re.MULTILINE)
+RESEARCH_FIL_UR_DIFF = re.compile(r"^--- a/(specs/[^/]+/research/R\d+-[^/]*\.md)$", re.MULTILINE)
 OPPEN_UPPGIFT = r"^- \[ \] {id}\b"
 KLARA_RAD = re.compile(r"^Klara uppgifter:(.*)$", re.MULTILINE | re.IGNORECASE)
 UPPGIFTS_ID = re.compile(r"\bT\d+\b")
@@ -113,6 +115,10 @@ class UtanforRepot(Exception):
 
 class DubblaResearchnummer(Exception):
     """Två beslut i `specs/*/research/` har samma nummer."""
+
+
+class IngaBeslut(Exception):
+    """Kontrollen hittade inget beslut i `specs/*/research/`, så den har inget att kontrollera."""
 
 
 def uppgifter_i_text(text: str) -> set[str]:
@@ -228,6 +234,11 @@ def research_filer_i_katalog(katalog: Path) -> set[str]:
 def research_filer_i_diff(diff: str) -> list[str]:
     """Sökvägarna till de beslut i `specs/*/research/` som en diff ändrar eller skapar."""
     return sorted(set(RESEARCH_FIL_I_DIFF.findall(diff)))
+
+
+def borttagna_research_filer_i_diff(diff: str) -> list[str]:
+    """Sökvägarna till de beslut som diffen tar bort, byter namn på eller ändrar (`--- a/…`)."""
+    return sorted(set(RESEARCH_FIL_UR_DIFF.findall(diff)))
 
 
 def dubbla_researchnummer(filer: Iterable[str]) -> dict[str, list[str]]:
@@ -468,7 +479,10 @@ def _nasta_research() -> None:
 
 
 def _kontrollera_research() -> None:
-    filer = research_filer_i_katalog(Path.cwd())
+    rot = Path(_kor("git", "rev-parse", "--show-toplevel").strip())
+    filer = research_filer_i_katalog(rot)
+    if not filer:
+        raise IngaBeslut(f"inga beslut i {rot}/specs/*/research/")
     dubbla = dubbla_researchnummer(filer)
     if dubbla:
         rader = [f"{nummer} finns i {', '.join(lista)}" for nummer, lista in dubbla.items()]
@@ -557,6 +571,8 @@ def main() -> None:
             f"Fel: {fel}. Research-numren är unika i hela repot. Ge det nyaste beslutet ett nytt "
             "nummer med `uv run python scripts/uppgifter.py nasta-research`."
         )
+    except IngaBeslut as fel:
+        sys.exit(f"Fel: {fel}. Kör kontrollen i repot.")
 
 
 if __name__ == "__main__":

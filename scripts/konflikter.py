@@ -45,6 +45,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from uppgifter import (
+    borttagna_research_filer_i_diff,
     borttagna_uppgifter_i_diff,
     research_filer_i_diff,
     research_filer_i_katalog,
@@ -201,10 +202,13 @@ def krockande_researchnummer(diff: str, pa_main: list[str]) -> list[str]:
     `pa_main` är sökvägarna från roten till besluten i `specs/*/research/` på `main`. Numren är
     unika i hela repot, så samma nummer i en annan spec är också en krock. Ett beslut med samma
     sökväg som på `main` räknas inte: en staplad PR vars bas har squash-mergats har kvar basens
-    filer i sin diff.
+    filer i sin diff. Ett beslut som diffen tar bort eller byter namn på räknas inte heller bland
+    dem på `main`, så ett omdöpt beslut som behåller sitt nummer är ingen krock (T334).
     """
     nya_filer = [fil for fil in research_filer_i_diff(diff) if fil not in pa_main]
-    krockar = researchnummer_i_filer(nya_filer) & researchnummer_i_filer(pa_main)
+    borttagna = borttagna_research_filer_i_diff(diff)
+    kvar_pa_main = [fil for fil in pa_main if fil not in borttagna]
+    krockar = researchnummer_i_filer(nya_filer) & researchnummer_i_filer(kvar_pa_main)
     return sorted(krockar, key=lambda nummer: int(nummer[1:]))
 
 
