@@ -186,3 +186,35 @@ def test_fragan_ska_ha_ett_amne_ur_innehallsmodellen(tmp_path: Path, amne: str |
     katalog = _skriv_fraga(tmp_path, amne=amne)
     with pytest.raises(FelIInnehall, match="Ämne"):
         las_ogonblicksbild(katalog).fragor()
+
+
+# --- Längden på alternativtext med platshållare (T340, contracts/innehallsmodell.md) -----------
+# Platshållare får inte stå i alternativtexten, och dess längd prövas som förut: 10–160 tecken.
+
+ALT_MED_PLATSHALLARE = [
+    pytest.param("{pris:x}", id="for_kort"),
+    pytest.param("Toppar " * 22 + "{pris:grundpaket}", id="for_lang"),
+]
+"""8 tecken och 171 tecken."""
+ALTERNATIVTEXTENS_LANGD = "Alternativtext ska vara 10–160 tecken"
+
+
+@pytest.mark.scenario("001", "us3_s1")
+@pytest.mark.parametrize("alt", ALT_MED_PLATSHALLARE)
+def test_us3_s1_bildens_alternativtext_med_platshallare_provas_pa_langden(
+    alt: str, tmp_path: Path
+) -> None:
+    katalog = _skriv_sida(tmp_path, bild={"fil": "start-hero", "alt": {"sv": alt}})
+    with pytest.raises(FelIInnehall, match=ALTERNATIVTEXTENS_LANGD):
+        las_ogonblicksbild(katalog).sidor()
+
+
+@pytest.mark.scenario("001", "us1_s12")
+@pytest.mark.parametrize("alt", ALT_MED_PLATSHALLARE)
+def test_us1_s12_fotots_alternativtext_med_platshallare_provas_pa_langden(
+    alt: str, tmp_path: Path
+) -> None:
+    foto = {"fil": "start-hero", "alt": {"sv": alt}}
+    katalog = _skriv_tillvalstexter(tmp_path, [_text("mixer", foto=foto)])
+    with pytest.raises(FelIInnehall, match=ALTERNATIVTEXTENS_LANGD):
+        las_ogonblicksbild(katalog).tillvalstexter()

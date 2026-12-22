@@ -21,6 +21,7 @@ from djpiggvar.prissattning import (
     Prisregler,
     las_prisregler,
 )
+from djpiggvar.webbplats.tillampning.platshallare import PLATSHALLARNAS_TEXTER
 from djpiggvar.webbplats.tillampning.pris_och_boka import text_id_for_sidan
 
 API_TEXTER = frozenset(
@@ -54,7 +55,7 @@ def _foretaget(fil: Path) -> list[str]:
 
 
 def _saknade(regler: Prisregler, sprak: Sprakfil) -> list[str]:
-    kod = FELTEXTER | INDATA_FELTEXTER | FORFRAGAN_FELTEXTER | API_TEXTER
+    kod = FELTEXTER | INDATA_FELTEXTER | FORFRAGAN_FELTEXTER | API_TEXTER | PLATSHALLARNAS_TEXTER
     behovs = regler.text_id() | kod | text_id_for_sidan(regler) | _mejlets_zontexter(regler)
     return sorted(text_id for text_id in behovs if not sprak.har(text_id))
 

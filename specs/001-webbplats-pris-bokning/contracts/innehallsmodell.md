@@ -51,9 +51,13 @@ Sidorna kan inte skapas eller tas bort i Studio, bara redigeras. Adresserna styr
 | `bild` | bild | Valfritt. På Start visas den i full bredd bakom rubriken, tonad med token `overlay`. Liggande foto från en riktig spelning, minst 2 400 px brett |
 | `sektioner` | lista av `{rubrik, text, bild?}` | Texten är begränsad rik text: stycken, fetstil, länkar och punktlistor. Inga rubriker inne i texten och inga inbäddningar |
 
-Priser skrivs aldrig i texten. Prisavsnitten på Start, Pris och boka och Vanliga frågor
-genereras av mallarna från prisreglerna (FR-032). Studio visar en **varning** om texten
-innehåller ett belopp ("kr" efter en siffra).
+Priser skrivs aldrig som belopp i texten. Prisavsnitten på Start, Pris och boka och Vanliga frågor
+genereras av mallarna från prisreglerna (FR-032). Behöver en text nämna ett pris, svarstiden
+eller F-skatten används platshållarna under `fraga` nedan. De får stå i alla textfält på alla
+sidor: `titel`, `beskrivning`, `rubrik`, `ingress` och sektionernas `rubrik` och `text`, och
+likaså i `eventtyp` och `omrade`, som har samma fält plus `kort_text` och `lokalt` (T340, ägarens
+beslut 2026-12-22: all redaktionell text som nämner pris, svarstid eller F-skatt).
+Studio visar en **varning** om texten innehåller ett belopp ("kr" efter en siffra).
 
 ### `eventtyp` (sex dokument)
 
@@ -78,6 +82,30 @@ Priser skrivs som platshållare, till exempel `{pris:grundpaket}`, `{pris:extra_
 från prisreglerna (research R26). Ett tillval utan pris ger texten `pris.pa_forfragan_i_text` i
 `content/sv/ui.toml` ("pris på förfrågan", med liten bokstav eftersom den står mitt i en mening), så att svaret visar beloppet när tillvalet får ett pris. Okända
 platshållare, och tillval som inte finns i prisreglerna, ger **fel**.
+
+Svarstiden och F-skatten skrivs inte heller som fri text, utan som platshållare (T339, ägarens
+beslut 2026-12-22):
+
+- `{kontakt:svarstid}` ger svarstiden, till exempel "1–3 dagar", från nyckeln
+  `kontakt.svarstid` i `content/sv/ui.toml`, som bara har intervallet. Meningarna om svarstiden i prisräknaren
+  (`forfragan.svarstid`) och i mejlet (`mejl.svarstid`) byggs av samma nyckel, så att svarstiden
+  står på ett enda ställe.
+- `{foretag:f_skatt}` ger meningen "DJ Piggvar drivs av Zappiamo AB, som är godkänt för
+  F-skatt.", med varumärket och bolagsnamnet från `config/foretag.toml` och meningen från
+  `foretag.f_skatt` i `content/sv/ui.toml` (ägarens beslut 2026-12-22). Är `f_skatt` falskt och platshållaren används ger det **fel**, så
+  att sajten aldrig påstår något som inte stämmer.
+
+Platshållare får stå i frågan (`fraga`) och svaret (`svar`), i textfälten i `sida`,
+`eventtyp` och `omrade` (se `sida` ovan) och i tillvalstexternas `beskrivning` (`tillval_text`).
+Längdgränserna gäller texten efter ifyllningen, alltså den som visas och står i
+meta-beskrivningen. Blir en text för lång när platshållarna fylls i ger det **fel**, och felet
+nämner platshållarna i texten. Allt som har formen `{<sort>:<namn>}` med en annan sort än de tre,
+till exempel `{pirs:grundpaket}`, ger **fel** som en okänd platshållare. I bildernas
+alternativtext (`alt`) får platshållare inte stå: en platshållare där ger **fel**, och
+alternativtextens längd prövas som förut (agentgranskningen av #175). Alla tre sorterna, `{pris:…}`, `{kontakt:…}` och `{foretag:…}`, har samma form,
+`{<sort>:<namn>}` med gemener och utan mellanslag. Står något som liknar en platshållare kvar
+efter ifyllningen, till exempel `{pris :grundpaket}`, `{pris.grundpaket}` eller `{Pris:timmar}`,
+ger det **fel**, så att ingen platshållare publiceras som rå text (T340).
 
 ### `dj` (FR-034, FR-035)
 
@@ -135,7 +163,7 @@ exempel tar upp lokaler där DJ Piggvar har spelat. Bygget kräver minst 250 ord
 | `beskrivning` | språkfält | 1–300 (**fel**) |
 | `foto` | bild | Valfritt |
 
-Priset finns aldrig här.
+Priset skrivs aldrig som belopp här. Platshållarna under `fraga` får stå i `beskrivning`.
 
 ### `bokningsvillkor` (ett enda dokument, FR-048)
 

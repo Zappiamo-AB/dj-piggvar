@@ -14,12 +14,14 @@ from jinja2 import Environment
 
 from djpiggvar.foretaget import Foretagsuppgifter
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
-from djpiggvar.innehall import Eventtyp, FelIInnehall, InnehallsKalla, Tillvalstext
+from djpiggvar.innehall import Eventtyp, FelIInnehall, Fraga, InnehallsKalla, Sida, Tillvalstext
 from djpiggvar.prissattning import Prisregler
 from djpiggvar.webbplats.tillampning import eventtypssidor, om_oss, pris_och_boka, vanliga_fragor
 from djpiggvar.webbplats.tillampning.bilder import bildkallor
 from djpiggvar.webbplats.tillampning.kontroll import eventtyper_med_innehall, fragor_med_alla_amnen
 from djpiggvar.webbplats.tillampning.meta import Meta
+from djpiggvar.webbplats.tillampning.platshallare import Ifyllning
+from djpiggvar.webbplats.tillampning.platshallare import Kallor as Platshallarkallor
 from djpiggvar.webbplats.tillampning.sidmiljo import Sidunderlag, skapa_sidmiljo
 
 PUBLICERADE_SPRAK = ("sv",)
@@ -41,6 +43,17 @@ class Kallor:
     faltregler: Mapping[str, Mapping[str, str | int]]
 
 
+@dataclass(frozen=True)
+class IfylltInnehall:
+    """Sidorna, eventtyperna, frågorna och tillvalstexterna med platshållarna ifyllda, så att
+    mallen, meta-taggarna och JSON-LD får samma text (contracts/innehallsmodell.md)."""
+
+    sidor: Mapping[str, Sida]
+    eventtyper: list[Eventtyp]
+    fragor: list[Fraga]
+    tillvalstexter: Mapping[str, Tillvalstext]
+
+
 def bygg_sajt(kallor: Kallor, utkatalog: Path) -> list[Path]:
     """Skriver alla sidor och tillgångar till `utkatalog` och returnerar de skrivna sidorna."""
     utkatalog.mkdir(parents=True, exist_ok=True)
@@ -50,22 +63,45 @@ def bygg_sajt(kallor: Kallor, utkatalog: Path) -> list[Path]:
     )
     miljo.globals["bildkallor"] = lambda fil: bildkallor(kallor.statiskt / "bilder", fil)
     _skriv_villkorsdatum(kallor, utkatalog)
-    eventtyper = eventtyper_med_innehall(kallor.prisregler.eventtyper, kallor.innehall.eventtyper())
+    innehall = _ifyllt_innehall(kallor)
     return [
-        _rendera(_startsidan(kallor, miljo, eventtyper), utkatalog / "index.html"),
-        *_eventtypssidor(eventtyper, miljo, utkatalog),
+        _rendera(_startsidan(innehall, miljo), utkatalog / "index.html"),
+        *_eventtypssidor(innehall.eventtyper, miljo, utkatalog),
         _rendera(
             pris_och_boka.rendera(
                 miljo,
-                pris_och_boka.Sidunderlag(kallor.prisregler, kallor.sprak, _tillvalstexter(kallor)),
+                pris_och_boka.Sidunderlag(kallor.prisregler, kallor.sprak, innehall.tillvalstexter),
                 pris_och_boka.Kalkylatorlage(),
             ),
             utkatalog / pris_och_boka.SOKVAG.strip("/") / "index.html",
         ),
-        _rendera(_om_oss(kallor, miljo), utkatalog / om_oss.SID_ID / "index.html"),
-        _rendera(_vanliga_fragor(kallor, miljo), utkatalog / vanliga_fragor.SID_ID / "index.html"),
+        _rendera(
+            om_oss.rendera(miljo, innehall.sidor[om_oss.SID_ID], kallor.bas_url),
+            utkatalog / om_oss.SID_ID / "index.html",
+        ),
+        _rendera(
+            _vanliga_fragor(innehall, miljo, kallor.bas_url),
+            utkatalog / vanliga_fragor.SID_ID / "index.html",
+        ),
         _rendera(_sidan_finns_inte(kallor, miljo), utkatalog / "404.html"),
     ]
+
+
+def _ifyllt_innehall(kallor: Kallor) -> IfylltInnehall:
+    """Innehållet med platshållarna ifyllda. Kontrollerna att varje eventtyp, varje ämne och
+    varje tillval har innehåll görs först (data-model.md avsnitt 7)."""
+    ifyllning = Ifyllning(Platshallarkallor(kallor.prisregler, kallor.sprak, kallor.foretag))
+    eventtyper = eventtyper_med_innehall(kallor.prisregler.eventtyper, kallor.innehall.eventtyper())
+    fragor = fragor_med_alla_amnen(kallor.innehall.fragor())
+    return IfylltInnehall(
+        sidor={sid_id: ifyllning.sida(sida) for sid_id, sida in kallor.innehall.sidor().items()},
+        eventtyper=[ifyllning.eventtyp(eventtyp) for eventtyp in eventtyper],
+        fragor=[ifyllning.fraga(fraga) for fraga in fragor],
+        tillvalstexter={
+            tillval_id: ifyllning.tillvalstext(text)
+            for tillval_id, text in _tillvalstexter(kallor).items()
+        },
+    )
 
 
 def _tillvalstexter(kallor: Kallor) -> Mapping[str, Tillvalstext]:
@@ -97,29 +133,20 @@ def _eventtypssidor(eventtyper: list[Eventtyp], miljo: Environment, utkatalog: P
     ]
 
 
-def _startsidan(kallor: Kallor, miljo: Environment, eventtyper: list[Eventtyp]) -> str:
-    start = kallor.innehall.sidor()["start"]
+def _startsidan(innehall: IfylltInnehall, miljo: Environment) -> str:
+    start = innehall.sidor["start"]
     return miljo.get_template("sidor/start.html.j2").render(
         meta=Meta(start.titel.sv, start.beskrivning.sv, "/"),
         sida=start,
-        eventtyper=eventtyper,
+        eventtyper=innehall.eventtyper,
         adresser=eventtypssidor.ADRESSER,
         senast_uppdaterad=start.uppdaterad,
     )
 
 
-def _om_oss(kallor: Kallor, miljo: Environment) -> str:
-    return om_oss.rendera(miljo, kallor.innehall.sidor()[om_oss.SID_ID], kallor.bas_url)
-
-
-def _vanliga_fragor(kallor: Kallor, miljo: Environment) -> str:
-    underlag = vanliga_fragor.Sidunderlag(
-        sida=kallor.innehall.sidor()[vanliga_fragor.SID_ID],
-        fragor=fragor_med_alla_amnen(kallor.innehall.fragor()),
-        regler=kallor.prisregler,
-        sprak=kallor.sprak,
-    )
-    return vanliga_fragor.rendera(miljo, underlag, kallor.bas_url)
+def _vanliga_fragor(innehall: IfylltInnehall, miljo: Environment, bas_url: str) -> str:
+    sida = innehall.sidor[vanliga_fragor.SID_ID]
+    return vanliga_fragor.rendera(miljo, sida, innehall.fragor, bas_url)
 
 
 def _sidan_finns_inte(kallor: Kallor, miljo: Environment) -> str:

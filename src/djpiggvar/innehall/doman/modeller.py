@@ -3,8 +3,13 @@
 Fler dokumenttyper (eventtyp, fraga, omrade, dj, omdome …) läggs till i sina user stories.
 """
 
+import re
 from dataclasses import dataclass, field
 from datetime import date
+
+PLATSHALLARE = re.compile(r"\{[a-z_]+:[^{}]*\}")
+"""Formen `{<sort>:<namn>}` för en platshållare (contracts/innehallsmodell.md). Vilka sorter
+som finns och vad de fylls i med avgör webbplatsen, som fyller i dem när sidan byggs."""
 
 
 class FelIInnehall(ValueError):
@@ -58,7 +63,7 @@ class Sida:
         if self.ingress is not None:
             _langd(dokument, "Ingress", self.ingress, 0, 300)
         if self.bild is not None:
-            _langd(dokument, "Alternativtext", self.bild.alt, 10, 160)
+            _alternativtext(dokument, self.bild)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -89,7 +94,7 @@ class Tillvalstext:
         dokument = f"Tillvalstexten '{self.tillval_id}'"
         _langd(dokument, "Beskrivning", self.beskrivning, 1, 300)
         if self.foto is not None:
-            _langd(dokument, "Alternativtext", self.foto.alt, 10, 160)
+            _alternativtext(dokument, self.foto)
 
 
 AMNEN = (
@@ -117,8 +122,9 @@ OVRIGT = "ovrigt"
 
 @dataclass(frozen=True)
 class Fraga:
-    """En vanlig fråga med svar (FR-047). Priser i svaret skrivs som platshållare, till
-    exempel `{pris:grundpaket}`, och fylls i från prisreglerna när sidan byggs (FR-032)."""
+    """En vanlig fråga med svar (FR-047). Priser, svarstiden och F-skatten skrivs som
+    platshållare i frågan och svaret, till exempel `{pris:grundpaket}`, `{kontakt:svarstid}`
+    och `{foretag:f_skatt}`, och fylls i när sidan byggs (FR-032)."""
 
     fraga: Text
     svar: Text
@@ -152,8 +158,43 @@ class Installningar:
     sociala_lankar: tuple[SocialLank, ...]
 
 
+@dataclass(frozen=True)
+class _Grans:
+    """Längdgränsen för ett fält. `etikett` är fältets namn i felet."""
+
+    etikett: str
+    minst: int
+    hogst: int
+
+
+ALTERNATIVTEXT = _Grans("Alternativtext", 10, 160)
+
+
 def _langd(dokument: str, etikett: str, text: Text, minst: int, hogst: int) -> None:
-    """`dokument` är dokumentets namn i felet, till exempel "Sidan 'start'"."""
+    """`dokument` är dokumentets namn i felet, till exempel "Sidan 'start'".
+
+    En text med platshållare prövas när platshållarna är ifyllda, eftersom gränserna gäller
+    texten som visas (contracts/innehallsmodell.md)."""
+    if PLATSHALLARE.search(text.sv):
+        return
+    _prova_langden(dokument, _Grans(etikett, minst, hogst), text)
+
+
+def _alternativtext(dokument: str, bild: Bild) -> None:
+    """Alternativtexten fylls aldrig i, så den prövas på längden som den står, och en
+    platshållare i den ger fel (contracts/innehallsmodell.md)."""
+    _prova_langden(dokument, ALTERNATIVTEXT, bild.alt)
+    traff = PLATSHALLARE.search(bild.alt.sv)
+    if traff is not None:
+        raise FelIInnehall(
+            f"{dokument}: {ALTERNATIVTEXT.etikett} får inte ha platshållare, "
+            f"som {traff.group(0)}. Skriv texten utan platshållare."
+        )
+
+
+def _prova_langden(dokument: str, grans: _Grans, text: Text) -> None:
     antal = len(text.sv.strip())
-    if not minst <= antal <= hogst:
-        raise FelIInnehall(f"{dokument}: {etikett} ska vara {minst}–{hogst} tecken, är {antal}.")
+    if not grans.minst <= antal <= grans.hogst:
+        raise FelIInnehall(
+            f"{dokument}: {grans.etikett} ska vara {grans.minst}–{grans.hogst} tecken, är {antal}."
+        )

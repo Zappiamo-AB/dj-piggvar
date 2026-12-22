@@ -22,6 +22,16 @@ ADRESSER = {
 }
 KALKYLATORN = "/pris-och-boka/?eventtyp="
 
+# Platshållarna i redaktionell text (contracts/innehallsmodell.md, T339, T340).
+PLATSHALLARE = re.compile(r"\{(?:pris|kontakt|foretag):[^}]*\}")
+# Allt som liknar en platshållare, också med fel form, till exempel `{Pris:timmar}`.
+LIKNAR_PLATSHALLARE = re.compile(r"\{\s*(?:pris|kontakt|foretag)\s*[:.]", re.IGNORECASE)
+SVARSTID = "oftast inom 1–3 dagar"
+"""FR-049, med `{kontakt:svarstid}` ifylld från `kontakt.svarstid` i content/sv/ui.toml."""
+F_SKATT = "DJ Piggvar drivs av Exempelbolaget AB, som är godkänt för F-skatt."
+"""`{foretag:f_skatt}` ifylld med varumärket och bolagsnamnet i tests/data/foretag.toml
+(contracts/innehallsmodell.md, ägarens beslut 2026-12-22)."""
+
 
 def _sida(html_sidor: dict[str, str], adress: str) -> str:
     return html.unescape(html_sidor[adress.strip("/") + "/index.html"])
@@ -32,12 +42,14 @@ def _dokument() -> dict[str, dict]:
 
 
 def _texter_pa_sidan(dokument: dict) -> list[str]:
-    """Rubriken, ingressen, sektionsrubrikerna och alla stycken i en eventtyp eller en sida."""
+    """Rubriken, ingressen, sektionsrubrikerna och alla stycken i en eventtyp eller en sida,
+    delade vid platshållarna, eftersom sidan visar dem ifyllda."""
     sektioner = dokument.get("sektioner", [])
     sektionsrubriker = [sektion["rubrik"]["sv"] for sektion in sektioner]
     stycken = [stycke["sv"] for sektion in sektioner for stycke in sektion["stycken"]]
     ingress = [dokument["ingress"]["sv"]] if "ingress" in dokument else []
-    return [dokument["rubrik"]["sv"], *ingress, *sektionsrubriker, *stycken]
+    texter = [dokument["rubrik"]["sv"], *ingress, *sektionsrubriker, *stycken]
+    return [del_.strip() for text in texter for del_ in PLATSHALLARE.split(text) if del_.strip()]
 
 
 def _andra_eventtypers_ingresser(eventtyp: str) -> list[str]:
@@ -136,7 +148,6 @@ AMNEN_I_FR047 = [
     "publiken",
     "forfragan",
 ]
-PLATSHALLARE = re.compile(r"\{pris:[^}]*\}")
 JSON_LD = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.DOTALL)
 
 
@@ -156,8 +167,15 @@ def _lasbar_text(text: str) -> str:
     return " ".join(utan_taggar.replace("\u00a0", " ").split())
 
 
+def _huvudinnehall(sida: str) -> str:
+    """Sidans `<main>`, utan sidhuvudet och sidfoten som står på varje sida."""
+    traff = re.search(r"<main\b.*?</main>", sida, re.DOTALL)
+    assert traff, "sidan saknar <main>"
+    return traff.group(0)
+
+
 def _svarets_fasta_delar(fraga: dict) -> list[str]:
-    """Delarna av svaret mellan prisplatshållarna, som ska stå ordagrant på sidan."""
+    """Delarna av svaret mellan platshållarna, som ska stå ordagrant på sidan."""
     delar = PLATSHALLARE.split(fraga["svar"]["sv"])
     return [_lasbar_text(del_) for del_ in delar if del_.strip()]
 
@@ -268,3 +286,41 @@ def test_us3_s2_om_oss_ar_en_aboutpage(html_sidor: dict[str, str]) -> None:
     sida = html_sidor[OM_OSS.strip("/") + "/index.html"]
 
     assert len(_av_typ(sida, "AboutPage")) == 1
+
+
+# --- Platshållarna i all redaktionell text (T339, T340, contracts/innehallsmodell.md) ----------
+
+
+@pytest.mark.scenario("001", "us3_s1")
+def test_us3_s1_ingen_platshallare_star_kvar_pa_nagon_sida(html_sidor: dict[str, str]) -> None:
+    """Varken i texten, i `<title>`, i meta-beskrivningen eller i JSON-LD."""
+    kvar = {sida: LIKNAR_PLATSHALLARE.findall(text) for sida, text in html_sidor.items()}
+
+    assert {sida: traffar for sida, traffar in kvar.items() if traffar} == {}
+
+
+@pytest.mark.scenario("001", "us3_s1")
+@pytest.mark.parametrize("eventtyp", ADRESSER)
+def test_us3_s1_eventtypsidan_visar_svarstiden_fran_sprakfilen(
+    eventtyp: str, html_sidor: dict[str, str]
+) -> None:
+    assert SVARSTID in _lasbar_text(_sida(html_sidor, ADRESSER[eventtyp]))
+
+
+@pytest.mark.scenario("001", "us3_s1")
+def test_us3_s1_om_oss_visar_f_skatt_fran_foretagsuppgifterna(html_sidor: dict[str, str]) -> None:
+    huvudinnehall = _lasbar_text(_huvudinnehall(_sida(html_sidor, OM_OSS)))
+
+    assert F_SKATT in huvudinnehall
+    # Sidfoten säger "drivs av" på varje sida (FR-041), så bara Om oss egen text räknas.
+    assert huvudinnehall.count("drivs av") == 1, "meningen om bolaget ska inte upprepas"
+
+
+@pytest.mark.scenario("001", "us3_s7")
+def test_us3_s7_vanliga_fragor_visar_svarstiden_och_f_skatt_ifyllda(
+    html_sidor: dict[str, str],
+) -> None:
+    sida = _lasbar_text(_sida(html_sidor, VANLIGA_FRAGOR))
+
+    assert f"Vi svarar {SVARSTID} på en förfrågan." in sida
+    assert F_SKATT in sida

@@ -1,7 +1,7 @@
 {% autoescape false %}
 {{ t("mejl.tack", namn=v.namn) }}
 
-{{ t("mejl.forfragan_inte_bokning") }} {{ t("mejl.svarstid") }}
+{{ t("mejl.forfragan_inte_bokning") }} {{ t("mejl.svarstid", svarstid=t("kontakt.svarstid")) }}
 
 {{ t("mejl.referens") }}: {{ v.referens }}
 
