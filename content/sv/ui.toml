@@ -304,4 +304,4 @@ moms = "Momsreg.nr {nummer}"
 svarstid = "1–3 dagar"
 
 [foretag]
-f_skatt = "{bolagsnamn} är godkänt för F-skatt."
+f_skatt = "{varumarke} drivs av {bolagsnamn}, som är godkänt för F-skatt."

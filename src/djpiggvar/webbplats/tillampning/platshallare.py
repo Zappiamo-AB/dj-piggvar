@@ -9,8 +9,8 @@ platshållare som fylls i när sidan byggs:
 - `{pris:tillval.<id>}`: tillvalets pris inklusive moms, eller texten `pris.pa_forfragan_i_text` när
   tillvalet saknar pris
 - `{kontakt:svarstid}`: svarstiden, `kontakt.svarstid` i språkfilen
-- `{foretag:f_skatt}`: meningen `foretag.f_skatt` i språkfilen med bolagsnamnet. Är företaget
-  inte godkänt för F-skatt stoppas bygget
+- `{foretag:f_skatt}`: meningen `foretag.f_skatt` i språkfilen med varumärket och bolagsnamnet.
+  Är företaget inte godkänt för F-skatt stoppas bygget
 
 Platshållarna får stå i frågor, svar och i textfälten i sidor och eventtyper. En okänd
 platshållare, eller ett tillval som inte finns i prisreglerna, stoppar bygget. Det gör också
@@ -158,4 +158,7 @@ def _foretag(namn: str, kallor: Kallor) -> str:
             "Platshållaren {foretag:f_skatt} används, men företaget är inte godkänt för "
             "F-skatt (f_skatt i företagsuppgifterna)."
         )
-    return kallor.sprak.text(F_SKATT_TEXT_ID, bolagsnamn=kallor.foretag.bolagsnamn)
+    foretag = kallor.foretag
+    return kallor.sprak.text(
+        F_SKATT_TEXT_ID, varumarke=foretag.varumarke, bolagsnamn=foretag.bolagsnamn
+    )
