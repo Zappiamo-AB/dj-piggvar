@@ -37,6 +37,8 @@ exklusive_resa = "exklusive resa"
 # Märkningen för varje valt tillval utan pris (US1-7, US1-13). Namnet står i [tillval_i_markning].
 exklusive_tillval = "exklusive {tillval}"
 pa_forfragan = "Pris på förfrågan"
+# Samma text mitt i en mening, till exempel i svaren på vanliga frågor (contracts/innehallsmodell.md).
+pa_forfragan_i_text = "pris på förfrågan"
 tomt = "Fyll i uppgifterna så räknar vi ut priset."
 
 # Rader i prisförslaget. Id:n används i config/prisregler.toml. Tillvalens rader har

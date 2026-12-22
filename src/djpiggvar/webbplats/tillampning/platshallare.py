@@ -6,7 +6,7 @@ prisreglerna när sidan byggs:
 - `{pris:grundpaket}`: grundpaketets pris inklusive moms
 - `{pris:extra_timme}`: priset för en extra timme inklusive moms
 - `{pris:timmar}`: timmarna som ingår i grundpaketet
-- `{pris:tillval.<id>}`: tillvalets pris inklusive moms, eller texten `pris.pa_forfragan` när
+- `{pris:tillval.<id>}`: tillvalets pris inklusive moms, eller texten `pris.pa_forfragan_i_text` när
   tillvalet saknar pris
 
 En okänd platshållare, eller ett tillval som inte finns i prisreglerna, stoppar bygget.
@@ -21,7 +21,7 @@ from djpiggvar.prissattning import Prisregler
 
 PLATSHALLARE = re.compile(r"\{pris:([^}]*)\}")
 TILLVAL = "tillval."
-PA_FORFRAGAN_TEXT_ID = "pris.pa_forfragan"
+PA_FORFRAGAN_TEXT_ID = "pris.pa_forfragan_i_text"
 
 
 def fyll_i_priser(text: str, regler: Prisregler, sprak: Sprakfil) -> str:
