@@ -69,13 +69,15 @@ och i `llms.txt`.
 |------|-----|-------|
 | `fraga` | språkfält | 1–150 (**fel**) |
 | `svar` | språkfält, begränsad rik text | Obligatoriskt (**fel**) |
-| `amne` | lista | Ett av ämnena i FR-047: `ingar`, `uppsattning`, `speltid`, `musik`, `formote`, `framforhallning`, `svarstid`, `betalning`, `avbokning`, `reserv`, `resor`, `forfragan`, `ovrigt` (**fel** om det saknas) |
+| `amne` | lista | Ett av ämnena i FR-047: `ingar`, `uppsattning`, `speltid`, `musik`, `formote`, `framforhallning`, `svarstid`, `betalning`, `avbokning`, `reserv`, `resor`, `onskelatar`, `ljus_och_ljud`, `publiken`, `forfragan`, `ovrigt` (**fel** om det saknas) |
 | `omraden`, `eventtyper` | referenser | Valfritt. Frågan visas också på de sidorna |
 | `ordning` | heltal | Sorteringsordning |
 
 Priser skrivs som platshållare, till exempel `{pris:grundpaket}`, `{pris:extra_timme}` och
-`{pris:tillval.toppar}`. Mallen fyller i dem från prisreglerna (research R26). Okända
-platshållare ger **fel**.
+`{pris:tillval.toppar}`, och grundpaketets timmar som `{pris:timmar}`. Mallen fyller i dem
+från prisreglerna (research R26). Ett tillval utan pris ger texten `pris.pa_forfragan` i
+`content/sv/ui.toml`, så att svaret visar beloppet när tillvalet får ett pris. Okända
+platshållare, och tillval som inte finns i prisreglerna, ger **fel**.
 
 ### `dj` (FR-034, FR-035)
 

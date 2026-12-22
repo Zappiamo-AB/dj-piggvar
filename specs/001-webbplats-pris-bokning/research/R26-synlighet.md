@@ -15,7 +15,9 @@ Underlag: [benchmark.md](../benchmark.md).
 - **Vanliga frågor**: dokumenttypen `fraga` får fältet `amne` med de obligatoriska ämnena i
   FR-047. Bygget stoppas om ett ämne saknar en publicerad fråga. Svar om priser använder
   platshållare som mallen fyller i från prisreglerna, till exempel `{pris:grundpaket}` och
-  `{pris:tillval.toppar}`. Okända platshållare stoppar bygget. Frågorna kopplas till områden
+  `{pris:tillval.toppar}`, och `{pris:timmar}` för grundpaketets timmar. Ett tillval utan pris
+  ger texten för pris på förfrågan (ägarens beslut 2026-12-22, spec revision 13). Okända
+  platshållare stoppar bygget. Frågorna kopplas till områden
   och eventtyper och visas också där. `FAQPage` på sidan Vanliga frågor.
 - **Datering**: "Senast uppdaterad" kommer från dokumentets `_updatedAt` i Sanity. För sidor
   med genererade priser används det senaste av det datumet och datumet för den senaste ändringen
