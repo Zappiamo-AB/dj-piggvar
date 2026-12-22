@@ -23,15 +23,16 @@ Engångssteg och rutiner som inte kan göras i kod (constitution VII). Stegen f�
          rullades tillbaka. Gör det i stället i CloudFormation-konsolen: stacken CDKToolkit →
          *Update stack* → *Make a direct update* → *Use existing template*, sätt parametern
          `CloudFormationExecutionPolicies` till policyns ARN och ändra inget annat. Under
-         *Permissions* väljs *Use existing role*, så att stacken inte får någon tjänsteroll, och
-         rutan under *Capabilities* (IAM-resurser med egna namn) kryssas i.
+         *Permissions* väljs *Use existing role*, som behåller stackens läge i dag: ingen
+         tjänsteroll. Välj inte *Change IAM role* och ingen roll i listan. Rutan under
+         *Capabilities* (IAM-resurser med egna namn) kryssas i.
       4. Pröva med en driftsättning som ändrar en roll eller en resurs (`workflow_dispatch` på
          *Driftsätt* efter en liten ändring). Fallerar den på en saknad rättighet: lägg till
          den i `infra/policyer/exekvering.json` i en PR och kör steg 1 igen, eller bootstrap om
          utan `--cloudformation-execution-policies` (i konsolen: töm parametern) för att få tillbaka
          de gamla rättigheterna. Prövat 2026-12-22 med en driftsättning som uppdaterade
          Lambdafunktionerna. Ändringar av roller är inte prövade än och prövas av nästa PR som
-         ändrar en roll.
+         ändrar en roll (T341).
 
       En ny tjänst i en stack kräver en ändring i `exekvering.json` (testerna i
       `tests/infra/test_exekveringspolicy.py` säger till) och att steg 1 körs före merge.
