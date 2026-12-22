@@ -417,8 +417,10 @@ def test_monstret_for_sprakvariabler_slapper_inte_in_tjanstekontots_token() -> N
 # End-to-end i sandlådan (T207, research R34, *End-to-end och CodeScene i sandlådan*).
 # Chromium och Firefox körs i sandlådan, WebKit läses från CI.
 
-CHROMIUMS_MACH_NAMN = "org.chromium.Chromium.MachPortRendezvousServer."
-FIREFOX_MACH_NAMN = ("org.mozilla.machname.", "Mozilla_")
+CHROMIUMS_MACH_REGEL = (
+    '(allow mach-register (global-name-prefix "org.chromium.Chromium.MachPortRendezvousServer."))'
+)
+FIREFOX_MACH_REGEL = '(allow mach-register (global-name-prefix "org.mozilla.machname."))'
 FIREFOX_INSTALLNINGAR = "org.mozilla.nightlyunofficial"
 FIREFOX_INRE_SANDLADOR = (
     "MOZ_DISABLE_CONTENT_SANDBOX",
@@ -469,16 +471,40 @@ def test_firefox_inre_sandlada_ar_avstangd(namn: str) -> None:
     assert _satta_variabler()[namn] == "1"
 
 
-@pytest.mark.parametrize("operation", ["mach-register", "mach-lookup"])
-def test_chromium_far_registrera_och_sla_upp_sin_egen_tjanst(operation: str) -> None:
-    regel = f'(allow {operation} (global-name-prefix "{CHROMIUMS_MACH_NAMN}"))'
-    assert regel in _seatbelt()
+def _webblasarnas_regler() -> list[str]:
+    """Reglerna som kommer efter skrivskydden."""
+    return _seatbelt()[len(_regler()) :]
 
 
-@pytest.mark.parametrize("operation", ["mach-register", "mach-lookup"])
-@pytest.mark.parametrize("prefix", FIREFOX_MACH_NAMN)
-def test_firefox_far_registrera_och_sla_upp_sina_mach_namn(operation: str, prefix: str) -> None:
-    assert f'(allow {operation} (global-name-prefix "{prefix}"))' in _seatbelt()
+def _webblasarnas_mach_regler() -> list[str]:
+    return [regel for regel in _webblasarnas_regler() if "(allow mach-" in regel]
+
+
+def test_chromium_far_registrera_sin_egen_tjanst() -> None:
+    assert CHROMIUMS_MACH_REGEL in _seatbelt()
+
+
+def test_firefox_far_registrera_sina_mach_namn() -> None:
+    assert FIREFOX_MACH_REGEL in _seatbelt()
+
+
+def test_webblasarna_har_bara_sina_tva_mach_regler() -> None:
+    """Prefixen gäller alla processer på datorn, så varje regel öppnar mer än webbläsaren
+    i sandlådan (förgranskningen av PR #179)."""
+    assert sorted(_webblasarnas_mach_regler()) == sorted([CHROMIUMS_MACH_REGEL, FIREFOX_MACH_REGEL])
+
+
+def test_webblasarna_far_inte_sla_upp_mach_tjanster() -> None:
+    """`mach-lookup` på ett prefix skulle släppa igenom uppslag i ägarens egna Chromium
+    och Firefox utanför sandlådan. End-to-end går igenom utan regeln (prov 2026-12-23)."""
+    for regel in _webblasarnas_regler():
+        assert "mach-lookup" not in regel
+
+
+def test_inga_regler_for_firefox_mach_namn_mozilla() -> None:
+    """Firefox fungerar utan `Mozilla_` (prov 2026-12-23)."""
+    for regel in _webblasarnas_regler():
+        assert "Mozilla_" not in regel
 
 
 def test_firefox_far_lasa_sin_egen_installningsdoman() -> None:
