@@ -6,8 +6,12 @@ filer som *Bocka av* skriver: `specs/*/tasks.md` och `docs/matt/historik.json`. 
 körs efter varje push till `main` och på schema, eftersom en commit med `[skip ci]` inte
 startar några körningar vid push. Den har bara läsrätt: den upptäcker, men hindrar inte.
 
-En commit räknas som mergen av en PR bara när en PR har den som `merge_commit_sha` och GitHub
-har skapat och signerat den vid en merge i webben: verifierad, med `web-flow` som committer.
+En commit räknas som mergen av en PR bara när API:et visar en PR mot `main` som är mergad
+(`merged_at` satt), har commiten som `merge_commit_sha` och inte har den som sin egen senaste
+commit (`head.sha`), och GitHub har skapat och signerat commiten vid en merge i webben:
+verifierad, med `web-flow` som committer. En commit som redigerats i webben i en fork och
+pushats direkt är också signerad av `web-flow`, men är då PR:ens egen commit (agentgranskningen
+av PR #172).
 Filerna räknas mot första föräldern, så en mergecommit kommer inte förbi (förgranskningen av
 PR #172).
 """
@@ -48,6 +52,9 @@ esac
 if [ -f "$fil" ]; then cat "$fil"; else echo "$standard"; fi
 """
 WEB_FLOW = "web-flow"
+MERGAD = "2026-12-22T12:00:00Z"
+EN_ANNAN_SHA = "0" * 40
+EN_GRENS_SHA = "1" * 40
 
 
 @dataclass(frozen=True)
@@ -56,6 +63,16 @@ class Commiten:
 
     verifierad: bool
     committer: str | None
+
+
+@dataclass(frozen=True)
+class Pr:
+    """Vad API:et säger om en PR som commiten hör till. Förvalet är en PR mergad till `main`."""
+
+    merge_commit_sha: str
+    head_sha: str = EN_GRENS_SHA
+    merged_at: str | None = MERGAD
+    bas: str = "main"
 
 
 # --- Skriptet ---------------------------------------------------------------------------
@@ -163,9 +180,17 @@ def _commit(*filer: str, datum: str = "") -> str:
     return _git("rev-parse", "HEAD").strip()
 
 
-def _svara_med_pr(svarskatalog: Path, sha: str, merge_commit_sha: str) -> None:
-    """Låt API:et säga att commiten hör till en PR med `merge_commit_sha`."""
-    svar = [{"number": 1, "merge_commit_sha": merge_commit_sha}]
+def _svara_med_pr(svarskatalog: Path, sha: str, pr: Pr) -> None:
+    """Låt API:et säga att commiten hör till PR:en."""
+    svar = [
+        {
+            "number": 1,
+            "merge_commit_sha": pr.merge_commit_sha,
+            "merged_at": pr.merged_at,
+            "base": {"ref": pr.bas},
+            "head": {"sha": pr.head_sha},
+        }
+    ]
     (svarskatalog / f"{sha}.json").write_text(json.dumps(svar), encoding="utf-8")
 
 
@@ -183,7 +208,7 @@ def _svara_med_commit(
 
 def _svara_med_merge_i_webben(svarskatalog: Path, sha: str) -> None:
     """Låt API:et säga att commiten är mergen av en PR, skapad av GitHub i webben."""
-    _svara_med_pr(svarskatalog, sha, merge_commit_sha=sha)
+    _svara_med_pr(svarskatalog, sha, Pr(merge_commit_sha=sha))
     _svara_med_commit(svarskatalog, sha, verifierad=True, committer=WEB_FLOW)
 
 
@@ -289,7 +314,7 @@ def test_en_pr_merge_som_inte_skapades_av_github_i_webben_raknas_inte(
 ) -> None:
     """GitHub kan räkna en PR som mergad när dess commit pushas direkt till `main`."""
     sha = _commit("infra/app.py")
-    _svara_med_pr(svarskatalog, sha, merge_commit_sha=sha)
+    _svara_med_pr(svarskatalog, sha, Pr(merge_commit_sha=sha))
     _svara_med_commit(
         svarskatalog, sha, verifierad=commiten.verifierad, committer=commiten.committer
     )
@@ -302,11 +327,37 @@ def test_en_pr_med_en_annan_merge_commit_sha_raknas_inte(
     repot: Path, svarskatalog: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     sha = _commit("infra/app.py")
-    _svara_med_pr(svarskatalog, sha, merge_commit_sha="0" * 40)
+    _svara_med_pr(svarskatalog, sha, Pr(merge_commit_sha=EN_ANNAN_SHA))
     _svara_med_commit(svarskatalog, sha, verifierad=True, committer=WEB_FLOW)
 
     assert skript.main() == 1
     assert sha in capsys.readouterr().out
+
+
+def _pr_som_inte_ar_mergen(sha: str, fall: str) -> Pr:
+    """En PR som har commiten som `merge_commit_sha` men ändå inte är mergen av den."""
+    fallen = {
+        "egen-commit-fran-en-fork": Pr(merge_commit_sha=sha, head_sha=sha),
+        "inte-mergad": Pr(merge_commit_sha=sha, merged_at=None),
+        "annan-basgren": Pr(merge_commit_sha=sha, bas="annan"),
+    }
+    return fallen[fall]
+
+
+@pytest.mark.parametrize("fall", ["egen-commit-fran-en-fork", "inte-mergad", "annan-basgren"])
+def test_en_pr_som_inte_ar_mergad_till_main_med_en_ny_commit_raknas_inte(
+    repot: Path, svarskatalog: Path, capsys: pytest.CaptureFixture[str], fall: str
+) -> None:
+    """Också en commit som redigerats i webben i en fork är verifierad med `web-flow`.
+
+    Pushas den direkt till `main` är den PR:ens egen senaste commit (`head.sha`), och ingen
+    merge (research R53 punkt 6, agentgranskningen av PR #172)."""
+    sha = _commit("infra/app.py")
+    _svara_med_pr(svarskatalog, sha, _pr_som_inte_ar_mergen(sha, fall))
+    _svara_med_commit(svarskatalog, sha, verifierad=True, committer=WEB_FLOW)
+
+    assert skript.main() == 1
+    assert "infra/app.py" in _raden_for(sha, capsys.readouterr().out)
 
 
 def test_en_bakdaterad_commit_senast_pa_main_kontrolleras(

@@ -9,6 +9,14 @@ Exekveringspolicyn får bara skapa och ändra roller vars namn matchar mönstren
 RollerMedBoundaryn och AppensRoller i `infra/policyer/exekvering.json`. En roll med ett
 uttryckligt `RoleName` ska matcha mönstren. En roll utan `RoleName` får ett namn som börjar
 med stackens namn, så då ska stackens namn matcha (förgranskningen av PR #172).
+
+En roll får aldrig mer än boundaryn tillåter, så varje åtgärd i rollernas policyer ska
+tillåtas av en Allow-sats i `infra/policyer/grans.json`. Annars nekas den i drift, fast
+mallen säger att den är tillåten (agentgranskningen av PR #172). Testet läser policyerna
+`AWS::IAM::Policy` och rollernas inbäddade policyer (`Properties.Policies`). Förvaltade
+policyer som `AWSLambdaBasicExecutionRole` står bara som ARN i mallen, så deras åtgärder kan
+inte läsas ur syntesen och prövas inte här. En åtgärd med jokertecken i rollens policy, till
+exempel `s3:GetObject*`, tillåts bara av ett mönster som omfattar den, till exempel `s3:*`.
 """
 
 import fnmatch
@@ -29,6 +37,7 @@ INFRA = REPO / "infra"
 STACKARNA = ["api", "site", "test_api", "test_site", "drift"]
 ROLLSATSERNA = ["RollerMedBoundaryn", "AppensRoller"]
 ROLL_I_ARN = ":role/"
+GRANSEN = INFRA / "policyer" / "grans.json"
 
 
 def _som_text(varde: Any) -> str:
@@ -134,3 +143,56 @@ def test_varje_roll_i_appen_har_ett_namn_som_exekveringspolicyn_tillater(
     assert monstren, f"satsen {sid} gäller inga roller"
     assert namnen
     assert _matchar_inget(namnen, monstren) == []
+
+
+# --- Rollernas åtgärder och boundaryn ---------------------------------------------------
+
+
+def _som_lista(varde: Any) -> list[str]:
+    return [varde] if isinstance(varde, str) else list(varde)
+
+
+def _gransens_monster() -> list[str]:
+    """Åtgärderna som boundaryns Allow-satser tillåter, som mönster med små bokstäver."""
+    policy = json.loads(GRANSEN.read_text(encoding="utf-8"))
+    return [
+        monster.lower()
+        for sats in policy["Statement"]
+        if sats["Effect"] == "Allow"
+        for monster in _som_lista(sats.get("Action", []))
+    ]
+
+
+def _policydokumenten(resurs: dict[str, Any]) -> list[dict[str, Any]]:
+    """Policydokumenten i en `AWS::IAM::Policy` eller i en rolls `Properties.Policies`."""
+    egenskaper = resurs.get("Properties", {})
+    if resurs["Type"] == "AWS::IAM::Policy":
+        return [egenskaper["PolicyDocument"]]
+    if resurs["Type"] == "AWS::IAM::Role":
+        return [policy["PolicyDocument"] for policy in egenskaper.get("Policies", [])]
+    return []
+
+
+def _atgarderna(resurser: dict[str, Any]) -> set[str]:
+    """Varje `Action` i mallens policyer och rollernas inbäddade policyer."""
+    return {
+        atgard
+        for resurs in resurser.values()
+        for dokument in _policydokumenten(resurs)
+        for sats in dokument["Statement"]
+        for atgard in _som_lista(sats.get("Action", []))
+    }
+
+
+def _tillats_av_gransen(atgard: str, monstren: list[str]) -> bool:
+    return any(fnmatch.fnmatchcase(atgard.lower(), monster) for monster in monstren)
+
+
+@pytest.mark.parametrize("stack", STACKARNA)
+def test_boundaryn_tillater_varje_atgard_i_rollernas_policyer(
+    mallar: dict[str, Template], stack: str
+) -> None:
+    monstren = _gransens_monster()
+    atgarderna = _atgarderna(mallar[stack].to_json()["Resources"])
+
+    assert sorted(a for a in atgarderna if not _tillats_av_gransen(a, monstren)) == []

@@ -9,6 +9,10 @@ rättigheter.
 Tabellen TJANSTERNA säger vilken tjänst i IAM varje namnrymd i CloudFormation hör till. En ny
 tjänst i en stack fäller testet här, i stället för driftsättningen (punkt 4). Saknas
 namnrymden i tabellen fäller testet också, och då läggs den till här.
+
+Tabellen räknar hela namnrymden `AWS::IAM` som tillåten när någon åtgärd i `iam` är tillåten,
+till exempel `iam:Get*`, så ett eget test kräver att varje resurstyp i IAM i syntesen är
+`AWS::IAM::Role` eller `AWS::IAM::Policy` (agentgranskningen av PR #172).
 """
 
 import fnmatch
@@ -68,6 +72,7 @@ SKAPANDE_ATGARDER = [
     "iam:CreatePolicyVersion",
 ]
 STACKARNA = ["api", "site", "test_api", "test_site", "drift"]
+TILLATNA_IAM_TYPER = {"AWS::IAM::Role", "AWS::IAM::Policy"}
 
 
 def _policyn(namn: str) -> dict[str, Any]:
@@ -175,6 +180,18 @@ def test_exekveringspolicyn_tillater_varje_tjanst_i_stacken(
     saknas = _tjansterna_i_stacken(mallar[stack]) - _tillatna_tjanster()
 
     assert saknas == set()
+
+
+def _iam_typerna(mall: Template) -> set[str]:
+    typerna = {resurs["Type"] for resurs in mall.to_json()["Resources"].values()}
+    return {typ for typ in typerna if typ.startswith("AWS::IAM::")}
+
+
+@pytest.mark.parametrize("stack", STACKARNA)
+def test_stacken_har_bara_roller_och_policyer_i_iam(
+    mallar: dict[str, Template], stack: str
+) -> None:
+    assert _iam_typerna(mallar[stack]) - TILLATNA_IAM_TYPER == set()
 
 
 # --- Rollerna och boundaryn -------------------------------------------------------------
