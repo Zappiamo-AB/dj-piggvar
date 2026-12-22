@@ -329,6 +329,11 @@ YAML-filerna, som testet för T308.
 10. **Given** en issue som har ett kort på projektboarden, **When** efterarbetaren kör
     `scripts/betrodd_text.py kort <issue>`, **Then** får den bara kortets id, och hooken nekar
     `gh project item-list` och `gh project item-view` (T309, research R48 punkt 2).
+11. **Given** att ett `gh`-kommando som nekas i scenario 4 står som hela strängen till
+    `bash -c`, `sh -c` eller `zsh -c`, eller som argumenten till `eval`, till exempel
+    `bash -c "gh pr view 12 --comments"`, **When** hooken prövar anropet, **Then** nekas det
+    med samma skäl som i scenario 4. Ett `gh`-kommando som tillåts i scenario 5 tillåts
+    också i strängen (T321, research R48 punkt 5).
 
 ### Edge Cases
 
