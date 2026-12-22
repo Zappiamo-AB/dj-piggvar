@@ -386,6 +386,12 @@ API_FLAGGOR_MED_VARDE = frozenset(
 )
 # Ett kommando delas vid ;, &, |, radbrytningar, parenteser, backticks och $( ).
 SKILJETECKEN = re.compile(r"\$\(|[;&|\n()`]")
+# Skiljetecknen som `shlex` lämnar som egna ord, när strängen till ett skal letas upp.
+SKALETS_SKILJETECKEN = frozenset("();<>|&")
+# Skalen vars sträng efter `-c` prövas som ett eget kommando (T321).
+SKALEN = frozenset({"bash", "sh", "zsh"})
+# `-c`, eller en kort flagga med c som `-lc`.
+KORT_FLAGGA_MED_C = re.compile(r"^-[^-]*c")
 GITHUB_SIDA_MED_TEXT = re.compile(
     r"^https?://(www\.)?github\.com/[^/]+/[^/]+/(issues|pull|pulls|discussions)([/?#]|$)"
 )
@@ -512,13 +518,63 @@ def _gh_visar_svaret_pa_en_skrivning(argument: list[str]) -> bool:
     return argument[:1] == ["api"] and _api_visar_svaret_pa_en_skrivning(argument[1:])
 
 
-def _nagot_gh_kommando(kommando: str, villkoret: Callable[[list[str]], bool]) -> bool:
-    """Sant när något `gh`-kommando i kedjan uppfyller villkoret för sina argument."""
+def _ar_skiljetecken(ordet: str) -> bool:
+    return all(tecknet in SKALETS_SKILJETECKEN for tecknet in ordet)
+
+
+def _ordgrupperna(kommando: str) -> list[list[str]]:
+    """Orden i varje delkommando, delat vid ;, &, |, < , > och parenteser utanför
+    citattecken. Går kommandot inte att läsa delas det som i `_nagot_direkt`."""
+    lasaren = shlex.shlex(kommando, posix=True, punctuation_chars=True)
+    lasaren.whitespace_split = True
+    lasaren.commenters = ""  # ett # får inte gömma resten av kommandot
+    try:
+        orden = list(lasaren)
+    except ValueError:
+        return [_orden(delkommando) for delkommando in SKILJETECKEN.split(kommando)]
+    grupperna: list[list[str]] = [[]]
+    for ordet in orden:
+        if _ar_skiljetecken(ordet):
+            grupperna.append([])
+        else:
+            grupperna[-1].append(ordet)
+    return grupperna
+
+
+def _strangen_efter_c(argument: list[str]) -> str | None:
+    """Strängen efter `-c`, eller efter en kort flagga med c som `-lc`."""
+    for plats, ordet in enumerate(argument[:-1]):
+        if KORT_FLAGGA_MED_C.match(ordet):
+            return argument[plats + 1]
+    return None
+
+
+def _strangen_till_skalet(orden: list[str]) -> str | None:
+    """Strängen som `bash`, `sh` eller `zsh -c` eller `eval` kör, annars `None` (T321)."""
+    for plats, ordet in enumerate(orden):
+        if ordet == "eval":
+            return " ".join(orden[plats + 1 :])
+        if ordet.rsplit("/", 1)[-1] in SKALEN:
+            return _strangen_efter_c(orden[plats + 1 :])
+    return None
+
+
+def _nagot_direkt(kommando: str, villkoret: Callable[[list[str]], bool]) -> bool:
+    """Sant när något `gh`-kommando som står direkt i kedjan uppfyller villkoret."""
     for delkommando in SKILJETECKEN.split(kommando):
         argumenten = _gh_argumenten(_orden(delkommando))
         if argumenten is not None and villkoret(argumenten):
             return True
     return False
+
+
+def _nagot_gh_kommando(kommando: str, villkoret: Callable[[list[str]], bool]) -> bool:
+    """Sant när något `gh`-kommando i kedjan uppfyller villkoret för sina argument, också
+    när det står i strängen till ett skal eller `eval`, som prövas som ett eget kommando."""
+    if _nagot_direkt(kommando, villkoret):
+        return True
+    strangarna = (_strangen_till_skalet(orden) for orden in _ordgrupperna(kommando))
+    return any(strangen and _nagot_gh_kommando(strangen, villkoret) for strangen in strangarna)
 
 
 def _adressen_har_text(adress: str) -> bool:

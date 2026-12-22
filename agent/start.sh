@@ -114,7 +114,7 @@ fi
 [ $# -ge 1 ] ||
   avbryt "Ange sessionens worktree: start.sh [--tjanstekonto-ur-miljon] <worktree> [argument]"
 # Skriptet skriver felet självt. Raderna på stdout står i dess docstring.
-FORBEREDD="$(/usr/bin/python3 "${KLON}/scripts/agentstart.py" "$1")" || exit 1
+FORBEREDD="$(/usr/bin/python3 -E -s "${KLON}/scripts/agentstart.py" "$1")" || exit 1
 shift
 {
   IFS= read -r NAMN
