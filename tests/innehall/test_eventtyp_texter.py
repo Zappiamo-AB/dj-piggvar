@@ -4,16 +4,20 @@ Antalet timmar i prisreglerna ska inte stå som fri text i eventtypernas texter,
 blir fel utan att något märker det när `config/prisregler.toml` ändras (FR-032). Tillvalen och
 DJ-bänken får nämnas (ägarens beslut 2026-12-21, issue #18).
 Texterna tilltalar läsaren med "ni" genomgående (ägarens beslut 2026-12-21, issue #18).
+En eventtyp vars grundpaket är utan DJ-bänk säger inte att grundpaketet innehåller DJ-bänk
+(FR-002, research R52 punkt 3).
 """
 
 import json
 import re
+import tomllib
 from pathlib import Path
 
 import pytest
 
 ROT = Path(__file__).resolve().parents[2]
 EVENTTYPER = ROT / "tests" / "data" / "innehall" / "eventtyp.json"
+PRISREGLER = ROT / "config" / "prisregler.toml"
 
 # Antal timmar skrivna med siffror eller som ord, följt av timme, timmar eller timmars.
 ORDTAL = (
@@ -24,9 +28,21 @@ ANTAL_TIMMAR = re.compile(rf"\b(\d+|{ORDTAL})\s+timm", re.IGNORECASE)
 
 DU_FORMER = re.compile(r"\b(du|dig|din|ditt|dina)\b", re.IGNORECASE)
 
+# "Grundpaketet innehåller" följt av en uppräkning som har DJ-bänk med, till exempel
+# "Grundpaketet innehåller DJ och DJ-bänk" eller "innehåller DJ, DJ-bänk och ...".
+GRUNDPAKET_MED_DJBANK = re.compile(
+    r"grundpaketet innehåller (?:[\w-]+(?:, | och ))*DJ-bänk", re.IGNORECASE
+)
+
 
 def _dokument() -> dict[str, dict]:
     return {d["id"]: d for d in json.loads(EVENTTYPER.read_text(encoding="utf-8"))}
+
+
+def _eventtyper_med_egen_grundpaketstext() -> list[str]:
+    """Eventtyperna vars eventtypsregler har en egen radtext för grundpaketet (FR-060)."""
+    regler = tomllib.loads(PRISREGLER.read_text(encoding="utf-8"))["eventtypsregler"]
+    return [eventtyp for eventtyp, regel in regler.items() if "text_id_grundpaket" in regel]
 
 
 def _texter(dokument: dict) -> list[str]:
@@ -54,5 +70,17 @@ def test_eventtypens_texter_anger_inget_antal_timmar(eventtyp: str) -> None:
 def test_eventtypens_texter_tilltalar_lasaren_med_ni(eventtyp: str) -> None:
     """Ingen text säger du, dig, din, ditt eller dina till läsaren."""
     traffar = [t for t in _texter(_dokument()[eventtyp]) if DU_FORMER.search(t)]
+
+    assert traffar == []
+
+
+@pytest.mark.parametrize("eventtyp", _eventtyper_med_egen_grundpaketstext())
+def test_eventtypens_texter_sager_inte_att_grundpaketet_innehaller_djbank(eventtyp: str) -> None:
+    """Grundpaketet är utan DJ-bänk för eventtypen, så texten får inte säga motsatsen.
+
+    Eventtypen har en egen radtext för grundpaketet i prisreglerna (FR-002, research R52
+    punkt 3). Texten får nämna att eventtypen har egen DJ-bänk.
+    """
+    traffar = [t for t in _texter(_dokument()[eventtyp]) if GRUNDPAKET_MED_DJBANK.search(t)]
 
     assert traffar == []
