@@ -1020,7 +1020,10 @@ för Mach-namn och nonos port gäller hela datorn, inte bara sandlådans process
   misslyckas). Det ger ett avbrott, inte åtkomst. Känd rest.
 - Porten öppnar både lyssning och anslutning på `localhost:8765`. En session kan alltså nå
   det som ägaren själv kör på den porten utanför sandlådan. `make dev` använder 8000. Kör
-  inget annat på 8765 medan en session pågår. Känd rest.
+  inget annat på 8765 medan en session pågår. Det gäller också en annan session: kör två
+  sessioner `make e2e` samtidigt får den andra `Address already in use`, och alla dess
+  end-to-end-tester fallerar av ett skäl som inte har med koden att göra. Sessionen ska då
+  fråga ägaren, inte rätta koden (agentgranskningen av #179). Känd rest.
 
 *Prov med profilen från grenen* (2026-12-23, före merge, eftersom en riktig start skapar
 profilen från klonen av `main`): profilen från `scripts/agentprofil.py` utan inloggningarna

@@ -364,7 +364,10 @@ ombaserar utanför sandlådan.
   session. WebKit skulle behöva skrivrätt i ägarens kataloger och systemtjänster, så en
   session läser det resultatet från CI. Porten är 8765 och gäller hela datorn: kör inget
   annat där medan en session pågår (research R34, *Vad reglerna öppnar mot ägarens egna
-  processer*).
+  processer*). Det gäller också en annan session: kör två sessioner `make e2e` samtidigt
+  startar testservern i den andra inte (`Address already in use`), och alla dess
+  end-to-end-tester fallerar av ett skäl som inte har med koden att göra. En session som ser
+  felet ska fråga ägaren, inte rätta koden.
 - **Inga MCP-servrar.** Sessionen startas utan projektets `.mcp.json`, eftersom den enda
   servern där är CodeScene.
 - **CodeScene-MCP:n går inte i sandlådan.** Dess verktyg kontrollerar licensen utan att
