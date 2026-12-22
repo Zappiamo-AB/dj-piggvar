@@ -276,6 +276,19 @@ def test_starten_anropar_agentstart_och_stannar_nar_det_fallerar(starten: Starte
     assert skriptet.with_name("agentstart-anrop.log").exists(), resultat.stderr
 
 
+def _raderna_som_kor_agentstart() -> list[str]:
+    raderna = STARTEN.read_text(encoding="utf-8").splitlines()
+    return [rad for rad in raderna if "scripts/agentstart.py" in rad and "#" not in rad]
+
+
+def test_starten_kor_agentstart_utan_pythonpath_och_anvandarens_paket() -> None:
+    """T320: skriptet körs utanför sandlådan, så `-E -s` som i `agent/i_sandladan.sh`."""
+    raderna = _raderna_som_kor_agentstart()
+
+    assert raderna
+    assert all("/usr/bin/python3 -E -s " in rad for rad in raderna), raderna
+
+
 def _lank_till_agarens_katalog(starten: Starten) -> Path:
     agarens = starten.hem.parent / "agarens"
     agarens.mkdir()

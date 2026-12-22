@@ -15,6 +15,7 @@ import json
 import os
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -134,6 +135,67 @@ def test_002_us6_s4_webfetch_av_en_issue_eller_pr_nekas(adress: str) -> None:
 @pytest.mark.parametrize("kommando", TILLATNA_KOMMANDON)
 def test_002_us6_s5_gh_som_inte_laser_andras_text_tillats(kommando: str) -> None:
     assert skript.skal_att_neka(_bash(kommando)) is None
+
+
+# --- Scenario 11: strängen till ett skal (T321, research R48 punkt 5) ------------------------
+# Ett `gh`-kommando som står som hela strängen till `bash -c`, `sh -c` eller `zsh -c`, eller
+# som argumenten till `eval`, prövas som ett eget kommando: nekas med samma skäl som när det
+# körs direkt, och tillåts när det tillåts direkt. Strängen citeras med enkla och dubbla
+# citattecken.
+
+NEKADE_I_STRANGEN = [
+    # Exemplen i scenario 4, ordagrant.
+    "gh pr view 12 --comments",
+    f"gh api {REPOT}/issues/12/comments",
+    "gh issue view 12",
+]
+
+TILLATNA_I_STRANGEN = [
+    # Exemplen i scenario 5, ordagrant.
+    "gh pr checks 12",
+    "gh pr diff 12",
+    "gh pr create --draft",
+    "gh pr comment 12 --body-file f.md",
+    "gh pr view 12 --json number,headRefName,isDraft",
+]
+
+SKALEN = ["bash -c", "sh -c", "zsh -c", "eval"]
+
+
+def _med_enkla_citattecken(skalet: str, kommando: str) -> str:
+    return f"{skalet} '{kommando}'"
+
+
+def _med_dubbla_citattecken(skalet: str, kommando: str) -> str:
+    return f'{skalet} "{kommando}"'
+
+
+CITERINGARNA = [_med_enkla_citattecken, _med_dubbla_citattecken]
+
+
+@pytest.mark.scenario("002", "us6_s11")
+@pytest.mark.parametrize("citera", CITERINGARNA)
+@pytest.mark.parametrize("skalet", SKALEN)
+@pytest.mark.parametrize("kommando", NEKADE_I_STRANGEN)
+def test_002_us6_s11_nekat_gh_i_strangen_till_ett_skal_nekas_med_samma_skal(
+    kommando: str, skalet: str, citera: Callable[[str, str], str]
+) -> None:
+    skalet_direkt = skript.skal_att_neka(_bash(kommando))
+
+    skalet_i_strangen = skript.skal_att_neka(_bash(citera(skalet, kommando)))
+
+    assert _ar_nekat_med_hanvisning(skalet_direkt), skalet_direkt
+    assert skalet_i_strangen == skalet_direkt
+
+
+@pytest.mark.scenario("002", "us6_s11")
+@pytest.mark.parametrize("citera", CITERINGARNA)
+@pytest.mark.parametrize("skalet", SKALEN)
+@pytest.mark.parametrize("kommando", TILLATNA_I_STRANGEN)
+def test_002_us6_s11_tillatet_gh_i_strangen_till_ett_skal_tillats(
+    kommando: str, skalet: str, citera: Callable[[str, str], str]
+) -> None:
+    assert skript.skal_att_neka(_bash(citera(skalet, kommando))) is None
 
 
 # --- Scenario 10: kortet på boarden (R48 punkt 2, *Kortets id på boarden*) ---------------
