@@ -99,11 +99,12 @@ TILLATNA_VARIABLER = (
     "LC_*",
 )
 # End-to-end i sandlådan (T207, research R34, *End-to-end och CodeScene i sandlådan*).
-# Testservern får inte ta en ledig port, och port 0 går inte att ange i nono.
+# Testservern får en fast port i stället för en ledig: port 0 skulle på macOS öppna
+# anslutningar till alla portar på localhost, så en fast port är smalare.
 E2E_PORT = 8765
 E2E_URVAL = "not webkit"  # WebKit läses från CI
 CHROMIUMS_MACH_NAMN = ("org.chromium.Chromium.MachPortRendezvousServer.",)
-FIREFOX_MACH_NAMN = ("org.mozilla.machname.", "Mozilla_")
+FIREFOX_MACH_NAMN = ("org.mozilla.machname.",)
 FIREFOX_INSTALLNINGAR = "org.mozilla.nightlyunofficial"
 # Firefox lägger sina egna processer i en inre sandlåda, och det nekas inuti nonos.
 FIREFOX_INRE_SANDLADOR = (
@@ -232,11 +233,10 @@ def skrivskydd(session: Session) -> list[str]:
 
 
 def _mach_namn(prefix: str) -> list[str]:
-    """Webbläsaren får registrera och slå upp Mach-tjänster vars namn börjar med prefixet."""
-    return [
-        f'(allow {operation} (global-name-prefix "{prefix}"))'
-        for operation in ("mach-register", "mach-lookup")
-    ]
+    """Webbläsaren får registrera Mach-tjänster vars namn börjar med prefixet. Regeln gäller
+    bara registrering, eftersom prefixet gäller alla processer på datorn, också ägarens egna
+    webbläsare utanför sandlådan."""
+    return [f'(allow mach-register (global-name-prefix "{prefix}"))']
 
 
 def _katalogposten_application_support() -> str:
@@ -246,7 +246,7 @@ def _katalogposten_application_support() -> str:
 
 
 def chromiums_regler() -> list[str]:
-    """Chromium registrerar och slår bara upp sin egen tjänst."""
+    """Chromium registrerar bara sin egen tjänst."""
     return [regel for prefix in CHROMIUMS_MACH_NAMN for regel in _mach_namn(prefix)]
 
 
