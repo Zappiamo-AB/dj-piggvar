@@ -7,8 +7,9 @@
 # main. pull_request_target används inte, eftersom GitHub stänger av det för publika repon (T175).
 #
 # Samma etikett sätts vid en id-krock (research R33 punkt 6, T231): PR:en lägger till ett
-# uppgifts-id i en tasks.md som redan finns i samma fil på main. Kommentaren på PR:en säger
-# vilket av de två det gäller.
+# uppgifts-id i en tasks.md som redan finns i samma fil på main. Den sätts också vid en
+# research-krock (T328): PR:en lägger till ett beslut i specs/*/research/ med ett nummer som
+# redan finns på main. Kommentaren på PR:en säger vilket det gäller.
 name: Konflikter
 
 on:

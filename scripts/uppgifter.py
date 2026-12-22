@@ -14,6 +14,16 @@ En worktree som saknar en av filerna eller inte går att läsa hoppas över för
 varning på stderr. `nasta` skriver ändå ut ett id, och `scripts/konflikter.py` märker en krock
 efter merge (T231).
 
+Research-numren är också unika i hela repot (research R37 punkt 4, T328). Varje beslut är en
+fil `specs/<spec>/research/R<nummer>-<namn>.md`. `kontrollera-research` läser besluten från
+repots rot, också när den körs från en underkatalog, och fallerar när två filer har samma nummer
+eller när den inte hittar något beslut (T332). Testet `test_researchnummer_ar_unika_i_alla_specar`
+kör den i `make check` och `make check-dok`. `nasta-research` skriver ut nästa lediga nummer och
+räknar med samma källor som `nasta`:
+
+    uv run python scripts/uppgifter.py kontrollera-research
+    uv run python scripts/uppgifter.py nasta-research
+
 `bocka-av` körs av `.github/workflows/bocka-av.yml` efter merge. Den läser raden
 `Klara uppgifter: T169, T170` i PR-texten (miljövariabeln `PR_TEXT`) och bockar av uppgifterna
 i `specs/*/tasks.md`. Bara arbetsflödet skriver avbockningar, så de kan inte ge konflikter:
@@ -41,12 +51,16 @@ import os
 import re
 import subprocess
 import sys
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import Any
 
 UPPGIFTSRAD = re.compile(r"^- \[[ Xx]\] (T\d+)\b", re.MULTILINE)
 TASKS_FIL = re.compile(r"specs/[^/]+/tasks\.md")
 TASKS_FIL_I_DIFF = re.compile(r"^\+\+\+ b/(specs/[^/]+/tasks\.md)$", re.MULTILINE)
+RESEARCH_FIL = re.compile(r"specs/[^/]+/research/R(\d+)-[^/]*\.md")
+RESEARCH_FIL_I_DIFF = re.compile(r"^\+\+\+ b/(specs/[^/]+/research/R\d+-[^/]*\.md)$", re.MULTILINE)
+RESEARCH_FIL_UR_DIFF = re.compile(r"^--- a/(specs/[^/]+/research/R\d+-[^/]*\.md)$", re.MULTILINE)
 OPPEN_UPPGIFT = r"^- \[ \] {id}\b"
 KLARA_RAD = re.compile(r"^Klara uppgifter:(.*)$", re.MULTILINE | re.IGNORECASE)
 UPPGIFTS_ID = re.compile(r"\bT\d+\b")
@@ -97,6 +111,14 @@ class FaltetSaknas(Exception):
 
 class UtanforRepot(Exception):
     """`nasta` fick en absolut sökväg som inte ligger i repot den körs i."""
+
+
+class DubblaResearchnummer(Exception):
+    """Två beslut i `specs/*/research/` har samma nummer."""
+
+
+class IngaBeslut(Exception):
+    """Kontrollen hittade inget beslut i `specs/*/research/`, så den har inget att kontrollera."""
 
 
 def uppgifter_i_text(text: str) -> set[str]:
@@ -189,6 +211,49 @@ def uppgifter_i_alla_worktrees(kataloger: list[Path], filer: set[str]) -> set[st
 def nasta_id(*kallor: set[str]) -> str:
     nummer = [int(id_[1:]) for kalla in kallor for id_ in kalla]
     return f"T{max(nummer, default=0) + 1:03d}"
+
+
+def researchnumret(fil: str) -> str | None:
+    """Numret, till exempel `R47`, när `fil` är ett beslut i `specs/*/research/`, annars `None`."""
+    traff = RESEARCH_FIL.fullmatch(fil)
+    return None if traff is None else f"R{int(traff.group(1)):02d}"
+
+
+def researchnummer_i_filer(filer: Iterable[str]) -> set[str]:
+    """Numren på besluten bland `filer`. Andra filer räknas inte."""
+    alla = (researchnumret(fil) for fil in filer)
+    return {nummer for nummer in alla if nummer is not None}
+
+
+def research_filer_i_katalog(katalog: Path) -> set[str]:
+    """Sökvägarna från `katalog` till varje beslut i `specs/*/research/`."""
+    filer = katalog.glob("specs/*/research/R*.md")
+    return {fil.relative_to(katalog).as_posix() for fil in filer}
+
+
+def research_filer_i_diff(diff: str) -> list[str]:
+    """Sökvägarna till de beslut i `specs/*/research/` som en diff ändrar eller skapar."""
+    return sorted(set(RESEARCH_FIL_I_DIFF.findall(diff)))
+
+
+def borttagna_research_filer_i_diff(diff: str) -> list[str]:
+    """Sökvägarna till de beslut som diffen tar bort, byter namn på eller ändrar (`--- a/…`)."""
+    return sorted(set(RESEARCH_FIL_UR_DIFF.findall(diff)))
+
+
+def dubbla_researchnummer(filer: Iterable[str]) -> dict[str, list[str]]:
+    """Varje nummer som finns i mer än ett beslut, med besluten. Numren är unika i hela repot."""
+    per_nummer: dict[str, list[str]] = {}
+    for fil in sorted(filer):
+        nummer = researchnumret(fil)
+        if nummer is not None:
+            per_nummer.setdefault(nummer, []).append(fil)
+    return {nummer: lista for nummer, lista in per_nummer.items() if len(lista) > 1}
+
+
+def nasta_researchnummer(filer: Iterable[str]) -> str:
+    tal = [int(nummer[1:]) for nummer in researchnummer_i_filer(filer)]
+    return f"R{max(tal, default=0) + 1:02d}"
 
 
 def klara_uppgifter(pr_text: str) -> list[str]:
@@ -339,17 +404,27 @@ def _kor(*kommando: str) -> str:
     return subprocess.run(kommando, check=True, capture_output=True, text=True).stdout
 
 
-def _uppgifter_i_oppna_pr() -> set[str]:
-    nya: set[str] = set()
+def _diffar_i_oppna_pr() -> Iterator[str]:
     pr_lista = json.loads(_kor("gh", "pr", "list", "--state", "open", "--json", "number"))
     for pr in pr_lista:
-        nya |= nya_uppgifter_i_alla_tasks(_kor("gh", "pr", "diff", str(pr["number"])))
+        yield _kor("gh", "pr", "diff", str(pr["number"]))
+
+
+def _uppgifter_i_oppna_pr() -> set[str]:
+    nya: set[str] = set()
+    for diff in _diffar_i_oppna_pr():
+        nya |= nya_uppgifter_i_alla_tasks(diff)
     return nya
 
 
-def _tasks_filer_pa_main() -> list[str]:
+def _filer_pa_main(monster: re.Pattern[str]) -> list[str]:
+    """Filerna under `specs/` på `origin/main` vars sökväg är hela `monster`."""
     utskrift = _kor("git", "ls-tree", "-r", "--name-only", "origin/main", "--", "specs")
-    return [fil for fil in utskrift.splitlines() if TASKS_FIL.fullmatch(fil)]
+    return [fil for fil in utskrift.splitlines() if monster.fullmatch(fil)]
+
+
+def _tasks_filer_pa_main() -> list[str]:
+    return _filer_pa_main(TASKS_FIL)
 
 
 def _uppgifter_pa_main(filer: list[str]) -> set[str]:
@@ -380,6 +455,39 @@ def _nasta(sokvag: str | None) -> None:
     pa_main = _uppgifter_pa_main(filer_pa_main)
     lokalt = _uppgifter_lokalt(kataloger, filer_pa_main)
     print(nasta_id(pa_main, lokalt, _uppgifter_i_oppna_pr()))
+
+
+def _research_filer_i_oppna_pr() -> set[str]:
+    filer: set[str] = set()
+    for diff in _diffar_i_oppna_pr():
+        filer |= set(research_filer_i_diff(diff))
+    return filer
+
+
+def _research_filer_lokalt() -> set[str]:
+    """Besluten i arbetskopian och i alla worktrees, också de som inte är committade."""
+    filer: set[str] = set()
+    for katalog in worktree_kataloger(_kor("git", "worktree", "list", "--porcelain")):
+        filer |= research_filer_i_katalog(katalog)
+    return filer
+
+
+def _nasta_research() -> None:
+    _kor("git", "fetch", "--quiet", "origin", "main")
+    pa_main = set(_filer_pa_main(RESEARCH_FIL))
+    print(nasta_researchnummer(pa_main | _research_filer_lokalt() | _research_filer_i_oppna_pr()))
+
+
+def _kontrollera_research() -> None:
+    rot = Path(_kor("git", "rev-parse", "--show-toplevel").strip())
+    filer = research_filer_i_katalog(rot)
+    if not filer:
+        raise IngaBeslut(f"inga beslut i {rot}/specs/*/research/")
+    dubbla = dubbla_researchnummer(filer)
+    if dubbla:
+        rader = [f"{nummer} finns i {', '.join(lista)}" for nummer, lista in dubbla.items()]
+        raise DubblaResearchnummer("; ".join(rader))
+    print(f"Research-numren är unika i {len(filer)} beslut.")
 
 
 def _bocka_av() -> None:
@@ -432,12 +540,22 @@ def main() -> None:
     nasta.add_argument(
         "fil", nargs="?", help="valfri: en tasks.md från repots rot; alla specar räknas ändå"
     )
+    underkommandon.add_parser("nasta-research", help="skriv ut nästa lediga research-nummer")
+    underkommandon.add_parser(
+        "kontrollera-research", help="fallera när två beslut i specs/*/research/ har samma nummer"
+    )
     underkommandon.add_parser("bocka-av", help="bocka av uppgifterna i PR_TEXT")
     underkommandon.add_parser("framdrift", help="skriv framdriften i fasernas issues")
     underkommandon.add_parser("boarden", help="skriv framdriften i fältet Framdrift på boarden")
     argument = parser.parse_args()
     try:
-        kommandon = {"bocka-av": _bocka_av, "framdrift": _framdrift, "boarden": _boarden}
+        kommandon = {
+            "nasta-research": _nasta_research,
+            "kontrollera-research": _kontrollera_research,
+            "bocka-av": _bocka_av,
+            "framdrift": _framdrift,
+            "boarden": _boarden,
+        }
         if argument.kommando == "nasta":
             _nasta(argument.fil)
         else:
@@ -448,6 +566,13 @@ def main() -> None:
         sys.exit(f"Fel: {fel}. Döp tillbaka fältet eller ändra BOARDEN i scripts/uppgifter.py.")
     except UtanforRepot as fel:
         sys.exit(f"Fel: {fel}. Kör nasta i repot, utan sökväg eller med en från roten.")
+    except DubblaResearchnummer as fel:
+        sys.exit(
+            f"Fel: {fel}. Research-numren är unika i hela repot. Ge det nyaste beslutet ett nytt "
+            "nummer med `uv run python scripts/uppgifter.py nasta-research`."
+        )
+    except IngaBeslut as fel:
+        sys.exit(f"Fel: {fel}. Kör kontrollen i repot.")
 
 
 if __name__ == "__main__":

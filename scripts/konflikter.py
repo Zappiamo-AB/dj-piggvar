@@ -1,4 +1,4 @@
-"""Märker öppna PR:er som har konflikt med `main` eller en id-krock mot `main` (research R33).
+"""Märker öppna PR:er som har konflikt med `main`, eller en id- eller research-krock (research R33).
 
 När en PR har konflikt kör GitHub inte arbetsflödena för `pull_request`. PR:en ser då bara ut att
 sakna kontroller. Skriptet sätter etiketten `konflikt` och skriver en kommentar som förklarar
@@ -12,10 +12,16 @@ namnger då id:na. Etiketten varnar men spärrar inte merge. En tillagd rad som 
 på `main`, bortsett från bockrutan, är ingen krock: en staplad PR vars bas har squash-mergats
 har kvar basens rader i sin diff tills den ombaseras med `--onto`.
 
+Etiketten sätts också vid en research-krock (T328): PR:en lägger till ett beslut
+`specs/<spec>/research/R<nummer>-<namn>.md` med ett nummer som ett annat beslut på `main` har,
+i vilken spec som helst, eftersom research-numren också är unika i hela repot (research R37
+punkt 4). Ett beslut med samma sökväg som på `main` är ingen krock, av samma skäl som raderna
+ovan.
+
 Etiketten tas bort först när PR:en varken har textkonflikt eller id-krock. Kommentaren skrivs
 bara när etiketten sätts.
-Körs av `.github/workflows/konflikter.yml`, som checkar ut `main`. Filerna `specs/*/tasks.md` i
-arbetskatalogen är därför de på `main`:
+Körs av `.github/workflows/konflikter.yml`, som checkar ut `main`. Filerna `specs/*/tasks.md` och
+`specs/*/research/` i arbetskatalogen är därför de på `main`:
 
     python3 scripts/konflikter.py          # efter push till main: alla öppna PR:er
     python3 scripts/konflikter.py 51       # när PR #51 uppdateras: bara den PR:en
@@ -39,7 +45,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from uppgifter import (
+    borttagna_research_filer_i_diff,
     borttagna_uppgifter_i_diff,
+    research_filer_i_diff,
+    research_filer_i_katalog,
+    researchnummer_i_filer,
     tasks_filer_i_diff,
     tillagda_rader_i_diff,
     uppgifter_i_text,
@@ -48,7 +58,10 @@ from uppgifter import (
 BOCKRUTA = re.compile(r"^- \[[ Xx]\] ")
 ETIKETT = "konflikt"
 FARG = "d93f0b"
-BESKRIVNING = "Konflikt med main (CI körs inte) eller uppgifts-id som redan finns på main"
+# GitHub tar högst 100 tecken i etikettens beskrivning.
+BESKRIVNING = (
+    "Konflikt med main (CI körs inte), eller uppgifts-id eller research-nummer som finns på main"
+)
 FORSOK = 6  # GitHub räknar ut konflikterna i efterhand, så läget kan vara UNKNOWN en stund
 VANTAN_SEKUNDER = 10
 # Kommentaren skrivs av github-actions[bot], som är betrodd bara för en kommentar som börjar med
@@ -88,9 +101,23 @@ uv run python scripts/uppgifter.py nasta              # ett nytt id i taget
 uv run pytest tests/unit/test_uppgifter.py            # fångar dubbla uppgifts-id
 git push --force-with-lease
 ```
+"""
+RESEARCH_KROCK = """\
+**Research-nummer som redan finns på `main`: {nummer_lista}.** PR:en lägger till beslut i
+`specs/*/research/` med nummer som en annan PR har hunnit ta. Numren är unika i hela repot. Ta
+ett nytt nummer för varje beslut och byt det i filnamnet, i `research.md` och i hänvisningarna:
 
+```sh
+git fetch origin && git rebase origin/main
+uv run python scripts/uppgifter.py nasta-research     # ett nytt nummer i taget
+uv run python scripts/uppgifter.py kontrollera-research
+git push --force-with-lease
+```
+"""
+KROCKARNAS_SLUT = """\
 Etiketten `konflikt` varnar men spärrar inte merge. Den tas bort automatiskt när PR:en varken
-har konflikt med `main` eller id som finns på `main` (research R33).
+har konflikt med `main` eller uppgifts-id eller research-nummer som finns på `main` (research
+R33).
 """
 
 
@@ -106,15 +133,20 @@ class Pr:
     mergeable: str  # MERGEABLE, CONFLICTING eller UNKNOWN
     etiketter: frozenset[str]
     id_krockar: tuple[str, ...] = ()  # uppgifts-id som PR:en lägger till och som finns på main
+    research_krockar: tuple[str, ...] = ()  # research-nummer som PR:en tar och som finns på main
+
+
+def _har_krock(pr: Pr) -> bool:
+    return bool(pr.id_krockar or pr.research_krockar)
 
 
 def _ska_ha_etikett(pr: Pr) -> bool:
-    return pr.mergeable == "CONFLICTING" or bool(pr.id_krockar)
+    return pr.mergeable == "CONFLICTING" or _har_krock(pr)
 
 
 def _ar_utan_fel(pr: Pr) -> bool:
-    """Varken textkonflikt eller id-krock. UNKNOWN räknas inte, för då vet GitHub inte än."""
-    return pr.mergeable == "MERGEABLE" and not pr.id_krockar
+    """Varken textkonflikt eller krock. UNKNOWN räknas inte, för då vet GitHub inte än."""
+    return pr.mergeable == "MERGEABLE" and not _har_krock(pr)
 
 
 def atgard(pr: Pr) -> Atgard:
@@ -164,14 +196,42 @@ def krockande_id(diff: str, pa_main: dict[str, str]) -> list[str]:
     return sorted(krockar, key=lambda id_: int(id_[1:]))
 
 
+def krockande_researchnummer(diff: str, pa_main: list[str]) -> list[str]:
+    """Numren på beslut som diffen lägger till och som ett annat beslut på `main` har.
+
+    `pa_main` är sökvägarna från roten till besluten i `specs/*/research/` på `main`. Numren är
+    unika i hela repot, så samma nummer i en annan spec är också en krock. Ett beslut med samma
+    sökväg som på `main` räknas inte: en staplad PR vars bas har squash-mergats har kvar basens
+    filer i sin diff. Ett beslut som diffen tar bort, byter namn på eller ändrar räknas inte heller
+    bland dem på `main`, så ett omdöpt beslut som behåller sitt nummer är ingen krock (T334).
+    Att ändrade beslut också räknas bort gör att en krock inom PR:en själv inte syns här, men
+    `make check` fångar den.
+    """
+    nya_filer = [fil for fil in research_filer_i_diff(diff) if fil not in pa_main]
+    borttagna = borttagna_research_filer_i_diff(diff)
+    kvar_pa_main = [fil for fil in pa_main if fil not in borttagna]
+    krockar = researchnummer_i_filer(nya_filer) & researchnummer_i_filer(kvar_pa_main)
+    return sorted(krockar, key=lambda nummer: int(nummer[1:]))
+
+
+def _om_krockarna(pr: Pr) -> str:
+    """Avsnitten om id- och research-krockarna, eller en tom sträng när PR:en inte har någon."""
+    avsnitt = []
+    if pr.id_krockar:
+        avsnitt.append(ID_KROCK.format(id_lista=", ".join(pr.id_krockar)))
+    if pr.research_krockar:
+        avsnitt.append(RESEARCH_KROCK.format(nummer_lista=", ".join(pr.research_krockar)))
+    return "\n".join([*avsnitt, KROCKARNAS_SLUT]) if avsnitt else ""
+
+
 def kommentar(pr: Pr) -> str:
     """Den enda kommentaren som skrivs när etiketten sätts."""
-    if not pr.id_krockar:
+    om_krockarna = _om_krockarna(pr)
+    if not om_krockarna:
         return KOMMENTAR
-    om_id_krock = ID_KROCK.format(id_lista=", ".join(pr.id_krockar))
     if pr.mergeable == "CONFLICTING":
-        return f"{KOMMENTAR}\n{om_id_krock}"
-    return f"{MARKOR}\n{om_id_krock}"
+        return f"{KOMMENTAR}\n{om_krockarna}"
+    return f"{MARKOR}\n{om_krockarna}"
 
 
 def las_pr(data: str) -> list[Pr]:
@@ -216,14 +276,33 @@ def _uppgifter_pa_main() -> dict[str, str]:
     return {fil.as_posix(): fil.read_text() for fil in filer}
 
 
-def _med_id_krockar(pr: Pr, pa_main: dict[str, str]) -> Pr:
-    """PR:en med id-krockarna ur dess diff. Går diffen inte att hämta räknas den som utan krock."""
+@dataclass(frozen=True)
+class PaMain:
+    """Det på `main` som en PR:s nya uppgifts-id och beslut jämförs med."""
+
+    uppgifter: dict[str, str]  # texten i varje `specs/*/tasks.md`, med sökvägen som nyckel
+    beslut: list[str]  # sökvägarna till besluten i `specs/*/research/`
+
+
+def _las_main() -> PaMain:
+    """Det som finns på `main`. Arbetsflödet har checkat ut `main`."""
+    beslut = sorted(research_filer_i_katalog(Path.cwd()))
+    return PaMain(uppgifter=_uppgifter_pa_main(), beslut=beslut)
+
+
+def _med_krockar(pr: Pr, pa_main: PaMain) -> Pr:
+    """PR:en med id- och research-krockarna ur dess diff. Går diffen inte att hämta räknas den
+    som utan krock."""
     try:
         diff = _gh("pr", "diff", str(pr.nummer))
     except subprocess.CalledProcessError as fel:
         print(f"Varning: #{pr.nummer}: diffen gick inte att hämta: {fel.stderr}", file=sys.stderr)
         return pr
-    return dataclasses.replace(pr, id_krockar=tuple(krockande_id(diff, pa_main)))
+    return dataclasses.replace(
+        pr,
+        id_krockar=tuple(krockande_id(diff, pa_main.uppgifter)),
+        research_krockar=tuple(krockande_researchnummer(diff, pa_main.beslut)),
+    )
 
 
 def _utfor(pr: Pr, vad: Atgard) -> None:
@@ -234,14 +313,18 @@ def _utfor(pr: Pr, vad: Atgard) -> None:
     elif vad is Atgard.AVMARK:
         _gh("pr", "edit", nummer, "--remove-label", ETIKETT)
     id_krockar = ", ".join(pr.id_krockar) or "inga"
-    print(f"#{nummer}: {pr.mergeable}, id-krockar: {id_krockar}, {vad.value}")
+    research_krockar = ", ".join(pr.research_krockar) or "inga"
+    print(
+        f"#{nummer}: {pr.mergeable}, id-krockar: {id_krockar}, "
+        f"research-krockar: {research_krockar}, {vad.value}"
+    )
 
 
 def main() -> None:
     _gh("label", "create", ETIKETT, "--color", FARG, "--force", "--description", BESKRIVNING)
-    pa_main = _uppgifter_pa_main()
+    pa_main = _las_main()
     for pr in valj_pr(_hamta_pr(), las_nummer(sys.argv[1:])):
-        med_krockar = _med_id_krockar(pr, pa_main)
+        med_krockar = _med_krockar(pr, pa_main)
         _utfor(med_krockar, atgard(med_krockar))
 
 

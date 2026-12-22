@@ -188,6 +188,10 @@ jobs:
     # Jobbet kör PR:ens kod och får bara läsa (T316, research R48 punkt 4).
     permissions:
       contents: read
+    # Artefaktens id finns bara när måtten har laddats upp, så att matt_kommentar hoppas över
+    # när jobbet fallerade före uppladdningen (T323).
+    outputs:
+      matt-artefakt: ${{ steps.spara-matten.outputs.artifact-id }}
     steps:
       # Hela gitloggen, eftersom arkitekturmåtten läser historiken (research R42 punkt 13).
       - name: Hämta koden med hela historiken
@@ -241,6 +245,7 @@ jobs:
           uv run python scripts/matt_insamling.py > matt.json
           cat matt.json
       - name: Spara måtten för historiken
+        id: spara-matten
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: matt
@@ -260,13 +265,15 @@ jobs:
   # utan cache som PR:ens jobb kan ha skrivit. Måtten från artefakten är data från PR:ens kod:
   # skriptet tar bara kända mått med tal och fallerar på ett annat värde. En ny push uppdaterar
   # kommentaren i stället för att skriva en ny. Jobbet körs också när en grind i tackning
-  # fallerar, så att måtten syns, men inte när tackning hoppades över.
+  # fallerar, så att måtten syns, men inte när tackning hoppades över eller fallerade innan
+  # måtten laddades upp. Då är tackning den enda röda kontrollen (T323).
   matt_kommentar:
     name: Kommentaren med måtten på PR:en
     needs: tackning
     if: >-
       !cancelled() && github.event_name == 'pull_request'
       && needs.tackning.result != 'skipped'
+      && needs.tackning.outputs.matt-artefakt != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

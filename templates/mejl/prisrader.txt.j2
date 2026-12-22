@@ -1,6 +1,6 @@
 {% autoescape false %}
 {% for rad in v.rader %}
-{{ rad.text }}{% if rad.belopp %}: {{ rad.belopp }}{% endif %}
+{{ rad.text }}{% if rad.belopp %}: {{ rad.belopp }}{% endif +%}
 {% endfor %}
 {{ t("mejl.summa") }}: {{ v.summa }} ({{ t("pris.varav_moms", moms=v.moms) }})
 {% if v.exklusive_resa %}

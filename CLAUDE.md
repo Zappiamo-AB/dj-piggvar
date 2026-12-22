@@ -66,7 +66,7 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
 |----------|-----|
 | `make install` | Installera allt (uv, npm, Chromium, Firefox och WebKit) |
 | `make check` | Lint, typkontroll, arkitektur, tester och sajttester |
-| `make check-dok` | Lint, kravmatrisgrinden och unika uppgifts-id, för ändringar som bara rör `specs/`, `docs/` och `CLAUDE.md` (research R47) |
+| `make check-dok` | Lint, kravmatrisgrinden och unika uppgifts-id och research-nummer, för ändringar som bara rör `specs/`, `docs/` och `CLAUDE.md` (research R47) |
 | `make test` | Enhets-, integrations- och arkitekturtester med täckning, enhets- och arkitekturtesterna parallellt |
 | `make build` | Bygg `dist/` från ögonblicksbilden (`INNEHALL=sanity` för Sanity) |
 | `make dev` | Lokal server på http://localhost:8000 med API och mejlutkorg |
@@ -98,7 +98,9 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   `uv run python scripts/uppgifter.py nasta`, som räknar med alla specar, eftersom id:na är
   unika i hela repot (research R37 punkt 4). Etiketten `konflikt` betyder att CI inte
   körs förrän grenen är ombaserad på `main`, eller att PR:ens nya uppgifts-id har tagits på
-  `main` (T231): ta då ett nytt id med `nasta`.
+  `main` (T231): ta då ett nytt id med `nasta`. Research-numren är också unika i hela repot:
+  ett nytt beslut får sitt nummer med `uv run python scripts/uppgifter.py nasta-research`, och
+  `konflikt` märker också en PR vars nya research-nummer har tagits på `main` (T328).
 - En PR som bygger på en annan PR ombaseras efter squash-mergen med
   `git rebase --onto origin/main <den mergade grenen>`. Då flyttas bara de egna commitarna,
   och de gamla commitarna från den mergade PR:en ger inga konflikter.

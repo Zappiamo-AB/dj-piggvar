@@ -247,3 +247,136 @@ def test_kommentarens_markor_ar_en_dold_html_kommentar() -> None:
 )
 def test_kommentaren_borjar_med_markoren(pr: skript.Pr) -> None:
     assert skript.kommentar(pr).startswith(skript.MARKOR), skript.kommentar(pr)
+
+
+# --- Research-nummer som redan finns på main (T328, research R37 punkt 4) -----------------
+# Ett beslut är en fil `specs/<spec>/research/R<nummer>-<namn>.md`. En PR som lägger till ett
+# beslut med ett nummer som en annan fil på `main` har, i vilken spec som helst, får etiketten.
+# En fil som redan finns på `main` med samma sökväg är ingen krock: en staplad PR vars bas har
+# squash-mergats har kvar basens filer i sin diff.
+
+RESEARCH_PA_MAIN = [
+    "specs/002-arbetssatt/research/R47-snabbare-make-check.md",
+    "specs/002-arbetssatt/research/R48-betrodd-text.md",
+]
+
+
+def _diff_med_nytt_beslut(fil: str) -> str:
+    return "\n".join(
+        [
+            f"diff --git a/{fil} b/{fil}",
+            "new file mode 100644",
+            "--- /dev/null",
+            f"+++ b/{fil}",
+            "@@ -0,0 +1 @@",
+            "+# Beslut",
+            "",
+        ]
+    )
+
+
+NYTT_BESLUT = [
+    ("specs/002-arbetssatt/research/R47-annat-beslut.md", ["R47"]),
+    ("specs/001-webbplats-pris-bokning/research/R48-prisbeslut.md", ["R48"]),
+    ("specs/002-arbetssatt/research/R52-nytt-beslut.md", []),
+    ("specs/002-arbetssatt/research/R47-snabbare-make-check.md", []),
+]
+
+
+@pytest.mark.parametrize(
+    ("fil", "krockar"),
+    NYTT_BESLUT,
+    ids=["samma-spec", "annan-spec", "nytt-nummer", "samma-fil-som-pa-main"],
+)
+def test_krockande_researchnummer_ar_nya_beslut_vars_nummer_finns_pa_main(
+    fil: str, krockar: list[str]
+) -> None:
+    diff = _diff_med_nytt_beslut(fil)
+
+    assert skript.krockande_researchnummer(diff, RESEARCH_PA_MAIN) == krockar
+
+
+def _pr_med_researchkrock(etiketter: tuple[str, ...] = ()) -> skript.Pr:
+    return skript.Pr(
+        nummer=1,
+        mergeable="MERGEABLE",
+        etiketter=frozenset(etiketter),
+        research_krockar=("R47",),
+    )
+
+
+def test_researchkrock_utan_etikett_far_etikett_och_kommentar() -> None:
+    assert skript.atgard(_pr_med_researchkrock()) == skript.Atgard.MARK
+
+
+def test_researchkrock_med_etikett_behaller_etiketten() -> None:
+    assert skript.atgard(_pr_med_researchkrock((ETIKETT,))) == skript.Atgard.INGEN
+
+
+def test_kommentaren_vid_researchkrock_namnger_numret_och_kommandot() -> None:
+    text = skript.kommentar(_pr_med_researchkrock())
+
+    assert text.startswith(skript.MARKOR), text
+    assert "R47" in text, text
+    assert "scripts/uppgifter.py nasta-research" in text, text
+
+
+# --- Ett omdöpt beslut (T334, agentgranskningen av #169) ----------------------------------
+# En PR som byter namn på ett beslut tar bort den gamla filen (`--- a/…`) och lägger till den
+# nya med samma nummer. Numret är då inte taget av något annat beslut, så det är ingen krock.
+
+R48_PA_MAIN = "specs/002-arbetssatt/research/R48-betrodd-text.md"
+R48_NYTT_NAMN = "specs/002-arbetssatt/research/R48-betrodd-text-i-hookar.md"
+
+
+def _diff_som_tar_bort_beslut(fil: str) -> str:
+    return "\n".join(
+        [
+            f"diff --git a/{fil} b/{fil}",
+            "deleted file mode 100644",
+            f"--- a/{fil}",
+            "+++ /dev/null",
+            "@@ -1 +0,0 @@",
+            "-# Beslut",
+            "",
+        ]
+    )
+
+
+def _diff_som_byter_namn_med_andringar(gammal: str, ny: str) -> str:
+    return "\n".join(
+        [
+            f"diff --git a/{gammal} b/{ny}",
+            "similarity index 90%",
+            f"rename from {gammal}",
+            f"rename to {ny}",
+            f"--- a/{gammal}",
+            f"+++ b/{ny}",
+            "@@ -1 +1 @@",
+            "-# Beslut",
+            "+# Beslut om betrodd text",
+            "",
+        ]
+    )
+
+
+OMDOPT_BESLUT = [
+    _diff_som_tar_bort_beslut(R48_PA_MAIN) + _diff_med_nytt_beslut(R48_NYTT_NAMN),
+    _diff_med_nytt_beslut(R48_NYTT_NAMN) + _diff_som_tar_bort_beslut(R48_PA_MAIN),
+    _diff_som_byter_namn_med_andringar(R48_PA_MAIN, R48_NYTT_NAMN),
+]
+
+
+@pytest.mark.parametrize(
+    "diff", OMDOPT_BESLUT, ids=["borttagen-forst", "tillagd-forst", "rename-i-git"]
+)
+def test_ett_omdopt_beslut_ar_ingen_researchkrock(diff: str) -> None:
+    assert skript.krockande_researchnummer(diff, RESEARCH_PA_MAIN) == []
+
+
+def test_nytt_beslut_med_nummer_pa_main_krockar_fast_ett_annat_beslut_tas_bort() -> None:
+    diff = _diff_som_tar_bort_beslut(R48_PA_MAIN) + _diff_med_nytt_beslut(
+        "specs/002-arbetssatt/research/R47-annat-beslut.md"
+    )
+
+    assert skript.krockande_researchnummer(diff, RESEARCH_PA_MAIN) == ["R47"]

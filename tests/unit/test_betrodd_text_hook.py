@@ -169,6 +169,57 @@ def test_002_us6_s10_falten_och_flytten_pa_boarden_tillats(kommando: str) -> Non
     assert skript.skal_att_neka(_bash(kommando)) is None
 
 
+# --- Skrivande `gh api`-anrop (T322, research R48 punkt 5) ----------------------------------
+# GitHubs svar på en skrivning har hela objektet med titel och text. Ett skrivande anrop mot
+# issues och PR:er tillåts bara med `--silent`, `--jq` eller `-q`. Ett anrop är skrivande med
+# `-X`/`--method` POST, PATCH eller PUT, och med fält (`-f`, `-F`) eller `--input` utan metod,
+# eftersom `gh api` då skickar en POST.
+
+SKRIVANDE_UTAN_TYST_SVAR = [
+    f"gh api -X POST {REPOT}/issues/12/comments -f body=x",
+    f"gh api -X PATCH {REPOT}/pulls/12 -f title=x",
+    f"gh api -X PUT {REPOT}/issues/12/labels -f labels[]=konflikt",
+    f"gh api --method PATCH {REPOT}/issues/comments/34 -F body=@f.md",
+    f"gh api --method=POST {REPOT}/issues -f title=x",
+    f"gh api {REPOT}/issues/12/comments -f body=x",
+    f"gh api {REPOT}/issues/12/comments -F body=@f.md",
+    f"gh api {REPOT}/issues/12/comments --input f.json",
+]
+
+SKRIVANDE_MED_TYST_SVAR = [
+    f"gh api -X POST {REPOT}/issues/12/comments -f body=x --silent",
+    f"gh api -X PATCH {REPOT}/pulls/12 -f title=x --jq .number",
+    f"gh api -X PUT {REPOT}/issues/12/labels -f labels[]=konflikt --silent",
+    f"gh api --method PATCH {REPOT}/issues/comments/34 -F body=@f.md -q .id",
+    f"gh api --method=POST {REPOT}/issues -f title=x --jq=.number",
+    f"gh api {REPOT}/issues/12/comments -f body=x --silent",
+    f"gh api {REPOT}/issues/12/comments -F body=@f.md --jq .id",
+    f"gh api {REPOT}/issues/12/comments --input f.json --silent",
+]
+
+# En läsning är fortfarande en läsning med `--jq`, också med fält och `-X GET` och i GraphQL.
+LASANDE_MED_JQ = [
+    f"gh api {REPOT}/issues/12/comments --jq '.[].body'",
+    f"gh api -X GET {REPOT}/issues -f state=open --jq '.[].title'",
+    "gh api graphql -f query='{ viewer { login } }' --jq .data",
+]
+
+
+@pytest.mark.parametrize("kommando", SKRIVANDE_UTAN_TYST_SVAR)
+def test_skrivande_gh_api_utan_silent_eller_jq_nekas(kommando: str) -> None:
+    assert skript.skal_att_neka(_bash(kommando)) is not None
+
+
+@pytest.mark.parametrize("kommando", SKRIVANDE_MED_TYST_SVAR)
+def test_skrivande_gh_api_med_silent_eller_jq_tillats(kommando: str) -> None:
+    assert skript.skal_att_neka(_bash(kommando)) is None
+
+
+@pytest.mark.parametrize("kommando", LASANDE_MED_JQ)
+def test_lasande_gh_api_med_jq_nekas_fortfarande(kommando: str) -> None:
+    assert _ar_nekat_med_hanvisning(skript.skal_att_neka(_bash(kommando)))
+
+
 def test_webfetch_av_annat_an_issues_och_pr_er_tillats() -> None:
     assert skript.skal_att_neka(_webfetch("https://docs.github.com/en/rest")) is None
 
