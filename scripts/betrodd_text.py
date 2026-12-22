@@ -402,10 +402,13 @@ GITHUBS_API = re.compile(r"^https?://api\.github\.com/(?P<sokvag>.*)$")
 
 
 def _orden(delkommando: str) -> list[str]:
+    """Orden i delkommandot. Går det inte att läsa, till exempel för att ett citattecken
+    står öppet, delas det vid blanksteg och citattecknen tas bort ur orden, så att `"gh`
+    blir `gh`."""
     try:
         return shlex.split(delkommando)
     except ValueError:
-        return delkommando.split()
+        return [ordet.strip("\"'") for ordet in delkommando.split()]
 
 
 def _gh_argumenten(orden: list[str]) -> list[str] | None:
@@ -564,13 +567,17 @@ def _strangen_efter_ordet(ordet: str, resten: list[str]) -> str | None:
 
 
 def _strangarna_till_skalen(orden: list[str]) -> list[str]:
-    """Strängarna som varje `bash`, `sh` eller `zsh -c` och varje `eval` i gruppen kör
-    (T321)."""
+    """Strängarna som varje `bash`, `sh` eller `zsh -c` i gruppen kör, fram till och med
+    det första `eval` (T321). Resten av gruppen ingår i strängen till det första `eval`, så
+    ett senare `eval` prövas när den strängen prövas, och en kedja av `eval` tar inte
+    exponentiell tid."""
     strangarna = []
     for plats, ordet in enumerate(orden):
         strangen = _strangen_efter_ordet(ordet, orden[plats + 1 :])
         if strangen:
             strangarna.append(strangen)
+        if ordet == "eval":
+            break
     return strangarna
 
 
