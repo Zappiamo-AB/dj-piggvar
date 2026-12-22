@@ -12,7 +12,12 @@ STACK="$2"
 BUCKET=$(jq -r ".$STACK.SajtBucketNamn" "$UTDATA")
 DIST=$(jq -r ".$STACK.DistributionId" "$UTDATA")
 
-aws s3 sync dist/ "s3://$BUCKET/" --delete
+# CSS och JavaScript laddas upp med no-cache, så att webbläsaren frågar efter en ny version
+# varje gång och får 304 om filen inte har ändrats (T260, research R54 punkt 4). De laddas upp
+# före sidorna, så att en ny sida inte hämtar gammal CSS.
+aws s3 sync dist/ "s3://$BUCKET/" --delete \
+  --exclude "*" --include "*.css" --include "*.js" --cache-control no-cache
+aws s3 sync dist/ "s3://$BUCKET/" --delete --exclude "*.css" --exclude "*.js"
 INVALIDERING=$(aws cloudfront create-invalidation --distribution-id "$DIST" --paths "/*" \
   --query Invalidation.Id --output text)
 aws cloudfront wait invalidation-completed --distribution-id "$DIST" --id "$INVALIDERING"
