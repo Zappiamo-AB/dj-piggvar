@@ -28,8 +28,9 @@ PLATSHALLARE = re.compile(r"\{(?:pris|kontakt|foretag):[^}]*\}")
 LIKNAR_PLATSHALLARE = re.compile(r"\{\s*(?:pris|kontakt|foretag)\s*[:.]", re.IGNORECASE)
 SVARSTID = "oftast inom 1–3 dagar"
 """FR-049, med `{kontakt:svarstid}` ifylld från `kontakt.svarstid` i content/sv/ui.toml."""
-F_SKATT = "DJ Piggvar drivs av Zappiamo AB. Exempelbolaget AB är godkänt för F-skatt."
-"""Om oss i ögonblicksbilden, med `{foretag:f_skatt}` ifylld från tests/data/foretag.toml."""
+F_SKATT = "DJ Piggvar drivs av Exempelbolaget AB, som är godkänt för F-skatt."
+"""`{foretag:f_skatt}` ifylld med varumärket och bolagsnamnet i tests/data/foretag.toml
+(contracts/innehallsmodell.md, ägarens beslut 2026-12-22)."""
 
 
 def _sida(html_sidor: dict[str, str], adress: str) -> str:
@@ -301,7 +302,10 @@ def test_us3_s1_eventtypsidan_visar_svarstiden_fran_sprakfilen(
 
 @pytest.mark.scenario("001", "us3_s1")
 def test_us3_s1_om_oss_visar_f_skatt_fran_foretagsuppgifterna(html_sidor: dict[str, str]) -> None:
-    assert F_SKATT in _lasbar_text(_sida(html_sidor, OM_OSS))
+    sida = _lasbar_text(_sida(html_sidor, OM_OSS))
+
+    assert F_SKATT in sida
+    assert sida.count("drivs av") == 1, "meningen om bolaget ska inte upprepas"
 
 
 @pytest.mark.scenario("001", "us3_s7")

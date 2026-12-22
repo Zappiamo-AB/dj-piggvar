@@ -74,7 +74,7 @@
       "sv": "Hur betalar privatpersoner och företag?"
     },
     "svar": {
-      "sv": "Ni får en faktura efter festen, med 30 dagars betalningstid. Det gäller både privatpersoner och företag. Bokar ni som företag fyller ni i organisationsnummer och fakturaadress i förfrågan. DJ Piggvar drivs av Zappiamo AB. {foretag:f_skatt}"
+      "sv": "Ni får en faktura efter festen, med 30 dagars betalningstid. Det gäller både privatpersoner och företag. Bokar ni som företag fyller ni i organisationsnummer och fakturaadress i förfrågan. {foretag:f_skatt}"
     },
     "amne": "betalning",
     "ordning": 80

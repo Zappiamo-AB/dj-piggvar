@@ -9,8 +9,9 @@ med liten bokstav eftersom den står mitt i en mening (spec revision 13,
 contracts/innehallsmodell.md).
 
 `{kontakt:svarstid}` ger svarstiden från `kontakt.svarstid` i `content/sv/ui.toml`, "1–3 dagar"
-(FR-049: "oftast inom 1–3 dagar"). `{foretag:f_skatt}` ger meningen "Zappiamo AB är godkänt för
-F-skatt." med bolagsnamnet från företagsuppgifterna, och ger fel när `f_skatt` är falskt (T339).
+(FR-049: "oftast inom 1–3 dagar"). `{foretag:f_skatt}` ger meningen "DJ Piggvar drivs av
+Zappiamo AB, som är godkänt för F-skatt." med varumärket och bolagsnamnet från
+företagsuppgifterna (ägarens beslut 2026-12-22), och ger fel när `f_skatt` är falskt (T339).
 Alla tre sorterna har formen `{<sort>:<namn>}`, och något som liknar en platshållare men står
 kvar efter ifyllningen ger fel (T340, contracts/innehallsmodell.md, avsnittet `fraga`).
 """
@@ -32,9 +33,9 @@ PA_FORFRAGAN = "pris på förfrågan"
 """Texten `pris.pa_forfragan_i_text` i content/sv/ui.toml (contracts/innehallsmodell.md)."""
 SVARSTID = "1–3 dagar"
 """Svarstiden i FR-049, "oftast inom 1–3 dagar", som `kontakt.svarstid` i content/sv/ui.toml."""
-F_SKATT_I_TESTDATA = "Exempelbolaget AB är godkänt för F-skatt."
-"""Meningen i contracts/innehallsmodell.md med bolagsnamnet i tests/data/foretag.toml."""
-F_SKATT_I_KONFIGURATIONEN = "Zappiamo AB är godkänt för F-skatt."
+F_SKATT_I_TESTDATA = "DJ Piggvar drivs av Exempelbolaget AB, som är godkänt för F-skatt."
+"""Meningen i contracts/innehallsmodell.md, med uppgifterna i tests/data/foretag.toml."""
+F_SKATT_I_KONFIGURATIONEN = "DJ Piggvar drivs av Zappiamo AB, som är godkänt för F-skatt."
 """Meningen ordagrant ur contracts/innehallsmodell.md, med config/foretag.toml."""
 
 
@@ -167,13 +168,21 @@ def test_platshallaren_for_svarstiden_blir_svarstiden_i_sprakfilen(
     assert _fyll_i(text, regler, sprak) == f"Vi svarar oftast inom {SVARSTID}."
 
 
-def test_platshallaren_for_f_skatt_blir_meningen_med_bolagsnamnet(
+def test_platshallaren_for_f_skatt_blir_meningen_med_varumarket_och_bolagsnamnet(
     regler: Prisregler, sprak: Sprakfil, foretag: Foretagsuppgifter
 ) -> None:
-    text = "DJ Piggvar drivs av ett bolag. {foretag:f_skatt}"
+    text = "Om företaget. {foretag:f_skatt}"
 
-    assert _fyll_i(text, regler, sprak, foretag) == (
-        f"DJ Piggvar drivs av ett bolag. {F_SKATT_I_TESTDATA}"
+    assert _fyll_i(text, regler, sprak, foretag) == f"Om företaget. {F_SKATT_I_TESTDATA}"
+
+
+def test_platshallaren_for_f_skatt_tar_varumarket_fran_foretagsuppgifterna(
+    regler: Prisregler, sprak: Sprakfil, foretag: Foretagsuppgifter
+) -> None:
+    annat_varumarke = replace(foretag, varumarke="DJ Exempel")
+
+    assert _fyll_i("{foretag:f_skatt}", regler, sprak, annat_varumarke) == (
+        "DJ Exempel drivs av Exempelbolaget AB, som är godkänt för F-skatt."
     )
 
 

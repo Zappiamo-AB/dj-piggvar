@@ -184,8 +184,8 @@ def test_us3_s7_bygget_stoppas_vid_tillval_som_inte_finns(tmp_path: Path) -> Non
 
 SVARSTID = "1–3 dagar"
 """`{kontakt:svarstid}` ifylld: svarstiden i FR-049, "oftast inom 1–3 dagar"."""
-F_SKATT = "Exempelbolaget AB är godkänt för F-skatt."
-"""`{foretag:f_skatt}` ifylld med bolagsnamnet i tests/data/foretag.toml."""
+F_SKATT = "DJ Piggvar drivs av Exempelbolaget AB, som är godkänt för F-skatt."
+"""`{foretag:f_skatt}` ifylld med varumärket och bolagsnamnet i tests/data/foretag.toml."""
 FEL_FORMER = ["{pris :grundpaket}", "{pris.grundpaket}", "{Pris:timmar}", "{kontakt.svarstid}"]
 
 Sokvag = tuple[str | int, ...]

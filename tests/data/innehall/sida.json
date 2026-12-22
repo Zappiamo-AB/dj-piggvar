@@ -98,7 +98,7 @@
         },
         "stycken": [
           {
-            "sv": "DJ Piggvar drivs av Zappiamo AB. {foretag:f_skatt}"
+            "sv": "{foretag:f_skatt}"
           }
         ]
       }
