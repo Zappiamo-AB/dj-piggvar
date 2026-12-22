@@ -8,6 +8,7 @@ med liten bokstav eftersom den står mitt i en mening (spec revision 13,
 contracts/innehallsmodell.md).
 """
 
+import re
 from pathlib import Path
 
 import pytest
@@ -97,3 +98,22 @@ def test_tillval_som_inte_finns_i_prisreglerna_stoppar_bygget(
 ) -> None:
     with pytest.raises(FelIInnehall, match=rf"\{{pris:tillval\.{tillval}\}}"):
         _fyll_i(f"Det kostar {{pris:tillval.{tillval}}}.", regler, sprak)
+
+
+@pytest.mark.parametrize(
+    "fel_form",
+    [
+        "{pris:grundpaket",
+        "{Pris:grundpaket}",
+        "{PRIS:grundpaket}",
+        "{ pris:grundpaket}",
+    ],
+)
+def test_platshallare_med_fel_form_stoppar_bygget(
+    regler: Prisregler, sprak: Sprakfil, fel_form: str
+) -> None:
+    """En platshållare utan avslutande klammer, med versaler eller med mellanslag efter
+    klammern är okänd och ger fel, i stället för att publiceras som rå text
+    (contracts/innehallsmodell.md, avsnittet `fraga`)."""
+    with pytest.raises(FelIInnehall, match=re.escape(fel_form.removesuffix("}"))):
+        _fyll_i(f"Det kostar {fel_form}.", regler, sprak)

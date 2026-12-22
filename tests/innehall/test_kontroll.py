@@ -131,6 +131,19 @@ def test_us3_s7_bygget_stoppas_vid_okand_prisplatshallare(tmp_path: Path) -> Non
 
 
 @pytest.mark.scenario("001", "us3_s7")
+@pytest.mark.parametrize(
+    "fel_form", ["{pris:grundpaket", "{Pris:grundpaket}", "{PRIS:grundpaket}", "{ pris:grundpaket}"]
+)
+def test_us3_s7_bygget_stoppas_vid_prisplatshallare_med_fel_form(
+    fel_form: str, tmp_path: Path
+) -> None:
+    """En platshållare med fel form är okänd och publiceras inte som rå text
+    (contracts/innehallsmodell.md, avsnittet `fraga`)."""
+    with pytest.raises(FelIInnehall, match=re.escape(fel_form.removesuffix("}"))):
+        _bygg_med_andrade_fragor(tmp_path, _med_svar(f"Det kostar {fel_form}."))
+
+
+@pytest.mark.scenario("001", "us3_s7")
 def test_us3_s7_prisplatshallaren_fylls_i_fran_prisreglerna(tmp_path: Path) -> None:
     """Grundpaketet kostar 4 000 kr inklusive moms (US1-1)."""
     sida = _bygg_med_andrade_fragor(tmp_path, _med_svar("Grundpaketet kostar {pris:grundpaket}."))
