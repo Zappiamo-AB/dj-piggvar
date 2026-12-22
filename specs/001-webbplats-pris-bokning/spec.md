@@ -33,7 +33,7 @@ DJ-verksamhet."
 | 9 | 2026-12-19 | Ägarens beslut efter testbokningen i produktion: DJ:ns svar citerar DJ-mejlet, så kunden läser det. Märkningen för pris som saknas skrivs för kunden, i rutan och i ämnet (ändrad US2-4 och FR-015), och DJ-mejlet är ett original att citera, med en rubrik och utan ord som bara är för DJ:n (ny US2-14, ändrad FR-015). Besluten står i research R41 |
 | 10 | 2026-12-21 | Ägarens beslut i PR #152: fri text i innehållet får nämna tillvalen och vad grundpaketet innehåller, men inga belopp, antal timmar eller andra uppgifter som räknas fram ur prisreglerna (ändrad FR-032 och kantfallet om pris i fri text). Beslutet står i research R50 |
 | 11 | 2026-12-21 | Ägarens beslut om ett tak för bekräftelsemejlen (T311): högst 30 bekräftelser per dygn för hela sajten. En förfrågan över taket sparas och DJ Piggvar får sitt mejl, men besökaren får ingen bekräftelse via mejl och ser det på skärmen. DJ-mejlet säger att bekräftelsen inte skickades, och ett larm går när taket nås (ny FR-059 och US2-15). Beslutet står i research R51 |
-| 12 | 2026-12-22 | Ägarens beslut 2026-12-21 och 2026-12-22: prisreglerna kan skilja sig mellan eventtyper. För klubb finns inga tillval, eftersom klubben har egen utrustning, och grundpaketet omfattar DJ och 3 timmars spelning utan DJ-bänk, till samma pris. Resekostnaden är zonens, utan frakt av utrustning (ändrad FR-002, FR-006 och FR-011, ny FR-060, US1-14, US1-15 och US2-16, nytt kantfall). Beslutet står i research R52 |
+| 12 | 2026-12-22 | Ägarens beslut 2026-12-21 och 2026-12-22: prisreglerna kan skilja sig mellan eventtyper. För klubb finns inga tillval, eftersom klubben har egen utrustning, och grundpaketet omfattar DJ och 3 timmars spelning utan DJ-bänk, till samma pris. Resekostnaden är zonens, utan frakt av utrustning (ändrad FR-002, FR-006, FR-011 och FR-022, ny FR-060, US1-14, US1-15 och US2-16, nytt kantfall). Beslutet står i research R52 |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -429,7 +429,10 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   strukturerad data, unik titel och beskrivning, och finnas med i sitemap och `llms.txt`.
   *(Ändrad i revision 2.)*
 - **FR-022**: Serviceområdet (Linköping, Östergötland, Göteborgsregionen, övriga Sverige på
-  förfrågan) och prismodellen MÅSTE beskrivas i klartext på sajten.
+  förfrågan) och prismodellen MÅSTE beskrivas i klartext på sajten. Prismodellen MÅSTE också säga
+  att grundpaketet för klubb är utan DJ-bänk och att klubb inte har några tillval, med texten
+  "För klubb ingår ingen DJ-bänk och inga tillval, eftersom klubben har egen utrustning.
+  Grundpaketet kostar detsamma." (FR-060). *(Ändrad i revision 12.)*
   Tillvalen och deras priser står i kalkylatorn och upprepas inte i prismodellen. *(Förtydligat
   2026-12-13.)*
 - **FR-023**: Sajtens utseende (färger, typsnitt, avstånd med mera) MÅSTE kunna bytas genom att
