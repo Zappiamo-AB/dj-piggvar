@@ -167,6 +167,13 @@ def _lasbar_text(text: str) -> str:
     return " ".join(utan_taggar.replace("\u00a0", " ").split())
 
 
+def _huvudinnehall(sida: str) -> str:
+    """Sidans `<main>`, utan sidhuvudet och sidfoten som står på varje sida."""
+    traff = re.search(r"<main\b.*?</main>", sida, re.DOTALL)
+    assert traff, "sidan saknar <main>"
+    return traff.group(0)
+
+
 def _svarets_fasta_delar(fraga: dict) -> list[str]:
     """Delarna av svaret mellan platshållarna, som ska stå ordagrant på sidan."""
     delar = PLATSHALLARE.split(fraga["svar"]["sv"])
@@ -302,10 +309,11 @@ def test_us3_s1_eventtypsidan_visar_svarstiden_fran_sprakfilen(
 
 @pytest.mark.scenario("001", "us3_s1")
 def test_us3_s1_om_oss_visar_f_skatt_fran_foretagsuppgifterna(html_sidor: dict[str, str]) -> None:
-    sida = _lasbar_text(_sida(html_sidor, OM_OSS))
+    huvudinnehall = _lasbar_text(_huvudinnehall(_sida(html_sidor, OM_OSS)))
 
-    assert F_SKATT in sida
-    assert sida.count("drivs av") == 1, "meningen om bolaget ska inte upprepas"
+    assert F_SKATT in huvudinnehall
+    # Sidfoten säger "drivs av" på varje sida (FR-041), så bara Om oss egen text räknas.
+    assert huvudinnehall.count("drivs av") == 1, "meningen om bolaget ska inte upprepas"
 
 
 @pytest.mark.scenario("001", "us3_s7")
