@@ -2,10 +2,13 @@
 
 from djpiggvar.innehall.adaptrar.ogonblicksbild import las_ogonblicksbild
 from djpiggvar.innehall.doman.modeller import (
+    AMNEN,
+    OVRIGT,
     Bild,
     Bokningsvillkor,
     Eventtyp,
     FelIInnehall,
+    Fraga,
     Installningar,
     Sektion,
     Sida,
@@ -16,10 +19,13 @@ from djpiggvar.innehall.doman.modeller import (
 from djpiggvar.innehall.tillampning.portar import InnehallsKalla
 
 __all__ = [
+    "AMNEN",
+    "OVRIGT",
     "Bild",
     "Bokningsvillkor",
     "Eventtyp",
     "FelIInnehall",
+    "Fraga",
     "InnehallsKalla",
     "Installningar",
     "Sektion",

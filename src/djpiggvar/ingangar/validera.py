@@ -55,8 +55,15 @@ def _foretaget(fil: Path) -> list[str]:
 
 def _saknade(regler: Prisregler, sprak: Sprakfil) -> list[str]:
     kod = FELTEXTER | INDATA_FELTEXTER | FORFRAGAN_FELTEXTER | API_TEXTER
-    behovs = regler.text_id() | kod | text_id_for_sidan(regler)
+    behovs = regler.text_id() | kod | text_id_for_sidan(regler) | _mejlets_zontexter(regler)
     return sorted(text_id for text_id in behovs if not sprak.har(text_id))
+
+
+def _mejlets_zontexter(regler: Prisregler) -> set[str]:
+    """`mejl.zon_<id>` för varje zon, också eventtypreglernas, så att en zon utan text i
+    mejlet stoppar bygget i stället för utskicket (T331)."""
+    zoner = [*regler.zoner, *(zon for egna in regler.eventtypregler for zon in egna.zoner)]
+    return {f"mejl.zon_{zon.id}" for zon in zoner}
 
 
 def main() -> None:

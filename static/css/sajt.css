@@ -25,8 +25,9 @@
 .sajt-hero--bild .dp-hero { width: 100%; max-width: var(--container); margin: 0 auto; padding-block: var(--space-9); }
 .sajt-hero--bild .dp-hero__lead { color: var(--ink); }
 @media (max-width: 720px) { .sajt-huvud { padding: 0 var(--space-4) var(--space-8); } }
-/* Hero utan bild: .sajt-huvud har redan sidomarginal, så rubriken linjerar med resten av main. */
-@media (max-width: 720px) { .sajt-hero:not(.sajt-hero--bild) .dp-hero { padding-inline: 0; } }
+/* Hero utan bild: .sajt-huvud har redan sidomarginal, så rubriken linjerar med resten av main.
+   404-sidans .dp-hero ligger direkt i main utan .sajt-hero och får samma marginal (SC-012, T093). */
+@media (max-width: 720px) { .sajt-hero:not(.sajt-hero--bild) .dp-hero, .sajt-huvud > .dp-hero { padding-inline: 0; } }
 /* Mobil: menyn döljs och länkarna finns i sidfoten (designsystemets Header). En riktig
    mobilmeny med knapp är en egen uppgift i tasks.md (T142). */
 @media (max-width: 720px) {

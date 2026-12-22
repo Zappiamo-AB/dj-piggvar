@@ -32,5 +32,60 @@
         "sv": "DJ Piggvar vid DJ-bordet en sommarkväll, med ljusslingor i taket och gäster som dansar i blått ljus"
       }
     }
+  },
+  {
+    "id": "om-oss",
+    "uppdaterad": "2026-12-22",
+    "titel": {
+      "sv": "Om oss | DJ Piggvar"
+    },
+    "beskrivning": {
+      "sv": "DJ Piggvar spelar på bröllop, företagsfester, födelsedagar, studentfester, klubbar och privatfester i Linköping, Östergötland och Göteborg."
+    },
+    "rubrik": {
+      "sv": "Om DJ Piggvar"
+    },
+    "ingress": {
+      "sv": "DJ Piggvar drivs av Zappiamo AB i Linköping."
+    },
+    "sektioner": [
+      {
+        "rubrik": {
+          "sv": "Det här gör vi"
+        },
+        "stycken": [
+          {
+            "sv": "Vi spelar på bröllop, företagsfester, födelsedagar, studentfester, klubbar och privatfester i Linköping, Östergötland och Göteborgsregionen. Priset ser du direkt i prisräknaren, och förfrågan skickar du på samma sida."
+          }
+        ]
+      },
+      {
+        "rubrik": {
+          "sv": "Företaget"
+        },
+        "stycken": [
+          {
+            "sv": "DJ Piggvar drivs av Zappiamo AB, som är godkänt för F-skatt."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "vanliga-fragor",
+    "uppdaterad": "2026-12-22",
+    "titel": {
+      "sv": "Vanliga frågor om att boka DJ | DJ Piggvar"
+    },
+    "beskrivning": {
+      "sv": "Svar på vanliga frågor om DJ Piggvar: vad som ingår, speltid, musik, betalning, avbokning, resor och hur en förfrågan går till."
+    },
+    "rubrik": {
+      "sv": "Vanliga frågor"
+    },
+    "ingress": {
+      "sv": "Här svarar vi på det som oftast undras inför en fest. Hittar du inte svaret kan du skriva frågan i förfrågan."
+    },
+    "sektioner": []
   }
 ]

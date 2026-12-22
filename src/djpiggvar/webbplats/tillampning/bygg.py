@@ -1,6 +1,7 @@
 """Bygger den statiska sajten i dist/ (research R2, R13, contracts/sajt.md).
 
-Sidregistret växer med varje user story: startsidan, Pris och boka (US1) och 404.
+Sidregistret växer med varje user story: startsidan, Pris och boka (US1), eventtypsidorna,
+Om oss och Vanliga frågor (US3) och 404.
 """
 
 import json
@@ -15,9 +16,9 @@ from djpiggvar.foretaget import Foretagsuppgifter
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
 from djpiggvar.innehall import Eventtyp, FelIInnehall, InnehallsKalla, Tillvalstext
 from djpiggvar.prissattning import Prisregler
-from djpiggvar.webbplats.tillampning import eventtypssidor, pris_och_boka
+from djpiggvar.webbplats.tillampning import eventtypssidor, om_oss, pris_och_boka, vanliga_fragor
 from djpiggvar.webbplats.tillampning.bilder import bildkallor
-from djpiggvar.webbplats.tillampning.kontroll import eventtyper_med_innehall
+from djpiggvar.webbplats.tillampning.kontroll import eventtyper_med_innehall, fragor_med_alla_amnen
 from djpiggvar.webbplats.tillampning.meta import Meta
 from djpiggvar.webbplats.tillampning.sidmiljo import Sidunderlag, skapa_sidmiljo
 
@@ -61,6 +62,8 @@ def bygg_sajt(kallor: Kallor, utkatalog: Path) -> list[Path]:
             ),
             utkatalog / pris_och_boka.SOKVAG.strip("/") / "index.html",
         ),
+        _rendera(_om_oss(kallor, miljo), utkatalog / om_oss.SID_ID / "index.html"),
+        _rendera(_vanliga_fragor(kallor, miljo), utkatalog / vanliga_fragor.SID_ID / "index.html"),
         _rendera(_sidan_finns_inte(kallor, miljo), utkatalog / "404.html"),
     ]
 
@@ -103,6 +106,20 @@ def _startsidan(kallor: Kallor, miljo: Environment, eventtyper: list[Eventtyp]) 
         adresser=eventtypssidor.ADRESSER,
         senast_uppdaterad=start.uppdaterad,
     )
+
+
+def _om_oss(kallor: Kallor, miljo: Environment) -> str:
+    return om_oss.rendera(miljo, kallor.innehall.sidor()[om_oss.SID_ID], kallor.bas_url)
+
+
+def _vanliga_fragor(kallor: Kallor, miljo: Environment) -> str:
+    underlag = vanliga_fragor.Sidunderlag(
+        sida=kallor.innehall.sidor()[vanliga_fragor.SID_ID],
+        fragor=fragor_med_alla_amnen(kallor.innehall.fragor()),
+        regler=kallor.prisregler,
+        sprak=kallor.sprak,
+    )
+    return vanliga_fragor.rendera(miljo, underlag, kallor.bas_url)
 
 
 def _sidan_finns_inte(kallor: Kallor, miljo: Environment) -> str:

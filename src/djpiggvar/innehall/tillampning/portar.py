@@ -6,6 +6,7 @@ from typing import Protocol
 from djpiggvar.innehall.doman.modeller import (
     Bokningsvillkor,
     Eventtyp,
+    Fraga,
     Installningar,
     Sida,
     Tillvalstext,
@@ -17,6 +18,10 @@ class InnehallsKalla(Protocol):
 
     def eventtyper(self) -> Mapping[str, Eventtyp]:
         """Innehållet för varje eventtyp, med eventtypens id som nyckel."""
+        ...
+
+    def fragor(self) -> tuple[Fraga, ...]:
+        """Alla vanliga frågor, sorterade efter `ordning`."""
         ...
 
     def installningar(self) -> Installningar: ...

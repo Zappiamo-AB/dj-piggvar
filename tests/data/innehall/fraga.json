@@ -1,0 +1,152 @@
+[
+  {
+    "fraga": {
+      "sv": "Vad ingår i grundpaketet?"
+    },
+    "svar": {
+      "sv": "Grundpaketet kostar {pris:grundpaket} och innehåller DJ, DJ-bänk och {pris:timmar} timmars spelning. Till klubb ingår DJ men ingen DJ-bänk, eftersom klubben har egen utrustning. Allt annat väljer du som tillval i prisräknaren."
+    },
+    "amne": "ingar",
+    "ordning": 10
+  },
+  {
+    "fraga": {
+      "sv": "När ställs utrustningen upp, och vad behöver vi ha på plats?"
+    },
+    "svar": {
+      "sv": "Vi ställer upp utrustningen före spelningen och tar ner den efter. Vad som behövs på plats går vi igenom med dig när du har skickat förfrågan."
+    },
+    "amne": "uppsattning",
+    "ordning": 20
+  },
+  {
+    "fraga": {
+      "sv": "Hur länge spelar DJ:n, och kan vi förlänga?"
+    },
+    "svar": {
+      "sv": "Grundpaketet har {pris:timmar} timmars spelning. Fler timmar väljer du i prisräknaren, och varje extra timme kostar {pris:extra_timme}. Vill du ha längre spelning än prisräknaren erbjuder skriver du det i förfrågan."
+    },
+    "amne": "speltid",
+    "ordning": 30
+  },
+  {
+    "fraga": {
+      "sv": "Kan vi önska musik och säga vilka låtar som inte ska spelas?"
+    },
+    "svar": {
+      "sv": "Ja. Skriv era musikönskemål och de låtar som inte ska spelas i förfrågan, så går vi igenom dem innan festen."
+    },
+    "amne": "musik",
+    "ordning": 40
+  },
+  {
+    "fraga": {
+      "sv": "Ingår ett förmöte?"
+    },
+    "svar": {
+      "sv": "Om ett förmöte behövs, och hur det går till, kommer vi överens om när du har skickat förfrågan."
+    },
+    "amne": "formote",
+    "ordning": 50
+  },
+  {
+    "fraga": {
+      "sv": "Hur långt i förväg ska vi höra av oss?"
+    },
+    "svar": {
+      "sv": "Hör av dig så tidigt du kan. Populära datum bokas först, och i prisräknaren ser du priset direkt."
+    },
+    "amne": "framforhallning",
+    "ordning": 60
+  },
+  {
+    "fraga": {
+      "sv": "Hur snabbt svarar DJ Piggvar?"
+    },
+    "svar": {
+      "sv": "Du får svar oftast inom 1–3 dagar."
+    },
+    "amne": "svarstid",
+    "ordning": 70
+  },
+  {
+    "fraga": {
+      "sv": "Hur betalar privatpersoner och företag?"
+    },
+    "svar": {
+      "sv": "Hur betalningen går till står i bokningsvillkoren. Ett företag anger organisationsnummer och fakturaadress i förfrågan. DJ Piggvar drivs av Zappiamo AB, som är godkänt för F-skatt."
+    },
+    "amne": "betalning",
+    "ordning": 80
+  },
+  {
+    "fraga": {
+      "sv": "Vad gäller om vi behöver avboka?"
+    },
+    "svar": {
+      "sv": "Avbokning beskrivs i bokningsvillkoren. Bokningen blir bindande först när DJ Piggvar har bekräftat den."
+    },
+    "amne": "avbokning",
+    "ordning": 90
+  },
+  {
+    "fraga": {
+      "sv": "Vad händer om utrustningen eller DJ:n fallerar?"
+    },
+    "svar": {
+      "sv": "Vad som gäller om utrustningen eller DJ:n inte kan medverka står i bokningsvillkoren, under ansvar."
+    },
+    "amne": "reserv",
+    "ordning": 100
+  },
+  {
+    "fraga": {
+      "sv": "Spelar ni utanför Linköping, Östergötland och Göteborgsregionen?"
+    },
+    "svar": {
+      "sv": "Ja. Inom Östergötland och Göteborgsregionen räknar prisräknaren ut resan. För andra platser lämnas resekostnaden i vårt svar."
+    },
+    "amne": "resor",
+    "ordning": 110
+  },
+  {
+    "fraga": {
+      "sv": "Kan gästerna önska låtar under kvällen?"
+    },
+    "svar": {
+      "sv": "Skriv i förfrågan om gästerna ska kunna önska låtar, så planerar vi kvällen efter det."
+    },
+    "amne": "onskelatar",
+    "ordning": 120
+  },
+  {
+    "fraga": {
+      "sv": "Vad ingår av ljus och ljud?"
+    },
+    "svar": {
+      "sv": "Ljud och ljus finns som tillval i prisräknaren: toppar ({pris:tillval.toppar}), baslåda ({pris:tillval.baslada}), discoljus ({pris:tillval.discoljus}), stroboskop ({pris:tillval.stroboskop}), trådlös mikrofon och mygga ({pris:tillval.mikrofon}) och fyrkanalsmixer ({pris:tillval.mixer}). Baslådan kräver toppar. Rökmaskinen hyrs in och bekräftas i vårt svar ({pris:tillval.rokmaskin}). Till klubb ingår inga tillval, eftersom klubben har egen utrustning."
+    },
+    "amne": "ljus_och_ljud",
+    "ordning": 130
+  },
+  {
+    "fraga": {
+      "sv": "Hur läser DJ:n av publiken?"
+    },
+    "svar": {
+      "sv": "DJ:n följer dansgolvet under kvällen och anpassar musiken efter gästerna, inom de önskemål ni har gett oss."
+    },
+    "amne": "publiken",
+    "ordning": 140
+  },
+  {
+    "fraga": {
+      "sv": "Är förfrågan en bokning?"
+    },
+    "svar": {
+      "sv": "Nej. Förfrågan är inte en bokning, och prisförslaget är inte bindande förrän DJ Piggvar har bekräftat. Du får en bekräftelse via mejl om att förfrågan har tagits emot, och sedan svarar vi."
+    },
+    "amne": "forfragan",
+    "ordning": 150
+  }
+]

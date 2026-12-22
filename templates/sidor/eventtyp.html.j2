@@ -2,10 +2,5 @@
 {% block innehall %}
 {% include "delar/hero.html.j2" %}
 
-{% for sektion in sida.sektioner %}
-<section class="sajt-sektion">
-  <h2 class="h2">{{ sektion.rubrik.sv }}</h2>
-  {% for stycke in sektion.stycken %}<p>{{ stycke.sv }}</p>{% endfor %}
-</section>
-{% endfor %}
+{% include "delar/sektioner.html.j2" %}
 {% endblock %}

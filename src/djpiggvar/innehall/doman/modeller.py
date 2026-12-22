@@ -92,6 +92,48 @@ class Tillvalstext:
             _langd(dokument, "Alternativtext", self.foto.alt, 10, 160)
 
 
+AMNEN = (
+    "ingar",
+    "uppsattning",
+    "speltid",
+    "musik",
+    "formote",
+    "framforhallning",
+    "svarstid",
+    "betalning",
+    "avbokning",
+    "reserv",
+    "resor",
+    "onskelatar",
+    "ljus_och_ljud",
+    "publiken",
+    "forfragan",
+    "ovrigt",
+)
+"""Ämnena för vanliga frågor i FR-047, och `ovrigt` för frågor utanför dem."""
+
+OVRIGT = "ovrigt"
+
+
+@dataclass(frozen=True)
+class Fraga:
+    """En vanlig fråga med svar (FR-047). Priser i svaret skrivs som platshållare, till
+    exempel `{pris:grundpaket}`, och fylls i från prisreglerna när sidan byggs (FR-032)."""
+
+    fraga: Text
+    svar: Text
+    amne: str
+    ordning: int
+
+    def __post_init__(self) -> None:
+        dokument = f"Frågan med ordning {self.ordning}"
+        _langd(dokument, "Fråga", self.fraga, 1, 150)
+        if not self.svar.sv.strip():
+            raise FelIInnehall(f"{dokument}: Svar saknas.")
+        if self.amne not in AMNEN:
+            raise FelIInnehall(f"{dokument}: Ämne ska vara ett av {', '.join(AMNEN)}.")
+
+
 @dataclass(frozen=True)
 class Bokningsvillkor:
     """Datumet villkoren gäller från (FR-048). Texten kommer med T087."""
