@@ -115,3 +115,71 @@ def test_ett_tillval_far_bara_en_text(tmp_path: Path) -> None:
     katalog = _skriv_tillvalstexter(tmp_path, [_text("mixer"), _text("mixer")])
     with pytest.raises(FelIInnehall, match=r"mixer.*flera"):
         las_ogonblicksbild(katalog).tillvalstexter()
+
+
+# --- fraga (T335, FR-047, contracts/innehallsmodell.md) ---------------------------------------
+
+AMNEN = {
+    "ingar",
+    "uppsattning",
+    "speltid",
+    "musik",
+    "formote",
+    "framforhallning",
+    "svarstid",
+    "betalning",
+    "avbokning",
+    "reserv",
+    "resor",
+    "forfragan",
+    "ovrigt",
+}
+
+
+def _fragor_i_ogonblicksbilden() -> list[dict[str, object]]:
+    return json.loads((DATA / "fraga.json").read_text(encoding="utf-8"))
+
+
+def _skriv_fraga(tmp_path: Path, **andring: object) -> Path:
+    fraga = {**_fragor_i_ogonblicksbilden()[0], **andring}
+    (tmp_path / "fraga.json").write_text(json.dumps([fraga]), encoding="utf-8")
+    return tmp_path
+
+
+def test_fragorna_lases_med_amnen_ur_innehallsmodellen() -> None:
+    fragor = las_ogonblicksbild(DATA).fragor()
+
+    assert len(fragor) == len(_fragor_i_ogonblicksbilden())
+    assert {fraga.amne for fraga in fragor} <= AMNEN
+
+
+def test_fragorna_lases_i_ordning() -> None:
+    ordning = [fraga.ordning for fraga in las_ogonblicksbild(DATA).fragor()]
+
+    assert ordning == sorted(ordning)
+
+
+@pytest.mark.parametrize("langd", [0, 151])
+def test_fragan_ska_vara_1_till_150_tecken(tmp_path: Path, langd: int) -> None:
+    katalog = _skriv_fraga(tmp_path, fraga={"sv": "x" * langd})
+    with pytest.raises(FelIInnehall, match="Fråga"):
+        las_ogonblicksbild(katalog).fragor()
+
+
+def test_fragan_far_vara_150_tecken(tmp_path: Path) -> None:
+    katalog = _skriv_fraga(tmp_path, fraga={"sv": "x" * 150})
+
+    assert las_ogonblicksbild(katalog).fragor()[0].fraga.sv == "x" * 150
+
+
+def test_svaret_ar_obligatoriskt(tmp_path: Path) -> None:
+    katalog = _skriv_fraga(tmp_path, svar={"sv": " "})
+    with pytest.raises(FelIInnehall, match="Svar"):
+        las_ogonblicksbild(katalog).fragor()
+
+
+@pytest.mark.parametrize("amne", [None, "julbord"], ids=["saknas", "okant"])
+def test_fragan_ska_ha_ett_amne_ur_innehallsmodellen(tmp_path: Path, amne: str | None) -> None:
+    katalog = _skriv_fraga(tmp_path, amne=amne)
+    with pytest.raises(FelIInnehall, match="Ämne"):
+        las_ogonblicksbild(katalog).fragor()

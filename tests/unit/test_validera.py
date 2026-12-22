@@ -38,6 +38,32 @@ def test_saknad_text_rapporteras(kopia: Path) -> None:
     ]
 
 
+def _ta_bort_ur_mejl(ui: Path, nyckel: str) -> None:
+    """Tar bort nyckeln ur avsnittet [mejl], inte ur [prismodell], där samma namn finns."""
+    fore, mejl = ui.read_text(encoding="utf-8").split("\n[mejl]\n")
+    utan = "\n".join(rad for rad in mejl.split("\n") if not rad.startswith(f"{nyckel} ="))
+    ui.write_text(f"{fore}\n[mejl]\n{utan}", encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "zon",
+    [
+        "linkoping",
+        "ostergotland",
+        "goteborgsregionen",
+        "goteborg_och_molndal",
+        "ovriga_sverige",
+    ],
+)
+def test_zon_utan_text_i_mejlet_rapporteras(kopia: Path, zon: str) -> None:
+    """T331: varje zon i prisreglerna, också eventtypreglernas, behöver mejl.zon_<id>."""
+    _ta_bort_ur_mejl(kopia / "content" / "sv" / "ui.toml", f"zon_{zon}")
+
+    assert validera(kopia, kopia / "config" / "foretag.toml") == [
+        f"Texten saknas i ui.toml: mejl.zon_{zon}"
+    ]
+
+
 def test_fel_i_prisreglerna_rapporteras(kopia: Path) -> None:
     regler = kopia / "config" / "prisregler.toml"
     regler.write_text(
