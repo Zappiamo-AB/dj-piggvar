@@ -312,7 +312,8 @@ utelämnar text från andra än ägaren och projektets botar (spec 002 US6, rese
 nekar `gh api` mot ändpunkter för issues, PR:er, kommentarer, granskningar och sökning när
 anropet läser. Att skriva med `-X POST`, `-X PATCH` eller `-X PUT`, eller med `-f`, `-F` eller
 `--input` utan metod, tillåts bara med `--silent` eller `--jq`, som recepten ovan, så att
-svaret med titel och text inte visas (T322, research R48 punkt 5).
+svaret med titel och text inte visas (T322, research R48 punkt 5). Hooken prövar inte vad
+`--jq` väljer ut, så välj bara fält utan text, som `.number`.
 
 Ett anrop som inte är tillåtet får svaret 401 *Bad credentials*. Det betyder att proxyn inte
 lade på någon token, inte att inloggningen är trasig. Försök inte gå runt det.
