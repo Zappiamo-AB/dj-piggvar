@@ -18,6 +18,13 @@
   <ul>
     {% for omrade in prismodell.omraden %}<li>{{ omrade }}</li>{% endfor %}
   </ul>
+  {% for villkor in prismodell.eventtyper %}
+  <p>{{ villkor.grundpaket }}</p>
+  <p>{{ villkor.omraden }}</p>
+  <ul>
+    {% for zon in villkor.zoner %}<li>{{ zon }}</li>{% endfor %}
+  </ul>
+  {% endfor %}
   <p>{{ prismodell.moms }}</p>
 </section>
 {% endblock %}

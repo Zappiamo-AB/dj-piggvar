@@ -9,16 +9,19 @@ Testerna i tests/unit/prissattning/test_regler.py håller adaptern och schemat i
 import hashlib
 import tomllib
 from collections.abc import Mapping
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 from djpiggvar.prissattning.doman.regler import (
+    Eventtypregler,
     FelIPrisreglerna,
     Grundpaket,
     Prisregler,
     Tillval,
     Timmar,
     Zon,
+    grundpaket_id_for,
 )
 
 Falt = tuple[set[str], set[str]]
@@ -26,7 +29,7 @@ Falt = tuple[set[str], set[str]]
 
 _FIL: Falt = (
     {"valuta", "momssats_procent", "grundpaket", "timmar", "tillval", "zoner", "eventtyper"},
-    set(),
+    {"eventtypregler"},
 )
 _GRUNDPAKET: Falt = ({"pris", "ingaende_timmar", "ingar"}, set())
 _TIMMAR: Falt = ({"min", "max", "pris_per_extra_timme"}, set())
@@ -35,6 +38,8 @@ _ZON: Falt = (
     {"id", "kommuner", "rad_text_id"},
     {"pris", "pris_med_utrustning", "rad_text_id_med_utrustning", "visa_rad"},
 )
+_EVENTTYPREGLER: Falt = ({"eventtyp", "grundpaket", "med_tillval", "zoner"}, set())
+_EVENTTYPENS_ZON: Falt = ({"id", "kommuner", "rad_text_id"}, {"pris", "visa_rad"})
 
 
 class TomlPrisregelKalla:
@@ -74,15 +79,19 @@ def prisregler_fran_data(data: Mapping[str, Any], prisversion: str) -> Prisregle
         zoner=tuple(_zon(z, f"zoner[{i}]") for i, z in enumerate(_lista(data, "zoner"))),
         eventtyper=_textlista(data["eventtyper"], "eventtyper"),
         prisversion=prisversion,
+        eventtypregler=tuple(
+            _eventtypregler(e, f"eventtypregler[{i}]")
+            for i, e in enumerate(_valfri_lista(data, "eventtypregler"))
+        ),
     )
 
 
-def _grundpaket(data: Any) -> Grundpaket:
-    _kontrollera_falt(data, _GRUNDPAKET, "grundpaket")
+def _grundpaket(data: Any, plats: str = "grundpaket") -> Grundpaket:
+    _kontrollera_falt(data, _GRUNDPAKET, plats)
     return Grundpaket(
-        pris=_heltal(data["pris"], "grundpaket.pris"),
-        ingaende_timmar=_heltal(data["ingaende_timmar"], "grundpaket.ingaende_timmar"),
-        ingar=_textlista(data["ingar"], "grundpaket.ingar"),
+        pris=_heltal(data["pris"], f"{plats}.pris"),
+        ingaende_timmar=_heltal(data["ingaende_timmar"], f"{plats}.ingaende_timmar"),
+        ingar=_textlista(data["ingar"], f"{plats}.ingar"),
     )
 
 
@@ -121,6 +130,27 @@ def _zon(data: Any, plats: str) -> Zon:
         ),
         visa_rad=_sant_falskt(data.get("visa_rad", True), f"{plats}.visa_rad"),
     )
+
+
+def _eventtypregler(data: Any, plats: str) -> Eventtypregler:
+    """En eventtyps egna regler. Zonerna har inget pris med utrustning (FR-060, R52)."""
+    _kontrollera_falt(data, _EVENTTYPREGLER, plats)
+    eventtyp = _text(data["eventtyp"], f"{plats}.eventtyp")
+    grundpaket = _grundpaket(data["grundpaket"], f"{plats}.grundpaket")
+    return Eventtypregler(
+        eventtyp=eventtyp,
+        grundpaket=replace(grundpaket, id=grundpaket_id_for(eventtyp)),
+        med_tillval=_sant_falskt(data["med_tillval"], f"{plats}.med_tillval"),
+        zoner=tuple(
+            _eventtypens_zon(z, f"{plats}.zoner[{i}]")
+            for i, z in enumerate(_lista(data, "zoner", plats=plats))
+        ),
+    )
+
+
+def _eventtypens_zon(data: Any, plats: str) -> Zon:
+    _kontrollera_falt(data, _EVENTTYPENS_ZON, plats)
+    return _zon(data, plats)
 
 
 # --- Formen enligt kontraktet ----------------------------------------------------------
@@ -162,11 +192,17 @@ def _text(varde: Any, namn: str) -> str:
     return varde
 
 
-def _lista(data: Mapping[str, Any], falt: str) -> list[Any]:
+def _lista(data: Mapping[str, Any], falt: str, plats: str = "") -> list[Any]:
     varde = data[falt]
     if not isinstance(varde, list):
-        raise FelIPrisreglerna(f"{falt} måste vara en lista.")
+        prefix = f"{plats}." if plats else ""
+        raise FelIPrisreglerna(f"{prefix}{falt} måste vara en lista.")
     return varde
+
+
+def _valfri_lista(data: Mapping[str, Any], falt: str) -> list[Any]:
+    """Fältets lista, eller en tom lista om fältet saknas."""
+    return _lista(data, falt) if falt in data else []
 
 
 def _textlista(varde: Any, namn: str) -> tuple[str, ...]:

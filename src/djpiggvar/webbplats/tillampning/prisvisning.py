@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
-from djpiggvar.prissattning import Prisforslag, Prisrad, Prisregler, Tillval
+from djpiggvar.prissattning import Prisforslag, Prisrad, Prisregler, Tillval, radtext_for
 
 MARKNING_TEXT_ID = "pris.exklusive_tillval"
 
@@ -26,7 +26,8 @@ class Prisvisning:
 
 def radtext(rad: Prisrad, regler: Prisregler, sprak: Sprakfil) -> str:
     """Radens text från språkfilen, med antal och ingående timmar insatta."""
-    return sprak.text(rad.text_id, antal=rad.antal, timmar=regler.grundpaket.ingaende_timmar)
+    text = radtext_for(regler, rad)
+    return sprak.text(text.text_id, antal=text.antal, timmar=text.timmar)
 
 
 def prisvisning(forslag: Prisforslag, regler: Prisregler, sprak: Sprakfil) -> Prisvisning:

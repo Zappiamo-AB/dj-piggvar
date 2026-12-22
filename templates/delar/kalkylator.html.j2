@@ -71,7 +71,7 @@
         {{ textfalt("adress", krav=true, rubrik="adress", extra=' autocomplete="street-address"') }}
         {{ textfalt("antal_gaster", typ="number", extra=' inputmode="numeric"') }}
       </div>
-      <fieldset class="{{ faltklass('tillval') }} sajt-kalkylator__tillval">
+      <fieldset class="{{ faltklass('tillval') }} sajt-kalkylator__tillval"{% if utan_tillval %} data-utan-tillval="{{ utan_tillval }}"{% endif %}>
         <legend class="dp-label">{{ t("kalkylator.tillval") }}</legend>
         {% for val in tillval %}
         <label class="dp-option">

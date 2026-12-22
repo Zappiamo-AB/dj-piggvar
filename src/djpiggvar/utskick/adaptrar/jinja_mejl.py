@@ -18,7 +18,14 @@ from djpiggvar.forfragningar import Bokningsforfragan, Eventuppgifter
 from djpiggvar.gemensamt.adaptrar.klocka import STOCKHOLM
 from djpiggvar.gemensamt.adaptrar.mallar import datum, klockslag, kronor, skapa_miljo, tidsintervall
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
-from djpiggvar.prissattning import Kommunkoppling, Prisforslag, Prisrad, Prisregler, Tillval
+from djpiggvar.prissattning import (
+    Kommunkoppling,
+    Prisforslag,
+    Prisrad,
+    Prisregler,
+    Tillval,
+    radtext_for,
+)
 from djpiggvar.utskick.tillampning.portar import VillkorsKalla
 
 TEXTMALL = "mejl/{namn}.txt.j2"
@@ -207,9 +214,8 @@ class JinjaMejl:
         }
 
     def _rad(self, rad: Prisrad) -> Visningsrad:
-        text = self._sprak.text(
-            rad.text_id, antal=rad.antal, timmar=self._regler.grundpaket.ingaende_timmar
-        )
+        radtext = radtext_for(self._regler, rad)
+        text = self._sprak.text(radtext.text_id, antal=radtext.antal, timmar=radtext.timmar)
         belopp = None if rad.belopp_inkl_moms is None else kronor(rad.belopp_inkl_moms)
         return Visningsrad(text, belopp)
 

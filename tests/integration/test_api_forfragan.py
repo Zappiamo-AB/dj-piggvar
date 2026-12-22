@@ -431,6 +431,37 @@ def test_fr045_faktureringsuppgifter_sparas_inte_for_privatperson(tabell: str) -
     assert "fakturering" not in _forfragningar(tabell)[kropp["referens"]]
 
 
+# --- Klubb utan tillval (US2-16, FR-060, T326) -----------------------------------------------
+
+KLUBB_MED_TILLVAL: dict[str, Any] = {**MED_TILLVAL, "eventtyp": "klubb"}
+"""En förfrågan för klubb som ändå har tillval, som JSON. Priset för klubb är 4 000 kr."""
+
+SUMMA_KLUBB = 4000
+
+
+def _sparad_utan_tillval(sparad: dict[str, Any]) -> None:
+    """Den sparade förfrågan har inga tillval och priset för klubb utan tillvalsrader."""
+    assert list(sparad["event"]["tillval"]) == []
+    assert [rad["typ"] for rad in sparad["prisforslag"]["rader"]] == ["grundpaket"]
+    assert int(sparad["prisforslag"]["summa_inkl_moms"]) == SUMMA_KLUBB
+
+
+@pytest.mark.scenario("001", "us2_s16")
+def test_us2_s16_klubb_med_tillval_sparas_utan_tillval(tabell: str) -> None:
+    status, kropp = _anropa_json(KLUBB_MED_TILLVAL)
+    assert status == 201
+    assert kropp["prisforslag"]["summa_inkl_moms"] == SUMMA_KLUBB
+    _sparad_utan_tillval(_forfragningar(tabell)[kropp["referens"]])
+
+
+@pytest.mark.scenario("001", "us2_s16")
+def test_us2_s16_klubb_med_tillval_utan_javascript_sparas_utan_tillval(tabell: str) -> None:
+    svar = _anropa_formular({**GILTIGT_FORMULAR, "eventtyp": "klubb"})
+    assert svar["statusCode"] == 201
+    [sparad] = _forfragningar(tabell).values()
+    _sparad_utan_tillval(sparad)
+
+
 # --- Honeypot (US2-7) -----------------------------------------------------------------------
 
 

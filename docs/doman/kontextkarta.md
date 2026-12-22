@@ -46,11 +46,11 @@ Utöver kontexterna finns:
 
 | Uppströms → nedströms | Mönster | Vad som går över gränsen |
 |-----------------------|---------|--------------------------|
-| Prissättning → Förfrågningar | Publicerat språk | `berakna_prisforslag()` och `Prisforslag` (oföränderligt). Förfrågningar räknar alltid om priset själv vid inskick |
-| Prissättning → Webbplats | Publicerat språk | `Prisforslag` för prisexempel och läsning av `Prisregler` för prisavsnitt, platshållare och `llms.txt` |
+| Prissättning → Förfrågningar | Publicerat språk | `berakna_prisforslag()`, `Prisforslag` (oföränderligt) och `Prisberakning.anpassa` (tar bort tillval för en eventtyp utan tillval, FR-060). Förfrågningar räknar alltid om priset själv vid inskick |
+| Prissättning → Webbplats | Publicerat språk | `Prisforslag` för prisexempel, `radtext_for` för prisradernas text och läsning av `Prisregler` för prisavsnitt, platshållare och `llms.txt` |
 | Förfrågningar → Utskick | Domänhändelse | `ForfraganMottagen` (referens). Utskick läser förfrågan via en port och känner inte till DynamoDB-schemat |
 | Företaget → Webbplats, Utskick | Publicerat språk | `Foretagsuppgifter` (oföränderligt) |
-| Prissättning → Utskick | Publicerat språk | `Kommunkoppling` (kommunens namn i mejlen, T241) och `Prisregler` (texten till prisraderna). Syns inte i bilden |
+| Prissättning → Utskick | Publicerat språk | `Kommunkoppling` (kommunens namn i mejlen, T241), `Prisregler` och `radtext_for` (texten till prisraderna). Syns inte i bilden |
 | Innehåll → Webbplats | Publicerat språk | Frysta dataclasses per dokumenttyp |
 | Sanity → Innehåll | Skyddslager (anticorruption layer) | Sanitys JSON översätts i `innehall/adaptrar/sanity.py`. Inget Sanity-begrepp läcker förbi adaptern |
 | AWS SES → Utskick, DynamoDB → Förfrågningar | Portar och adaptrar | Kan bytas utan att domänen ändras (reversibilitet) |

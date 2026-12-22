@@ -6,6 +6,7 @@ Begränsningen av anrop räknas i en DynamoDB-tabell som moto låtsas vara.
 
 import base64
 import json
+import re
 from collections.abc import Iterator
 from datetime import date, timedelta
 from pathlib import Path
@@ -143,7 +144,10 @@ def test_formulardata_ger_html_med_prisforslaget() -> None:
 
 
 def _prisforslag_som_html(tillval: list[str]) -> str:
-    data = {**GILTIG, "tillval": tillval}
+    return _prisforslag_som_html_for({**GILTIG, "tillval": tillval})
+
+
+def _prisforslag_som_html_for(data: dict[str, Any]) -> str:
     svar = lambda_api.hantera(_handelse(_formular(data), "application/x-www-form-urlencoded"), None)
     assert svar["statusCode"] == 200
     return str(svar["body"])
@@ -175,6 +179,70 @@ def test_us1_s13_rokmaskin_och_silent_disco_ger_bada_markningarna_utan_javascrip
     sida = _prisforslag_som_html(["rokmaskin", "silent_disco"])
     assert "exklusive rökmaskin" in sida
     assert "exklusive silent disco" in sida
+
+
+# --- Klubb utan tillval (US1-14 till US1-18, FR-060, T326) ----------------------------------
+
+KLUBB: dict[str, Any] = {**GILTIG, "eventtyp": "klubb"}
+KLUBB_MED_TILLVAL: dict[str, Any] = {**KLUBB, "tillval": ["toppar", "discoljus"]}
+PRISRAD_I_HTML = re.compile(
+    r'<div class="dp-calc__row"><span>(.*?)</span><span>(.*?)</span></div>', re.DOTALL
+)
+
+
+def _belopp_per_rad(kropp: dict[str, Any]) -> list[int | None]:
+    return [rad["belopp_inkl_moms"] for rad in kropp["rader"]]
+
+
+def _prisrader_i_html(sida: str) -> list[str]:
+    """Prisförslagets rader i HTML-svaret, med text och belopp."""
+    return [f"{text} {belopp}".strip() for text, belopp in PRISRAD_I_HTML.findall(sida)]
+
+
+@pytest.mark.scenario("001", "us1_s14")
+def test_us1_s14_klubb_har_grundpaket_med_fyra_timmar_utan_dj_bank() -> None:
+    status, kropp = _anropa_json({**KLUBB, "timmar": 4})
+    assert status == 200
+    [grundpaket] = kropp["rader"]
+    assert "4 timmar" in grundpaket["text"]
+    assert "DJ-bänk" not in grundpaket["text"]
+    assert (kropp["summa_inkl_moms"], kropp["moms"]) == (4000, 800)
+
+
+@pytest.mark.scenario("001", "us1_s15")
+def test_us1_s15_klubb_fem_timmar_i_kungsbacka() -> None:
+    status, kropp = _anropa_json({**KLUBB, "timmar": 5, "postnummer": "434 30"})
+    assert status == 200
+    assert _belopp_per_rad(kropp) == [4000, 1000, 625]
+    assert kropp["summa_inkl_moms"] == 5625
+
+
+@pytest.mark.scenario("001", "us1_s17")
+def test_us1_s17_klubb_i_stockholm_ar_exklusive_resa() -> None:
+    status, kropp = _anropa_json({**KLUBB, "timmar": 4, "postnummer": "111 20"})
+    assert status == 200
+    resa = kropp["rader"][-1]
+    assert (resa["text"], resa["belopp_inkl_moms"]) == ("Resekostnad lämnas i vårt svar", None)
+    assert kropp["exklusive_resa"] is True
+    assert kropp["summa_inkl_moms"] == 4000
+
+
+@pytest.mark.scenario("001", "us1_s18")
+def test_us1_s18_klubb_med_tillval_ger_json_utan_tillvalsrader() -> None:
+    status, kropp = _anropa_json(KLUBB_MED_TILLVAL)
+    assert status == 200
+    assert [rad["typ"] for rad in kropp["rader"]] == ["grundpaket"]
+    assert kropp["summa_inkl_moms"] == 4000
+
+
+@pytest.mark.scenario("001", "us1_s18")
+def test_us1_s18_klubb_med_tillval_utan_javascript_raknas_utan_tillval() -> None:
+    """Utan JavaScript visas tillvalen i formuläret, men prisförslaget har inga tillvalsrader."""
+    sida = _prisforslag_som_html_for(KLUBB_MED_TILLVAL)
+    rader = _prisrader_i_html(sida)
+    assert len(rader) == 1
+    assert rader[0].endswith("4 000 kr")
+    assert 'value="toppar"' in sida
 
 
 def test_formulardata_i_base64_avkodas() -> None:

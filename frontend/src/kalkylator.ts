@@ -149,6 +149,22 @@ function uppdateraKrav(formular: HTMLFormElement): void {
   }
 }
 
+// --- Eventtyper utan tillval (FR-060) ----------------------------------------------------------
+
+// Eventtyperna utan tillval står på tillvalens fieldset (data-utan-tillval), från prisreglerna.
+// Utan skriptet visas tillvalen, och servern räknar då utan dem.
+function uppdateraTillval(formular: HTMLFormElement): void {
+  const tillval = formular.querySelector<HTMLFieldSetElement>("fieldset[data-utan-tillval]");
+  if (tillval === null) return;
+  const eventtyp = String(new FormData(formular).get("eventtyp") ?? "");
+  const utan = (tillval.dataset.utanTillval ?? "").split(" ").includes(eventtyp);
+  tillval.hidden = utan;
+  if (!utan) return;
+  for (const ruta of tillval.querySelectorAll<HTMLInputElement>("input[name=tillval]")) {
+    ruta.checked = false; // valda tillval tas bort (research R52)
+  }
+}
+
 function arKalkylatorfalt(mal: EventTarget | null): boolean {
   return mal instanceof HTMLInputElement || mal instanceof HTMLSelectElement
     ? KALKYLATORNS_FALT.includes(mal.name)
@@ -190,6 +206,7 @@ function kalkylator(formular: HTMLFormElement, resultat: HTMLElement): void {
   }
 
   function raknaOm(): void {
+    uppdateraTillval(formular);
     uppdateraKrav(formular);
     window.clearTimeout(timer);
     pagaende?.abort(); // svaret gäller val som inte längre stämmer (FR-010)
@@ -202,6 +219,7 @@ function kalkylator(formular: HTMLFormElement, resultat: HTMLElement): void {
   }
 
   const forvald = forvalFranLank(formular, window.location.search);
+  uppdateraTillval(formular);
   uppdateraKrav(formular);
   formular.addEventListener("input", andrat);
   formular.addEventListener("change", andrat);

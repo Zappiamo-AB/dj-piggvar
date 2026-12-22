@@ -49,11 +49,12 @@ Läses en gång när Lambdan startar och när bygget kör.
 | `grundpaket.pris` | heltal (kr exkl. moms) | > 0. I dag 3 200 |
 | `grundpaket.ingaende_timmar` | heltal | ≥ 1. I dag 3 |
 | `grundpaket.ingar` | lista av text-id | Det som ingår (DJ, DJ-bänk). Texterna finns i språkfilen |
-| `timmar.min` / `timmar.max` | heltal | `min` = `ingaende_timmar`, `max` ≥ `min`. I dag 3 och 12 |
+| `timmar.min` / `timmar.max` | heltal | `min` = `grundpaket.ingaende_timmar`, `max` ≥ `min`. I dag 3 och 12 |
 | `timmar.pris_per_extra_timme` | heltal | ≥ 0. I dag 800 |
 | `tillval[]` | lista | Se nedan. Ordningen i listan är visningsordningen |
 | `zoner[]` | lista | Se nedan. Utvärderas i ordning, första träff gäller |
 | `eventtyper[]` | lista av id | `brollop`, `foretagsfest`, `fodelsedag`, `student`, `klubb`, `privatfest` |
+| `eventtypregler[]` | lista, valfri | Se nedan. Egna regler för en eventtyp. I dag bara `klubb` (FR-060, R52) |
 
 **Tillval**
 
@@ -76,7 +77,20 @@ Läses en gång när Lambdan startar och när bygget kör.
 | `rad_text_id_med_utrustning` | text eller saknas | Radtext när `pris_med_utrustning` gäller, till exempel "Frakt av utrustning till Göteborgsregionen". Krävs när `pris_med_utrustning` finns |
 | `visa_rad` | sant/falskt, standard sant | Falskt = ingen resarad i prisförslaget. I dag falskt bara för `linkoping` (FR-009) |
 
+**Eventtypregler** *(revision 12, FR-060, R52)*
+
+En eventtyp med egna regler använder sitt eget grundpaket och sina egna zoner i stället för de
+allmänna. Timmarna (`timmar.min`, `timmar.max`, `pris_per_extra_timme`) är gemensamma.
+
+| Fält | Typ | Regel |
+|------|-----|-------|
+| `eventtyp` | id | Finns i `eventtyper`. Högst en post per eventtyp. I dag `klubb` |
+| `grundpaket` | som `grundpaket` ovan | Ersätter det allmänna. `ingaende_timmar` mellan `timmar.min` och `timmar.max`. För klubb 3 200 kr, 4 timmar, `ingar` bara DJ |
+| `med_tillval` | sant/falskt | Falskt = inga tillval visas, och servern tar bort tillval som skickas. För klubb falskt |
+| `zoner[]` | som `zoner[]` ovan, utan `pris_med_utrustning` | Ersätter de allmänna. Samma regler: utvärderas i ordning, den sista har tom kommunlista. För klubb: Linköping (0580) 0 kr utan rad, Göteborg och Mölndal (1480, 1481) 0 kr, övriga Östergötland och övriga Göteborgsregionen 500 kr, övriga Sverige utan pris |
+
 **Valideringsregler för hela filen** (fel stoppar bygget och Lambdans start):
+- Eventtypreglerna följer samma regler som de allmänna: priserna går jämnt upp med momsen, kommunkoderna är unika inom eventtypens zoner och text-id:na finns i språkfilen.
 - Varje pris `p` uppfyller att `p × (100 + momssats_procent)` är delbart med 100 (R9).
 - Varje kommunkod finns i högst en zon.
 - Exakt en zon har tom `kommuner`, och den ligger sist.
@@ -162,7 +176,7 @@ Python: `@dataclass(frozen=True) class Prisforslag`. Skapas bara av den rena fun
 | Fält | Typ | Beskrivning |
 |------|-----|-------------|
 | `typ` | `grundpaket` \| `extra_timmar` \| `tillval` \| `resa` | |
-| `id` | text | Tillvals- eller zon-id |
+| `id` | text | Tillvals- eller zon-id, eller grundpaketets id: `grundpaket`, eller `grundpaket_<eventtyp>` för en eventtyp med egna regler (FR-060) |
 | `text_id` | text | Id för texten i språkfilen. Mallen sätter in antal, till exempel "2 extra timmar" |
 | `antal` | heltal | Antal extra timmar, annars 1 |
 | `belopp_exkl_moms` | heltal eller saknas | Saknas = "lämnas i vårt svar" |
@@ -170,6 +184,9 @@ Python: `@dataclass(frozen=True) class Prisforslag`. Skapas bara av den rena fun
 
 **Beräkningsregler** (varje regel får egna rader i testtabellen):
 
+0. Eventtypregler: har eventtypen en post i `eventtypregler` används dess grundpaket och zoner
+   i stället för de allmänna. Med `med_tillval = false` tas tillvalen bort ur förfrågan innan
+   den kontrolleras, och förfrågan sparas utan dem (FR-060, R52).
 1. Grundpaket: alltid en rad med `grundpaket.pris`.
 2. Extra timmar: om `timmar > ingaende_timmar`, en rad med `antal = timmar − ingaende_timmar`
    och belopp `antal × pris_per_extra_timme`.

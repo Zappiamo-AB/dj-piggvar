@@ -52,3 +52,4 @@ Besluten står i en fil per beslut i `research/` (issue #103, research R37 i
 - [R41. DJ-mejlet som original att citera (beslut 2026-12-19)](./research/R41-mejlet-att-citera.md)
 - [R50. Tillval och timmar i fri text (beslut 2026-12-21)](./research/R50-tillval-i-fri-text.md)
 - [R51. Tak för bekräftelsemejlen (beslut 2026-12-21)](./research/R51-tak-for-bekraftelser.md)
+- [R52. Klubb utan tillval (beslut 2026-12-21)](./research/R52-klubb-utan-tillval.md)

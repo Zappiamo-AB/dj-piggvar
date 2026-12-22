@@ -67,6 +67,36 @@
       "minItems": 1,
       "uniqueItems": true,
       "items": { "type": "string", "pattern": "^[a-z_]+$" }
+    },
+    "eventtypregler": {
+      "type": "array",
+      "description": "Egna regler för en eventtyp, som ersätter grundpaketet och zonerna (FR-060, research R52). I dag bara klubb.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["eventtyp", "grundpaket", "med_tillval", "zoner"],
+        "properties": {
+          "eventtyp": { "type": "string", "pattern": "^[a-z_]+$" },
+          "grundpaket": { "$ref": "#/properties/grundpaket" },
+          "med_tillval": { "type": "boolean", "description": "false = inga tillval, servern tar bort tillval som skickas" },
+          "zoner": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "kommuner", "rad_text_id"],
+              "properties": {
+                "id": { "type": "string", "pattern": "^[a-z_]+$" },
+                "kommuner": { "type": "array", "items": { "type": "string", "pattern": "^[0-9]{4}$" }, "uniqueItems": true },
+                "pris": { "type": "integer", "minimum": 0, "description": "Saknas = resekostnad lämnas i svaret" },
+                "rad_text_id": { "type": "string" },
+                "visa_rad": { "type": "boolean", "default": true }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "examples": [

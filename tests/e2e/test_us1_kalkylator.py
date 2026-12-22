@@ -1,8 +1,8 @@
 """Acceptanstesterna för US1 i webbläsaren (T056): kalkylatorn på Pris och boka.
 
-US1-1 till US1-10 och US1-13 med JavaScript, US1-1 och US1-9 utan JavaScript, och att prisförslaget
-uppdateras inom en sekund efter en ändring (SC-001). Varje acceptanstest sparar en skärmbild
-som bevis i PR:ens granskningsunderlag (research R30).
+US1-1 till US1-10, US1-13 och klubb i US1-14 till US1-18 med JavaScript, US1-1, US1-9 och US1-18
+utan JavaScript, och att prisförslaget uppdateras inom en sekund efter en ändring (SC-001).
+Varje acceptanstest sparar en skärmbild som bevis i PR:ens granskningsunderlag (research R30).
 """
 
 import re
@@ -209,6 +209,94 @@ def test_us1_s12_tillvalen_visar_text(sida: Page, bevis: Bevis) -> None:
     expect(rokmaskin).to_contain_text("Rökmaskin. Den hyrs in och bekräftas i DJ Piggvars svar.")
     expect(rokmaskin.locator("img")).to_have_count(0)
     bevis(sida, "us1_s12")
+
+
+# --- Klubb utan tillval (US1-14 till US1-18, FR-060, T326) ------------------------------------
+
+KLUBB = "klubb"
+
+
+def _tillvalsruta(sida: Page, tillvals_id: str) -> Locator:
+    """Kryssrutan för ett tillval, även när den är dold (get_by_role hittar inte dolda)."""
+    return sida.locator(f'input[name="tillval"][value="{tillvals_id}"]')
+
+
+def _belopp_pa_rad(resultat: Locator, index: int) -> Locator:
+    return resultat.locator(".dp-calc__row").nth(index).locator("span").nth(1)
+
+
+@pytest.mark.scenario("001", "us1_s14")
+def test_us1_s14_klubb_visar_inga_tillval_och_fyra_timmar_utan_dj_bank(
+    sida: Page, bevis: Bevis
+) -> None:
+    resultat = _rakna_ut(sida, Val(eventtyp=KLUBB, timmar=4))
+    expect(sida.get_by_role("group", name="Tillval", exact=True)).to_be_hidden()
+    expect(resultat.locator(".dp-calc__row")).to_have_count(1)
+    grundpaket = _rad(resultat, "Grundpaket")
+    expect(grundpaket).to_contain_text("4 timmar")
+    expect(grundpaket).not_to_contain_text("DJ-bänk")
+    expect(resultat.locator(".dp-calc__amount")).to_have_text("4 000 kr")
+    expect(resultat).to_contain_text("varav moms 800 kr")
+    bevis(sida, "us1_s14")
+
+
+@pytest.mark.scenario("001", "us1_s15")
+def test_us1_s15_klubb_fem_timmar_i_kungsbacka(sida: Page, bevis: Bevis) -> None:
+    resultat = _rakna_ut(sida, Val(eventtyp=KLUBB, timmar=5, postnummer="434 30"))
+    expect(resultat.locator(".dp-calc__row")).to_have_text(
+        [
+            re.compile("Grundpaket.*4 000 kr"),
+            re.compile("1 extra tim.*1 000 kr"),
+            re.compile("625 kr$"),
+        ]
+    )
+    expect(resultat.locator(".dp-calc__amount")).to_have_text("5 625 kr")
+    bevis(sida, "us1_s15")
+
+
+@pytest.mark.scenario("001", "us1_s16")
+def test_us1_s16_klubb_tre_timmar_i_molndal(sida: Page, bevis: Bevis) -> None:
+    """Först 4 timmar och sedan 3, så att ett gammalt belopp inte kan ge ett grönt test."""
+    resultat = _rakna_ut(sida, Val(eventtyp=KLUBB, timmar=4, postnummer="431 30"))
+    expect(resultat.locator(".dp-calc__amount")).to_have_text("4 000 kr")
+    sida.get_by_label("Speltid (timmar)").fill("3")
+    expect(resultat.locator(".dp-calc__row")).to_have_count(2)
+    expect(_belopp_pa_rad(resultat, 1)).to_have_text("0 kr")
+    expect(resultat.locator(".dp-calc__amount")).to_have_text("4 000 kr")
+    bevis(sida, "us1_s16")
+
+
+@pytest.mark.scenario("001", "us1_s17")
+def test_us1_s17_klubb_i_stockholm_ar_exklusive_resa(sida: Page, bevis: Bevis) -> None:
+    resultat = _rakna_ut(sida, Val(eventtyp=KLUBB, timmar=4, postnummer="111 20"))
+    expect(_belopp(resultat, "Resekostnad lämnas i vårt svar")).to_have_text("")
+    expect(resultat.locator(".dp-calc__total")).to_contain_text("exklusive resa")
+    expect(resultat.locator(".dp-calc__amount")).to_have_text("4 000 kr")
+    bevis(sida, "us1_s17")
+
+
+@pytest.mark.scenario("001", "us1_s18")
+def test_us1_s18_byte_till_klubb_tar_bort_valda_tillval(sida: Page, bevis: Bevis) -> None:
+    resultat = _rakna_ut(sida, Val(tillval=("Toppar", "Discoljus")))
+    expect(resultat.locator(".dp-calc__row")).to_have_count(3)
+    sida.get_by_label("Typ av event").select_option(KLUBB)
+    for tillvals_id in ("toppar", "discoljus"):
+        expect(_tillvalsruta(sida, tillvals_id)).not_to_be_checked()
+        expect(_tillvalsruta(sida, tillvals_id)).to_be_hidden()
+    expect(resultat.locator(".dp-calc__row")).to_have_count(1)
+    expect(resultat.locator(".dp-calc__amount")).to_have_text("4 000 kr")
+    bevis(sida, "us1_s18")
+
+
+@pytest.mark.scenario("001", "us1_s18")
+def test_us1_s18_klubb_utan_javascript_raknas_utan_tillval(utan_js: Page, bevis: Bevis) -> None:
+    expect(_ruta(utan_js, "Toppar")).to_be_visible()
+    resultat = _rakna_ut(
+        utan_js, Val(eventtyp=KLUBB, tillval=("Toppar", "Discoljus")), med_knapp=True
+    )
+    expect(resultat.locator(".dp-calc__row")).to_have_count(1)
+    expect(resultat.locator(".dp-calc__amount")).to_have_text("4 000 kr")
+    bevis(utan_js, "us1_s18_utan_js")
 
 
 # --- Utan JavaScript (US3-1, constitution IV) --------------------------------------------------

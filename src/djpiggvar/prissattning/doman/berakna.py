@@ -1,8 +1,10 @@
-"""Beräkningen av prisförslag enligt beräkningsreglerna 1–5 i data-model §4.
+"""Beräkningen av prisförslag enligt beräkningsreglerna 0–5 i data-model §4.
 
 En ren funktion: samma regler, kommunkoppling och prisförfrågan ger alltid samma prisförslag.
-Förfrågan ska vara kontrollerad med `kontroll.kontrollera_forfragan` först. Tillval som inte
-finns i prisreglerna räknas inte med, och ett okänt postnummer ger `OkantPostnummer`.
+En eventtyp med egna regler får sitt grundpaket och sina zoner, och en eventtyp utan tillval
+räknas utan tillval även när förfrågan har tillval (FR-060). Förfrågan ska vara anpassad med
+`anpassad_forfragan` och sedan kontrollerad med `kontroll.kontrollera_forfragan`. Tillval som
+inte finns i prisreglerna räknas inte med, och ett okänt postnummer ger `OkantPostnummer`.
 """
 
 from dataclasses import replace
@@ -11,42 +13,56 @@ from djpiggvar.prissattning.doman.kommuner import Kommunkoppling
 from djpiggvar.prissattning.doman.modeller import Prisforfragan, Prisforslag, Prisrad, Radtyp
 from djpiggvar.prissattning.doman.regler import (
     EXTRA_TIMMAR_TEXT_ID,
-    GRUNDPAKET_TEXT_ID,
+    Grundpaket,
     Prisregler,
     Tillval,
     Zon,
 )
 
 
+def anpassad_forfragan(regler: Prisregler, forfragan: Prisforfragan) -> Prisforfragan:
+    """Förfrågan utan tillval när eventtypen bokas utan tillval, som klubb (FR-060)."""
+    if regler.for_eventtyp(forfragan.eventtyp).med_tillval:
+        return forfragan
+    return replace(forfragan, tillval=frozenset())
+
+
 def berakna_prisforslag(
     regler: Prisregler, kommuner: Kommunkoppling, forfragan: Prisforfragan
 ) -> Prisforslag:
+    forfragan = anpassad_forfragan(regler, forfragan)
+    egna = regler.for_eventtyp(forfragan.eventtyp)
     kommunkod = kommuner.kommunkod_for(forfragan.postnummer)
-    zon = regler.zon_for(kommunkod)
+    zon = egna.zon_for(kommunkod)
     valda = [t for t in regler.tillval if t.id in forfragan.tillval]
     resa = _resa(regler, zon, valda)
     rader = (
-        _grundpaket(regler),
-        *_extra_timmar(regler, forfragan.timmar),
+        _grundpaket(regler, egna.grundpaket),
+        *_extra_timmar(regler, egna.grundpaket, forfragan.timmar),
         *(_tillvalsrad(regler, t) for t in valda),
         *([resa] if zon.visa_rad else []),
     )
-    summa_exkl_moms = sum(rad.belopp_exkl_moms or 0 for rad in rader)
-    summa_inkl_moms = sum(rad.belopp_inkl_moms or 0 for rad in rader)
-    exklusive_resa = resa.belopp_exkl_moms is None
     exklusive_tillval = tuple(t.id for t in valda if t.pris is None)
+    summa_exkl_moms, summa_inkl_moms = _summor(rader)
     return Prisforslag(
         rader=rader,
         summa_exkl_moms=summa_exkl_moms,
         moms=summa_inkl_moms - summa_exkl_moms,
         summa_inkl_moms=summa_inkl_moms,
-        exklusive_resa=exklusive_resa,
+        exklusive_resa=resa.belopp_exkl_moms is None,
         exklusive_tillval=exklusive_tillval,
-        kraver_kompletterande_offert=exklusive_resa or len(exklusive_tillval) > 0,
+        kraver_kompletterande_offert=resa.belopp_exkl_moms is None or len(exklusive_tillval) > 0,
         zon=zon.id,
         kommunkod=kommunkod,
         prisversion=regler.prisversion,
     )
+
+
+def _summor(rader: tuple[Prisrad, ...]) -> tuple[int, int]:
+    """Regel 5: summan exklusive och inklusive moms. Rader utan belopp räknas inte med."""
+    summa_exkl_moms = sum(rad.belopp_exkl_moms or 0 for rad in rader)
+    summa_inkl_moms = sum(rad.belopp_inkl_moms or 0 for rad in rader)
+    return summa_exkl_moms, summa_inkl_moms
 
 
 def _rad(regler: Prisregler, typ: Radtyp, id_: str, text_id: str, belopp: int | None) -> Prisrad:
@@ -61,14 +77,14 @@ def _rad(regler: Prisregler, typ: Radtyp, id_: str, text_id: str, belopp: int | 
     )
 
 
-def _grundpaket(regler: Prisregler) -> Prisrad:
-    """Regel 1: grundpaketet finns alltid."""
-    return _rad(regler, "grundpaket", "grundpaket", GRUNDPAKET_TEXT_ID, regler.grundpaket.pris)
+def _grundpaket(regler: Prisregler, grundpaket: Grundpaket) -> Prisrad:
+    """Regel 1: grundpaketet finns alltid. Eventtypens eget grundpaket har ett eget id."""
+    return _rad(regler, "grundpaket", grundpaket.id, grundpaket.text_id, grundpaket.pris)
 
 
-def _extra_timmar(regler: Prisregler, timmar: int) -> list[Prisrad]:
+def _extra_timmar(regler: Prisregler, grundpaket: Grundpaket, timmar: int) -> list[Prisrad]:
     """Regel 2: en rad för timmarna utöver de som ingår i grundpaketet."""
-    antal = timmar - regler.grundpaket.ingaende_timmar
+    antal = timmar - grundpaket.ingaende_timmar
     if antal <= 0:
         return []
     belopp = antal * regler.timmar.pris_per_extra_timme

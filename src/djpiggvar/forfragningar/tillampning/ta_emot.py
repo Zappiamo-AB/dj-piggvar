@@ -110,7 +110,11 @@ class _Sparunderlag:
 
 
 def ta_emot_forfragan(inskick: Inskick, ip: str, beroenden: Beroenden) -> Utfall:
-    """Tar emot ett inskick från IP-adressen `ip` och sparar det om inget stoppar."""
+    """Tar emot ett inskick från IP-adressen `ip` och sparar det om inget stoppar.
+
+    Har eventtypen inga tillval sparas och mejlas förfrågan utan dem (FR-060).
+    """
+    inskick = inskick.med_prisforfragan(beroenden.prisberakning.anpassa(inskick.prisforfragan))
     try:
         pris = _omraknat_pris(inskick, beroenden.prisberakning)
     except OgiltigPrisforfragan as ogiltig:
