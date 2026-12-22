@@ -671,7 +671,7 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   fakta och sidfot (sedan 2026-12-12).
 - Ägaren skapar en Google-företagsprofil för DJ Piggvar som verksamhet som åker till kunden.
   Den behövs för lokala sökträffar (SC-008) men ligger utanför sajten.
-- Svarstiden är 48 timmar (FR-049, beslutat 2026-12-12). Bokningsvillkor (FR-048) och svaren i
+- Svarstiden är oftast inom 1–3 dagar (FR-049, revision 8). Bokningsvillkor (FR-048) och svaren i
   vanliga frågor (FR-047) beslutas av ägaren före lansering. Bokningsvillkoren granskas juridiskt.
 - Ljud till vigsel och mingel, karaoke och musikquiz erbjuds konkurrenter men ingår inte i den
   här versionen. De kan läggas till som tillval genom prisreglerna (FR-011).
