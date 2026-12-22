@@ -115,7 +115,7 @@ def test_us3_s4_startsidans_lank_har_eventtypsidans_rubrik_som_text(
     assert rubrik in _lanktexter(start, ADRESSER[eventtyp])
 
 
-# --- Om oss och Vanliga frågor (T334, FR-047, research R12 och R26) -----------------------------
+# --- Om oss och Vanliga frågor (T338, FR-047, research R12 och R26) -----------------------------
 
 OM_OSS = "/om-oss/"
 VANLIGA_FRAGOR = "/vanliga-fragor/"

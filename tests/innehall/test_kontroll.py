@@ -71,7 +71,7 @@ def test_us3_s4_bygget_godtar_kort_text_pa_160_tecken(tmp_path: Path) -> None:
     _bygg_med_andrade_eventtyper(tmp_path, _med_kort_text(160))
 
 
-# --- Vanliga frågor (T334, FR-047, research R26) -----------------------------------------------
+# --- Vanliga frågor (T338, FR-047, research R26) -----------------------------------------------
 
 AMNEN_I_FR047 = [
     "ingar",

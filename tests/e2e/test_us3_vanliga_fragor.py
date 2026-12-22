@@ -1,4 +1,4 @@
-"""Acceptanstesterna för US3-7 i webbläsaren (T334): Vanliga frågor besvarar varje ämne i
+"""Acceptanstesterna för US3-7 i webbläsaren (T338): Vanliga frågor besvarar varje ämne i
 FR-047. Dessutom 404-sidans sidomarginal på smal skärm (SC-012, T093).
 
 Frågorna läses ur ögonblicksbilden, så testet prövar ämnena och inte formuleringarna. Skärmbilden
