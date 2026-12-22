@@ -2,7 +2,8 @@
 
 Nycklarna utan prefix (`api`, `site`, `drift`) är produktionen, och `test_api` och `test_site`
 är teststeget (research R29, T148). SES-domänen och testmiljöns tillåtna mottagare läses ur
-infra/cdk.json, så att testerna prövar de värden som driftsätts (T077, T189).
+infra/cdk.json, så att testerna prövar de värden som driftsätts (T077, T189). Appen får
+boundaryn på alla roller med `satt_grans`, som i infra/app.py (research R53 punkt 2, T310).
 """
 
 import json
@@ -20,6 +21,7 @@ import aws_cdk as cdk
 from aws_cdk.assertions import Template
 
 from stackar.drift_stack import DriftStack, SesIdentitet
+from stackar.grans import satt_grans
 from stackar.steg import skapa_steg
 from stackar.steg_installningar import steg_for_produktion, steg_for_test
 
@@ -66,6 +68,7 @@ def _bygg(paket: Path, certifikat_arn: str | None) -> dict[str, Template]:
         env=stockholm,
     )
     SesIdentitet(drift, "SesIdentitet", doman=kontext["ses_doman"])
+    satt_grans(app)
     return {
         "api": Template.from_stack(produktion.api),
         "site": Template.from_stack(produktion.site),
