@@ -3,8 +3,13 @@
 Fler dokumenttyper (eventtyp, fraga, omrade, dj, omdome …) läggs till i sina user stories.
 """
 
+import re
 from dataclasses import dataclass, field
 from datetime import date
+
+PLATSHALLARE = re.compile(r"\{[a-z_]+:[^{}]*\}")
+"""Formen `{<sort>:<namn>}` för en platshållare (contracts/innehallsmodell.md). Vilka sorter
+som finns och vad de fylls i med avgör webbplatsen, som fyller i dem när sidan byggs."""
 
 
 class FelIInnehall(ValueError):
@@ -117,8 +122,9 @@ OVRIGT = "ovrigt"
 
 @dataclass(frozen=True)
 class Fraga:
-    """En vanlig fråga med svar (FR-047). Priser i svaret skrivs som platshållare, till
-    exempel `{pris:grundpaket}`, och fylls i från prisreglerna när sidan byggs (FR-032)."""
+    """En vanlig fråga med svar (FR-047). Priser, svarstiden och F-skatten skrivs som
+    platshållare i frågan och svaret, till exempel `{pris:grundpaket}`, `{kontakt:svarstid}`
+    och `{foretag:f_skatt}`, och fylls i när sidan byggs (FR-032)."""
 
     fraga: Text
     svar: Text
@@ -153,7 +159,12 @@ class Installningar:
 
 
 def _langd(dokument: str, etikett: str, text: Text, minst: int, hogst: int) -> None:
-    """`dokument` är dokumentets namn i felet, till exempel "Sidan 'start'"."""
+    """`dokument` är dokumentets namn i felet, till exempel "Sidan 'start'".
+
+    En text med platshållare prövas när platshållarna är ifyllda, eftersom gränserna gäller
+    texten som visas (contracts/innehallsmodell.md)."""
+    if PLATSHALLARE.search(text.sv):
+        return
     antal = len(text.sv.strip())
     if not minst <= antal <= hogst:
         raise FelIInnehall(f"{dokument}: {etikett} ska vara {minst}–{hogst} tecken, är {antal}.")

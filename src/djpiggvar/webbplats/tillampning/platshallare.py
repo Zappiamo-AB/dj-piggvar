@@ -12,7 +12,8 @@ platshållare som fylls i när sidan byggs:
 - `{foretag:f_skatt}`: meningen `foretag.f_skatt` i språkfilen med varumärket och bolagsnamnet.
   Är företaget inte godkänt för F-skatt stoppas bygget
 
-Platshållarna får stå i frågor, svar och i textfälten i sidor och eventtyper. En okänd
+Platshållarna får stå i frågor, svar, textfälten i sidor och eventtyper och i tillvalstexternas
+beskrivning. Längdgränserna gäller texten efter ifyllningen. En okänd
 platshållare, eller ett tillval som inte finns i prisreglerna, stoppar bygget. Det gör också
 något som liknar en platshållare och står kvar efter ifyllningen, till exempel utan avslutande
 klammer, med versaler, med mellanslag eller med punkt i stället för kolon, så att det inte
@@ -20,13 +21,15 @@ publiceras som rå text.
 """
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
+from typing import TypedDict
 
 from djpiggvar.foretaget import Foretagsuppgifter
 from djpiggvar.gemensamt.adaptrar.mallar import kronor
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
-from djpiggvar.innehall import Eventtyp, FelIInnehall, Fraga, Sektion, Sida, Text
+from djpiggvar.innehall import Eventtyp, FelIInnehall, Fraga, Sektion, Sida, Text, Tillvalstext
 from djpiggvar.prissattning import Prisregler
 
 PLATSHALLARE = re.compile(r"\{(pris|kontakt|foretag):([^{}]*)\}")
@@ -55,31 +58,58 @@ def fyll_i_platshallare(
     return _fyll_i(text, Kallor(regler, sprak, foretag))
 
 
+class Sidfalt(TypedDict):
+    """Sidans textfält, som `Ifyllning` fyller i."""
+
+    titel: Text
+    beskrivning: Text
+    rubrik: Text
+    ingress: Text | None
+    sektioner: tuple[Sektion, ...]
+
+
 @dataclass(frozen=True)
 class Ifyllning:
     """Fyller i platshållarna i hela dokument, så att mallen, meta-taggarna och JSON-LD får
-    samma text."""
+    samma text. Längdgränserna prövas på den ifyllda texten, och blir den för lång nämner
+    felet platshållarna (contracts/innehallsmodell.md)."""
 
     kallor: Kallor
 
     def sida[S: Sida](self, sida: S) -> S:
         """Sidan (eller eventtypen) med platshållarna ifyllda i sidans textfält."""
-        return replace(
-            sida,
-            titel=self._text(sida.titel),
-            beskrivning=self._text(sida.beskrivning),
-            rubrik=self._text(sida.rubrik),
-            ingress=None if sida.ingress is None else self._text(sida.ingress),
-            sektioner=tuple(self._sektion(sektion) for sektion in sida.sektioner),
-        )
+        falt = self._sidans_falt(sida)
+        with _langden_efter_ifyllningen(_sidans_begransade_texter(sida)):
+            return replace(sida, **falt)
 
     def eventtyp(self, eventtyp: Eventtyp) -> Eventtyp:
         """Eventtypen med platshållarna ifyllda i sidans textfält och i `kort_text`."""
-        return replace(self.sida(eventtyp), kort_text=self._text(eventtyp.kort_text))
+        falt = self._sidans_falt(eventtyp)
+        kort_text = self._text(eventtyp.kort_text)
+        texter = (*_sidans_begransade_texter(eventtyp), eventtyp.kort_text)
+        with _langden_efter_ifyllningen(texter):
+            return replace(eventtyp, **falt, kort_text=kort_text)
 
     def fraga(self, fraga: Fraga) -> Fraga:
         """Frågan med platshållarna ifyllda i frågan och i svaret."""
-        return replace(fraga, fraga=self._text(fraga.fraga), svar=self._text(fraga.svar))
+        ifylld_fraga, svar = self._text(fraga.fraga), self._text(fraga.svar)
+        with _langden_efter_ifyllningen((fraga.fraga,)):
+            return replace(fraga, fraga=ifylld_fraga, svar=svar)
+
+    def tillvalstext(self, text: Tillvalstext) -> Tillvalstext:
+        """Tillvalstexten med platshållarna ifyllda i beskrivningen."""
+        beskrivning = self._text(text.beskrivning)
+        with _langden_efter_ifyllningen((text.beskrivning,)):
+            return replace(text, beskrivning=beskrivning)
+
+    def _sidans_falt(self, sida: Sida) -> Sidfalt:
+        return {
+            "titel": self._text(sida.titel),
+            "beskrivning": self._text(sida.beskrivning),
+            "rubrik": self._text(sida.rubrik),
+            "ingress": None if sida.ingress is None else self._text(sida.ingress),
+            "sektioner": tuple(self._sektion(sektion) for sektion in sida.sektioner),
+        }
 
     def _sektion(self, sektion: Sektion) -> Sektion:
         stycken = tuple(self._text(stycke) for stycke in sektion.stycken)
@@ -88,6 +118,28 @@ class Ifyllning:
     def _text(self, text: Text) -> Text:
         engelska = None if text.en is None else _fyll_i(text.en, self.kallor)
         return Text(_fyll_i(text.sv, self.kallor), engelska)
+
+
+def _sidans_begransade_texter(sida: Sida) -> tuple[Text, ...]:
+    """Sidans textfält som har en längdgräns."""
+    ingress = () if sida.ingress is None else (sida.ingress,)
+    return (sida.titel, sida.beskrivning, sida.rubrik, *ingress)
+
+
+@contextmanager
+def _langden_efter_ifyllningen(texter: Iterable[Text]) -> Iterator[None]:
+    """Lägger platshållarna i `texter` till felet när en ifylld text bryter en längdgräns."""
+    try:
+        yield
+    except FelIInnehall as fel:
+        platshallare = ", ".join(_platshallarna_i(texter))
+        raise FelIInnehall(
+            f"{fel} Gränsen gäller texten efter ifyllningen av platshållarna {platshallare}."
+        ) from fel
+
+
+def _platshallarna_i(texter: Iterable[Text]) -> list[str]:
+    return [traff.group(0) for text in texter for traff in PLATSHALLARE.finditer(text.sv)]
 
 
 def _fyll_i(text: str, kallor: Kallor) -> str:

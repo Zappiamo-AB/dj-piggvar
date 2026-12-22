@@ -45,12 +45,13 @@ class Kallor:
 
 @dataclass(frozen=True)
 class IfylltInnehall:
-    """Sidorna, eventtyperna och frågorna med platshållarna ifyllda, så att mallen,
-    meta-taggarna och JSON-LD får samma text (contracts/innehallsmodell.md)."""
+    """Sidorna, eventtyperna, frågorna och tillvalstexterna med platshållarna ifyllda, så att
+    mallen, meta-taggarna och JSON-LD får samma text (contracts/innehallsmodell.md)."""
 
     sidor: Mapping[str, Sida]
     eventtyper: list[Eventtyp]
     fragor: list[Fraga]
+    tillvalstexter: Mapping[str, Tillvalstext]
 
 
 def bygg_sajt(kallor: Kallor, utkatalog: Path) -> list[Path]:
@@ -69,7 +70,7 @@ def bygg_sajt(kallor: Kallor, utkatalog: Path) -> list[Path]:
         _rendera(
             pris_och_boka.rendera(
                 miljo,
-                pris_och_boka.Sidunderlag(kallor.prisregler, kallor.sprak, _tillvalstexter(kallor)),
+                pris_och_boka.Sidunderlag(kallor.prisregler, kallor.sprak, innehall.tillvalstexter),
                 pris_och_boka.Kalkylatorlage(),
             ),
             utkatalog / pris_och_boka.SOKVAG.strip("/") / "index.html",
@@ -87,8 +88,8 @@ def bygg_sajt(kallor: Kallor, utkatalog: Path) -> list[Path]:
 
 
 def _ifyllt_innehall(kallor: Kallor) -> IfylltInnehall:
-    """Innehållet med platshållarna ifyllda. Kontrollerna att varje eventtyp och varje ämne
-    har innehåll görs först (data-model.md avsnitt 7)."""
+    """Innehållet med platshållarna ifyllda. Kontrollerna att varje eventtyp, varje ämne och
+    varje tillval har innehåll görs först (data-model.md avsnitt 7)."""
     ifyllning = Ifyllning(Platshallarkallor(kallor.prisregler, kallor.sprak, kallor.foretag))
     eventtyper = eventtyper_med_innehall(kallor.prisregler.eventtyper, kallor.innehall.eventtyper())
     fragor = fragor_med_alla_amnen(kallor.innehall.fragor())
@@ -96,6 +97,10 @@ def _ifyllt_innehall(kallor: Kallor) -> IfylltInnehall:
         sidor={sid_id: ifyllning.sida(sida) for sid_id, sida in kallor.innehall.sidor().items()},
         eventtyper=[ifyllning.eventtyp(eventtyp) for eventtyp in eventtyper],
         fragor=[ifyllning.fraga(fraga) for fraga in fragor],
+        tillvalstexter={
+            tillval_id: ifyllning.tillvalstext(text)
+            for tillval_id, text in _tillvalstexter(kallor).items()
+        },
     )
 
 
