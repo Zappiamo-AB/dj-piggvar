@@ -28,11 +28,10 @@
 /* Hero utan bild: .sajt-huvud har redan sidomarginal, så rubriken linjerar med resten av main.
    404-sidans .dp-hero ligger direkt i main utan .sajt-hero och får samma marginal (SC-012, T093). */
 @media (max-width: 720px) { .sajt-hero:not(.sajt-hero--bild) .dp-hero, .sajt-huvud > .dp-hero { padding-inline: 0; } }
-/* Mobil: menyn döljs och länkarna finns i sidfoten (designsystemets Header). En riktig
-   mobilmeny med knapp är en egen uppgift i tasks.md (T142). */
+/* Mobil: sidhuvudet får sidomarginalen från .sajt-huvud. Menyknappen och menyn kommer från
+   designsystemets Header (T142). */
 @media (max-width: 720px) {
-  .dp-header { padding: 0 var(--space-4); }
-  .dp-header .dp-nav { display: none; }
+  .dp-header { padding-inline: var(--space-4); }
   .dp-header .dp-logo { height: var(--space-7); }
 }
 /* Formuläret för bokningsförfrågan (T071): `hidden` ska gälla även för knappar och sektioner. */

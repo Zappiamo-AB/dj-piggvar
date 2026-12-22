@@ -41,6 +41,18 @@
 .dp-nav a { color: var(--ink-muted); text-decoration: none; font-weight: 500; font-size: 15px; padding: var(--space-2) 0; border-bottom: 2px solid transparent; }
 .dp-nav a:hover { color: var(--ink); }
 .dp-nav a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--green); }
+/* Menyknappen: <details> med en <summary>, så att menyn öppnas utan JavaScript. Menyn står
+   efter knappen och visas under 720 px bara när knappen är öppen. På bred skärm syns ingen knapp. */
+.dp-menu { display: none; }
+.dp-menu > summary { list-style: none; }
+.dp-menu > summary::-webkit-details-marker { display: none; }
+@media (max-width: 720px) {
+  .dp-header { flex-wrap: wrap; height: auto; min-height: 72px; gap: var(--space-3); }
+  .dp-menu { display: block; margin-left: auto; }
+  .dp-menu:not([open]) ~ .dp-nav { display: none; }
+  .dp-nav { order: 1; flex-basis: 100%; flex-direction: column; gap: 0; padding-bottom: var(--space-4); }
+  .dp-nav a { padding: var(--space-3) 0; }
+}
 
 .dp-logo { display: inline-flex; align-items: center; height: 48px; }
 .dp-logo img { height: 100%; width: auto; display: block; }
