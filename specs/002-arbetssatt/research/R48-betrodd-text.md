@@ -113,7 +113,8 @@ gav T316. Spec 002 user story 6.
      citerad avgränsare (väg A), eftersom det ger mer kod och större yta i ett skyddsräcke
      för att minska få falska träffar. Känd rest: ett kommando som skrivs till en fil och
      körs i ett senare anrop, eller skickas in i ett skal med ett rör från något annat än
-     ett ord som hooken ser, prövas inte.
+     ett ord som hooken ser, prövas inte. En sträng vars citattecken inte stängs prövas inte
+     heller, men skalet kör den inte, eftersom den är ett syntaxfel.
    - Interaktionsgränsen behålls till 2027-06-21 som ett extra skydd.
 
 **Utfall**: fylls i när PR:en för T309, T316 och T317 är prövad.
