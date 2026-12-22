@@ -70,7 +70,7 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
 | `make test` | Enhets-, integrations- och arkitekturtester med täckning, enhets- och arkitekturtesterna parallellt |
 | `make build` | Bygg `dist/` från ögonblicksbilden (`INNEHALL=sanity` för Sanity) |
 | `make dev` | Lokal server på http://localhost:8000 med API och mejlutkorg |
-| `make e2e` | Playwright mot den lokala servern, i Chromium och Firefox |
+| `make e2e` | Playwright mot den lokala servern, i Chromium och Firefox (`E2E_URVAL="not webkit"` väljer tester med `pytest -k`, som i en autonom session) |
 | `make synth` | `cdk synth` |
 | `make arkitekturgrind` | Jämför arkitekturmåtten med baslinjen (ingår i `make check`) |
 | `make arkitekturmatt` | Arkitekturmåtten som JSON: strukturen, historiken och dubbletterna |
