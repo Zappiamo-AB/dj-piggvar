@@ -1,0 +1,19 @@
+{% extends "bas.html.j2" %}
+{% block strukturerad_data %}{% include "delar/strukturerad_data.html.j2" %}{% endblock %}
+{% block innehall %}
+{% include "delar/hero.html.j2" %}
+
+{% include "delar/sektioner.html.j2" %}
+
+{#- Designsystemets FAQ: svaren finns i HTML:en även när frågan är stängd. -#}
+<section class="sajt-sektion">
+  <div class="dp-faq">
+    {% for fraga in fragor %}
+    <details class="dp-faq__item">
+      <summary class="dp-faq__q">{{ fraga.fraga }}</summary>
+      <div class="dp-faq__a"><p>{{ fraga.svar }}</p></div>
+    </details>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

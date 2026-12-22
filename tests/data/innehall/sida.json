@@ -32,5 +32,93 @@
         "sv": "DJ Piggvar vid DJ-bordet en sommarkväll, med ljusslingor i taket och gäster som dansar i blått ljus"
       }
     }
+  },
+  {
+    "id": "om-oss",
+    "uppdaterad": "2026-12-22",
+    "titel": {
+      "sv": "Om oss | DJ Piggvar"
+    },
+    "beskrivning": {
+      "sv": "DJ Piggvar är ett familjeföretag i Linköping och Göteborg. DJ sedan 1995, med hundratals spelningar på bröllop, fester och klubbar."
+    },
+    "rubrik": {
+      "sv": "Om DJ Piggvar"
+    },
+    "ingress": {
+      "sv": "DJ Piggvar är ett familjeföretag i Linköping och Göteborg, med en DJ som har spelat sedan 1995. Vi lyssnar på er!"
+    },
+    "sektioner": [
+      {
+        "rubrik": {
+          "sv": "DJ sedan 1995"
+        },
+        "stycken": [
+          {
+            "sv": "Jonas Hangvar har spelat som DJ sedan 1995 och har hundratals spelningar bakom sig: bröllop, 40- och 50-årsfester och företagsfester. Han har varit fast DJ på Konsert & Kongress och på klubben Nationernas Hus i Linköping, och på forte! vid Linköpings universitet."
+          },
+          {
+            "sv": "Mest stolt är han över kvällen då ett fullt dansgolv på Nationernas Hus hoppade i takt, låt efter låt."
+          }
+        ]
+      },
+      {
+        "rubrik": {
+          "sv": "Namnet"
+        },
+        "stycken": [
+          {
+            "sv": "Smeknamnet DJ Piggvar fick Jonas på forte!. Det bygger på efternamnet Hangvar."
+          }
+        ]
+      },
+      {
+        "rubrik": {
+          "sv": "Vi lyssnar på er"
+        },
+        "stycken": [
+          {
+            "sv": "Efter festen ska ni vara nöjda och känna att ni har fått en prisvärd upplevelse, med en DJ som har lyssnat på era behov och önskemål."
+          }
+        ]
+      },
+      {
+        "rubrik": {
+          "sv": "Ett familjeföretag"
+        },
+        "stycken": [
+          {
+            "sv": "DJ Piggvar är Jonas och hans två söner. Vi finns i Linköping och Göteborg och spelar i hela Östergötland och Göteborgsregionen. Priset ser ni direkt i prisräknaren, och förfrågan skickar ni på samma sida."
+          }
+        ]
+      },
+      {
+        "rubrik": {
+          "sv": "Företaget"
+        },
+        "stycken": [
+          {
+            "sv": "DJ Piggvar drivs av Zappiamo AB, som är godkänt för F-skatt."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "vanliga-fragor",
+    "uppdaterad": "2026-12-22",
+    "titel": {
+      "sv": "Vanliga frågor om att boka DJ | DJ Piggvar"
+    },
+    "beskrivning": {
+      "sv": "Svar på vanliga frågor om att boka DJ Piggvar: vad som ingår, speltid, musik, betalning, avbokning, resor och hur en förfrågan går till."
+    },
+    "rubrik": {
+      "sv": "Vanliga frågor"
+    },
+    "ingress": {
+      "sv": "Här svarar vi på det som oftast undras inför en fest. Hittar ni inte svaret går det bra att ställa frågan i förfrågan."
+    },
+    "sektioner": []
   }
 ]

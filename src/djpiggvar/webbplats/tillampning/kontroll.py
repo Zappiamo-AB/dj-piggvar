@@ -3,8 +3,10 @@ publicerar en sida utan innehåll, eftersom skrivningar via API:t inte valideras
 
 from collections.abc import Mapping
 
-from djpiggvar.innehall import Eventtyp, FelIInnehall
+from djpiggvar.innehall import AMNEN, OVRIGT, Eventtyp, FelIInnehall, Fraga
 from djpiggvar.webbplats.tillampning.eventtypssidor import ADRESSER
+
+AMNEN_I_FR047 = tuple(amne for amne in AMNEN if amne != OVRIGT)
 
 
 def eventtyper_med_innehall(
@@ -27,3 +29,15 @@ def _kontrollera_innehall(eventtyp_id: str, innehall: Mapping[str, Eventtyp]) ->
 def _kontrollera_adress(eventtyp_id: str) -> None:
     if eventtyp_id not in ADRESSER:
         raise FelIInnehall(f"Eventtypen '{eventtyp_id}' saknar adress (contracts/sajt.md).")
+
+
+def fragor_med_alla_amnen(fragor: tuple[Fraga, ...]) -> tuple[Fraga, ...]:
+    """Frågorna, om varje ämne i FR-047 har minst en publicerad fråga. Annars stoppas bygget
+    (research R26). Ämnet `ovrigt` behöver ingen fråga."""
+    besvarade = {fraga.amne for fraga in fragor}
+    for amne in AMNEN_I_FR047:
+        if amne not in besvarade:
+            raise FelIInnehall(
+                f"Ämnet '{amne}' i FR-047 saknar en publicerad fråga (dokumenttypen fraga)."
+            )
+    return fragor

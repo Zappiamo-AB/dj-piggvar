@@ -12,6 +12,7 @@ from djpiggvar.innehall.doman.modeller import (
     Bokningsvillkor,
     Eventtyp,
     FelIInnehall,
+    Fraga,
     Installningar,
     Sektion,
     Sida,
@@ -79,6 +80,16 @@ def _tillvalstext(data: dict[str, Any]) -> Tillvalstext:
     )
 
 
+def _fraga(data: dict[str, Any]) -> Fraga:
+    dokument = f"Frågan med ordning {data['ordning']}"
+    return Fraga(
+        fraga=_kravd_text(data.get("fraga"), dokument, "Fråga"),
+        svar=_kravd_text(data.get("svar"), dokument, "Svar"),
+        amne=data.get("amne") or "",
+        ordning=data["ordning"],
+    )
+
+
 @dataclass(frozen=True)
 class Ogonblicksbild:
     katalog: Path
@@ -106,6 +117,9 @@ class Ogonblicksbild:
                 )
             texter[text.tillval_id] = text
         return texter
+
+    def fragor(self) -> tuple[Fraga, ...]:
+        return tuple(sorted(map(_fraga, self._las("fraga")), key=lambda fraga: fraga.ordning))
 
     def installningar(self) -> Installningar:
         data = self._las("installningar")

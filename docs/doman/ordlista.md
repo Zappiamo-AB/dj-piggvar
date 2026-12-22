@@ -69,6 +69,8 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | Mix | `Mix` | Innehåll | Värdeobjekt | En mix eller spellista hos en musiktjänst |
 | Omdöme | `Omdome` | Innehåll | Värdeobjekt | Ett verkligt omdöme med källa, datum och kundens godkännande |
 | Fråga | `Fraga` | Innehåll | Värdeobjekt | En vanlig fråga med svar och ämne |
+| Ämne | `amne`, `AMNEN` | Innehåll | Värdeobjekt | Det en fråga besvarar, ett av ämnena i FR-047. Bygget stoppas om ett ämne saknar en publicerad fråga |
+| Prisplatshållare | `platshallare` | Webbplats | Värdeobjekt | Till exempel `{pris:grundpaket}` i ett svar. Bygget fyller i den från prisreglerna (FR-032, research R26) |
 | Företagsuppgifter | `Foretagsuppgifter` | Företaget | Värdeobjekt | Zappiamo AB:s uppgifter som visas på sajten och i mejlen |
 | Publicering | `publicering` | Webbplats | Process | Att bygga, kontrollera och driftsätta sajten efter en ändring i kod eller innehåll |
 

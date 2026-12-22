@@ -1,0 +1,152 @@
+[
+  {
+    "fraga": {
+      "sv": "Vad ingår i grundpaketet?"
+    },
+    "svar": {
+      "sv": "Grundpaketet kostar {pris:grundpaket} inklusive moms och innehåller DJ, DJ-bänk och {pris:timmar} timmars spelning. Toppar, ljus och annat lägger ni till som tillval i prisräknaren. Till klubb ingår DJ men ingen DJ-bänk och inga tillval, eftersom klubben har egen utrustning. I stället ingår fler timmar, och prisräknaren visar hur många när ni väljer Klubb."
+    },
+    "amne": "ingar",
+    "ordning": 10
+  },
+  {
+    "fraga": {
+      "sv": "När ställs utrustningen upp, och vad behöver vi ha på plats?"
+    },
+    "svar": {
+      "sv": "När vi ställer upp och plockar ner kommer vi överens om med er, så att det passar lokalen och kvällens program. På plats behöver vi ett vanligt jordat eluttag inom några meter från DJ-platsen, en plan yta på ungefär 2 × 2 meter nära dansgolvet och möjlighet att lasta av och parkera nära lokalen. Är festen utomhus behöver DJ-platsen tak eller annat skydd mot regn."
+    },
+    "amne": "uppsattning",
+    "ordning": 20
+  },
+  {
+    "fraga": {
+      "sv": "Hur länge spelar DJ:n, och kan vi förlänga?"
+    },
+    "svar": {
+      "sv": "Grundpaketet har {pris:timmar} timmars spelning, och fler timmar väljer ni i prisräknaren för {pris:extra_timme} per timme inklusive moms. Ni kan också förlänga under kvällen för samma pris, per påbörjad timme. Säg till DJ:n på plats, så kommer förlängningen med på fakturan efteråt."
+    },
+    "amne": "speltid",
+    "ordning": 30
+  },
+  {
+    "fraga": {
+      "sv": "Kan vi önska musik och säga vilka låtar som inte ska spelas?"
+    },
+    "svar": {
+      "sv": "Ja. Ni lägger in låtarna i en delad spellista, till exempel i Spotify, både de ni vill höra och de som inte ska spelas. Berätta gärna också i förfrågan vilken stil ni tänker er, så lägger vi upp musiken efter era önskemål."
+    },
+    "amne": "musik",
+    "ordning": 40
+  },
+  {
+    "fraga": {
+      "sv": "Ingår ett förmöte?"
+    },
+    "svar": {
+      "sv": "Ja, om ni vill. Vill ni ses eller prata igenom festen innan tar vi ett förmöte, annars sköter vi allt via mejl."
+    },
+    "amne": "formote",
+    "ordning": 50
+  },
+  {
+    "fraga": {
+      "sv": "Hur långt i förväg ska vi höra av oss?"
+    },
+    "svar": {
+      "sv": "Så tidigt som möjligt. Populära datum bokas först, men det går alltid att fråga. Priset ser ni direkt i prisräknaren."
+    },
+    "amne": "framforhallning",
+    "ordning": 60
+  },
+  {
+    "fraga": {
+      "sv": "Hur snabbt svarar DJ Piggvar?"
+    },
+    "svar": {
+      "sv": "Vi svarar oftast inom 1–3 dagar på en förfrågan."
+    },
+    "amne": "svarstid",
+    "ordning": 70
+  },
+  {
+    "fraga": {
+      "sv": "Hur betalar privatpersoner och företag?"
+    },
+    "svar": {
+      "sv": "Ni får en faktura efter festen, med 30 dagars betalningstid. Det gäller både privatpersoner och företag. Bokar ni som företag fyller ni i organisationsnummer och fakturaadress i förfrågan. DJ Piggvar drivs av Zappiamo AB, som är godkänt för F-skatt."
+    },
+    "amne": "betalning",
+    "ordning": 80
+  },
+  {
+    "fraga": {
+      "sv": "Vad gäller om vi behöver avboka?"
+    },
+    "svar": {
+      "sv": "Ni kan avboka utan kostnad fram till 14 dagar före festen. Vad som gäller vid en senare avbokning står i bokningsvillkoren."
+    },
+    "amne": "avbokning",
+    "ordning": 90
+  },
+  {
+    "fraga": {
+      "sv": "Vad händer om utrustningen eller DJ:n fallerar?"
+    },
+    "svar": {
+      "sv": "Vi har viss reservutrustning. Blir DJ:n sjuk ordnar vi en annan DJ som spelar i stället."
+    },
+    "amne": "reserv",
+    "ordning": 100
+  },
+  {
+    "fraga": {
+      "sv": "Spelar ni utanför Linköping, Östergötland och Göteborgsregionen?"
+    },
+    "svar": {
+      "sv": "Ja. Inom Östergötland och Göteborgsregionen räknar prisräknaren ut resan direkt. För andra platser räknar vi ut resekostnaden från fall till fall, och den står i vårt svar på förfrågan."
+    },
+    "amne": "resor",
+    "ordning": 110
+  },
+  {
+    "fraga": {
+      "sv": "Kan gästerna önska låtar under kvällen?"
+    },
+    "svar": {
+      "sv": "Ja, gästerna får gärna önska låtar på plats. DJ:n spelar de önskningar som passar stämningen och det ni som värdar har önskat."
+    },
+    "amne": "onskelatar",
+    "ordning": 120
+  },
+  {
+    "fraga": {
+      "sv": "Vad ingår av ljus och ljud?"
+    },
+    "svar": {
+      "sv": "Grundpaketet har DJ och DJ-bänk. Mer ljud och ljus lägger ni till som tillval i prisräknaren, med priser inklusive moms: toppar ({pris:tillval.toppar}), baslåda ({pris:tillval.baslada}), discoljus ({pris:tillval.discoljus}), stroboskop ({pris:tillval.stroboskop}), trådlös mikrofon och mygga ({pris:tillval.mikrofon}), fyrkanalsmixer ({pris:tillval.mixer}), silent disco ({pris:tillval.silent_disco}) och rökmaskin ({pris:tillval.rokmaskin}). Baslådan kräver toppar. Till klubb ingår inga tillval, eftersom klubben har egen utrustning."
+    },
+    "amne": "ljus_och_ljud",
+    "ordning": 130
+  },
+  {
+    "fraga": {
+      "sv": "Hur läser DJ:n av publiken?"
+    },
+    "svar": {
+      "sv": "DJ:n följer dansgolvet hela kvällen. Fungerar inte en låt byter DJ:n snabbt, innan dansgolvet hinner tömmas, och musiken blandas så att alla generationer får något att dansa till. Ni som värdar får gärna återkoppla under kvällen. Vi är alltid öppna för feedback."
+    },
+    "amne": "publiken",
+    "ordning": 140
+  },
+  {
+    "fraga": {
+      "sv": "Är förfrågan en bokning?"
+    },
+    "svar": {
+      "sv": "Nej. Förfrågan är inte en bokning, och prisförslaget är inte bindande förrän vi har bekräftat bokningen. När ni har skickat förfrågan får ni ett mejl om att vi har tagit emot den, och sedan svarar vi oftast inom 1–3 dagar."
+    },
+    "amne": "forfragan",
+    "ordning": 150
+  }
+]
