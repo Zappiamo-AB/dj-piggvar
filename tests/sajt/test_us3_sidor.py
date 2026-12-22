@@ -33,7 +33,7 @@ def _dokument() -> dict[str, dict]:
 
 def _texter_pa_sidan(dokument: dict) -> list[str]:
     """Rubriken, ingressen, sektionsrubrikerna och alla stycken i en eventtyp eller en sida."""
-    sektioner = dokument["sektioner"]
+    sektioner = dokument.get("sektioner", [])
     sektionsrubriker = [sektion["rubrik"]["sv"] for sektion in sektioner]
     stycken = [stycke["sv"] for sektion in sektioner for stycke in sektion["stycken"]]
     ingress = [dokument["ingress"]["sv"]] if "ingress" in dokument else []
@@ -131,6 +131,9 @@ AMNEN_I_FR047 = [
     "avbokning",
     "reserv",
     "resor",
+    "onskelatar",
+    "ljus_och_ljud",
+    "publiken",
     "forfragan",
 ]
 PLATSHALLARE = re.compile(r"\{pris:[^}]*\}")
@@ -141,9 +144,10 @@ def _fragor() -> list[dict]:
     return json.loads((INNEHALL / "fraga.json").read_text(encoding="utf-8"))
 
 
-def _om_oss() -> dict:
+def _sidans_dokument(sid_id: str) -> dict:
+    """Dokumentet med id:t i sida.json (contracts/innehallsmodell.md, `sida`)."""
     sidor = json.loads((INNEHALL / "sida.json").read_text(encoding="utf-8"))
-    return next(sida for sida in sidor if sida["id"] == "om-oss")
+    return next(sida for sida in sidor if sida["id"] == sid_id)
 
 
 def _lasbar_text(text: str) -> str:
@@ -184,12 +188,27 @@ def test_us3_s1_sidan_finns(adress: str, html_sidor: dict[str, str]) -> None:
 
 
 @pytest.mark.scenario("001", "us3_s1")
-def test_us3_s1_om_oss_innehall_finns_i_html_utan_javascript(html_sidor: dict[str, str]) -> None:
-    sida = _sida(html_sidor, OM_OSS)
+@pytest.mark.parametrize("adress", [OM_OSS, VANLIGA_FRAGOR])
+def test_us3_s1_sidans_rubrik_och_text_finns_i_html_utan_javascript(
+    adress: str, html_sidor: dict[str, str]
+) -> None:
+    """Rubriken, ingressen och sektionerna ur `sida`-dokumentet med sidans id (T335)."""
+    sida = _sida(html_sidor, adress)
+    dokument = _sidans_dokument(adress.strip("/"))
 
-    saknas = [text for text in _texter_pa_sidan(_om_oss()) if text not in sida]
+    saknas = [text for text in _texter_pa_sidan(dokument) if text not in sida]
 
     assert saknas == []
+
+
+@pytest.mark.scenario("001", "us3_s1")
+@pytest.mark.parametrize("adress", [OM_OSS, VANLIGA_FRAGOR])
+def test_us3_s1_sidans_titel_kommer_fran_sidans_dokument(
+    adress: str, html_sidor: dict[str, str]
+) -> None:
+    titel = _sidans_dokument(adress.strip("/"))["titel"]["sv"]
+
+    assert f"<title>{titel}</title>" in _sida(html_sidor, adress)
 
 
 @pytest.mark.scenario("001", "us3_s1")

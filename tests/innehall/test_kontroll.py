@@ -85,6 +85,9 @@ AMNEN_I_FR047 = [
     "avbokning",
     "reserv",
     "resor",
+    "onskelatar",
+    "ljus_och_ljud",
+    "publiken",
     "forfragan",
 ]
 
@@ -133,3 +136,26 @@ def test_us3_s7_prisplatshallaren_fylls_i_fran_prisreglerna(tmp_path: Path) -> N
     sida = _bygg_med_andrade_fragor(tmp_path, _med_svar("Grundpaketet kostar {pris:grundpaket}."))
 
     assert "Grundpaketet kostar 4 000 kr." in _text_pa_sidan(sida)
+
+
+@pytest.mark.scenario("001", "us3_s7")
+def test_us3_s7_timmarna_fylls_i_fran_prisreglerna(tmp_path: Path) -> None:
+    """Grundpaketet har 3 timmars spelning (FR-002, spec revision 13)."""
+    sida = _bygg_med_andrade_fragor(tmp_path, _med_svar("Det ingår {pris:timmar} timmar."))
+
+    assert "Det ingår 3 timmar." in _text_pa_sidan(sida)
+
+
+@pytest.mark.scenario("001", "us3_s7")
+def test_us3_s7_tillval_utan_pris_visas_som_pris_pa_forfragan(tmp_path: Path) -> None:
+    """Rökmaskinen har inget pris i prisreglerna, så svaret får `pris.pa_forfragan` i ui.toml."""
+    svar = "Rökmaskin: {pris:tillval.rokmaskin}."
+    sida = _bygg_med_andrade_fragor(tmp_path, _med_svar(svar))
+
+    assert "Rökmaskin: Pris på förfrågan." in _text_pa_sidan(sida)
+
+
+@pytest.mark.scenario("001", "us3_s7")
+def test_us3_s7_bygget_stoppas_vid_tillval_som_inte_finns(tmp_path: Path) -> None:
+    with pytest.raises(FelIInnehall, match=r"\{pris:tillval\.finns_inte\}"):
+        _bygg_med_andrade_fragor(tmp_path, _med_svar("Det kostar {pris:tillval.finns_inte}."))

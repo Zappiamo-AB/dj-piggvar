@@ -131,6 +131,9 @@ AMNEN = {
     "avbokning",
     "reserv",
     "resor",
+    "onskelatar",
+    "ljus_och_ljud",
+    "publiken",
     "forfragan",
     "ovrigt",
 }

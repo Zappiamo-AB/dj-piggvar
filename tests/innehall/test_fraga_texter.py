@@ -1,8 +1,10 @@
 """Texterna i vanliga frågor i ögonblicksbilden (T335, FR-032, FR-047, research R50).
 
 Prisuppgifter är belopp, antal timmar och andra värden som räknas fram ur prisreglerna
-(FR-032). De skrivs inte som fri text i frågor och svar. Ett belopp skrivs som platshållare,
-till exempel `{pris:grundpaket}`, som bygget fyller i från prisreglerna (research R26).
+(FR-032). De skrivs inte som fri text i frågor och svar utan som platshållare, som bygget
+fyller i från prisreglerna (research R26): ett belopp till exempel som `{pris:grundpaket}`, och
+grundpaketets timmar som `{pris:timmar} timmar` (spec revision 13). Mönstret för antal timmar
+träffar bara siffror och räkneord, så platshållaren följd av "timmar" godtas.
 """
 
 import json
@@ -17,6 +19,7 @@ FRAGOR = ROT / "tests" / "data" / "innehall" / "fraga.json"
 BELOPP = re.compile(r"\d\s*kr\b", re.IGNORECASE)
 
 # Antal timmar skrivna med siffror eller som ord, som i test_eventtyp_texter.py (R50).
+# `{pris:timmar} timmar` träffas inte, eftersom platshållaren slutar med "}".
 ORDTAL = (
     "två|tre|fyra|fem|sex|sju|åtta|nio|tio|elva|tolv|tretton|fjorton|femton|sexton|sjutton|"
     "arton|nitton|tjugo|tjugoett|tjugotvå|tjugotre|tjugofyra"

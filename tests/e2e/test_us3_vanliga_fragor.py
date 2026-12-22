@@ -29,6 +29,9 @@ AMNEN_I_FR047 = [
     "avbokning",
     "reserv",
     "resor",
+    "onskelatar",
+    "ljus_och_ljud",
+    "publiken",
     "forfragan",
 ]
 SMAL_SKARM = {"width": 390, "height": 844}
