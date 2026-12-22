@@ -101,8 +101,12 @@ class JinjaMejl:
         """Mejlet till DJ Piggvar. Ett svar går direkt till besökaren.
 
         Mejlet är skrivet så att kunden kan läsa det, eftersom DJ:ns svar citerar det (US2-14).
+        Över taket för bekräftelser säger det att kunden inte fick någon bekräftelse (FR-059).
         """
-        vy = self._vy(forfragan) | {"rubrik_dj": self._rubrik_dj(str(forfragan.referens))}
+        vy = self._vy(forfragan) | {
+            "rubrik_dj": self._rubrik_dj(str(forfragan.referens)),
+            "over_taket": forfragan.mejl_besokare == "over_taket",
+        }
         markning = f"[{self._sprak.text('mejl.markning_amne')}] " if vy["markning"] else ""
         amne = self._sprak.text(
             "mejl.amne_dj",

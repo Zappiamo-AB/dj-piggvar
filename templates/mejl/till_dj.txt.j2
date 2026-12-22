@@ -8,6 +8,10 @@
 {% endfor %}
 
 {% endif %}
+{% if v.over_taket %}
+{{ t("mejl.over_taket") }}
+
+{% endif %}
 {{ t("mejl.referens") }}: {{ v.referens }}
 {{ t("mejl.skickad") }}: {{ v.skickad }}
 

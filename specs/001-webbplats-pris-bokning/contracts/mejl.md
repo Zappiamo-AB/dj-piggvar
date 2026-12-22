@@ -39,6 +39,9 @@ Innehåll, i den här ordningen:
    eller tillval saknar pris (US2-4), med en rad per del som saknar pris: "Resa (platsen ligger
    utanför prisområdena)" och namnet på varje tillval utan pris, till exempel "Silent disco"
    och "Rökmaskin".
+1a. Raden "Ingen bekräftelse skickades till kunden, eftersom taket för bekräftelsemejl per dygn
+   var nått." när `mejl_besokare` är `over_taket` (revision 11, FR-059, US2-15), i HTML-delen
+   och i textdelen.
 2. Referensnummer och när förfrågan skickades.
 3. Kontakt: namn, privat eller företag, e-post, telefon.
 4. Fakturering, bara för företag: företagsnamn, organisationsnummer, fakturaadress,
@@ -52,6 +55,8 @@ Innehåll, i den här ordningen:
 8. Prisreglernas version, som "Priset räknat enligt prisreglerna version {version}" (US2-14).
 
 ## 2. Bekräftelse till besökaren
+
+Skickas inte när `mejl_besokare` är `over_taket` (revision 11, FR-059, US2-15).
 
 | Huvud | Värde |
 |-------|-------|
@@ -95,5 +100,9 @@ Innehåll:
 
 - SES i eu-north-1, identiteten `zappiamo.se` med DKIM, MAIL FROM `bounce.zappiamo.se`.
 - Varje mejl har ett eget statusfält och skickas högst en gång (data-model avsnitt 5).
+- Taket för bekräftelser (FR-059): API-Lambdan loggar `bekraftelsetak_natt` med
+  referensnumret för varje förfrågan över taket. Ett mätfilter på loggen ger ett larm till
+  larmämnet (research R51). SES rapporterar andelen studsar och klagomål för kontot, och ett
+  larm går innan andelarna når de nivåer där AWS granskar kontot (research R51).
 - Loggar innehåller referensnummer och SES-meddelande-id, aldrig namn, e-post eller telefon.
 - Ett sändningsfel loggas som `mejl_sandningsfel` med AWS felkod (till exempel `AccessDenied`), aldrig SES felmeddelande, eftersom det kan innehålla adresser (T257).

@@ -1,9 +1,9 @@
 """Sidorna som API:t svarar med på en förfrågan utan JavaScript (T070, T219, contracts/sajt.md).
 
-Tack-sidan visar referensnumret. Sidan för möjlig dubblett frågar om besökaren vill skicka
-förfrågan också (FR-056). Knappen "Ja" skickar formuläret igen med alla fält dolda och
-`skicka_igen` satt till den första förfrågans referens. Båda sidorna saknar egen URL och har
-därför `noindex`.
+Tack-sidan visar referensnumret, och över taket för bekräftelser att ingen bekräftelse kommer
+via mejl (FR-059). Sidan för möjlig dubblett frågar om besökaren vill skicka förfrågan också
+(FR-056). Knappen "Ja" skickar formuläret igen med alla fält dolda och `skicka_igen` satt till
+den första förfrågans referens. Båda sidorna saknar egen URL och har därför `noindex`.
 """
 
 from collections.abc import Mapping
@@ -31,9 +31,17 @@ class Dubblettfraga:
     dolda_falt: tuple[Faltpar, ...]
 
 
-def rendera_tack(miljo: Environment, sprak: Sprakfil, referens: str) -> str:
+@dataclass(frozen=True)
+class Tack:
+    """Kvittot på tack-sidan: referensen och om besökaren får en bekräftelse via mejl."""
+
+    referens: str
+    bekraftelse_skickas: bool = True
+
+
+def rendera_tack(miljo: Environment, sprak: Sprakfil, tack: Tack) -> str:
     return miljo.get_template(TACK_MALL).render(
-        meta=_meta(sprak, "tack"), referens=referens, senast_uppdaterad=None
+        meta=_meta(sprak, "tack"), tack=tack, senast_uppdaterad=None
     )
 
 

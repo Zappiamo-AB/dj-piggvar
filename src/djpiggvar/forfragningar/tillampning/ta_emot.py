@@ -4,8 +4,9 @@ Ordningen är (1) omräkning av priset, där ett ogiltigt event stoppar, (2) hon
 av dubblettnyckeln, (4) begränsningarna, (5) jämförelse med den visade summan och (6) sparande
 med nyckeln från steg 3. Efter steg 2 tas tillval som inte finns för eventtypen bort, så att de
 inte sparas (FR-060). Priset räknas en gång. En möjlig dubblett räknas inte mot
-begränsningarna (FR-056). Ett väntat utfall returneras som ett värde. Tekniska fel, som att
-räknarna inte svarar, är undantag.
+begränsningarna (FR-056). Taket för bekräftelser räknas bara i steg 6, när förfrågan sparas, och
+över taket sparas förfrågan utan bekräftelse till besökaren (FR-059). Ett väntat utfall
+returneras som ett värde. Tekniska fel, som att räknarna inte svarar, är undantag.
 """
 
 import secrets
@@ -28,6 +29,7 @@ from djpiggvar.forfragningar.tillampning.portar import (
 from djpiggvar.forfragningar.tillampning.spamskydd import (
     Avsandare,
     ar_honeypot_ifylld,
+    over_bekraftelsetaket,
     overskriden_regel,
 )
 from djpiggvar.gemensamt.tillampning.begransning import Begransning, Regel
@@ -37,10 +39,14 @@ from djpiggvar.prissattning import Faltfel, OgiltigPrisforfragan, Prisberakning,
 
 @dataclass(frozen=True)
 class Mottagen:
-    """Förfrågan är sparad, med referensen och det omräknade prisförslaget."""
+    """Förfrågan är sparad, med referensen och det omräknade prisförslaget.
+
+    `bekraftelse_skickas` är falskt när taket för bekräftelser per dygn var nått (FR-059).
+    """
 
     referens: Referens
     prisforslag: Prisforslag
+    bekraftelse_skickas: bool = True
 
 
 @dataclass(frozen=True)
@@ -163,22 +169,35 @@ def _priset_har_andrats(inskick: Inskick, prisforslag: Prisforslag) -> bool:
 
 
 def _spara(underlag: _Sparunderlag, beroenden: Beroenden) -> Mottagen | MojligDubblett:
-    """Sparar med en ny referens per försök. Krockar referensen provas en ny.
+    """Räknar förfrågan mot taket för bekräftelser och sparar den med en ny referens per
+    försök. Krockar referensen provas en ny.
 
     Pekar dubblettnyckeln på en annan förfrågan sparas inget. Efter fem krockar ges
     `ReferensKrock`. Med drygt en miljard möjliga nummer händer det i praktiken aldrig.
     """
     inskick = underlag.inskick
+    over_taket = over_bekraftelsetaket(beroenden.begransning, underlag.nu)
     for _ in range(ANTAL_FORSOK):
         referens = Referens.ny(beroenden.slump)
-        forfragan, _ = Bokningsforfragan.ta_emot(
-            referens=referens, skapad=underlag.nu, uppgifter=inskick.uppgifter, pris=underlag.pris
-        )
+        forfragan = _ny_forfragan(referens, underlag, over_taket)
         resultat = beroenden.repository.spara(
             forfragan, dubblettnyckel=underlag.dubblettnyckel, skicka_igen=inskick.skicka_igen
         )
         if isinstance(resultat, MojligDubblett):
             return resultat
         if isinstance(resultat, Sparad):
-            return Mottagen(referens=referens, prisforslag=underlag.pris.prisforslag)
+            return Mottagen(referens, underlag.pris.prisforslag, bekraftelse_skickas=not over_taket)
     raise ReferensKrock(f"Ingen ledig referens efter {ANTAL_FORSOK} försök.")
+
+
+def _ny_forfragan(
+    referens: Referens, underlag: _Sparunderlag, over_taket: bool
+) -> Bokningsforfragan:
+    """Förfrågan som ska sparas. Över taket får besökaren ingen bekräftelse (FR-059)."""
+    forfragan, _ = Bokningsforfragan.ta_emot(
+        referens=referens,
+        skapad=underlag.nu,
+        uppgifter=underlag.inskick.uppgifter,
+        pris=underlag.pris,
+    )
+    return forfragan.utan_bekraftelse() if over_taket else forfragan

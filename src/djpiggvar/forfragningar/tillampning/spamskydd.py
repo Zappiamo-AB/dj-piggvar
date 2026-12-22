@@ -3,7 +3,8 @@
 Honeypot: fältet `webbplats` är dolt för människor. Är det ifyllt svarar servern som vid ett
 lyckat inskick, men sparar och skickar inget. Begränsningar: högst 5 förfrågningar per
 IP-adress och timme, 20 per IP-adress och dygn och 3 per e-postadress och dygn. IP-adressen
-och e-postadressen sparas bara som SHA-256 i räknarna.
+och e-postadressen sparas bara som SHA-256 i räknarna. Taket för bekräftelser räknar varje
+sparad förfrågan för hela sajten (FR-059).
 """
 
 from dataclasses import dataclass
@@ -15,6 +16,10 @@ from djpiggvar.gemensamt.tillampning.begransning import Begransning, Regel, inom
 IP_TIMME = Regel("ip_timme", 5, "timme")
 IP_DYGN = Regel("ip_dygn", 20, "dygn")
 EPOST_DYGN = Regel("epost_dygn", 3, "dygn")
+BEKRAFTELSER_DYGN = Regel("bekraftelser_dygn", 30, "dygn")
+"""Taket för bekräftelser: högst 30 per dygn för hela sajten (FR-059, research R51)."""
+HELA_SAJTEN = "alla"
+"""Avsändaren som taket räknas på, samma för varje förfrågan (data-model §6)."""
 
 
 @dataclass(frozen=True)
@@ -42,3 +47,12 @@ def overskriden_regel(begransning: Begransning, avsandare: Avsandare, nu: dateti
         if not inom_gransen(begransning, regel, varde, nu):
             return regel
     return None
+
+
+def over_bekraftelsetaket(begransning: Begransning, nu: datetime) -> bool:
+    """Räknar en sparad förfrågan mot taket för bekräftelser och svarar om den är över taket.
+
+    Över taket stoppas inget. Förfrågan sparas, men besökaren får ingen bekräftelse (FR-059).
+    Kastar RaknarenSvararInte om räknarna inte går att nå.
+    """
+    return not inom_gransen(begransning, BEKRAFTELSER_DYGN, HELA_SAJTEN, nu)

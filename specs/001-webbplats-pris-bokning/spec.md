@@ -5,7 +5,7 @@
 **Created**: 2026-12-11
 
 **Status**: Approved, revision 12 (2026-12-22, godkänns med merge av PR:en för T326).
-Revision 10 2026-12-21 (PR #152), revision 9 2026-12-19, revision 8 2026-12-18 (PR #135), revision 7 godkändes 2026-12-18 (PR #132), revision 6 godkändes 2026-12-17 (PR #127), revision 5 2026-12-15 (PR #113), revision 4 2026-12-13 (PR #80), revision 3 2026-12-13, revision 2 2026-12-12 och
+Revision 11 2026-12-21 (PR #165), revision 10 2026-12-21 (PR #152), revision 9 2026-12-19, revision 8 2026-12-18 (PR #135), revision 7 godkändes 2026-12-18 (PR #132), revision 6 godkändes 2026-12-17 (PR #127), revision 5 2026-12-15 (PR #113), revision 4 2026-12-13 (PR #80), revision 3 2026-12-13, revision 2 2026-12-12 och
 revision 1 2026-12-11.
 
 **Input**: User description: "Webbplats för DJ Piggvar på djpiggvar.zappiamo.se där besökaren får ett
@@ -32,6 +32,7 @@ DJ-verksamhet."
 | 8 | 2026-12-18 | Ägarens beslut efter demon av bokningen: tillvalet rökmaskin utan pris (ändrad FR-004, ny US1-13), svarstiden "oftast inom 1–3 dagar" (ändrad FR-049), ingen förvald eventtyp på Pris och boka (ny US1-11), text och foto för tillvalen i kalkylatorn (US1-12, FR-050) och webbläsarens bakåtknapp i formulärets steg (ny US2-13). Besluten står i research R40 |
 | 9 | 2026-12-19 | Ägarens beslut efter testbokningen i produktion: DJ:ns svar citerar DJ-mejlet, så kunden läser det. Märkningen för pris som saknas skrivs för kunden, i rutan och i ämnet (ändrad US2-4 och FR-015), och DJ-mejlet är ett original att citera, med en rubrik och utan ord som bara är för DJ:n (ny US2-14, ändrad FR-015). Besluten står i research R41 |
 | 10 | 2026-12-21 | Ägarens beslut i PR #152: fri text i innehållet får nämna tillvalen och vad grundpaketet innehåller, men inga belopp, antal timmar eller andra uppgifter som räknas fram ur prisreglerna (ändrad FR-032 och kantfallet om pris i fri text). Beslutet står i research R50 |
+| 11 | 2026-12-21 | Ägarens beslut om ett tak för bekräftelsemejlen (T311): högst 30 bekräftelser per dygn för hela sajten. En förfrågan över taket sparas och DJ Piggvar får sitt mejl, men besökaren får ingen bekräftelse via mejl och ser det på skärmen. DJ-mejlet säger att bekräftelsen inte skickades, och ett larm går när taket nås (ny FR-059 och US2-15). Beslutet står i research R51 |
 | 12 | 2026-12-22 | Ägarens beslut 2026-12-21 och 2026-12-22: prisreglerna kan skilja sig mellan eventtyper. För klubb finns inga tillval, eftersom klubben har egen utrustning, och grundpaketet omfattar DJ och 3 timmars spelning utan DJ-bänk, till samma pris. Resekostnaden är zonens, utan frakt av utrustning (ändrad FR-002, FR-006 och FR-011, ny FR-060, US1-14, US1-15 och US2-16, nytt kantfall). Beslutet står i research R52 |
 
 ## User Scenarios & Testing *(mandatory)*
@@ -174,6 +175,13 @@ fram med korrekt innehåll och att förfrågan finns sparad.
     för DJ:n: resezonen står som "Prisområde", besökarens meddelande står under "Meddelande"
     och prisreglernas version står som "Priset räknat enligt prisreglerna version X". Rubriken
     visar var förfrågan slutar och dialogen börjar i tråden.
+15. *(Ny i revision 11.)* **Given** 30 förfrågningar har sparats under samma dygn, **When**
+    ytterligare en giltig förfrågan skickas samma dygn, **Then** sparas den, och besökaren ser
+    referensnumret och texten "Förfrågan är skickad, men vi kan inte skicka någon bekräftelse
+    via mejl just nu. Spara referensnumret. DJ Piggvar svarar som vanligt." Besökaren får inget
+    mejl. DJ Piggvar får sitt mejl, och det har raden "Ingen bekräftelse skickades till kunden,
+    eftersom taket för bekräftelsemejl per dygn var nått." Ett larm går till driften. Nästa dygn
+    får besökarna bekräftelser igen.
 16. *(Ny i revision 12.)* **Given** besökaren har valt eventtypen klubb, **When** besökaren
     fyller i och skickar förfrågan, med eller utan JavaScript, **Then** innehåller formuläret,
     bekräftelsen och båda mejlen inga tillval, grundpaketet anges utan DJ-bänk och beloppen är
@@ -406,6 +414,11 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
 - **FR-018**: Systemet MÅSTE avvisa automatiserade spamutskick och begränsa antalet förfrågningar
   per avsändare och tidsperiod.
 - **FR-019**: Sparade förfrågningar MÅSTE raderas automatiskt 12 månader efter eventdatumet.
+- **FR-059** *(ny 2026-12-21, revision 11)*: Systemet MÅSTE skicka högst 30 bekräftelsemejl
+  per dygn, räknat för hela sajten. En förfrågan över taket MÅSTE ändå sparas och mejlas till
+  DJ Piggvar, med en rad om att bekräftelsen inte skickades, och besökaren MÅSTE se på skärmen
+  att ingen bekräftelse kommer via mejl (US2-15). Driften MÅSTE larmas när taket nås. Taket
+  räknar bara förfrågningar som sparas, inte de som stoppas av FR-018 eller FR-056.
 
 **Innehåll, hittbarhet och anpassningsbarhet**
 

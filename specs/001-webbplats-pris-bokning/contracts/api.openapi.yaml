@@ -249,10 +249,11 @@ components:
             skicka_igen: { type: string, pattern: '^DP-[0-9A-HJKMNP-TV-Z]{6}$', description: 'Revision 4, FR-056. Referensen i frågan om möjlig dubblett som besökaren har svarat ja på. Förfrågan sparas bara om dubblettnyckeln fortfarande pekar på den referensen, annars blir svaret en ny fråga (research R5)' }
     Kvitto:
       type: object
-      required: [referens, prisforslag]
+      required: [referens, prisforslag, bekraftelse_skickas]
       properties:
         referens: { type: string, pattern: '^DP-[0-9A-HJKMNP-TV-Z]{6}$', example: DP-7K3M9Q }
         prisforslag: { $ref: '#/components/schemas/Prisforslag' }
+        bekraftelse_skickas: { type: boolean, description: 'Revision 11, FR-059. Falskt när taket för bekräftelser per dygn var nått: förfrågan är sparad, men besökaren får ingen bekräftelse via mejl (US2-15). Sant vid honeypot' }
     PrisAndrat:
       type: object
       required: [orsak, meddelande, prisforslag]

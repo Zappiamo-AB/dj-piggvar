@@ -5,7 +5,7 @@ invarianterna i data-model §5a. Invarianter som alltid gäller, även när en s
 läses tillbaka, kontrolleras också när objektet skapas.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 from typing import TYPE_CHECKING, Literal
 from zoneinfo import ZoneInfo
@@ -23,7 +23,8 @@ if TYPE_CHECKING:
     # Bara för typkontrollen. Domänen importerar inte Prissättning när koden körs.
     from djpiggvar.prissattning import Prisforfragan, Prisforslag
 
-Mejlstatus = Literal["vantar", "skickat", "misslyckat"]
+Mejlstatus = Literal["vantar", "skickat", "misslyckat", "over_taket"]
+"""`over_taket`: taket för bekräftelser per dygn var nått, och mejlet skickas aldrig (FR-059)."""
 
 STOCKHOLM = ZoneInfo("Europe/Stockholm")
 
@@ -116,3 +117,8 @@ class Bokningsforfragan:
             radera_efter=raderingstid(uppgifter.event.datum),
         )
         return forfragan, ForfraganMottagen(referens=referens, tidpunkt=skapad)
+
+    def utan_bekraftelse(self) -> "Bokningsforfragan":
+        """Samma förfrågan, men besökaren får ingen bekräftelse via mejl, eftersom taket för
+        bekräftelser per dygn var nått när den togs emot (invariant 5, FR-059)."""
+        return replace(self, mejl_besokare="over_taket")

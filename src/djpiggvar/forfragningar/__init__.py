@@ -40,6 +40,7 @@ from djpiggvar.forfragningar.tillampning.portar import (
     Utskicksstatus,
 )
 from djpiggvar.forfragningar.tillampning.spamskydd import (
+    BEKRAFTELSER_DYGN,
     EPOST_DYGN,
     IP_DYGN,
     IP_TIMME,
@@ -59,6 +60,7 @@ from djpiggvar.forfragningar.tillampning.ta_emot import (
 )
 
 __all__ = [
+    "BEKRAFTELSER_DYGN",
     "DUBBLETT_TTL_SEKUNDER",
     "EPOST_DYGN",
     "FALTREGLER",

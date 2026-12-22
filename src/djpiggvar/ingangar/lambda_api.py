@@ -9,6 +9,7 @@ i minnet, vilket den lokala servern och testerna använder. Anrop som inte komme
 """
 
 import hmac
+import logging
 import os
 from collections.abc import Callable, Mapping
 from dataclasses import asdict
@@ -211,13 +212,14 @@ def _svar_pa_utfall(
 ) -> dict[str, Any]:
     """Svaret på användningsfallets utfall."""
     if isinstance(utfall, Mottagen):
-        logga("forfragan_mottagen", referens=utfall.referens.varde)
-        return _kvitto(forfragan, utfall.referens, utfall.prisforslag)
+        _logga_mottagen(utfall)
+        tack = forfragan_sidor.Tack(utfall.referens.varde, utfall.bekraftelse_skickas)
+        return _kvitto(forfragan, tack, utfall.prisforslag)
     if isinstance(utfall, OgiltigtEvent):
         return _valideringsfel(forfragan, data, utfall.fel)
     if isinstance(utfall, HoneypotIfylld):
         logga("honeypot")
-        return _kvitto(forfragan, Referens.ny(), utfall.prisforslag)
+        return _kvitto(forfragan, forfragan_sidor.Tack(Referens.ny().varde), utfall.prisforslag)
     if isinstance(utfall, MojligDubblett):
         logga("mojlig_dubblett", referens=utfall.referens.varde)
         return _mojlig_dubblett(forfragan, data, utfall)
@@ -228,11 +230,30 @@ def _svar_pa_utfall(
     return _allmant_fel(forfragan, 429, "fel.for_manga_forfragningar")
 
 
-def _kvitto(forfragan: HttpForfragan, referens: Referens, forslag: Prisforslag) -> dict[str, Any]:
-    """201. Vid honeypot är referensen nyskapad och sparas inte (ägarens beslut 2026-12-13)."""
+def _logga_mottagen(mottagen: Mottagen) -> None:
+    """Över taket för bekräftelser loggas också `bekraftelsetak_natt`, som larmet bygger på
+    (contracts/mejl.md, Leverans)."""
+    referens = mottagen.referens.varde
+    logga("forfragan_mottagen", referens=referens)
+    if not mottagen.bekraftelse_skickas:
+        logga("bekraftelsetak_natt", logging.WARNING, referens=referens)
+
+
+def _kvitto(
+    forfragan: HttpForfragan, tack: forfragan_sidor.Tack, forslag: Prisforslag
+) -> dict[str, Any]:
+    """201. Vid honeypot är referensen nyskapad och sparas inte (ägarens beslut 2026-12-13), och
+    kvittot säger att bekräftelsen skickas (contracts/api.openapi.yaml, Kvitto)."""
     if forfragan.vill_ha_html:
-        return html_svar(201, forfragan_sidor.rendera_tack(_sidmiljo(), _sprak(), referens.varde))
-    return json_svar(201, {"referens": referens.varde, "prisforslag": _som_json(forslag)})
+        return html_svar(201, forfragan_sidor.rendera_tack(_sidmiljo(), _sprak(), tack))
+    return json_svar(
+        201,
+        {
+            "referens": tack.referens,
+            "prisforslag": _som_json(forslag),
+            "bekraftelse_skickas": tack.bekraftelse_skickas,
+        },
+    )
 
 
 def _mojlig_dubblett(
