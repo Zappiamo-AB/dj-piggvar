@@ -75,6 +75,8 @@ VARDAR = (
 )
 CODESCENE_VARD = "api.codescene.io"
 CODESCENE_CACHE = "$HOME/Library/Caches/codehealth-mcp"  # nono byter ut $HOME
+# Webbläsarna som Playwright har installerat. Utan läsrätt startar de inte i sandlådan (T207).
+PLAYWRIGHTS_WEBBLASARE = "$HOME/Library/Caches/ms-playwright"  # nono byter ut $HOME
 # Bara verktygen som granskar kod. En session ska inte kunna logga in, logga ut eller ändra
 # reglerna för kodhälsa.
 CODESCENE_VERKTYG = (
@@ -279,7 +281,7 @@ def github_anrop() -> list[dict[str, str]]:
 
 def _lasbart(session: Session) -> list[str]:
     extra = [CODESCENE_CACHE] if session.codescene_token else []
-    return [session.klon, *extra]
+    return [session.klon, PLAYWRIGHTS_WEBBLASARE, *extra]
 
 
 def _vardar(session: Session) -> list[str]:
