@@ -84,8 +84,8 @@ platshållare, och tillval som inte finns i prisreglerna, ger **fel**.
 Svarstiden och F-skatten skrivs inte heller som fri text, utan som platshållare (T339, ägarens
 beslut 2026-12-22):
 
-- `{kontakt:svarstid}` ger svarstiden, till exempel "1–3 dagar", från en nyckel i
-  `content/sv/ui.toml` som bara har intervallet. Meningarna om svarstiden i prisräknaren
+- `{kontakt:svarstid}` ger svarstiden, till exempel "1–3 dagar", från nyckeln
+  `kontakt.svarstid` i `content/sv/ui.toml`, som bara har intervallet. Meningarna om svarstiden i prisräknaren
   (`forfragan.svarstid`) och i mejlet (`mejl.svarstid`) byggs av samma nyckel, så att svarstiden
   står på ett enda ställe.
 - `{foretag:f_skatt}` ger meningen "Zappiamo AB är godkänt för F-skatt.", med bolagsnamnet
