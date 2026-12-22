@@ -1006,6 +1006,16 @@ för end-to-end utgick från `python-dev`, som sessionens.
 Ägarens beslut 2026-12-22: Chromium och Firefox körs i sandlådan, och WebKit läses från CI
 som tidigare. `make e2e` får ett sätt att välja webbläsare. Byggt i T207.
 
+*Prov med profilen från grenen* (2026-12-23, före merge, eftersom en riktig start skapar
+profilen från klonen av `main`): profilen från `scripts/agentprofil.py` utan inloggningarna
+till GitHub och Anthropic, körd med `nono run --allow-cwd` som `agent/start.sh` gör, och
+`make e2e` i worktreen. Först nekades alla webbläsare att starta (`spawn EPERM`), eftersom
+profilen inte kunde läsa `$HOME/Library/Caches/ms-playwright`, där Playwright har
+installerat dem. Katalogen är läsbar sedan dess, inte skrivbar. Då gick 187 av 188 tester
+igenom, och WebKit valdes bort. Det som fallerade,
+`test_us2_s9_nej_behaller_den_forsta_med_javascript[chromium]`, gick igenom tre gånger av
+tre när det kördes ensamt i sandlådan.
+
 - *CodeScene*: `cs` är byggt med GraalVM (Java), och dess HTTP-klient använder varken
   `HTTPS_PROXY` eller Javas `-Dhttps.proxyHost`. Den ansluter alltid direkt och nekas.
   nonos kommandopolicy (`command_policies`) fungerar på macOS: `cs` körs i en egen sandlåda
