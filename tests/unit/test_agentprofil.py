@@ -412,3 +412,118 @@ def test_monstret_for_sprakvariabler_slapper_inte_in_tjanstekontots_token() -> N
     assert _poster_som_slapper_in("LC_ALL", profil) == ["LC_*"]
     for namn in TJANSTEKONTOTS_VARIABLER:
         assert "LC_*" not in _poster_som_slapper_in(namn, profil)
+
+
+# End-to-end i sandlådan (T207, research R34, *End-to-end och CodeScene i sandlådan*).
+# Chromium och Firefox körs i sandlådan, WebKit läses från CI.
+
+CHROMIUMS_MACH_NAMN = "org.chromium.Chromium.MachPortRendezvousServer."
+FIREFOX_MACH_NAMN = ("org.mozilla.machname.", "Mozilla_")
+FIREFOX_INSTALLNINGAR = "org.mozilla.nightlyunofficial"
+FIREFOX_INRE_SANDLADOR = (
+    "MOZ_DISABLE_CONTENT_SANDBOX",
+    "MOZ_DISABLE_GMP_SANDBOX",
+    "MOZ_DISABLE_RDD_SANDBOX",
+    "MOZ_DISABLE_SOCKET_PROCESS_SANDBOX",
+    "MOZ_DISABLE_UTILITY_SANDBOX",
+)
+
+
+def _seatbelt() -> list[str]:
+    regler = _profil()["unsafe_macos_seatbelt_rules"]
+    assert isinstance(regler, list)
+    return regler
+
+
+def _satta_variabler() -> dict[str, str]:
+    miljo = _profil()["environment"]
+    assert isinstance(miljo, dict)
+    return miljo["set_vars"]
+
+
+def _oppna_portar() -> list[int]:
+    natverk = _profil()["network"]
+    assert isinstance(natverk, dict)
+    return natverk["open_port"]
+
+
+def _katalogposten_application_support() -> str:
+    """Ägarens riktiga hemkatalog, som sandlådan ärver i HOME, inte sessionens egen katalog."""
+    return f"{Path.home()}/Library/Application Support"
+
+
+def test_testservern_far_en_fast_port_som_sessionen_ser() -> None:
+    """Testservern nekas att lyssna på en ledig port. Port 0 går inte att ange i nono."""
+    port = int(_satta_variabler()["DJPIGGVAR_E2E_PORT"])
+    assert port > 0
+    assert _oppna_portar() == [port]
+
+
+def test_make_e2e_i_sessionen_hoppar_over_webkit() -> None:
+    assert _satta_variabler()["E2E_URVAL"] == "not webkit"
+
+
+@pytest.mark.parametrize("namn", FIREFOX_INRE_SANDLADOR)
+def test_firefox_inre_sandlada_ar_avstangd(namn: str) -> None:
+    """Firefox lägger sina processer i en inre sandlåda, och det nekas inuti nonos."""
+    assert _satta_variabler()[namn] == "1"
+
+
+@pytest.mark.parametrize("operation", ["mach-register", "mach-lookup"])
+def test_chromium_far_registrera_och_sla_upp_sin_egen_tjanst(operation: str) -> None:
+    regel = f'(allow {operation} (global-name-prefix "{CHROMIUMS_MACH_NAMN}"))'
+    assert regel in _seatbelt()
+
+
+@pytest.mark.parametrize("operation", ["mach-register", "mach-lookup"])
+@pytest.mark.parametrize("prefix", FIREFOX_MACH_NAMN)
+def test_firefox_far_registrera_och_sla_upp_sina_mach_namn(operation: str, prefix: str) -> None:
+    assert f'(allow {operation} (global-name-prefix "{prefix}"))' in _seatbelt()
+
+
+def test_firefox_far_lasa_sin_egen_installningsdoman() -> None:
+    regel = f'(allow user-preference-read (preference-domain "{FIREFOX_INSTALLNINGAR}"))'
+    assert regel in _seatbelt()
+
+
+def _regler_om_application_support() -> list[str]:
+    return [regel for regel in _seatbelt() if "Application Support" in regel]
+
+
+def test_firefox_far_lasa_katalogposten_application_support() -> None:
+    literal = f'(literal "{_katalogposten_application_support()}")'
+    regler = _regler_om_application_support()
+    assert len(regler) == 1, regler
+    assert regler[0].startswith("(allow file-read")
+    assert literal in regler[0]
+
+
+def test_firefox_far_inte_lasa_innehallet_i_application_support() -> None:
+    """Bara katalogposten: en regel för underträdet eller ett mönster skulle ge innehållet."""
+    regler = _regler_om_application_support()
+    assert regler
+    for regel in regler:
+        assert "(subpath" not in regel
+        assert "(regex" not in regel
+        assert "(prefix" not in regel
+
+
+def test_katalogposten_galler_agarens_hemkatalog_inte_sessionens() -> None:
+    regler = _regler_om_application_support()
+    assert regler
+    for regel in regler:
+        assert HEM not in regel
+
+
+def test_webblasarnas_regler_star_efter_skrivskydden() -> None:
+    skydden = _regler()
+    regler = _seatbelt()
+    assert regler[: len(skydden)] == skydden
+    assert len(regler) > len(skydden)
+
+
+@pytest.mark.parametrize("namn", ["webkit", "launchservicesd"])
+def test_inga_regler_for_webkit(namn: str) -> None:
+    """WebKit läses från CI. Dess regler skulle öppna ägarens kataloger och systemtjänster."""
+    for regel in _seatbelt():
+        assert namn not in regel.lower()
