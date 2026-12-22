@@ -565,6 +565,9 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   tillval och ignorera tillval som ändå skickas (FR-001, principen att priset alltid räknas om
   på servern), och prisförslaget visar då att tillval inte ingår för klubb. Resekostnaden är
   zonens enligt FR-007 utan frakt av utrustning. Formuläret MÅSTE fungera utan JavaScript.
+  Utan JavaScript kan den statiska sidan inte dölja tillvalen när besökaren väljer klubb.
+  Servern ignorerar dem då, och sidan som servern svarar med visar inga tillval utan
+  meddelandet i US1-15.
   Länken i FR-057 och eventsidan för klubb (US3-4) ger samma beteende.
 
 ### Key Entities
