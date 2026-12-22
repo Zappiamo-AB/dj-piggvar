@@ -305,7 +305,7 @@ tjänstekonto som når mindre:
   ägaren minns, och kontots sida i 1Password visade *Last used: today*. Läsningarna syns
   alltså på kontot. Gränserna för antal anrop och aktivitetsloggen är inte lästa. Det står
   i issue #85 och tas om en start börjar svara 429 från 1Password.
-- *Inte flyttat*: CodeScenes token. Raden `DJPIGGVAR_CODESCENE_TOKEN` är tom tills T208.
+- *Inte flyttat*: CodeScenes token. Raden `DJPIGGVAR_CODESCENE_TOKEN` är tom (T208 avböjd 2026-12-22).
 - *Inte prövat*: flaggan `--tjanstekonto-ur-miljon` i en riktig start. Felvägen (flaggan
   utan variabel) är prövad.
 - *Efter förgranskningen av #91*: `op signout` körs också med flaggan, eftersom ägaren kan
@@ -512,10 +512,12 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
 - *Den riktiga profilen*: skrivning nekas i `.claude/`, `agent/`, skyddsskripten och klonen.
   Inställningsfilen, sessionens profil, `op` och `orca` går inte att nå. Sessionen körs utan
   MCP-servrar, alltså också utan anslutningarna från claude.ai (se *Efter merge av #69*).
-  CodeScene-MCP:n kommer tillbaka först med T208.
+  CodeScene-MCP:n kommer inte tillbaka (T208 avböjd 2026-12-22, se *End-to-end och
+  CodeScene i sandlådan*).
 - *End-to-end går inte i sandlådan*: Chromium nekas att registrera sin Mach-tjänst, och
   testservern nekas att lyssna på en port. En session kör `make check` och läser end-to-end
-  från CI (T207).
+  från CI (T207). Sedan T207 går Chromium och Firefox i sandlådan, se *End-to-end och
+  CodeScene i sandlådan*.
 - *Efter merge av #69* (prövat 2026-12-13 med skripten från `main`):
   - En riktig start från klonen: sessionen körde `git fetch origin main` och `gh api` genom
     proxyn utan fel, och git-identiteten var `dj-piggvar-agent[bot]`. Felet med `git fetch`
@@ -545,8 +547,9 @@ proxy för åtkomsten till GitHub, listan över skyddade filer i punkt 3 gäller
   kontroll (`cs conn-check`) säger att servern inte går att nå, och proxyn såg inget anrop.
   Att öppna för direkta anslutningar vore att släppa nätverkslistan, eftersom Seatbelt inte
   kan välja värd. Raden för CodeScene i inställningsfilen lämnas därför tom, och bara
-  kontrollen i CI fångar kodhälsan i en autonom session. T208 utreder om just `cs` kan få en
-  egen sandlåda med eget nätverk (nonos `command_policies`), medan sessionen behåller listan.
+  kontrollen i CI fångar kodhälsan i en autonom session. T208 prövade en egen sandlåda för
+  just `cs` med eget nätverk (nonos `command_policies`) och avböjdes, se *End-to-end och
+  CodeScene i sandlådan*.
 - *Worktreen är inte en gräns mot ägaren*: allt i worktreen kan en session ha skrivit,
   också `Makefile`, tester och `.venv`. Kör inte kod från en autonom sessions worktree
   utanför sandlådan förrän PR:en är granskad.
@@ -922,7 +925,7 @@ uppgifter i `tasks.md` eller som kända rester här.
     sandlådan förrän PR:en är granskad.
   - 1Password-appens inloggning gäller hela kontot medan proxyn läser. Tjänstekontot (T211)
     begränsar läsningen till ett valv.
-  - CodeScenes token i sandlådan (T208) och e2e i sandlådan (T207) är egna uppgifter.
+  - CodeScene körs inte i sandlådan (T208 avböjd), och WebKit läses från CI (T207).
   - Skrivskydden bygger på Seatbelt och gäller bara macOS.
   - Hooken ser bara anropet: ett skript som sessionen skriver och kör, en heredoc, `git
     apply`, sökvägar på standard in och kommentarer i kommandon prövas inte.
@@ -971,6 +974,55 @@ session inte heller kan lägga dit något: `mkdir` nekades med "Operation not pe
 `~/Library/Python` (användarens katalog för `/usr/bin/python3`) och i `~/.local/lib`, och
 `touch` av en fil direkt i hemkatalogen nekades också. Flaggorna är därför ett andra lager,
 mot en `PYTHONPATH` eller ett paket som ägaren själv har i sin miljö.
+
+**End-to-end och CodeScene i sandlådan** (T207, T208, 2026-12-22, nono 0.84.0, macOS):
+huvudagenten prövade med små profiler utanför agentens klon, utan en riktig session. Profilen
+för end-to-end utgick från `python-dev`, som sessionens.
+
+- *Porten*: testservern nekas att lyssna, eftersom den tar en ledig port. Med nonos
+  `open_port` och en fast port lyssnar den, och webbläsarna når den. Port 0 går inte att
+  ange.
+- *Chromium*: nekas `bootstrap_check_in` för
+  `org.chromium.Chromium.MachPortRendezvousServer.<pid>`. Två regler räcker:
+  `mach-register` och `mach-lookup` med `global-name-prefix` för det namnet. Chromium
+  registrerar och slår då bara upp sin egen tjänst.
+- *Firefox*: hittar först inte sin profilkatalog, eftersom den läser katalogposten
+  `~/Library/Application Support`. Det räcker att den posten är läsbar (`literal`, inte
+  innehållet), att Firefox får läsa sin egen inställningsdomän
+  (`org.mozilla.nightlyunofficial`) och att den får registrera och slå upp Mach-namn som
+  börjar med `org.mozilla.machname.` och `Mozilla_`. Innehållsprocessen kraschar ändå,
+  eftersom Firefox lägger sina egna processer i en inre sandlåda, och det nekas inuti nonos.
+  Med `MOZ_DISABLE_CONTENT_SANDBOX`, `MOZ_DISABLE_GMP_SANDBOX`, `MOZ_DISABLE_RDD_SANDBOX`,
+  `MOZ_DISABLE_SOCKET_PROCESS_SANDBOX` och `MOZ_DISABLE_UTILITY_SANDBOX` satta till 1
+  fungerar Firefox. nonos sandlåda är fortfarande den yttre gränsen, och sidorna är sajtens
+  egna.
+- *WebKit*: behöver skrivrätt i `~/Library/WebKit/org.webkit.Playwright` och
+  `~/Library/Caches/org.webkit.Playwright`, som delas med ägarens egna körningar, och att
+  få skapa sandlådetillägg för och slå upp fyra systemtjänster, bland dem
+  `com.apple.coreservices.launchservicesd`. Utan någon av delarna startar WebKit inte. Ett
+  försök att starta ett program med `open -a` nekades också med de reglerna, men ett nekat
+  försök visar inte att vägen är stängd.
+
+Ägarens beslut 2026-12-22: Chromium och Firefox körs i sandlådan, och WebKit läses från CI
+som tidigare. `make e2e` får ett sätt att välja webbläsare. Byggt i T207.
+
+- *CodeScene*: `cs` är byggt med GraalVM (Java), och dess HTTP-klient använder varken
+  `HTTPS_PROXY` eller Javas `-Dhttps.proxyHost`. Den ansluter alltid direkt och nekas.
+  nonos kommandopolicy (`command_policies`) fungerar på macOS: `cs` körs i en egen sandlåda
+  med `network.allow_all`, och servern svarar, medan en direkt anslutning från sessionen
+  nekas. Bara variablerna i kommandots `allow_vars` når `cs`, så `CS_ONPREM_URL` och
+  `CS_CLOUD_API_URL` från sessionen kommer inte fram. MCP:n startar `cs` med full sökväg
+  (`review --output-format=json <fil>`), och det nekas när kommandot är bundet till en
+  sandlåda. `CS_CLI_PATH` satt till nonos shim för `cs` löser det. Men `cs` tar emot Javas
+  `-D` var som helst bland argumenten, också efter `--`, och med
+  `-Djdk.net.hosts.file=<fil i worktreen>` gick namnuppslagningen att styra om. nonos regler
+  för argument jämför bara hela argument (`exact`, `prefix`, `contains`), så det skulle
+  behövas en vakt i klonen som släpper igenom bara MCP:ns egna former. Utan den blir `cs`
+  med fritt nätverk en väg ut förbi nätverkslistan.
+
+Ägarens beslut 2026-12-22: T208 byggs inte. Kontrollen av kodhälsan i CI tar försumbar tid,
+och argumentvakten är inte värd att förvalta för den vinsten. `DJPIGGVAR_CODESCENE_TOKEN`
+förblir tom, och en autonom session rättar kodhälsan efter kontrollen i CI.
 
 **Källa**: Claude Codes dokumentation om hooks, inställningar, behörigheter och
 behörighetslägen (`code.claude.com/docs/en/hooks`, `/settings`, `/permissions`,

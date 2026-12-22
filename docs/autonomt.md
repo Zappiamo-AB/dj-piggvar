@@ -67,8 +67,9 @@ lägger på dem utanför sandlådan.
      felet att den saknas i inställningarna (`scripts/agentstart.py`, T210). Starten vägrar
      också en worktree eller en sessionskatalog vars sökväg har en radbrytning, eftersom
      `agent/start.sh` läser skriptets svar en rad i taget.
-   - `DJPIGGVAR_CODESCENE_TOKEN`: lämnas tom tills vidare. CodeScene-MCP:n fungerar inte i
-     sandlådan ännu (T208), och en token här syns i sandlådans miljö utan att göra nytta.
+   - `DJPIGGVAR_CODESCENE_TOKEN`: lämnas tom. CodeScene-MCP:n körs inte i sandlådan (T208
+     avböjd 2026-12-22, research R34), och en token här syns i sandlådans miljö utan att
+     göra nytta.
    - `DJPIGGVAR_TJANSTEKONTO`: token för tjänstekontot i 1Password som bara har läsrätt
      till agentens valv, där nyckeln och Claude-token ligger (T211, `docs/drift.md` §3).
      Token ligger i ett annat valv än agentens, så att tjänstekontot inte kan läsa sin egen
@@ -361,7 +362,7 @@ ombaserar utanför sandlådan.
 - **Inga MCP-servrar.** Sessionen startas utan projektets `.mcp.json`, eftersom den enda
   servern där är CodeScene.
 - **CodeScene-MCP:n går inte i sandlådan.** Dess verktyg kontrollerar licensen utan att
-  använda proxyn (T208). En session kan inte köra `code_health_review` före commit och
+  använda proxyn. En egen sandlåda för verktyget prövades och avböjdes (T208, research R34). En session kan inte köra `code_health_review` före commit och
   rättar kodhälsan efter kontrollen i CI.
 - **Rollernas hooks kräver att huvudklonen är betrodd.** Claude Code räknar rollernas
   definitioner som komna från huvudklonen och hoppar över deras hooks, utan annat besked än
