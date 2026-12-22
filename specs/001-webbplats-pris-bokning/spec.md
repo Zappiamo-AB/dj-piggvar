@@ -35,6 +35,7 @@ DJ-verksamhet."
 | 11 | 2026-12-21 | Ägarens beslut om ett tak för bekräftelsemejlen (T311): högst 30 bekräftelser per dygn för hela sajten. En förfrågan över taket sparas och DJ Piggvar får sitt mejl, men besökaren får ingen bekräftelse via mejl och ser det på skärmen. DJ-mejlet säger att bekräftelsen inte skickades, och ett larm går när taket nås (ny FR-059 och US2-15). Beslutet står i research R51 |
 | 12 | 2026-12-21 | Ägarens beslut i issue #18: DJ till klubb har inga tillval, eftersom klubben har egen utrustning. Grundpaketet för klubb är DJ och 4 timmars spelning utan DJ-bänk för samma pris, och resan kostar 500 kr exkl. moms utanför Linköpings, Göteborgs och Mölndals kommun inom prisområdena (ändrade FR-002, FR-003, FR-006, FR-007 och FR-022, ny FR-060, US1-14–US1-18 och US2-16). Besluten står i research R52 |
 | 13 | 2026-12-22 | Ägarens beslut i dialogen om skiva B (T335, T336, T338): Vanliga frågor besvarar också gästernas önskelåtar, ljus och ljud och hur DJ:n läser av publiken (ändrad FR-047, benchmark mot partystockholm.se). Platshållaren `{pris:timmar}` ger grundpaketets timmar, och ett tillval utan pris ger texten för pris på förfrågan, med liten bokstav mitt i meningen (FR-032, research R26) |
+| 14 | 2026-12-22 | Ägarens beslut i dialogen om T142: på en skärm smalare än 720 px ligger huvudmenyn bakom en menyknapp som fungerar utan JavaScript, och knappen till prisräknaren syns hela tiden (ny US3-12). Menyknappens text är "Meny" |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -236,6 +237,9 @@ data och prestandamätning, och kontrollera att `llms.txt` och sitemap listar al
 11. *(Ny i revision 7.)* **Given** en besökare som använder tangentbordet på Pris och boka,
    **When** besökaren går till nästa steg med Fortsätt eller skickar förfrågan, **Then** har
    rubriken i det nya steget, eller kvittot, fokus och syns med fokusringen.
+12. *(Ny i revision 14.)* **Given** vilken sida som helst på en skärm smalare än 720 px,
+   **When** besökaren öppnar menyknappen, även utan JavaScript, **Then** visas länkarna till
+   alla sidor i huvudmenyn, och knappen till prisräknaren syns hela tiden.
 
 ---
 
