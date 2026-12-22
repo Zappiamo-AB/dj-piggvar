@@ -13,11 +13,11 @@ platshållare som fylls i när sidan byggs:
   Är företaget inte godkänt för F-skatt stoppas bygget
 
 Platshållarna får stå i frågor, svar, textfälten i sidor och eventtyper och i tillvalstexternas
-beskrivning. Längdgränserna gäller texten efter ifyllningen. En okänd
-platshållare, eller ett tillval som inte finns i prisreglerna, stoppar bygget. Det gör också
-något som liknar en platshållare och står kvar efter ifyllningen, till exempel utan avslutande
-klammer, med versaler, med mellanslag eller med punkt i stället för kolon, så att det inte
-publiceras som rå text.
+beskrivning. Längdgränserna gäller texten efter ifyllningen. En okänd platshållare, också en
+med en okänd sort som `{pirs:grundpaket}`, eller ett tillval som inte finns i prisreglerna,
+stoppar bygget. Det gör också något som liknar en platshållare och står kvar efter
+ifyllningen, till exempel utan avslutande klammer, med versaler, med mellanslag eller med punkt
+i stället för kolon, så att det inte publiceras som rå text.
 """
 
 import re
@@ -32,7 +32,9 @@ from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
 from djpiggvar.innehall import Eventtyp, FelIInnehall, Fraga, Sektion, Sida, Text, Tillvalstext
 from djpiggvar.prissattning import Prisregler
 
-PLATSHALLARE = re.compile(r"\{(pris|kontakt|foretag):([^{}]*)\}")
+PLATSHALLARE = re.compile(r"\{([a-z_]+):([^{}]*)\}")
+"""Allt med formen `{<sort>:<namn>}`, så att en okänd sort också ger fel i stället för att stå
+kvar som rå text (contracts/innehallsmodell.md)."""
 FEL_FORM = re.compile(r"\{\s*(?:pris|kontakt|foretag)\s*[:.][^}\s]*", re.IGNORECASE)
 TILLVAL = "tillval."
 PA_FORFRAGAN_TEXT_ID = "pris.pa_forfragan_i_text"
@@ -163,6 +165,8 @@ def _varde(sort: str, namn: str, kallor: Kallor) -> str:
         "kontakt": _kontakt,
         "foretag": _foretag,
     }
+    if sort not in varden:
+        raise _okand(sort, namn)
     return varden[sort](namn, kallor)
 
 
