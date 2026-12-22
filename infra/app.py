@@ -11,6 +11,7 @@ import os
 import aws_cdk as cdk
 
 from stackar.drift_stack import DriftStack, SesIdentitet
+from stackar.grans import satt_grans
 from stackar.steg import skapa_steg
 from stackar.steg_installningar import steg_for_produktion, steg_for_test
 
@@ -62,4 +63,5 @@ drift = DriftStack(
 SesIdentitet(drift, "SesIdentitet", doman=ses_doman)
 
 cdk.Tags.of(app).add("projekt", "dj-piggvar")
+satt_grans(app)
 app.synth()
