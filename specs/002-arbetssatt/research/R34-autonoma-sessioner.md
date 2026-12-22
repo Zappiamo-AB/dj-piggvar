@@ -1014,7 +1014,9 @@ profilen inte kunde läsa `$HOME/Library/Caches/ms-playwright`, där Playwright 
 installerat dem. Katalogen är läsbar sedan dess, inte skrivbar. Då gick 187 av 188 tester
 igenom, och WebKit valdes bort. Det som fallerade,
 `test_us2_s9_nej_behaller_den_forsta_med_javascript[chromium]`, gick igenom tre gånger av
-tre när det kördes ensamt i sandlådan.
+tre när det kördes ensamt i sandlådan. Med läsrätten i profilen gick hela `make e2e` igenom i sandlådan:
+188 godkända, 4 överhoppade (granskningens tester utan `GRANSKNING_KATALOG`) och 4
+bortvalda (WebKit).
 
 - *CodeScene*: `cs` är byggt med GraalVM (Java), och dess HTTP-klient använder varken
   `HTTPS_PROXY` eller Javas `-Dhttps.proxyHost`. Den ansluter alltid direkt och nekas.
