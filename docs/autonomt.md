@@ -357,8 +357,12 @@ ombaserar utanför sandlådan.
 
 ## Kända begränsningar
 
-- **End-to-end-testerna går inte i sandlådan.** Chromium och den lokala testservern nekas.
-  En session kör `make check` och läser resultatet av end-to-end från CI.
+- **WebKit går inte i sandlådan.** Chromium och Firefox gör det (T207, research R34,
+  *End-to-end och CodeScene i sandlådan*): profilen öppnar porten i `DJPIGGVAR_E2E_PORT` för
+  testservern, ger webbläsarna de Mach-tjänster de behöver och stänger av Firefox inre
+  sandlåda. Den sätter också `E2E_URVAL="not webkit"`, så `make e2e` hoppar över WebKit i en
+  session. WebKit skulle behöva skrivrätt i ägarens kataloger och systemtjänster, så en
+  session läser det resultatet från CI.
 - **Inga MCP-servrar.** Sessionen startas utan projektets `.mcp.json`, eftersom den enda
   servern där är CodeScene.
 - **CodeScene-MCP:n går inte i sandlådan.** Dess verktyg kontrollerar licensen utan att
