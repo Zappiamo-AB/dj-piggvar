@@ -42,15 +42,17 @@
 .dp-nav a:hover { color: var(--ink); }
 .dp-nav a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--green); }
 /* Menyknappen: <details> med en <summary>, så att menyn öppnas utan JavaScript. Menyn står
-   efter knappen och visas under 720 px bara när knappen är öppen. På bred skärm syns ingen knapp. */
+   efter knappen och visas under 720 px bara när knappen är öppen. På bred skärm syns ingen knapp.
+   Under 720 px ger padding upptill och nedtill den översta raden sin plats, så att logotypen och
+   knapparna står still när menyn öppnas (med 48 px logotyp blir sidhuvudet 72 px högt). */
 .dp-menu { display: none; }
 .dp-menu > summary { list-style: none; }
 .dp-menu > summary::-webkit-details-marker { display: none; }
 @media (max-width: 720px) {
-  .dp-header { flex-wrap: wrap; height: auto; min-height: 72px; gap: var(--space-3); }
+  .dp-header { flex-wrap: wrap; align-content: flex-start; height: auto; padding-block: var(--space-3); gap: var(--space-3); }
   .dp-menu { display: block; margin-left: auto; }
   .dp-menu:not([open]) ~ .dp-nav { display: none; }
-  .dp-nav { order: 1; flex-basis: 100%; flex-direction: column; gap: 0; padding-bottom: var(--space-4); }
+  .dp-nav { order: 1; flex-basis: 100%; flex-direction: column; gap: 0; padding-bottom: var(--space-1); }
   .dp-nav a { padding: var(--space-3) 0; }
 }
 
