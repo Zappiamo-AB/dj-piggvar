@@ -6,13 +6,15 @@ i en fil, i alla specar tillsammans. `scripts/uppgifter.py` får två kommandon:
     uv run python scripts/uppgifter.py kontrollera-research   # fallerar vid samma nummer
     uv run python scripts/uppgifter.py nasta-research         # skriver ut nästa lediga nummer
 
-`kontrollera-research` läser `specs/*/research/` från arbetskatalogen, som `bocka-av` läser
-`specs/*/tasks.md`. `nasta-research` räknar med samma källor som `nasta`: `main`, arbetskopian,
-öppna PR:er och alla lokala worktrees. Testet mot repots egna filer körs av `make check` (som
-ett enhetstest) och av `make check-dok`, som testet för unika uppgifts-id.
+`kontrollera-research` läser `specs/*/research/` från repots rot, också när den körs från en
+underkatalog, och fallerar när den inte hittar något beslut (T332). `nasta-research` räknar
+med samma källor som `nasta`: `main`, arbetskopian, öppna PR:er och alla lokala worktrees.
+Testet mot repots egna filer körs av `make check` (som ett enhetstest) och av `make check-dok`,
+som testet för unika uppgifts-id.
 """
 
 import os
+import re
 import subprocess
 import sys
 from collections.abc import Callable
@@ -49,6 +51,27 @@ def _skriv(katalog: Path, fil: str, text: str = "# Beslut\n") -> None:
 
 
 # --- Kontrollen ---------------------------------------------------------------------------
+# Kontrollen utgår från repots rot (T332), så testerna kör den i ett git-repo under `tmp_path`.
+
+
+def _miljo_utan_git() -> dict[str, str]:
+    """Miljön utan GIT_-variabler, så att en hook som kör testerna inte pekar ut ett annat repo."""
+    return {namn: varde for namn, varde in os.environ.items() if not namn.startswith("GIT_")}
+
+
+def _git_repo(katalog: Path) -> Path:
+    subprocess.run(
+        ("git", "init", "--quiet", str(katalog)),
+        env=_miljo_utan_git(),
+        check=True,
+        capture_output=True,
+    )
+    return katalog
+
+
+def _kontrollera(katalog: Path) -> subprocess.CompletedProcess[str]:
+    return _kor(katalog, "kontrollera-research", miljo=_miljo_utan_git())
+
 
 SAMMA_NUMMER = [
     (f"{SPEC_001}/R47-snabbare-make-check.md", f"{SPEC_002}/R47-betrodd-text.md"),
@@ -60,10 +83,11 @@ SAMMA_NUMMER = [
 def test_kontrollen_fallerar_och_namnger_filerna_nar_tva_beslut_har_samma_nummer(
     tmp_path: Path, forsta: str, andra: str
 ) -> None:
-    _skriv(tmp_path, forsta)
-    _skriv(tmp_path, andra)
+    rot = _git_repo(tmp_path)
+    _skriv(rot, forsta)
+    _skriv(rot, andra)
 
-    svar = _kor(tmp_path, "kontrollera-research")
+    svar = _kontrollera(rot)
 
     utskrift = svar.stdout + svar.stderr
     assert svar.returncode != 0, utskrift
@@ -71,19 +95,50 @@ def test_kontrollen_fallerar_och_namnger_filerna_nar_tva_beslut_har_samma_nummer
 
 
 def test_kontrollen_godtar_olika_nummer_i_olika_specar(tmp_path: Path) -> None:
-    _skriv(tmp_path, f"{SPEC_001}/R47-snabbare-make-check.md")
-    _skriv(tmp_path, f"{SPEC_002}/R48-betrodd-text.md")
+    rot = _git_repo(tmp_path)
+    _skriv(rot, f"{SPEC_001}/R47-snabbare-make-check.md")
+    _skriv(rot, f"{SPEC_002}/R48-betrodd-text.md")
 
-    svar = _kor(tmp_path, "kontrollera-research")
+    svar = _kontrollera(rot)
 
     assert svar.returncode == 0, svar.stdout + svar.stderr
 
 
-def test_researchnummer_ar_unika_i_alla_specar() -> None:
+def test_kontrollen_fran_en_underkatalog_laser_besluten_fran_repots_rot(tmp_path: Path) -> None:
+    rot = _git_repo(tmp_path)
+    _skriv(rot, f"{SPEC_001}/R47-snabbare-make-check.md")
+    _skriv(rot, f"{SPEC_002}/R47-betrodd-text.md")
+    underkatalog = rot / "scripts"
+    underkatalog.mkdir()
+
+    svar = _kontrollera(underkatalog)
+
+    utskrift = svar.stdout + svar.stderr
+    assert svar.returncode != 0, utskrift
+    assert "R47-betrodd-text.md" in utskrift, utskrift
+
+
+def test_kontrollen_fallerar_nar_den_inte_hittar_nagot_beslut(tmp_path: Path) -> None:
+    rot = _git_repo(tmp_path)
+
+    svar = _kontrollera(rot)
+
+    assert svar.returncode != 0, svar.stdout + svar.stderr
+
+
+def _antal_beslut(utskrift: str) -> int:
+    """Antalet i raden "Research-numren är unika i <antal> beslut.", eller 0 utan raden."""
+    traff = re.search(r"unika i (\d+) beslut", utskrift)
+    return 0 if traff is None else int(traff.group(1))
+
+
+@pytest.mark.parametrize("katalog", [ROT, ROT / "scripts"], ids=["roten", "scripts"])
+def test_researchnummer_ar_unika_i_alla_specar(katalog: Path) -> None:
     """Två sessioner kan ta samma nummer utan textkonflikt. Testet körs på merge-resultatet."""
-    svar = _kor(ROT, "kontrollera-research")
+    svar = _kor(katalog, "kontrollera-research", miljo=_miljo_utan_git())
 
     assert svar.returncode == 0, svar.stdout + svar.stderr
+    assert _antal_beslut(svar.stdout) > 0, svar.stdout
 
 
 def _check_dok_recept() -> str:

@@ -319,3 +319,64 @@ def test_kommentaren_vid_researchkrock_namnger_numret_och_kommandot() -> None:
     assert text.startswith(skript.MARKOR), text
     assert "R47" in text, text
     assert "scripts/uppgifter.py nasta-research" in text, text
+
+
+# --- Ett omdöpt beslut (T334, agentgranskningen av #169) ----------------------------------
+# En PR som byter namn på ett beslut tar bort den gamla filen (`--- a/…`) och lägger till den
+# nya med samma nummer. Numret är då inte taget av något annat beslut, så det är ingen krock.
+
+R48_PA_MAIN = "specs/002-arbetssatt/research/R48-betrodd-text.md"
+R48_NYTT_NAMN = "specs/002-arbetssatt/research/R48-betrodd-text-i-hookar.md"
+
+
+def _diff_som_tar_bort_beslut(fil: str) -> str:
+    return "\n".join(
+        [
+            f"diff --git a/{fil} b/{fil}",
+            "deleted file mode 100644",
+            f"--- a/{fil}",
+            "+++ /dev/null",
+            "@@ -1 +0,0 @@",
+            "-# Beslut",
+            "",
+        ]
+    )
+
+
+def _diff_som_byter_namn_med_andringar(gammal: str, ny: str) -> str:
+    return "\n".join(
+        [
+            f"diff --git a/{gammal} b/{ny}",
+            "similarity index 90%",
+            f"rename from {gammal}",
+            f"rename to {ny}",
+            f"--- a/{gammal}",
+            f"+++ b/{ny}",
+            "@@ -1 +1 @@",
+            "-# Beslut",
+            "+# Beslut om betrodd text",
+            "",
+        ]
+    )
+
+
+OMDOPT_BESLUT = [
+    _diff_som_tar_bort_beslut(R48_PA_MAIN) + _diff_med_nytt_beslut(R48_NYTT_NAMN),
+    _diff_med_nytt_beslut(R48_NYTT_NAMN) + _diff_som_tar_bort_beslut(R48_PA_MAIN),
+    _diff_som_byter_namn_med_andringar(R48_PA_MAIN, R48_NYTT_NAMN),
+]
+
+
+@pytest.mark.parametrize(
+    "diff", OMDOPT_BESLUT, ids=["borttagen-forst", "tillagd-forst", "rename-i-git"]
+)
+def test_ett_omdopt_beslut_ar_ingen_researchkrock(diff: str) -> None:
+    assert skript.krockande_researchnummer(diff, RESEARCH_PA_MAIN) == []
+
+
+def test_nytt_beslut_med_nummer_pa_main_krockar_fast_ett_annat_beslut_tas_bort() -> None:
+    diff = _diff_som_tar_bort_beslut(R48_PA_MAIN) + _diff_med_nytt_beslut(
+        "specs/002-arbetssatt/research/R47-annat-beslut.md"
+    )
+
+    assert skript.krockande_researchnummer(diff, RESEARCH_PA_MAIN) == ["R47"]

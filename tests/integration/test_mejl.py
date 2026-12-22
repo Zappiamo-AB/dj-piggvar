@@ -287,6 +287,42 @@ def test_us2_s2_beloppen_i_bada_mejlen_ar_den_sparade_posten(
         )
 
 
+# --- US2-1: prisraderna på var sin rad i textdelen (T337, issue #170) --------------------------
+# Bröllop utanför prisområdena, 5 timmar, toppar, discoljus och silent disco. Beloppen är
+# inklusive moms ur config/prisregler.toml, texterna ur content/sv/ui.toml.
+
+PRISRADER_PA_EGNA_RADER = [
+    "Grundpaket: DJ, DJ-bänk och 3 timmar: 4 000 kr",
+    "2 extra timmar: 2 000 kr",
+    "Toppar (högtalare): 1 250 kr",
+    "Discoljus: 625 kr",
+    "Silent disco – pris lämnas i vårt svar",
+    "Resekostnad lämnas i vårt svar",
+    "Totalt: 7 875 kr (inkl. moms, varav moms 1 575 kr)",
+    "exklusive resa",
+    "exklusive silent disco",
+]
+
+
+def _rader(text: str) -> list[str]:
+    """Textdelens rader, med hårda mellanslag som vanliga."""
+    return [re.sub(r"\s", " ", rad).strip() for rad in text.splitlines()]
+
+
+@pytest.mark.scenario("001", "us2_s1")
+@pytest.mark.parametrize("mottagare", ["till_dj", "till_besokare"])
+def test_us2_s1_prisraderna_star_pa_var_sin_rad_i_textdelen(
+    mejl: JinjaMejl, regler: Prisregler, mottagare: str
+) -> None:
+    tillval = frozenset({"toppar", "discoljus", "silent_disco"})
+    forfragan = _forfragan(regler, Variant(postnummer="59010", tillval=tillval, timmar=5))
+
+    text = _text(getattr(mejl, mottagare)(forfragan))
+
+    saknas = [rad for rad in PRISRADER_PA_EGNA_RADER if rad not in _rader(text)]
+    assert saknas == [], text
+
+
 # --- US2-16: klubb utan tillval (FR-060, T326) -------------------------------------------------
 
 
