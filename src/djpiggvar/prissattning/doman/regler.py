@@ -19,7 +19,7 @@ class FelIPrisreglerna(ValueError):
 
 @dataclass(frozen=True)
 class Grundpaket:
-    """Det som alltid ingår. En eventtyp med egna regler har ett eget id (FR-059)."""
+    """Det som alltid ingår. En eventtyp med egna regler har ett eget id (FR-060)."""
 
     pris: int
     ingaende_timmar: int
@@ -88,7 +88,7 @@ def _zon_for(zoner: tuple[Zon, ...], kommunkod: str) -> Zon:
 
 @dataclass(frozen=True)
 class Eventtypregler:
-    """Regler för en eventtyp som ersätter grundpaketet och zonerna (FR-059, research R51).
+    """Regler för en eventtyp som ersätter grundpaketet och zonerna (FR-060, research R52).
 
     Timmarna är gemensamma. `med_tillval` falskt betyder att tillval inte räknas med.
     """
@@ -136,7 +136,7 @@ class Prisregler:
         return _zon_for(self.zoner, kommunkod)
 
     def for_eventtyp(self, eventtyp: str) -> Eventtypregler:
-        """Eventtypens egna regler, annars de allmänna med tillval (FR-059)."""
+        """Eventtypens egna regler, annars de allmänna med tillval (FR-060)."""
         allmanna = Eventtypregler(eventtyp, self.grundpaket, med_tillval=True, zoner=self.zoner)
         return next((e for e in self.eventtypregler if e.eventtyp == eventtyp), allmanna)
 

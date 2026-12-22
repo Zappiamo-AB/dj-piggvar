@@ -35,6 +35,7 @@ DJ-verksamhet."
 | 11 | 2026-12-21 | Ägarens beslut om ett tak för bekräftelsemejlen (T311): högst 30 bekräftelser per dygn för hela sajten. En förfrågan över taket sparas och DJ Piggvar får sitt mejl, men besökaren får ingen bekräftelse via mejl och ser det på skärmen. DJ-mejlet säger att bekräftelsen inte skickades, och ett larm går när taket nås (ny FR-059 och US2-15). Beslutet står i research R51 |
 | 11 | 2026-12-21 | Ägarens beslut i issue #18: DJ till klubb har inga tillval, eftersom klubben har egen utrustning. Grundpaketet för klubb är DJ och 4 timmars spelning utan DJ-bänk för samma pris, och resan kostar 500 kr exkl. moms utanför Linköpings, Göteborgs och Mölndals kommun inom prisområdena (ändrade FR-002, FR-003, FR-006 och FR-007, ny FR-059, US1-14–US1-18 och US2-15). Besluten står i research R51 |
 | 11 | 2026-12-21 | Ägarens beslut i issue #18: DJ till klubb har inga tillval, eftersom klubben har egen utrustning. Grundpaketet för klubb är DJ och 4 timmars spelning utan DJ-bänk för samma pris, och resan kostar 500 kr exkl. moms utanför Linköpings, Göteborgs och Mölndals kommun inom prisområdena (ändrade FR-002, FR-003, FR-006, FR-007 och FR-022, ny FR-059, US1-14–US1-18 och US2-15). Besluten står i research R51 |
+| 12 | 2026-12-21 | Ägarens beslut i issue #18: DJ till klubb har inga tillval, eftersom klubben har egen utrustning. Grundpaketet för klubb är DJ och 4 timmars spelning utan DJ-bänk för samma pris, och resan kostar 500 kr exkl. moms utanför Linköpings, Göteborgs och Mölndals kommun inom prisområdena (ändrade FR-002, FR-003, FR-006, FR-007 och FR-022, ny FR-060, US1-14–US1-18 och US2-16). Besluten står i research R52 |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -88,23 +89,23 @@ nedan och jämföra resultatet med förväntade belopp.
 13. *(Ny i revision 8.)* **Given** besökaren väljer rökmaskin, **When** prisförslaget visas,
     **Then** raden visar "Rökmaskin – pris lämnas i vårt svar" och totalsumman är märkt
     "exklusive rökmaskin". Väljs också silent disco är totalsumman märkt med båda.
-14. *(Ny i revision 11.)* **Given** besökaren väljer eventtypen klubb, 4 timmar och postnummer
+14. *(Ny i revision 12.)* **Given** besökaren väljer eventtypen klubb, 4 timmar och postnummer
     i Linköpings kommun, **When** prisförslaget visas, **Then** visas inga tillval, grundpaketet
     är DJ och 4 timmars spelning utan DJ-bänk, och totalsumman är 4 000 kr inkl. moms (varav
-    moms 800 kr) (FR-059).
-15. *(Ny i revision 11.)* **Given** klubb, 5 timmar och postnummer i Kungsbacka kommun
+    moms 800 kr) (FR-060).
+15. *(Ny i revision 12.)* **Given** klubb, 5 timmar och postnummer i Kungsbacka kommun
     (Göteborgsregionen), **When** prisförslaget visas, **Then** raderna är grundpaket 4 000 kr,
-    1 extra timme 1 000 kr och resa 625 kr, och totalsumman är 5 625 kr inkl. moms (FR-059).
-16. *(Ny i revision 11.)* **Given** klubb, 3 timmar och postnummer i Mölndals kommun, **When**
+    1 extra timme 1 000 kr och resa 625 kr, och totalsumman är 5 625 kr inkl. moms (FR-060).
+16. *(Ny i revision 12.)* **Given** klubb, 3 timmar och postnummer i Mölndals kommun, **When**
     prisförslaget visas, **Then** resekostnaden är 0 kr och totalsumman är 4 000 kr inkl. moms,
-    samma som för 4 timmar. Samma sak gäller Göteborgs kommun (FR-059).
-17. *(Ny i revision 11.)* **Given** klubb och postnummer i Stockholms kommun, **When**
+    samma som för 4 timmar. Samma sak gäller Göteborgs kommun (FR-060).
+17. *(Ny i revision 12.)* **Given** klubb och postnummer i Stockholms kommun, **When**
     prisförslaget visas, **Then** ingen resekostnad anges i kronor, raden visar
     "Resekostnad lämnas i vårt svar" och totalsumman är märkt "exklusive resa", som i US1-6.
-18. *(Ny i revision 11.)* **Given** besökaren har valt toppar och discoljus, **When** hen byter
+18. *(Ny i revision 12.)* **Given** besökaren har valt toppar och discoljus, **When** hen byter
     eventtyp till klubb, **Then** tas tillvalen bort och visas inte, och prisförslaget har inga
     tillvalsrader. Utan JavaScript visas tillvalen i formuläret, men prisförslaget och
-    förfrågan räknas utan dem när eventtypen är klubb (FR-059).
+    förfrågan räknas utan dem när eventtypen är klubb (FR-060).
 
 ---
 
@@ -189,9 +190,10 @@ fram med korrekt innehåll och att förfrågan finns sparad.
     eftersom taket för bekräftelsemejl per dygn var nått." Ett larm går till driften. Nästa dygn
     får besökarna bekräftelser igen.
 15. *(Ny i revision 11.)* **Given** en förfrågan med eventtypen klubb som ändå innehåller
+16. *(Ny i revision 12.)* **Given** en förfrågan med eventtypen klubb som ändå innehåller
     tillval, till exempel skickad utan JavaScript eller ändrad i webbläsaren, **When** den tas
     emot, **Then** sparas och mejlas den utan tillval, med priset räknat för klubb på servern,
-    och båda mejlen har samma belopp som prisförslaget för klubb (FR-059).
+    och båda mejlen har samma belopp som prisförslaget för klubb (FR-060).
 
 ---
 
@@ -348,7 +350,7 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   timmar, postnummer och valda tillval.
 - **FR-002**: Grundpaketet MÅSTE kosta 3 200 kr exkl. moms och omfatta DJ, DJ-bänk och 3 timmars
   spelning. Kunden väljer inte DJ-bänk. För klubb omfattar grundpaketet DJ och 4 timmars
-  spelning, utan DJ-bänk, för samma pris (FR-059). *(Ändrat i revision 11.)*
+  spelning, utan DJ-bänk, för samma pris (FR-060). *(Ändrat i revision 12.)*
 - **FR-003**: Varje timme utöver de som ingår i grundpaketet (3, för klubb 4) MÅSTE kosta 800 kr exkl. moms. Längden anges i hela timmar,
   minst 3 och högst 12. Önskemål om längre spelning anges i fritextfältet och prissätts i DJ
   Piggvars svar.
@@ -357,8 +359,8 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   fyrkanalsmixer 500 kr, samt silent disco och rökmaskin utan pris. Rökmaskinen hyrs in och
   bekräftas i DJ Piggvars svar. *(Rökmaskin ny i revision 8.)*
 - **FR-005**: Baslåda MÅSTE kräva toppar.
-- **FR-006**: Eventtyp, veckodag och datum MÅSTE inte påverka priset, utom för klubb (FR-059).
-  *(Ändrat i revision 11.)*
+- **FR-006**: Eventtyp, veckodag och datum MÅSTE inte påverka priset, utom för klubb (FR-060).
+  *(Ändrat i revision 12.)*
 - **FR-007**: Resekostnad MÅSTE bestämmas av vilken kommun postnumret tillhör:
   - Linköpings kommun: 0 kr.
   - Övriga kommuner i Östergötlands län: 1 000 kr exkl. moms.
@@ -367,7 +369,7 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
     valda, annars 2 000 kr exkl. moms för frakt av utrustning. Extra timmar räknas inte som
     tillval.
   - Alla andra platser: ingen resekostnad anges, och prisförslaget märks "exklusive resa".
-  - För klubb gäller resekostnaden i FR-059. *(Revision 11.)*
+  - För klubb gäller resekostnaden i FR-060. *(Revision 12.)*
 - **FR-008**: Alla priser MÅSTE visas inklusive 25 % moms, med momsbeloppet specificerat.
   Beloppen avrundas till hela kronor.
 - **FR-009**: Prisförslaget MÅSTE visas som rader: grundpaket, extra timmar, varje tillval, resa,
@@ -431,9 +433,9 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
 - **FR-022**: Serviceområdet (Linköping, Östergötland, Göteborgsregionen, övriga Sverige på
   förfrågan) och prismodellen MÅSTE beskrivas i klartext på sajten.
   Tillvalen och deras priser står i kalkylatorn och upprepas inte i prismodellen. *(Förtydligat
-  2026-12-13.)* Prismodellen MÅSTE också beskriva klubbens villkor (FR-059): grundpaketet med
+  2026-12-13.)* Prismodellen MÅSTE också beskriva klubbens villkor (FR-060): grundpaketet med
   dess timmar och innehåll, att inga tillval ingår, och resan per zon, med beloppen från
-  prisreglerna. *(Revision 11, ägarens beslut 2026-12-22 i PR #164.)*
+  prisreglerna. *(Revision 12, ägarens beslut 2026-12-22 i PR #164.)*
 - **FR-023**: Sajtens utseende (färger, typsnitt, avstånd med mera) MÅSTE kunna bytas genom att
   ersätta designtokens, utan att sidor eller komponenter ändras.
 - **FR-024**: Redaktionellt innehåll (FR-026) MÅSTE lagras med ett fält per språk. Övrig text,
@@ -574,7 +576,7 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   (WCAG 2.1 AA, kriterium 2.4.7). Ett element som skriptet flyttar fokus till, som rubriken i
   ett nytt steg och kvittot på Pris och boka, MÅSTE visa fokusringen när besökaren använder
   tangentbordet *(revision 7)*. Sidans innehåll, hopplänkens mål, får ingen ring.
-- **FR-059** *(ny 2026-12-21, revision 11, issue #18)*: DJ till klubb MÅSTE bokas utan tillval,
+- **FR-060** *(ny 2026-12-21, revision 12, issue #18)*: DJ till klubb MÅSTE bokas utan tillval,
   eftersom klubben har egen utrustning. När eventtypen är klubb visas inga tillval, tillval
   som redan är valda tas bort, och servern räknar priset och sparar förfrågan utan tillval även
   om sådana skickas. Grundpaketet är DJ och 4 timmars spelning utan DJ-bänk för 3 200 kr exkl.

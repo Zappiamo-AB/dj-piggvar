@@ -1,4 +1,4 @@
-"""Eventtypreglerna i prisreglerna: formen och valideringen (T326, FR-059, research R51).
+"""Eventtypreglerna i prisreglerna: formen och valideringen (T326, FR-060, research R52).
 
 Formen står i data-model §1 *Eventtypregler* och i `contracts/prisregler.schema.json`
 (`eventtypregler`). Eventtypreglerna följer samma regler som de allmänna: priserna går jämnt
@@ -103,7 +103,7 @@ def test_eventtypregler_ar_valfria(data: dict[str, Any]) -> None:
 
 
 def test_de_riktiga_prisreglerna_har_klubbens_regler(regler: Prisregler) -> None:
-    """FR-002, FR-003 och FR-059: DJ och 4 timmar utan DJ-bänk för 3 200 kr, inga tillval."""
+    """FR-002, FR-003 och FR-060: DJ och 4 timmar utan DJ-bänk för 3 200 kr, inga tillval."""
     [klubb] = [e for e in regler.eventtypregler if e.eventtyp == "klubb"]
     assert klubb.grundpaket.pris == 3200
     assert klubb.grundpaket.ingaende_timmar == 4

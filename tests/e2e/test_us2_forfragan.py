@@ -5,6 +5,7 @@ IP-adress och en egen e-postadress, så att begränsningarna (5 förfrågningar 
 3 per e-post och dygn) inte stoppar ett annat test. Varje acceptanstest sparar en skärmbild som
 bevis i PR:ens granskningsunderlag (research R30).
 US2-1, US2-5, US2-8, US2-9 och US2-12 med och utan JavaScript, och US2-15 utan JavaScript.
+US2-1, US2-5, US2-8, US2-9 och US2-12 med och utan JavaScript, och US2-16 utan JavaScript.
 Varje test får en egen IP-adress och en egen e-postadress, så att begränsningarna (5
 förfrågningar per IP och timme, 3 per e-post och dygn) inte stoppar ett annat test. Varje
 acceptanstest sparar en skärmbild som bevis i PR:ens granskningsunderlag (research R30).
@@ -222,6 +223,7 @@ def test_us2_s15_over_taket_utan_javascript(utan_js: Page, epost: str, bevis: Be
     expect(utan_js.get_by_text(OVER_TAKET)).to_be_visible()
     expect(utan_js.get_by_text(LOVAR_BEKRAFTELSE)).to_be_hidden()
 # --- US2-15: klubb utan tillval (FR-059, T326) ----------------------------------------------
+# --- US2-16: klubb utan tillval (FR-060, T326) ----------------------------------------------
 
 
 def _las_mejl(fil: Path) -> EmailMessage:
@@ -254,8 +256,8 @@ def _utan_js_klubb_med_tillval(sida: Page, epost: str) -> None:
     sida.get_by_role("checkbox", name=re.compile("^Discoljus")).check()
 
 
-@pytest.mark.scenario("001", "us2_s15")
-def test_us2_s15_klubb_med_tillval_utan_javascript_mejlas_utan_tillval(
+@pytest.mark.scenario("001", "us2_s16")
+def test_us2_s16_klubb_med_tillval_utan_javascript_mejlas_utan_tillval(
     utan_js: Page, epost: str, bevis: Bevis
 ) -> None:
     _utan_js_klubb_med_tillval(utan_js, epost)
@@ -267,7 +269,7 @@ def test_us2_s15_klubb_med_tillval_utan_javascript_mejlas_utan_tillval(
     assert len(mejlen) == 2, "bekräftelsen och mejlet till DJ:n"
     assert all("4 000 kr" in text for text in mejlen)
     assert not any(tillval in text for text in mejlen for tillval in TILLVAL_I_MEJL)
-    bevis(utan_js, "us2_s15_utan_js")
+    bevis(utan_js, "us2_s16_utan_js")
 
 
 # --- US2-5: fel vid fältet -------------------------------------------------------------------

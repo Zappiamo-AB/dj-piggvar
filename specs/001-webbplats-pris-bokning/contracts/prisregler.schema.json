@@ -70,7 +70,7 @@
     },
     "eventtypregler": {
       "type": "array",
-      "description": "Egna regler för en eventtyp, som ersätter grundpaketet och zonerna (FR-059, research R51). I dag bara klubb.",
+      "description": "Egna regler för en eventtyp, som ersätter grundpaketet och zonerna (FR-060, research R52). I dag bara klubb.",
       "items": {
         "type": "object",
         "additionalProperties": false,

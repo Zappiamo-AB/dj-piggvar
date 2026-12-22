@@ -287,7 +287,7 @@ def test_us2_s2_beloppen_i_bada_mejlen_ar_den_sparade_posten(
         )
 
 
-# --- US2-15: klubb utan tillval (FR-059, T326) -------------------------------------------------
+# --- US2-16: klubb utan tillval (FR-060, T326) -------------------------------------------------
 
 
 def _grundpaketets_rad(text: str) -> str:
@@ -297,8 +297,8 @@ def _grundpaketets_rad(text: str) -> str:
     return traff.group(0)
 
 
-@pytest.mark.scenario("001", "us2_s15")
-def test_us2_s15_bada_mejlen_har_beloppen_for_klubb(mejl: JinjaMejl, regler: Prisregler) -> None:
+@pytest.mark.scenario("001", "us2_s16")
+def test_us2_s16_bada_mejlen_har_beloppen_for_klubb(mejl: JinjaMejl, regler: Prisregler) -> None:
     """Klubb i Linköping, 4 timmar: grundpaketet 4 000 kr, varav moms 800 kr (US1-14)."""
     forfragan = _forfragan(regler, Variant(eventtyp="klubb", timmar=4))
 

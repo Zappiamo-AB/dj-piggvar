@@ -2,7 +2,7 @@
 
 En ren funktion: samma regler, kommunkoppling och prisförfrågan ger alltid samma prisförslag.
 En eventtyp med egna regler får sitt grundpaket och sina zoner, och en eventtyp utan tillval
-räknas utan tillval även när förfrågan har tillval (FR-059). Förfrågan ska vara anpassad med
+räknas utan tillval även när förfrågan har tillval (FR-060). Förfrågan ska vara anpassad med
 `anpassad_forfragan` och sedan kontrollerad med `kontroll.kontrollera_forfragan`. Tillval som
 inte finns i prisreglerna räknas inte med, och ett okänt postnummer ger `OkantPostnummer`.
 """
@@ -21,7 +21,7 @@ from djpiggvar.prissattning.doman.regler import (
 
 
 def anpassad_forfragan(regler: Prisregler, forfragan: Prisforfragan) -> Prisforfragan:
-    """Förfrågan utan tillval när eventtypen bokas utan tillval, som klubb (FR-059)."""
+    """Förfrågan utan tillval när eventtypen bokas utan tillval, som klubb (FR-060)."""
     if regler.for_eventtyp(forfragan.eventtyp).med_tillval:
         return forfragan
     return replace(forfragan, tillval=frozenset())

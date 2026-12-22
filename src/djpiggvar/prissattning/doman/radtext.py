@@ -21,7 +21,7 @@ class Radtext:
 
 def radtext_for(regler: Prisregler, rad: Prisrad) -> Radtext:
     """En extra timme har en egen text, "1 extra timme" (US1-15). Grundpaketets timmar är
-    eventtypens, till exempel 4 för klubb (FR-059)."""
+    eventtypens, till exempel 4 för klubb (FR-060)."""
     text_id = EXTRA_TIMME_TEXT_ID if _ar_en_extra_timme(rad) else rad.text_id
     return Radtext(text_id=text_id, antal=rad.antal, timmar=regler.ingaende_timmar(rad.id))
 

@@ -10,7 +10,7 @@ Radtyp = Literal["grundpaket", "extra_timmar", "tillval", "resa"]
 @dataclass(frozen=True)
 class Prisforfragan:
     """Besökarens val. Datum och starttid påverkar inte priset, och eventtypen bara när den
-    har egna regler, som klubb (FR-006, FR-059).
+    har egna regler, som klubb (FR-006, FR-060).
 
     Reglerna som beror på prisreglerna, kommunkopplingen och dagens datum finns i
     `kontroll.kontrollera_forfragan`.

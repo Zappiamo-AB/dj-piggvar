@@ -149,7 +149,7 @@ function uppdateraKrav(formular: HTMLFormElement): void {
   }
 }
 
-// --- Eventtyper utan tillval (FR-059) ----------------------------------------------------------
+// --- Eventtyper utan tillval (FR-060) ----------------------------------------------------------
 
 // Eventtyperna utan tillval står på tillvalens fieldset (data-utan-tillval), från prisreglerna.
 // Utan skriptet visas tillvalen, och servern räknar då utan dem.
@@ -161,7 +161,7 @@ function uppdateraTillval(formular: HTMLFormElement): void {
   tillval.hidden = utan;
   if (!utan) return;
   for (const ruta of tillval.querySelectorAll<HTMLInputElement>("input[name=tillval]")) {
-    ruta.checked = false; // valda tillval tas bort (research R51)
+    ruta.checked = false; // valda tillval tas bort (research R52)
   }
 }
 

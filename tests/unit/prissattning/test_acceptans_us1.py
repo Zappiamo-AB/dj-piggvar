@@ -185,7 +185,7 @@ def test_us1_s13_rokmaskin_och_silent_disco_saknar_bada_pris(
     assert forslag.kraver_kompletterande_offert
 
 
-# --- Klubb utan tillval (US1-14 till US1-18, FR-059, research R51, T326) -----------------------
+# --- Klubb utan tillval (US1-14 till US1-18, FR-060, research R52, T326) -----------------------
 
 KLUBB = "klubb"
 LINKOPING = "582 22"

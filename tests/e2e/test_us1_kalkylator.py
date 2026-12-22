@@ -211,7 +211,7 @@ def test_us1_s12_tillvalen_visar_text(sida: Page, bevis: Bevis) -> None:
     bevis(sida, "us1_s12")
 
 
-# --- Klubb utan tillval (US1-14 till US1-18, FR-059, T326) ------------------------------------
+# --- Klubb utan tillval (US1-14 till US1-18, FR-060, T326) ------------------------------------
 
 KLUBB = "klubb"
 

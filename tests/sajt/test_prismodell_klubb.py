@@ -1,4 +1,4 @@
-"""Klubbens villkor i prismodellen under kalkylatorn (FR-022, FR-059, T326).
+"""Klubbens villkor i prismodellen under kalkylatorn (FR-022, FR-060, T326).
 
 Prismodellen ska beskriva klubbens grundpaket med timmar och innehåll, att inga tillval
 ingår och resan per zon, med beloppen från prisreglerna (ägarens beslut 2026-12-22 i PR #164).
@@ -30,7 +30,7 @@ ORTER_PER_ZON = {
     "goteborgsregionen": r"Göteborgsregionen",
     "ovriga_sverige": r"(?i:övriga sverige|andra platser)",
 }
-"""Orten som raden för zonen nämner, med namnen i FR-022 och FR-059."""
+"""Orten som raden för zonen nämner, med namnen i FR-022 och FR-060."""
 
 
 def _klubbens_regler() -> dict[str, Any]:
@@ -90,7 +90,7 @@ def _raden_stammer_med_priset(rad: str, pris: int | None) -> bool:
 
 
 def test_prismodellen_beskriver_klubbens_grundpaket_fr022(html_sidor: dict[str, str]) -> None:
-    """Klubbens grundpaket är DJ och 4 timmars spelning, utan DJ-bänk (FR-059)."""
+    """Klubbens grundpaket är DJ och 4 timmars spelning, utan DJ-bänk (FR-060)."""
     grundpaket = _klubbens_regler()["grundpaket"]
     klubbens_del = _klubbens_del(html_sidor[PRIS_OCH_BOKA])
 

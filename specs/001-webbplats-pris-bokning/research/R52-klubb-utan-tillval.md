@@ -1,10 +1,10 @@
-# R51. Klubb utan tillval (beslut 2026-12-21)
+# R52. Klubb utan tillval (beslut 2026-12-21)
 
 [Tillbaka till indexet](../research.md)
 
 Ägaren beslutade i issue #18 att en bokning av DJ till klubb inte ska ha några tillval,
-eftersom klubben har egen utrustning. Besluten gäller spec revision 11 (FR-002, FR-003,
-FR-006, FR-007, FR-059, US1-14–US1-18 och US2-15) och uppgift T326.
+eftersom klubben har egen utrustning. Besluten gäller spec revision 12 (FR-002, FR-003,
+FR-006, FR-007, FR-060, US1-14–US1-18 och US2-16) och uppgift T326.
 
 - **Inga tillval** (ägaren: "boka DJ till klubb ska ta bort alla tillval (klubben kommer ha
   utrustning) och att man bara fyller i övriga saker i prisförfrågan"). Byter besökaren till

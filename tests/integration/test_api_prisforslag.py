@@ -181,7 +181,7 @@ def test_us1_s13_rokmaskin_och_silent_disco_ger_bada_markningarna_utan_javascrip
     assert "exklusive silent disco" in sida
 
 
-# --- Klubb utan tillval (US1-14 till US1-18, FR-059, T326) ----------------------------------
+# --- Klubb utan tillval (US1-14 till US1-18, FR-060, T326) ----------------------------------
 
 KLUBB: dict[str, Any] = {**GILTIG, "eventtyp": "klubb"}
 KLUBB_MED_TILLVAL: dict[str, Any] = {**KLUBB, "tillval": ["toppar", "discoljus"]}

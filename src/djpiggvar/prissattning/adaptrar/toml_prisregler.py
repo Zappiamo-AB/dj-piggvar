@@ -133,7 +133,7 @@ def _zon(data: Any, plats: str) -> Zon:
 
 
 def _eventtypregler(data: Any, plats: str) -> Eventtypregler:
-    """En eventtyps egna regler. Zonerna har inget pris med utrustning (FR-059, R51)."""
+    """En eventtyps egna regler. Zonerna har inget pris med utrustning (FR-060, R52)."""
     _kontrollera_falt(data, _EVENTTYPREGLER, plats)
     eventtyp = _text(data["eventtyp"], f"{plats}.eventtyp")
     grundpaket = _grundpaket(data["grundpaket"], f"{plats}.grundpaket")

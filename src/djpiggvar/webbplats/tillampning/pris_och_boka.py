@@ -142,7 +142,7 @@ def _prismodell(regler: Prisregler, sprak: Sprakfil) -> dict[str, object]:
 
 @dataclass(frozen=True)
 class Eventtypvillkor:
-    """Villkoren för en eventtyp med egna regler i prismodellen, som klubb (FR-022, FR-059)."""
+    """Villkoren för en eventtyp med egna regler i prismodellen, som klubb (FR-022, FR-060)."""
 
     grundpaket: str
     omraden: str

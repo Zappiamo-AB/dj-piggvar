@@ -30,7 +30,7 @@ class Inskick:
     def med_prisforfragan(self, prisforfragan: Prisforfragan) -> "Inskick":
         """Inskicket med en annan prisförfrågan, och eventet ändrat på samma sätt.
 
-        Används när Prissättning har tagit bort tillval för en eventtyp utan tillval (FR-059).
+        Används när Prissättning har tagit bort tillval för en eventtyp utan tillval (FR-060).
         """
         event = self.uppgifter.event
         nytt_event = Eventuppgifter.fran_prisforfragan(

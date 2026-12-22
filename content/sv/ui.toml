@@ -164,7 +164,7 @@ zon_linkoping = "Linköpings kommun: resan ingår."
 zon_ostergotland = "Övriga Östergötland: resan kostar {pris}."
 zon_goteborgsregionen = "Göteborgsregionen: resan ingår. Med utrustning tillkommer frakt för {frakt}."
 zon_ovriga_sverige = "Övriga Sverige: resekostnaden lämnas i vårt svar."
-# Villkoren för en eventtyp med egna prisregler (FR-059). Nyckeln börjar med eventtypens id.
+# Villkoren för en eventtyp med egna prisregler (FR-060). Nyckeln börjar med eventtypens id.
 klubb_grundpaket = "För klubb kostar grundpaketet {pris} och innehåller {ingar} och {timmar} timmars spelning. Varje timme utöver det kostar {extra}. Inga tillval ingår, eftersom klubben har egen utrustning."
 klubb_omraden = "Resan till klubben beror på var den ligger:"
 klubb_zon_linkoping = "Linköpings kommun: resan ingår."

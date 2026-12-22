@@ -15,7 +15,7 @@ from djpiggvar.prissattning.doman.regler import Prisregler
 POSTNUMMER = ["58222", "60222", "43130", "41105", "11120", "99999"]
 EVENTTYPER = ("brollop", "foretagsfest", "fodelsedag", "student", "klubb", "privatfest")
 EVENTTYPER_UTOM_KLUBB = tuple(eventtyp for eventtyp in EVENTTYPER if eventtyp != "klubb")
-"""Eventtyperna som har samma priser. Klubb har egna regler (FR-006, FR-059)."""
+"""Eventtyperna som har samma priser. Klubb har egna regler (FR-006, FR-060)."""
 FRISTAENDE_TILLVAL = ["toppar", "discoljus", "stroboskop", "mikrofon", "mixer", "silent_disco"]
 
 
@@ -94,7 +94,7 @@ def test_eventtyp_datum_och_starttid_paverkar_inte_priset(
 def test_klubb_far_samma_pris_med_och_utan_tillval(
     regler: Prisregler, kommuner: Kommunkoppling, forfragan: Prisforfragan
 ) -> None:
-    """FR-059: tillval som skickas för klubb räknas inte med."""
+    """FR-060: tillval som skickas för klubb räknas inte med."""
     utan_tillval = dataclasses.replace(forfragan, tillval=frozenset())
     rakna = _raknare(regler, kommuner)
     assert rakna(forfragan) == rakna(utan_tillval)
