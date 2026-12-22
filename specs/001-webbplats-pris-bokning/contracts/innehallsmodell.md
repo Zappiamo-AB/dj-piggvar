@@ -95,8 +95,11 @@ beslut 2026-12-22):
   `foretag.f_skatt` i `content/sv/ui.toml` (ägarens beslut 2026-12-22). Är `f_skatt` falskt och platshållaren används ger det **fel**, så
   att sajten aldrig påstår något som inte stämmer.
 
-Platshållare får stå i frågan (`fraga`) och svaret (`svar`), och i textfälten i `sida`,
-`eventtyp` och `omrade` (se `sida` ovan). Alla tre sorterna, `{pris:…}`, `{kontakt:…}` och `{foretag:…}`, har samma form,
+Platshållare får stå i frågan (`fraga`) och svaret (`svar`), i textfälten i `sida`,
+`eventtyp` och `omrade` (se `sida` ovan) och i tillvalstexternas `beskrivning` (`tillval_text`).
+Längdgränserna gäller texten efter ifyllningen, alltså den som visas och står i
+meta-beskrivningen. Blir en text för lång när platshållarna fylls i ger det **fel**, och felet
+nämner platshållarna i texten. Alla tre sorterna, `{pris:…}`, `{kontakt:…}` och `{foretag:…}`, har samma form,
 `{<sort>:<namn>}` med gemener och utan mellanslag. Står något som liknar en platshållare kvar
 efter ifyllningen, till exempel `{pris :grundpaket}`, `{pris.grundpaket}` eller `{Pris:timmar}`,
 ger det **fel**, så att ingen platshållare publiceras som rå text (T340).
@@ -157,7 +160,7 @@ exempel tar upp lokaler där DJ Piggvar har spelat. Bygget kräver minst 250 ord
 | `beskrivning` | språkfält | 1–300 (**fel**) |
 | `foto` | bild | Valfritt |
 
-Priset finns aldrig här.
+Priset skrivs aldrig som belopp här. Platshållarna under `fraga` får stå i `beskrivning`.
 
 ### `bokningsvillkor` (ett enda dokument, FR-048)
 
