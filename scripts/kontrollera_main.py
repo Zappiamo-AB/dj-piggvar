@@ -17,11 +17,20 @@ Filerna räknas mot commitens första förälder, och i rotcommiten mot ett tomt
 mergecommit kommer alltså inte förbi med de ändringar den tar in från en annan gren
 (förgranskningen av PR #172).
 
-Om en commit är mergen av en PR avgör GitHubs API. Commiten räknas som en merge bara när en PR
-har den som `merge_commit_sha` och GitHub har skapat och signerat den vid en merge i webben:
-`commit.verification.verified` är sant och `committer.login` är `web-flow`. GitHub kan räkna
-en PR som mergad när dess commit pushas direkt till `main`, och en push med en deploy key kan
-inte få GitHubs signatur. Skriptet behöver bara läsrätt (`GH_TOKEN` och `GITHUB_REPOSITORY`),
+Om en commit är mergen av en PR avgör GitHubs API. Commiten räknas som en merge bara när två
+saker gäller:
+
+- En PR i svaret från `repos/{repo}/commits/{sha}/pulls` är mergad (`merged_at` är satt), mot
+  `main` (`base.ref`), med commiten som `merge_commit_sha`, och har inte commiten som sin egen
+  senaste commit (`head.sha`). En merge i webben skapar alltid en ny commit, medan GitHub kan
+  räkna en PR som mergad när dess egen commit pushas direkt till `main`.
+- Commiten är verifierad (`commit.verification.verified`) med `web-flow` som committer, så
+  GitHub har skapat den. Signaturen visar bara att GitHub skapade commiten, inte hur den kom
+  till `main`: en commit som redigerats i webben i en fork och pushats direkt är också
+  signerad, men är då PR:ens egen commit, och det fångar villkoret på `head.sha`
+  (agentgranskningen av PR #172).
+
+Skriptet behöver bara läsrätt (`GH_TOKEN` och `GITHUB_REPOSITORY`),
 och använder bara standardbiblioteket:
 
     python3 scripts/kontrollera_main.py
@@ -86,10 +95,16 @@ def _api(sokvag: str) -> Any:
     return json.loads(_kor("gh", "api", sokvag))
 
 
+def _ar_mergen_till_main(pr: dict[str, Any], sha: str) -> bool:
+    """Om PR:en är mergad till `main` med commiten som en ny commit."""
+    ar_mergad = pr.get("merged_at") is not None
+    mot_main = pr.get("base", {}).get("ref") == "main"
+    ny_commit = pr.get("head", {}).get("sha") != sha
+    return ar_mergad and mot_main and ny_commit and pr.get("merge_commit_sha") == sha
+
+
 def _har_pr_med_merge_commit(sha: str, repo: str) -> bool:
-    return any(
-        pr.get("merge_commit_sha") == sha for pr in _api(f"repos/{repo}/commits/{sha}/pulls")
-    )
+    return any(_ar_mergen_till_main(pr, sha) for pr in _api(f"repos/{repo}/commits/{sha}/pulls"))
 
 
 def _skapad_av_github_i_webben(sha: str, repo: str) -> bool:
