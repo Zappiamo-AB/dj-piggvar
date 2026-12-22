@@ -9,20 +9,29 @@ Engångssteg och rutiner som inte kan göras i kod (constitution VII). Stegen f�
       `zappiamo` (`aws login --profile zappiamo`), konto 830393773877.
 - [x] CDK-bootstrap i eu-north-1:
       `npx aws-cdk@2 bootstrap aws://830393773877/eu-north-1` (2026-12-12).
-- [ ] Snävare exekveringspolicy (T310, research R53). Stegen görs i den här ordningen:
+- [x] Snävare exekveringspolicy (T310, research R53, klar 2026-12-22). Stegen görs i den här ordningen:
       1. Före merge av PR:en för T310 (gjort 2026-12-22): `AWS_PROFILE=zappiamo scripts/skapa_exekveringspolicy.sh`.
          Skriptet skapar boundaryn `djpiggvar-cdk-grans` och policyn `djpiggvar-cdk-exekvering`
          ur `infra/policyer/`, eller gör filernas innehåll till en ny förvald version. Ingen av
          dem används förrän i nästa steg, men boundaryn måste finnas innan rollerna får den.
       2. Merge. Driftsättningen lägger boundaryn på appens roller, medan exekveringsrollen har
          sina gamla rättigheter.
-      3. Bootstrap om med policyn, med kommandot som skriptet skriver ut:
-         `npx --no-install cdk bootstrap aws://830393773877/eu-north-1 --cloudformation-execution-policies arn:aws:iam::830393773877:policy/djpiggvar-cdk-exekvering`
-         (från `infra/`).
+      3. Bootstrap om med policyn (gjort 2026-12-22, i konsolen). Kommandot som skriptet skriver ut,
+         `npx --no-install cdk bootstrap aws://830393773877/eu-north-1 --cloudformation-execution-policies arn:aws:iam::830393773877:policy/djpiggvar-cdk-exekvering`,
+         fallerade med inloggningen från `aws login`: CloudFormation fick *"The security token
+         included in the request is invalid"* när exekveringsrollen skulle ändras, och stacken
+         rullades tillbaka. Gör det i stället i CloudFormation-konsolen: stacken CDKToolkit →
+         *Update stack* → *Make a direct update* → *Use existing template*, sätt parametern
+         `CloudFormationExecutionPolicies` till policyns ARN och ändra inget annat. Under
+         *Permissions* väljs *Use existing role*, så att stacken inte får någon tjänsteroll, och
+         rutan under *Capabilities* (IAM-resurser med egna namn) kryssas i.
       4. Pröva med en driftsättning som ändrar en roll eller en resurs (`workflow_dispatch` på
          *Driftsätt* efter en liten ändring). Fallerar den på en saknad rättighet: lägg till
          den i `infra/policyer/exekvering.json` i en PR och kör steg 1 igen, eller bootstrap om
-         utan `--cloudformation-execution-policies` för att få tillbaka de gamla rättigheterna.
+         utan `--cloudformation-execution-policies` (i konsolen: töm parametern) för att få tillbaka
+         de gamla rättigheterna. Prövat 2026-12-22 med en driftsättning som uppdaterade
+         Lambdafunktionerna. Ändringar av roller är inte prövade än och prövas av nästa PR som
+         ändrar en roll.
 
       En ny tjänst i en stack kräver en ändring i `exekvering.json` (testerna i
       `tests/infra/test_exekveringspolicy.py` säger till) och att steg 1 körs före merge.
@@ -479,3 +488,5 @@ Så gick felsökningen, som stöd för nästa gång:
 | 2026-12-22 | Push-ruleset prövat | Claude | T310. GitHub nekar push-ruleset för publika repon (R53 punkt 7). Inget skapades |
 | 2026-12-22 | Rulesetet *main* delat | Claude | T310. *main-historik* (id 30198210) förbjuder borttagning och force-push utan undantag. *main* har bara kraven för en merge, med undantaget för deploy keys |
 | 2026-12-22 | IAM-policyerna `djpiggvar-cdk-grans` och `djpiggvar-cdk-exekvering` | Claude | T310, steg 1 i §1. Skapade ur `infra/policyer/` (version v1), inte fastsatta någonstans än |
+| 2026-12-22 | CDKToolkit med exekveringspolicyn | Ägaren | T310, steg 3 i §1, i konsolen efter två misslyckade försök med `cdk bootstrap` och AWS-verktyget (tillbakarullade). Exekveringsrollen har bara `djpiggvar-cdk-exekvering`, stacken ingen tjänsteroll |
+| 2026-12-22 | Driftsättning med exekveringspolicyn | Claude | T310, steg 4 i §1. Körning 51039063777 (`workflow_dispatch`) grön i teststeget och produktionen, Lambdafunktionerna uppdaterade |
