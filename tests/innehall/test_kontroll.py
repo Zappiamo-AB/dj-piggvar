@@ -364,3 +364,113 @@ def test_us3_s1_bygget_stoppas_vid_platshallare_med_fel_form_i_eventtypens_textf
 
     with pytest.raises(FelIInnehall, match=_fel_form("{Pris:timmar}")):
         _bygg_med_andrad_fil(tmp_path, "eventtyp.json", andring)
+
+
+# --- Längdgränserna efter ifyllningen (T339, T340, contracts/innehallsmodell.md) ---------------
+# Längdgränserna gäller texten efter ifyllningen. Blir en text för lång när platshållarna fylls
+# i ger det fel, och felet nämner platshållarna i texten. `{foretag:f_skatt}` (17 tecken) blir
+# meningen F_SKATT (66 tecken), så texterna nedan håller gränsen före ifyllningen men inte efter.
+
+BESKRIVNING_SOM_BLIR_FOR_LANG = (
+    "Om DJ Piggvar, företaget bakom musiken och hur vi arbetar med bröllop, fester och klubbar "
+    "i hela Östergötland. {foretag:f_skatt}"
+)
+"""128 tecken före ifyllningen och 177 efter. Sidans beskrivning får ha 50–155."""
+KORT_TEXT_SOM_BLIR_FOR_LANG = (
+    "Bröllops-DJ i Östergötland som läser av dansgolvet, spelar det ni vill höra och svarar "
+    "inom {kontakt:svarstid}. {foretag:f_skatt}"
+)
+"""129 tecken före ifyllningen och 169 efter. Eventtypens `kort_text` får ha 1–160."""
+BESKRIVNING_SOM_RACKER_EFTER_IFYLLNINGEN = "Om oss och företaget bakom. {foretag:f_skatt}"
+"""45 tecken före ifyllningen och 94 efter. Sidans beskrivning får ha 50–155."""
+
+
+def _fel_vid_bygget(tmp_path: Path, filnamn: str, andring: Andring) -> str:
+    """Meddelandet i felet som stoppar bygget."""
+    with pytest.raises(FelIInnehall) as fel:
+        _bygg_med_andrad_fil(tmp_path, filnamn, andring)
+    return str(fel.value)
+
+
+@pytest.mark.scenario("001", "us3_s1")
+def test_us3_s1_bygget_stoppas_nar_platshallaren_gor_sidans_beskrivning_for_lang(
+    tmp_path: Path,
+) -> None:
+    andring = _med_text("om-oss", ("beskrivning",), BESKRIVNING_SOM_BLIR_FOR_LANG)
+
+    meddelande = _fel_vid_bygget(tmp_path, "sida.json", andring)
+
+    assert "{foretag:f_skatt}" in meddelande
+    assert "Beskrivning" in meddelande
+
+
+@pytest.mark.scenario("001", "us3_s1")
+def test_us3_s1_sidans_beskrivning_raknas_efter_ifyllningen(tmp_path: Path) -> None:
+    """Texten är för kort före ifyllningen men håller gränsen efter, och den gäller."""
+    andring = _med_text("om-oss", ("beskrivning",), BESKRIVNING_SOM_RACKER_EFTER_IFYLLNINGEN)
+    dist = _bygg_med_andrad_fil(tmp_path, "sida.json", andring)
+
+    assert f"Om oss och företaget bakom. {F_SKATT}" in _html(dist / "om-oss" / "index.html")
+
+
+@pytest.mark.scenario("001", "us3_s4")
+def test_us3_s4_bygget_stoppas_nar_platshallarna_gor_kort_text_for_lang(tmp_path: Path) -> None:
+    andring = _med_text("brollop", ("kort_text",), KORT_TEXT_SOM_BLIR_FOR_LANG)
+
+    meddelande = _fel_vid_bygget(tmp_path, "eventtyp.json", andring)
+
+    assert "{kontakt:svarstid}" in meddelande
+    assert "{foretag:f_skatt}" in meddelande
+    assert "Kort text" in meddelande
+
+
+# --- Platshållare i tillvalstexterna (T340, US1-12, FR-050, contracts/innehallsmodell.md) -----
+
+PRIS_OCH_BOKA = Path("pris-och-boka") / "index.html"
+TILLVALSTEXT_SOM_BLIR_FOR_LANG = "Toppar, högtalarna som ger ljudet i lokalen. " * 6 + (
+    "{foretag:f_skatt}"
+)
+"""287 tecken före ifyllningen och 336 efter. Tillvalstextens `beskrivning` får ha 1–300."""
+
+
+def _med_tillvalstext(tillval_id: str, beskrivning: str) -> Andring:
+    """Byter beskrivningen i tillvalstexten för tillvalet."""
+
+    def andra(dokument: list[dict]) -> list[dict]:
+        text = next(d for d in dokument if d["tillval_id"] == tillval_id)
+        text["beskrivning"] = {"sv": beskrivning}
+        return dokument
+
+    return andra
+
+
+@pytest.mark.scenario("001", "us1_s12")
+def test_us1_s12_platshallaren_fylls_i_i_tillvalets_beskrivning(tmp_path: Path) -> None:
+    """Topparna kostar 1 250 kr inklusive moms (US1-1)."""
+    andring = _med_tillvalstext("toppar", "Toppar för {pris:tillval.toppar}.")
+    dist = _bygg_med_andrad_fil(tmp_path, "tillval_text.json", andring)
+
+    assert "Toppar för 1 250 kr." in _html(dist / PRIS_OCH_BOKA)
+
+
+@pytest.mark.scenario("001", "us1_s12")
+@pytest.mark.parametrize("fel_form", FEL_FORMER)
+def test_us1_s12_bygget_stoppas_vid_platshallare_med_fel_form_i_tillvalets_beskrivning(
+    fel_form: str, tmp_path: Path
+) -> None:
+    andring = _med_tillvalstext("toppar", f"Toppar för {fel_form}.")
+
+    with pytest.raises(FelIInnehall, match=_fel_form(fel_form)):
+        _bygg_med_andrad_fil(tmp_path, "tillval_text.json", andring)
+
+
+@pytest.mark.scenario("001", "us1_s12")
+def test_us1_s12_bygget_stoppas_nar_platshallaren_gor_tillvalets_beskrivning_for_lang(
+    tmp_path: Path,
+) -> None:
+    andring = _med_tillvalstext("toppar", TILLVALSTEXT_SOM_BLIR_FOR_LANG)
+
+    meddelande = _fel_vid_bygget(tmp_path, "tillval_text.json", andring)
+
+    assert "{foretag:f_skatt}" in meddelande
+    assert "toppar" in meddelande
