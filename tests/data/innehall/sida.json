@@ -98,7 +98,7 @@
         },
         "stycken": [
           {
-            "sv": "DJ Piggvar drivs av Zappiamo AB, som är godkänt för F-skatt."
+            "sv": "DJ Piggvar drivs av Zappiamo AB. {foretag:f_skatt}"
           }
         ]
       }

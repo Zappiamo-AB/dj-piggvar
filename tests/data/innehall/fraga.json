@@ -64,7 +64,7 @@
       "sv": "Hur snabbt svarar DJ Piggvar?"
     },
     "svar": {
-      "sv": "Vi svarar oftast inom 1–3 dagar på en förfrågan."
+      "sv": "Vi svarar oftast inom {kontakt:svarstid} på en förfrågan."
     },
     "amne": "svarstid",
     "ordning": 70
@@ -74,7 +74,7 @@
       "sv": "Hur betalar privatpersoner och företag?"
     },
     "svar": {
-      "sv": "Ni får en faktura efter festen, med 30 dagars betalningstid. Det gäller både privatpersoner och företag. Bokar ni som företag fyller ni i organisationsnummer och fakturaadress i förfrågan. DJ Piggvar drivs av Zappiamo AB, som är godkänt för F-skatt."
+      "sv": "Ni får en faktura efter festen, med 30 dagars betalningstid. Det gäller både privatpersoner och företag. Bokar ni som företag fyller ni i organisationsnummer och fakturaadress i förfrågan. DJ Piggvar drivs av Zappiamo AB. {foretag:f_skatt}"
     },
     "amne": "betalning",
     "ordning": 80
@@ -144,7 +144,7 @@
       "sv": "Är förfrågan en bokning?"
     },
     "svar": {
-      "sv": "Nej. Förfrågan är inte en bokning, och prisförslaget är inte bindande förrän vi har bekräftat bokningen. När ni har skickat förfrågan får ni ett mejl om att vi har tagit emot den, och sedan svarar vi oftast inom 1–3 dagar."
+      "sv": "Nej. Förfrågan är inte en bokning, och prisförslaget är inte bindande förrän vi har bekräftat bokningen. När ni har skickat förfrågan får ni ett mejl om att vi har tagit emot den, och sedan svarar vi oftast inom {kontakt:svarstid}."
     },
     "amne": "forfragan",
     "ordning": 150

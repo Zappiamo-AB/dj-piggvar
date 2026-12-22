@@ -1,4 +1,5 @@
-"""Byggkontrollerna för eventtyper och vanliga frågor (US3, data-model.md §7, innehallsmodell)."""
+"""Byggkontrollerna för eventtyper, vanliga frågor och platshållarna i sidornas text (US3,
+data-model.md §7, contracts/innehallsmodell.md)."""
 
 import html
 import json
@@ -16,9 +17,12 @@ Andring = Callable[[list[dict]], list[dict]]
 
 ROT = Path(__file__).resolve().parents[2]
 INNEHALL = ROT / "tests" / "data" / "innehall"
+FORETAG = ROT / "tests" / "data" / "foretag.toml"
 
 
-def _bygg_med_andrad_fil(tmp_path: Path, filnamn: str, andra: Andring) -> Path:
+def _bygg_med_andrad_fil(
+    tmp_path: Path, filnamn: str, andra: Andring, foretag_fil: Path = FORETAG
+) -> Path:
     """Bygger med en ändrad kopia av en fil i ögonblicksbilden och returnerar dist/."""
     katalog = tmp_path / "innehall"
     shutil.copytree(INNEHALL, katalog)
@@ -27,7 +31,7 @@ def _bygg_med_andrad_fil(tmp_path: Path, filnamn: str, andra: Andring) -> Path:
     kor_bygget(
         utkatalog=tmp_path / "dist",
         innehall_katalog=katalog,
-        foretag_fil=ROT / "tests" / "data" / "foretag.toml",
+        foretag_fil=foretag_fil,
         skripten=Skripten(kompilera_js=False),
     )
     return tmp_path / "dist"
@@ -174,3 +178,189 @@ def test_us3_s7_tillval_utan_pris_visas_som_pris_pa_forfragan(tmp_path: Path) ->
 def test_us3_s7_bygget_stoppas_vid_tillval_som_inte_finns(tmp_path: Path) -> None:
     with pytest.raises(FelIInnehall, match=r"\{pris:tillval\.finns_inte\}"):
         _bygg_med_andrade_fragor(tmp_path, _med_svar("Det kostar {pris:tillval.finns_inte}."))
+
+
+# --- Platshållare i all redaktionell text (T339, T340, contracts/innehallsmodell.md) -----------
+
+SVARSTID = "1–3 dagar"
+"""`{kontakt:svarstid}` ifylld: svarstiden i FR-049, "oftast inom 1–3 dagar"."""
+F_SKATT = "Exempelbolaget AB är godkänt för F-skatt."
+"""`{foretag:f_skatt}` ifylld med bolagsnamnet i tests/data/foretag.toml."""
+FEL_FORMER = ["{pris :grundpaket}", "{pris.grundpaket}", "{Pris:timmar}", "{kontakt.svarstid}"]
+
+Sokvag = tuple[str | int, ...]
+"""Vägen till ett textfält i ett dokument, till exempel `("sektioner", 0, "rubrik")`."""
+
+# Textfälten i `sida` och `eventtyp` med en text som håller fältets längd (innehallsmodell.md).
+# `{}` byts mot platshållaren.
+SIDANS_TEXTFALT = [
+    pytest.param(("titel",), "Om oss, svar inom {}", id="titel"),
+    pytest.param(
+        ("beskrivning",),
+        "Om DJ Piggvar och företaget bakom, och hur snabbt vi svarar: inom {}.",
+        id="beskrivning",
+    ),
+    pytest.param(("rubrik",), "Svar inom {}", id="rubrik"),
+    pytest.param(("ingress",), "Vi svarar oftast inom {}.", id="ingress"),
+    pytest.param(("sektioner", 0, "rubrik"), "Svar inom {}", id="sektionens_rubrik"),
+    pytest.param(("sektioner", 0, "stycken", 0), "Vi svarar oftast inom {}.", id="stycke"),
+]
+EVENTTYPENS_TEXTFALT = [
+    *SIDANS_TEXTFALT,
+    pytest.param(("kort_text",), "Bröllops-DJ som svarar inom {}.", id="kort_text"),
+]
+
+
+def _satt_text(dokument: dict, sokvag: Sokvag, text: str) -> None:
+    *vagen, sista = sokvag
+    nod = dokument
+    for steg in vagen:
+        nod = nod[steg]
+    nod[sista] = {"sv": text}
+
+
+def _med_text(dokument_id: str, sokvag: Sokvag, text: str) -> Andring:
+    """Byter texten i ett fält i dokumentet med id:t."""
+
+    def andra(dokument: list[dict]) -> list[dict]:
+        _satt_text(next(d for d in dokument if d["id"] == dokument_id), sokvag, text)
+        return dokument
+
+    return andra
+
+
+def _med_fraga(fraga: str) -> Andring:
+    def andra(dokument: list[dict]) -> list[dict]:
+        dokument[0]["fraga"] = {"sv": fraga}
+        return dokument
+
+    return andra
+
+
+def _html(sida: Path) -> str:
+    """Sidans HTML med tecknen avkodade, så att också `<title>` och meta-beskrivningen syns."""
+    return html.unescape(sida.read_text(encoding="utf-8")).replace("\u00a0", " ")
+
+
+def _sidan_med_faltet(dist: Path, adress: str, sokvag: Sokvag) -> Path:
+    """`kort_text` visas på startsidan, de andra fälten på dokumentets egen sida."""
+    if sokvag == ("kort_text",):
+        return dist / "index.html"
+    return dist / adress / "index.html"
+
+
+def _fel_form(fel_form: str) -> str:
+    return re.escape(fel_form.removesuffix("}"))
+
+
+@pytest.mark.scenario("001", "us3_s7")
+def test_us3_s7_platshallaren_for_svarstiden_fylls_i_i_ett_svar(tmp_path: Path) -> None:
+    sida = _bygg_med_andrade_fragor(
+        tmp_path, _med_svar("Vi svarar oftast inom {kontakt:svarstid}.")
+    )
+
+    assert f"Vi svarar oftast inom {SVARSTID}." in _text_pa_sidan(sida)
+
+
+@pytest.mark.scenario("001", "us3_s7")
+def test_us3_s7_platshallaren_for_f_skatt_fylls_i_i_ett_svar(tmp_path: Path) -> None:
+    sida = _bygg_med_andrade_fragor(tmp_path, _med_svar("Om företaget. {foretag:f_skatt}"))
+
+    assert f"Om företaget. {F_SKATT}" in _text_pa_sidan(sida)
+
+
+@pytest.mark.scenario("001", "us3_s7")
+def test_us3_s7_platshallare_i_fragan_fylls_i(tmp_path: Path) -> None:
+    sida = _bygg_med_andrade_fragor(tmp_path, _med_fraga("Kostar {pris:timmar} timmar mer?"))
+
+    assert "Kostar 3 timmar mer?" in _text_pa_sidan(sida)
+
+
+@pytest.mark.scenario("001", "us3_s7")
+@pytest.mark.parametrize("fel_form", FEL_FORMER)
+def test_us3_s7_bygget_stoppas_vid_platshallare_med_fel_form_i_fragan(
+    fel_form: str, tmp_path: Path
+) -> None:
+    with pytest.raises(FelIInnehall, match=_fel_form(fel_form)):
+        _bygg_med_andrade_fragor(tmp_path, _med_fraga(f"Vad kostar {fel_form}?"))
+
+
+@pytest.mark.scenario("001", "us3_s7")
+@pytest.mark.parametrize("fel_form", FEL_FORMER)
+def test_us3_s7_bygget_stoppas_vid_platshallare_med_fel_form_i_svaret(
+    fel_form: str, tmp_path: Path
+) -> None:
+    with pytest.raises(FelIInnehall, match=_fel_form(fel_form)):
+        _bygg_med_andrade_fragor(tmp_path, _med_svar(f"Det kostar {fel_form}."))
+
+
+@pytest.mark.scenario("001", "us3_s7")
+def test_us3_s7_bygget_stoppas_nar_foretaget_saknar_f_skatt_och_platshallaren_anvands(
+    tmp_path: Path,
+) -> None:
+    """Svaret om betalning och Om oss i ögonblicksbilden använder `{foretag:f_skatt}`, så
+    bygget stoppas när `f_skatt` är falskt, i stället för att påstå något som inte stämmer."""
+    utan_f_skatt = tmp_path / "foretag.toml"
+    utan_f_skatt.write_text(
+        FORETAG.read_text(encoding="utf-8").replace("f_skatt = true", "f_skatt = false"),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(FelIInnehall, match=r"\{foretag:f_skatt\}"):
+        _bygg_med_andrad_fil(tmp_path, "fraga.json", lambda dokument: dokument, utan_f_skatt)
+
+
+@pytest.mark.scenario("001", "us3_s1")
+@pytest.mark.parametrize(("sokvag", "text"), SIDANS_TEXTFALT)
+def test_us3_s1_platshallaren_fylls_i_i_sidans_textfalt(
+    sokvag: Sokvag, text: str, tmp_path: Path
+) -> None:
+    andring = _med_text("om-oss", sokvag, text.format("{kontakt:svarstid}"))
+    dist = _bygg_med_andrad_fil(tmp_path, "sida.json", andring)
+
+    assert text.format(SVARSTID) in _html(dist / "om-oss" / "index.html")
+
+
+@pytest.mark.scenario("001", "us3_s1")
+@pytest.mark.parametrize(("sokvag", "text"), EVENTTYPENS_TEXTFALT)
+def test_us3_s1_platshallaren_fylls_i_i_eventtypens_textfalt(
+    sokvag: Sokvag, text: str, tmp_path: Path
+) -> None:
+    andring = _med_text("brollop", sokvag, text.format("{kontakt:svarstid}"))
+    dist = _bygg_med_andrad_fil(tmp_path, "eventtyp.json", andring)
+
+    assert text.format(SVARSTID) in _html(_sidan_med_faltet(dist, "brollop", sokvag))
+
+
+@pytest.mark.scenario("001", "us3_s1")
+@pytest.mark.parametrize("sid_id", ["start", "om-oss", "vanliga-fragor"])
+@pytest.mark.parametrize("fel_form", FEL_FORMER)
+def test_us3_s1_bygget_stoppas_vid_platshallare_med_fel_form_i_sidans_ingress(
+    sid_id: str, fel_form: str, tmp_path: Path
+) -> None:
+    andring = _med_text(sid_id, ("ingress",), f"Vi svarar inom {fel_form}.")
+
+    with pytest.raises(FelIInnehall, match=_fel_form(fel_form)):
+        _bygg_med_andrad_fil(tmp_path, "sida.json", andring)
+
+
+@pytest.mark.scenario("001", "us3_s1")
+@pytest.mark.parametrize(("sokvag", "text"), SIDANS_TEXTFALT)
+def test_us3_s1_bygget_stoppas_vid_platshallare_med_fel_form_i_sidans_textfalt(
+    sokvag: Sokvag, text: str, tmp_path: Path
+) -> None:
+    andring = _med_text("om-oss", sokvag, text.format("{pris.grundpaket}"))
+
+    with pytest.raises(FelIInnehall, match=_fel_form("{pris.grundpaket}")):
+        _bygg_med_andrad_fil(tmp_path, "sida.json", andring)
+
+
+@pytest.mark.scenario("001", "us3_s1")
+@pytest.mark.parametrize(("sokvag", "text"), EVENTTYPENS_TEXTFALT)
+def test_us3_s1_bygget_stoppas_vid_platshallare_med_fel_form_i_eventtypens_textfalt(
+    sokvag: Sokvag, text: str, tmp_path: Path
+) -> None:
+    andring = _med_text("brollop", sokvag, text.format("{Pris:timmar}"))
+
+    with pytest.raises(FelIInnehall, match=_fel_form("{Pris:timmar}")):
+        _bygg_med_andrad_fil(tmp_path, "eventtyp.json", andring)
