@@ -1,14 +1,16 @@
 """Egenskaper som gäller för alla giltiga prisförfrågningar (Hypothesis, T037)."""
 
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import date
 
 from hypothesis import given
 from hypothesis import strategies as st
 
 from djpiggvar.prissattning.doman.berakna import berakna_prisforslag
+from djpiggvar.prissattning.doman.eventtypsregler import Eventtypsregler
 from djpiggvar.prissattning.doman.kommuner import Kommunkoppling
-from djpiggvar.prissattning.doman.modeller import Prisforfragan, Prisforslag
+from djpiggvar.prissattning.doman.modeller import Prisforfragan, Prisforslag, Prisrad
 from djpiggvar.prissattning.doman.regler import Prisregler
 
 POSTNUMMER = ["58222", "60222", "43130", "41105", "11120", "99999"]
@@ -65,20 +67,70 @@ def test_ingen_summa_ar_negativ(
 
 
 @given(forfragan=forfragningar(), annan_dag=forfragningar())
-def test_eventtyp_datum_och_starttid_paverkar_inte_priset(
+def test_datum_och_starttid_paverkar_inte_priset(
     regler: Prisregler,
     kommuner: Kommunkoppling,
     forfragan: Prisforfragan,
     annan_dag: Prisforfragan,
 ) -> None:
-    """FR-006: samma timmar, postnummer och tillval ger samma prisförslag."""
-    annan = Prisforfragan(
-        eventtyp=annan_dag.eventtyp,
-        datum=annan_dag.datum,
-        starttid=annan_dag.starttid,
-        timmar=forfragan.timmar,
-        postnummer=forfragan.postnummer,
-        tillval=forfragan.tillval,
-    )
+    """FR-006: samma eventtyp, timmar, postnummer och tillval ger samma prisförslag."""
+    annan = replace(forfragan, datum=annan_dag.datum, starttid=annan_dag.starttid)
     rakna = _raknare(regler, kommuner)
     assert rakna(annan) == rakna(forfragan)
+
+
+@given(data=st.data())
+def test_eventtypen_paverkar_inte_priset_mellan_eventtyper_utan_egna_regler(
+    regler: Prisregler, kommuner: Kommunkoppling, data: st.DataObject
+) -> None:
+    """FR-006: en eventtyp utan egna regler följer de gemensamma prisreglerna."""
+    gemensamma = st.sampled_from(_eventtyper_utan_egna_regler(regler))
+    forfragan = replace(data.draw(forfragningar()), eventtyp=data.draw(gemensamma))
+    annan = replace(forfragan, eventtyp=data.draw(gemensamma))
+    rakna = _raknare(regler, kommuner)
+    assert rakna(annan) == rakna(forfragan)
+
+
+@given(data=st.data())
+def test_eventtyp_med_egna_regler_ger_de_gemensamma_priserna_for_sina_tillval(
+    regler: Prisregler, kommuner: Kommunkoppling, data: st.DataObject
+) -> None:
+    """FR-006, FR-059: eventtypen tar bort de tillval den inte har, priserna är de gemensamma.
+
+    Prisförslaget blir detsamma som för en eventtyp utan egna regler och utan de tillvalen,
+    bortsett från grundpaketets radtext och `ignorerade_tillval`.
+    """
+    egna = data.draw(st.sampled_from(regler.eventtypsregler))
+    forfragan = replace(data.draw(forfragningar()), eventtyp=egna.eventtyp)
+    gemensam = data.draw(st.sampled_from(_eventtyper_utan_egna_regler(regler)))
+    utan_tillval = replace(
+        forfragan, eventtyp=gemensam, tillval=_tillval_som_finns(egna, forfragan.tillval)
+    )
+    rakna = _raknare(regler, kommuner)
+    assert _utan_eventtypens_texter(rakna(forfragan)) == _utan_eventtypens_texter(
+        rakna(utan_tillval)
+    )
+
+
+def _eventtyper_utan_egna_regler(regler: Prisregler) -> list[str]:
+    med_egna = {egna.eventtyp for egna in regler.eventtypsregler}
+    return [eventtyp for eventtyp in regler.eventtyper if eventtyp not in med_egna]
+
+
+def _tillval_som_finns(egna: Eventtypsregler, tillval: frozenset[str]) -> frozenset[str]:
+    """De valda tillvalen som finns för eventtypen. Saknas listan finns alla."""
+    if egna.tillval is None:
+        return tillval
+    return tillval & frozenset(egna.tillval)
+
+
+def _utan_eventtypens_texter(forslag: Prisforslag) -> Prisforslag:
+    """Prisförslaget utan grundpaketets radtext och utan `ignorerade_tillval`."""
+    rader = tuple(_utan_grundpaketets_text(rad) for rad in forslag.rader)
+    return replace(forslag, rader=rader, ignorerade_tillval=())
+
+
+def _utan_grundpaketets_text(rad: Prisrad) -> Prisrad:
+    if rad.typ != "grundpaket":
+        return rad
+    return replace(rad, text_id="")
