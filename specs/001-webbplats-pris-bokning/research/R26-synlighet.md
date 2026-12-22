@@ -17,7 +17,12 @@ Underlag: [benchmark.md](../benchmark.md).
   platshållare som mallen fyller i från prisreglerna, till exempel `{pris:grundpaket}` och
   `{pris:tillval.toppar}`, och `{pris:timmar}` för grundpaketets timmar. Ett tillval utan pris
   ger texten för pris på förfrågan (ägarens beslut 2026-12-22, spec revision 13). Okända
-  platshållare stoppar bygget. Frågorna kopplas till områden
+  platshållare stoppar bygget. Svarstiden och F-skatten skrivs också som platshållare,
+  `{kontakt:svarstid}` och `{foretag:f_skatt}`, så att de kommer från språkfilen och
+  företagsuppgifterna och inte kan bli inaktuella i fri text (T339, ägarens beslut 2026-12-22).
+  Platshållarna får stå i frågor, svar och sidornas alla textfält, och något som liknar en
+  platshållare men står kvar efter ifyllningen stoppar bygget (T340, `contracts/innehallsmodell.md`).
+  Frågorna kopplas till områden
   och eventtyper och visas också där. `FAQPage` på sidan Vanliga frågor.
 - **Datering**: "Senast uppdaterad" kommer från dokumentets `_updatedAt` i Sanity. För sidor
   med genererade priser används det senaste av det datumet och datumet för den senaste ändringen

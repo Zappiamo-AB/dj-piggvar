@@ -51,9 +51,11 @@ Sidorna kan inte skapas eller tas bort i Studio, bara redigeras. Adresserna styr
 | `bild` | bild | Valfritt. På Start visas den i full bredd bakom rubriken, tonad med token `overlay`. Liggande foto från en riktig spelning, minst 2 400 px brett |
 | `sektioner` | lista av `{rubrik, text, bild?}` | Texten är begränsad rik text: stycken, fetstil, länkar och punktlistor. Inga rubriker inne i texten och inga inbäddningar |
 
-Priser skrivs aldrig i texten. Prisavsnitten på Start, Pris och boka och Vanliga frågor
-genereras av mallarna från prisreglerna (FR-032). Studio visar en **varning** om texten
-innehåller ett belopp ("kr" efter en siffra).
+Priser skrivs aldrig som belopp i texten. Prisavsnitten på Start, Pris och boka och Vanliga frågor
+genereras av mallarna från prisreglerna (FR-032). Behöver en text nämna ett pris, svarstiden
+eller F-skatten används platshållarna under `fraga` nedan. De får stå i alla textfält på alla
+sidor: `titel`, `beskrivning`, `rubrik`, `ingress` och sektionernas `rubrik` och `text` (T340).
+Studio visar en **varning** om texten innehåller ett belopp ("kr" efter en siffra).
 
 ### `eventtyp` (sex dokument)
 
@@ -78,6 +80,23 @@ Priser skrivs som platshållare, till exempel `{pris:grundpaket}`, `{pris:extra_
 från prisreglerna (research R26). Ett tillval utan pris ger texten `pris.pa_forfragan_i_text` i
 `content/sv/ui.toml` ("pris på förfrågan", med liten bokstav eftersom den står mitt i en mening), så att svaret visar beloppet när tillvalet får ett pris. Okända
 platshållare, och tillval som inte finns i prisreglerna, ger **fel**.
+
+Svarstiden och F-skatten skrivs inte heller som fri text, utan som platshållare (T339, ägarens
+beslut 2026-12-22):
+
+- `{kontakt:svarstid}` ger svarstiden, till exempel "1–3 dagar", från en nyckel i
+  `content/sv/ui.toml` som bara har intervallet. Meningarna om svarstiden i prisräknaren
+  (`forfragan.svarstid`) och i mejlet (`mejl.svarstid`) byggs av samma nyckel, så att svarstiden
+  står på ett enda ställe.
+- `{foretag:f_skatt}` ger meningen "Zappiamo AB är godkänt för F-skatt.", med bolagsnamnet
+  från `config/foretag.toml`. Är `f_skatt` falskt och platshållaren används ger det **fel**, så
+  att sajten aldrig påstår något som inte stämmer.
+
+Platshållare får stå i frågan (`fraga`) och svaret (`svar`), och i sidornas textfält (`sida`
+ovan). Alla tre sorterna, `{pris:…}`, `{kontakt:…}` och `{foretag:…}`, har samma form,
+`{<sort>:<namn>}` med gemener och utan mellanslag. Står något som liknar en platshållare kvar
+efter ifyllningen, till exempel `{pris :grundpaket}`, `{pris.grundpaket}` eller `{Pris:timmar}`,
+ger det **fel**, så att ingen platshållare publiceras som rå text (T340).
 
 ### `dj` (FR-034, FR-035)
 
