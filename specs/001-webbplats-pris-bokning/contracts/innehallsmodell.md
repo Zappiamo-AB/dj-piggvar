@@ -75,8 +75,8 @@ och i `llms.txt`.
 
 Priser skrivs som platshållare, till exempel `{pris:grundpaket}`, `{pris:extra_timme}` och
 `{pris:tillval.toppar}`, och grundpaketets timmar som `{pris:timmar}`. Mallen fyller i dem
-från prisreglerna (research R26). Ett tillval utan pris ger texten `pris.pa_forfragan` i
-`content/sv/ui.toml`, så att svaret visar beloppet när tillvalet får ett pris. Okända
+från prisreglerna (research R26). Ett tillval utan pris ger texten `pris.pa_forfragan_i_text` i
+`content/sv/ui.toml` ("pris på förfrågan", med liten bokstav eftersom den står mitt i en mening), så att svaret visar beloppet när tillvalet får ett pris. Okända
 platshållare, och tillval som inte finns i prisreglerna, ger **fel**.
 
 ### `dj` (FR-034, FR-035)

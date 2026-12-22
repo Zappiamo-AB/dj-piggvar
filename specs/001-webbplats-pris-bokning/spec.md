@@ -34,7 +34,7 @@ DJ-verksamhet."
 | 10 | 2026-12-21 | Ägarens beslut i PR #152: fri text i innehållet får nämna tillvalen och vad grundpaketet innehåller, men inga belopp, antal timmar eller andra uppgifter som räknas fram ur prisreglerna (ändrad FR-032 och kantfallet om pris i fri text). Beslutet står i research R50 |
 | 11 | 2026-12-21 | Ägarens beslut om ett tak för bekräftelsemejlen (T311): högst 30 bekräftelser per dygn för hela sajten. En förfrågan över taket sparas och DJ Piggvar får sitt mejl, men besökaren får ingen bekräftelse via mejl och ser det på skärmen. DJ-mejlet säger att bekräftelsen inte skickades, och ett larm går när taket nås (ny FR-059 och US2-15). Beslutet står i research R51 |
 | 12 | 2026-12-21 | Ägarens beslut i issue #18: DJ till klubb har inga tillval, eftersom klubben har egen utrustning. Grundpaketet för klubb är DJ och 4 timmars spelning utan DJ-bänk för samma pris, och resan kostar 500 kr exkl. moms utanför Linköpings, Göteborgs och Mölndals kommun inom prisområdena (ändrade FR-002, FR-003, FR-006, FR-007 och FR-022, ny FR-060, US1-14–US1-18 och US2-16). Besluten står i research R52 |
-| 13 | 2026-12-22 | Ägarens beslut i dialogen om skiva B (T334–T336): Vanliga frågor besvarar också gästernas önskelåtar, ljus och ljud och hur DJ:n läser av publiken (ändrad FR-047, benchmark mot partystockholm.se). Platshållaren `{pris:timmar}` ger grundpaketets timmar, och ett tillval utan pris ger texten för pris på förfrågan (FR-032, research R26) |
+| 13 | 2026-12-22 | Ägarens beslut i dialogen om skiva B (T334–T336): Vanliga frågor besvarar också gästernas önskelåtar, ljus och ljud och hur DJ:n läser av publiken (ändrad FR-047, benchmark mot partystockholm.se). Platshållaren `{pris:timmar}` ger grundpaketets timmar, och ett tillval utan pris ger texten för pris på förfrågan, med liten bokstav mitt i meningen (FR-032, research R26) |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -465,8 +465,8 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   `llms.txt` MÅSTE genereras från prisreglerna. Prisuppgifter är belopp, antal timmar och
   andra värden som räknas fram ur prisreglerna. Fri text FÅR nämna tillvalen och vad
   grundpaketet innehåller (revision 10, research R50). I innehållet skrivs prisuppgifter som
-  platshållare. Ett tillval utan pris ger samma text som kalkylatorn, pris på förfrågan
-  (revision 13, research R26).
+  platshållare. Ett tillval utan pris ger texten "pris på förfrågan", med liten
+  bokstav eftersom den står mitt i en mening (revision 13, research R26).
 - **FR-033**: Besökarnas personuppgifter, till exempel bokningsförfrågningar, MÅSTE aldrig
   lagras i redigeringsverktyget.
 
