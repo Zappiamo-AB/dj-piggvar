@@ -962,6 +962,16 @@ avböjdes, eftersom en autonom session då inte prövar paketeringen. Att Stop-h
 känna igen felet avböjdes, eftersom en röd `make check` då kunde släppas igenom av fel skäl.
 En ändring av profilen behövs inte.
 
+**Python i starten och användarens paket** (T320, 2026-12-22, nono 0.84.0, Claude Code
+2.1.352, session `djp-155625-62170`): `agent/start.sh` kör `scripts/agentstart.py`
+utanför sandlådan, och skriptet importerar `agentprofil`. Sedan T320 körs det med
+`/usr/bin/python3 -E -s`, som `agent/i_sandladan.sh` kör skripten från klonen, så att
+`PYTHONPATH` och användarens site-packages inte läses. Ett prov i sandlådan visade att en
+session inte heller kan lägga dit något: `mkdir` nekades med "Operation not permitted" i
+`~/Library/Python` (användarens katalog för `/usr/bin/python3`) och i `~/.local/lib`, och
+`touch` av en fil direkt i hemkatalogen nekades också. Flaggorna är därför ett andra lager,
+mot en `PYTHONPATH` eller ett paket som ägaren själv har i sin miljö.
+
 **Källa**: Claude Codes dokumentation om hooks, inställningar, behörigheter och
 behörighetslägen (`code.claude.com/docs/en/hooks`, `/settings`, `/permissions`,
 `/permission-modes`) och `claude --help` (2.1.332), lästa 2026-12-13 för T197.

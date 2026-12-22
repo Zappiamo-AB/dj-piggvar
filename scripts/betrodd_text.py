@@ -386,6 +386,15 @@ API_FLAGGOR_MED_VARDE = frozenset(
 )
 # Ett kommando delas vid ;, &, |, radbrytningar, parenteser, backticks och $( ).
 SKILJETECKEN = re.compile(r"\$\(|[;&|\n()`]")
+# Skiljetecknen som `shlex` lämnar som egna ord, när strängen till ett skal letas upp.
+# Radbrytningen och backticken delar också, men inte inuti citattecken.
+SKALETS_SKILJETECKEN = "();<>|&\n`"
+# Blanksteg som `shlex` delar orden vid. Radbrytningen är ett skiljetecken i stället.
+SKALETS_BLANKSTEG = " \t\r"
+# Skalen vars sträng efter `-c` prövas som ett eget kommando (T321).
+SKALEN = frozenset({"bash", "sh", "zsh"})
+# `-c`, eller en kort flagga med c som `-lc`.
+KORT_FLAGGA_MED_C = re.compile(r"^-[^-]*c")
 GITHUB_SIDA_MED_TEXT = re.compile(
     r"^https?://(www\.)?github\.com/[^/]+/[^/]+/(issues|pull|pulls|discussions)([/?#]|$)"
 )
@@ -393,10 +402,13 @@ GITHUBS_API = re.compile(r"^https?://api\.github\.com/(?P<sokvag>.*)$")
 
 
 def _orden(delkommando: str) -> list[str]:
+    """Orden i delkommandot. Går det inte att läsa, till exempel för att ett citattecken
+    står öppet, delas det vid blanksteg och citattecknen tas bort ur orden, så att `"gh`
+    blir `gh`."""
     try:
         return shlex.split(delkommando)
     except ValueError:
-        return delkommando.split()
+        return [ordet.strip("\"'") for ordet in delkommando.split()]
 
 
 def _gh_argumenten(orden: list[str]) -> list[str] | None:
@@ -512,13 +524,87 @@ def _gh_visar_svaret_pa_en_skrivning(argument: list[str]) -> bool:
     return argument[:1] == ["api"] and _api_visar_svaret_pa_en_skrivning(argument[1:])
 
 
-def _nagot_gh_kommando(kommando: str, villkoret: Callable[[list[str]], bool]) -> bool:
-    """Sant när något `gh`-kommando i kedjan uppfyller villkoret för sina argument."""
+def _ar_skiljetecken(ordet: str) -> bool:
+    return all(tecknet in SKALETS_SKILJETECKEN for tecknet in ordet)
+
+
+def _ordgrupperna(kommando: str) -> list[list[str]]:
+    """Orden i varje delkommando, delat vid ;, &, |, < , >, parenteser, radbrytningar och
+    backticks utanför citattecken. Går kommandot inte att läsa delas det som i
+    `_nagot_direkt`."""
+    lasaren = shlex.shlex(kommando, posix=True, punctuation_chars=SKALETS_SKILJETECKEN)
+    lasaren.whitespace = SKALETS_BLANKSTEG
+    lasaren.whitespace_split = True
+    lasaren.commenters = ""  # ett # får inte gömma resten av kommandot
+    try:
+        orden = list(lasaren)
+    except ValueError:
+        return [_orden(delkommando) for delkommando in SKILJETECKEN.split(kommando)]
+    grupperna: list[list[str]] = [[]]
+    for ordet in orden:
+        if _ar_skiljetecken(ordet):
+            grupperna.append([])
+        else:
+            grupperna[-1].append(ordet)
+    return grupperna
+
+
+def _strangen_efter_c(argument: list[str]) -> str | None:
+    """Strängen efter `-c`, eller efter en kort flagga med c som `-lc`."""
+    for plats, ordet in enumerate(argument[:-1]):
+        if KORT_FLAGGA_MED_C.match(ordet):
+            return argument[plats + 1]
+    return None
+
+
+def _strangen_efter_ordet(ordet: str, resten: list[str]) -> str | None:
+    """Strängen som `ordet` kör när det är `eval` eller ett skal med `-c`, annars `None`."""
+    if ordet == "eval":
+        return " ".join(resten)
+    if ordet.rsplit("/", 1)[-1] in SKALEN:
+        return _strangen_efter_c(resten)
+    return None
+
+
+def _strangarna_till_skalen(orden: list[str]) -> list[str]:
+    """Strängarna som varje `bash`, `sh` eller `zsh -c` i gruppen kör, fram till och med
+    det första `eval` (T321). Resten av gruppen ingår i strängen till det första `eval`, så
+    ett senare `eval` prövas när den strängen prövas, och en kedja av `eval` tar inte
+    exponentiell tid."""
+    strangarna = []
+    for plats, ordet in enumerate(orden):
+        strangen = _strangen_efter_ordet(ordet, orden[plats + 1 :])
+        if strangen:
+            strangarna.append(strangen)
+        if ordet == "eval":
+            break
+    return strangarna
+
+
+def _strangarna_i_kommandot(kommando: str) -> list[str]:
+    """Strängarna till alla skal och alla `eval` i kommandot, grupp för grupp."""
+    strangarna: list[str] = []
+    for orden in _ordgrupperna(kommando):
+        strangarna.extend(_strangarna_till_skalen(orden))
+    return strangarna
+
+
+def _nagot_direkt(kommando: str, villkoret: Callable[[list[str]], bool]) -> bool:
+    """Sant när något `gh`-kommando som står direkt i kedjan uppfyller villkoret."""
     for delkommando in SKILJETECKEN.split(kommando):
         argumenten = _gh_argumenten(_orden(delkommando))
         if argumenten is not None and villkoret(argumenten):
             return True
     return False
+
+
+def _nagot_gh_kommando(kommando: str, villkoret: Callable[[list[str]], bool]) -> bool:
+    """Sant när något `gh`-kommando i kedjan uppfyller villkoret för sina argument, också
+    när det står i strängen till ett skal eller `eval`, som prövas som ett eget kommando."""
+    if _nagot_direkt(kommando, villkoret):
+        return True
+    strangarna = _strangarna_i_kommandot(kommando)
+    return any(_nagot_gh_kommando(strangen, villkoret) for strangen in strangarna)
 
 
 def _adressen_har_text(adress: str) -> bool:

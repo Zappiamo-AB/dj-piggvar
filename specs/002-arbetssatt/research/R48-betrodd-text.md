@@ -101,6 +101,26 @@ gav T316. Spec 002 user story 6.
      (förgranskningen av #169): hooken prövar inte vad `--jq` väljer ut, så `--jq .body` eller
      `--jq .` visar ändå texten. Hooken är ett skyddsräcke mot misstag, inte en gräns, och
      recepten använder `--silent` eller `--jq .number`.
+   - Strängen till ett skal (T321, ägarens beslut 2026-12-22, väg B): hooken delar kommandot
+     vid skiljetecken och letar efter ordet `gh`, så `bash -c "gh issue view 5"` och
+     `eval 'gh issue view 5'` släpptes igenom. `gh` står där inuti ett enda ord, strängen.
+     Sedan T321 tolkas strängen till `bash`, `sh` eller `zsh -c` och argumenten till `eval`
+     om som ett eget kommando, och prövas på samma sätt (spec 002 US6 scenario 11).
+     Falska träffar behålls: ett nekat `gh`-kommando som står på egen rad i en heredoc eller
+     i ett ord efter ett skiljetecken nekas, fast det bara är text. De går att undvika med
+     Write-verktyget för filer och `git commit -F <fil>` för commitmeddelanden. Ägaren valde
+     bort att låta `gh` räknas bara först i ett delkommando och att hoppa över heredocs med
+     citerad avgränsare (väg A), eftersom det ger mer kod och större yta i ett skyddsräcke
+     för att minska få falska träffar. Känd rest: bara strängen efter `-c` och argumenten
+     till `eval` prövas. Ett kommando som skrivs till en fil och körs i ett senare anrop,
+     eller går till ett skal på standard in, prövas inte, till exempel
+     `echo "gh issue view 5" | bash` och `bash <<< "gh issue view 5"`. En heredoc in i ett
+     skal med `gh` på egen rad nekas, men bara genom de falska träffarna. När `shlex` inte kan läsa kommandot, till exempel efter
+     en heredoc med en apostrof, delas det vid skiljetecknen utan hänsyn till citattecken,
+     och citattecknen tas bort ur orden, så att ett `gh` först i strängen till ett skal ändå
+     nekas (agentgranskningen av #176). Bara det första `eval` i en grupp prövas, eftersom
+     resten av gruppen ingår i dess sträng, så att en kedja av `eval` inte tar exponentiell
+     tid.
    - Interaktionsgränsen behålls till 2027-06-21 som ett extra skydd.
 
 **Utfall**: fylls i när PR:en för T309, T316 och T317 är prövad.
