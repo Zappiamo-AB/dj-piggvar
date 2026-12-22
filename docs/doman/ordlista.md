@@ -75,12 +75,12 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 ## Arbetssättet
 
 Begrepp för arkitekturgrinden (spec 002 US4, research R42), testtäckningen (spec 002 US5,
-research R43) och text från betrodda avsändare (spec 002 US6, research R48). De hör till
+research R43), text från betrodda avsändare (spec 002 US6, research R48) och etiketten
+`konflikt` (research R33, R37 punkt 4). De hör till
 utvecklingen, inte till domänen.
 
 | Begrepp | Kodnamn | Betydelse |
 |---------|---------|-----------|
-| Research-krock | `research_krockar` | En PR lägger till ett beslut i `specs/*/research/` med ett R-nummer som redan har tagits på `main`. `scripts/konflikter.py` märker PR:en med etiketten `konflikt`, som vid en krock med uppgifts-id (T231, T328) |
 | Arkitekturgrind | `arkitekturgrind` | Kontrollen som jämför arkitekturmåtten med baslinjen och fallerar när något blir sämre |
 | Baslinje | `config/arkitektur-baslinje.json` | De godkända måtten och trösklarna. Ändras bara med motivering och är skyddad för autonoma sessioner |
 | Fan-in | `fan_in` | De kontexter som importerar en kontext |
@@ -111,3 +111,4 @@ utvecklingen, inte till domänen.
 | Känd markör | `markorer` | Början av en kommentar från `github-actions[bot]` som gör den betrodd, till exempel markören för måtten |
 | Betrodd text | `betrodd_text` | En issue eller PR som den läses med `scripts/betrodd_text.py`, där text från andra än de betrodda avsändarna är utelämnad |
 | Publiceringsjobb | `publicera` | Ett jobb i CI som publicerar bilder och skriver kommentarer ur ett annat jobbs resultat, med skripten från `main` och utan PR:ens kod |
+| Research-krock | `research_krockar` | En PR lägger till ett beslut i `specs/*/research/` med ett R-nummer som redan har tagits på `main`. `scripts/konflikter.py` märker PR:en med etiketten `konflikt`, som vid en krock med uppgifts-id (T231, T328) |
