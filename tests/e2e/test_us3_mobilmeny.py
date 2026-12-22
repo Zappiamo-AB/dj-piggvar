@@ -92,6 +92,30 @@ def _utanfor_skarmen(sida: Page) -> dict[str, Any]:
     return resultat
 
 
+def _logotypen(sida: Page) -> Locator:
+    return _sidhuvudet(sida).locator(".dp-logo")
+
+
+def _overkant(element: Locator) -> float:
+    """Elementets överkant i pixlar från sidans början."""
+    ruta = element.bounding_box()
+    assert ruta is not None, "elementet syns inte"
+    return float(ruta["y"])
+
+
+def _overkanterna_i_sidhuvudet(sida: Page) -> dict[str, float]:
+    """Överkanten på det som ska stå still när menyn öppnas: logotypen och de två knapparna."""
+    return {
+        "logotypen": _overkant(_logotypen(sida)),
+        "menyknappen": _overkant(_menyknappen(sida)),
+        "prisraknaren": _overkant(_knappen_till_prisraknaren(sida)),
+    }
+
+
+def _logotypens_avstand_till_overkanten(sida: Page) -> float:
+    return _overkant(_logotypen(sida)) - _overkant(_sidhuvudet(sida))
+
+
 def _bevisets_namn(javascript: bool) -> str:
     """Ett bevis per läge, så att underlaget visar menyn både med och utan JavaScript."""
     return "us3_s12" if javascript else "us3_s12_utan_js"
@@ -145,3 +169,18 @@ def test_us3_s12_bred_skarm_visar_menyn_utan_menyknapp(bred_sida: Page, bas_url:
     _forvanta_lankarna_synliga(bred_sida)
     expect(_knappen_till_prisraknaren(bred_sida)).to_be_visible()
     expect(_menyknappen(bred_sida)).to_be_hidden()
+
+
+@pytest.mark.scenario("001", "us3_s12")
+def test_us3_s12_sidhuvudet_star_still_nar_menyn_oppnas(smal_sida: Page, bas_url: str) -> None:
+    """Logotypen och knapparna flyttar sig inte när menyn öppnas (agentgranskningen av #177)."""
+    smal_sida.goto(f"{bas_url}/")
+    med_menyn_stangd = _overkanterna_i_sidhuvudet(smal_sida)
+
+    _menyknappen(smal_sida).click()
+    _forvanta_lankarna_synliga(smal_sida)
+
+    assert _overkanterna_i_sidhuvudet(smal_sida) == pytest.approx(med_menyn_stangd, abs=0.5)
+    assert _logotypens_avstand_till_overkanten(smal_sida) > 0, (
+        "logotypen ligger an mot sidhuvudets överkant med menyn öppen"
+    )
