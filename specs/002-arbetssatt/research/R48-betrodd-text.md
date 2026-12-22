@@ -111,9 +111,11 @@ gav T316. Spec 002 user story 6.
      Write-verktyget för filer och `git commit -F <fil>` för commitmeddelanden. Ägaren valde
      bort att låta `gh` räknas bara först i ett delkommando och att hoppa över heredocs med
      citerad avgränsare (väg A), eftersom det ger mer kod och större yta i ett skyddsräcke
-     för att minska få falska träffar. Känd rest: ett kommando som skrivs till en fil och
-     körs i ett senare anrop, eller skickas in i ett skal med ett rör från något annat än
-     ett ord som hooken ser, prövas inte. En sträng vars citattecken inte stängs prövas inte
+     för att minska få falska träffar. Känd rest: bara strängen efter `-c` och argumenten
+     till `eval` prövas. Ett kommando som skrivs till en fil och körs i ett senare anrop,
+     eller går till ett skal på standard in, prövas inte, till exempel
+     `echo "gh issue view 5" | bash` och `bash <<< "gh issue view 5"`. En heredoc in i ett
+     skal med `gh` på egen rad nekas, men bara genom de falska träffarna. En sträng vars citattecken inte stängs prövas inte
      heller, men skalet kör den inte, eftersom den är ett syntaxfel.
    - Interaktionsgränsen behålls till 2027-06-21 som ett extra skydd.
 
