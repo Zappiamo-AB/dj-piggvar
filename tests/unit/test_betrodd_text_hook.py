@@ -198,6 +198,37 @@ def test_002_us6_s11_tillatet_gh_i_strangen_till_ett_skal_tillats(
     assert skript.skal_att_neka(_bash(citera(skalet, kommando))) is None
 
 
+# Fler former av samma regel (förgranskningen av PR #176): flera skal på flera rader, ett skal
+# i backticks, flaggor före `-c`, skalet med hela sökvägen och ett kommando som `shlex` inte
+# kan läsa, till exempel en heredoc med en apostrof.
+
+NEKAT_GH = "gh issue view 12"
+
+NEKADE_FORMER = [
+    pytest.param(f"sh -c 'make x'\nbash -c \"{NEKAT_GH}\"", id="andra-skalet-pa-ny-rad"),
+    pytest.param(f"bash -c 'make x'\nsh -c '{NEKAT_GH}'", id="andra-skalet-pa-ny-rad-enkla"),
+    pytest.param(f'echo `bash -c "{NEKAT_GH}"`', id="skalet-i-backticks"),
+    pytest.param(f"echo `eval {NEKAT_GH}`", id="eval-i-backticks"),
+    pytest.param(f'bash -lc "{NEKAT_GH}"', id="flaggan-lc"),
+    pytest.param(f'/bin/bash -c "{NEKAT_GH}"', id="hela-sokvagen"),
+    pytest.param(f'bash -x -c "{NEKAT_GH}"', id="flagga-fore-c"),
+    pytest.param(
+        f'cat <<EOF\ndet är Piggvars\'\nEOF\nbash -c "{NEKAT_GH}"', id="heredoc-med-apostrof"
+    ),
+]
+
+
+@pytest.mark.scenario("002", "us6_s11")
+@pytest.mark.parametrize("kommando", NEKADE_FORMER)
+def test_002_us6_s11_nekat_gh_i_fler_former_av_strangen_nekas(kommando: str) -> None:
+    skalet_direkt = skript.skal_att_neka(_bash(NEKAT_GH))
+
+    skalet_i_strangen = skript.skal_att_neka(_bash(kommando))
+
+    assert _ar_nekat_med_hanvisning(skalet_direkt), skalet_direkt
+    assert skalet_i_strangen == skalet_direkt
+
+
 # --- Scenario 10: kortet på boarden (R48 punkt 2, *Kortets id på boarden*) ---------------
 
 PROJEKTET = "1 --owner Zappiamo-AB"
