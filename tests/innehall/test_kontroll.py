@@ -474,3 +474,81 @@ def test_us1_s12_bygget_stoppas_nar_platshallaren_gor_tillvalets_beskrivning_for
 
     assert "{foretag:f_skatt}" in meddelande
     assert "toppar" in meddelande
+
+
+# --- Okända sorter och platshållare i alternativtexten (T340, contracts/innehallsmodell.md) ----
+# Allt med formen `{<sort>:<namn>}` och en annan sort än pris, kontakt och foretag ger fel som en
+# okänd platshållare. I bildernas alternativtext får platshållare inte stå (agentgranskningen av
+# #175).
+
+OKANDA_SORTER = ["{pirs:grundpaket}", "{kontakt_svarstid:x}"]
+TITEL_SOM_AR_FOR_LANG = "Om DJ Piggvar och företaget bakom musiken i Östergötland {pirs:grundpaket}"
+"""74 tecken. Sidans titel får ha 1–60."""
+
+
+def _okand_platshallare(platshallare: str) -> str:
+    return re.escape(f"Okänd platshållare {platshallare}")
+
+
+def _med_bild(sid_id: str, alt: str) -> Andring:
+    """Byter alternativtexten i sidans bild."""
+
+    def andra(dokument: list[dict]) -> list[dict]:
+        sida = next(d for d in dokument if d["id"] == sid_id)
+        sida["bild"] = {"fil": "start-hero", "alt": {"sv": alt}}
+        return dokument
+
+    return andra
+
+
+def _med_foto(tillval_id: str, alt: str) -> Andring:
+    """Ger tillvalstexten ett foto med alternativtexten."""
+
+    def andra(dokument: list[dict]) -> list[dict]:
+        text = next(d for d in dokument if d["tillval_id"] == tillval_id)
+        text["foto"] = {"fil": "start-hero", "alt": {"sv": alt}}
+        return dokument
+
+    return andra
+
+
+@pytest.mark.scenario("001", "us3_s1")
+@pytest.mark.parametrize("platshallare", OKANDA_SORTER)
+def test_us3_s1_bygget_stoppas_vid_okand_sort_i_sidans_titel(
+    platshallare: str, tmp_path: Path
+) -> None:
+    andring = _med_text("om-oss", ("titel",), f"Om oss {platshallare}")
+
+    with pytest.raises(FelIInnehall, match=_okand_platshallare(platshallare)):
+        _bygg_med_andrad_fil(tmp_path, "sida.json", andring)
+
+
+@pytest.mark.scenario("001", "us3_s1")
+def test_us3_s1_bygget_stoppas_vid_for_lang_titel_med_okand_sort(tmp_path: Path) -> None:
+    andring = _med_text("om-oss", ("titel",), TITEL_SOM_AR_FOR_LANG)
+
+    with pytest.raises(FelIInnehall):
+        _bygg_med_andrad_fil(tmp_path, "sida.json", andring)
+
+
+@pytest.mark.scenario("001", "us3_s7")
+@pytest.mark.parametrize("platshallare", OKANDA_SORTER)
+def test_us3_s7_bygget_stoppas_vid_okand_sort_i_svaret(platshallare: str, tmp_path: Path) -> None:
+    with pytest.raises(FelIInnehall, match=_okand_platshallare(platshallare)):
+        _bygg_med_andrade_fragor(tmp_path, _med_svar(f"Det kostar {platshallare}."))
+
+
+@pytest.mark.scenario("001", "us3_s1")
+def test_us3_s1_bygget_stoppas_vid_platshallare_i_bildens_alternativtext(tmp_path: Path) -> None:
+    andring = _med_bild("start", "DJ Piggvar vid DJ-bordet, grundpaket för {pris:grundpaket}")
+
+    with pytest.raises(FelIInnehall, match="Alternativtext"):
+        _bygg_med_andrad_fil(tmp_path, "sida.json", andring)
+
+
+@pytest.mark.scenario("001", "us1_s12")
+def test_us1_s12_bygget_stoppas_vid_platshallare_i_fotots_alternativtext(tmp_path: Path) -> None:
+    andring = _med_foto("toppar", "Två toppar på stativ, {pris:tillval.toppar}")
+
+    with pytest.raises(FelIInnehall, match=r"toppar.*Alternativtext"):
+        _bygg_med_andrad_fil(tmp_path, "tillval_text.json", andring)
