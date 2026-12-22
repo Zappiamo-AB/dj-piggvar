@@ -90,8 +90,9 @@ beslut 2026-12-22):
   `kontakt.svarstid` i `content/sv/ui.toml`, som bara har intervallet. Meningarna om svarstiden i prisräknaren
   (`forfragan.svarstid`) och i mejlet (`mejl.svarstid`) byggs av samma nyckel, så att svarstiden
   står på ett enda ställe.
-- `{foretag:f_skatt}` ger meningen "Zappiamo AB är godkänt för F-skatt.", med bolagsnamnet
-  från `config/foretag.toml`. Är `f_skatt` falskt och platshållaren används ger det **fel**, så
+- `{foretag:f_skatt}` ger meningen "DJ Piggvar drivs av Zappiamo AB, som är godkänt för
+  F-skatt.", med varumärket och bolagsnamnet från `config/foretag.toml` och meningen från
+  `foretag.f_skatt` i `content/sv/ui.toml` (ägarens beslut 2026-12-22). Är `f_skatt` falskt och platshållaren används ger det **fel**, så
   att sajten aldrig påstår något som inte stämmer.
 
 Platshållare får stå i frågan (`fraga`) och svaret (`svar`), och i textfälten i `sida`,
