@@ -1,4 +1,4 @@
-"""Prisregler som skiljer sig för en eventtyp (data-model §1 *Eventtypsregler*, FR-059, R51).
+"""Prisregler som skiljer sig för en eventtyp (data-model §1 *Eventtypsregler*, FR-060, R52).
 
 En eventtyp utan egna regler följer de gemensamma. Priserna är alltid de gemensamma. Klubb har
 inga tillval och en egen radtext för grundpaketet, utan DJ-bänk.

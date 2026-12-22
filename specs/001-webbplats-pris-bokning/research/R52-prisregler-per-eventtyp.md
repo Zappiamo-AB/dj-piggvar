@@ -1,12 +1,12 @@
-# R51. Prisregler per eventtyp och klubb utan tillval (beslut 2026-12-22)
+# R52. Prisregler per eventtyp och klubb utan tillval (beslut 2026-12-22)
 
 [Tillbaka till indexet](../research.md)
 
 **Bakgrund**: T326. Ägaren beslutade 2026-12-21: "boka DJ till klubb ska ta bort alla tillval
 (klubben kommer ha utrustning) och att man bara fyller i övriga saker i prisförfrågan". T326
 lämnade två frågor till ägaren: om grundpaketets DJ-bänk och frakten i resekostnaden gäller
-för klubb. Besluten gäller spec revision 11 (FR-002, FR-006, FR-011, FR-059, US1-14, US1-15
-och US2-15).
+för klubb. Besluten gäller spec revision 12 (FR-002, FR-006, FR-011, FR-060, US1-14, US1-15
+och US2-16).
 
 **Beslut** (ägaren 2026-12-22):
 

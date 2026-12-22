@@ -12,7 +12,7 @@ Radtyp = Literal["grundpaket", "extra_timmar", "tillval", "resa"]
 @dataclass(frozen=True)
 class Prisforfragan:
     """Besökarens val. Datum och starttid påverkar inte priset, och eventtypen bara genom
-    eventtypens egna prisregler (FR-006, FR-059).
+    eventtypens egna prisregler (FR-006, FR-060).
 
     Reglerna som beror på prisreglerna, kommunkopplingen och dagens datum finns i
     `kontroll.kontrollera_forfragan`.
@@ -74,7 +74,7 @@ class Prisforslag:
     """Valda tillval utan pris, i prisreglernas ordning. Varje ger "exklusive <tillval>"."""
     ignorerade_tillval: tuple[str, ...]
     """Tillval i förfrågan som inte finns för eventtypen och togs bort, i prisreglernas
-    ordning (FR-059, US1-15)."""
+    ordning (FR-060, US1-15)."""
     kraver_kompletterande_offert: bool
     zon: str
     kommunkod: str

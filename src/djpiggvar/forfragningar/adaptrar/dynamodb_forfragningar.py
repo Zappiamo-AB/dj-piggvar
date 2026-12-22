@@ -209,7 +209,7 @@ def _forfragan_post(forfragan: Bokningsforfragan) -> dict[str, Any]:
 
 
 def _prisforslag(forslag: Prisforslag) -> dict[str, Any]:
-    """Prisförslaget utan de ignorerade tillvalen, som inte sparas (US2-15, FR-059)."""
+    """Prisförslaget utan de ignorerade tillvalen, som inte sparas (US2-16, FR-060)."""
     post = asdict(forslag)
     del post["ignorerade_tillval"]
     return post

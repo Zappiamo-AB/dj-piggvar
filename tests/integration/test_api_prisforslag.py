@@ -207,7 +207,7 @@ def test_us1_s13_rokmaskin_och_silent_disco_ger_bada_markningarna_utan_javascrip
     assert "exklusive silent disco" in sida
 
 
-# --- Klubb utan tillval (US1-14, US1-15, FR-059) ---------------------------------------------
+# --- Klubb utan tillval (US1-14, US1-15, FR-060) ---------------------------------------------
 
 KLUBB_I_NORRKOPING: dict[str, Any] = {
     **GILTIG,

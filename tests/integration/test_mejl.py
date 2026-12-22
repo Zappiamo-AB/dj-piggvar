@@ -496,7 +496,7 @@ def test_us1_s13_bekraftelsen_med_rokmaskin_och_silent_disco_har_bada_markningar
         assert "exklusive silent disco" in innehall
 
 
-# --- US2-15: klubb utan tillval (FR-059) ------------------------------------------------------
+# --- US2-16: klubb utan tillval (FR-060) ------------------------------------------------------
 
 KLUBB_I_NORRKOPING = Variant(eventtyp="klubb", postnummer="60222", timmar=4)
 """Klubb i Norrköping i 4 timmar, som sparad: utan tillval (US1-14)."""
@@ -504,9 +504,9 @@ KLUBB_I_NORRKOPING = Variant(eventtyp="klubb", postnummer="60222", timmar=4)
 GRUNDPAKET_KLUBB = "Grundpaket: DJ och 3 timmar"  # data-model §1, prisrader.grundpaket_klubb
 
 
-@pytest.mark.scenario("001", "us2_s15")
+@pytest.mark.scenario("001", "us2_s16")
 @pytest.mark.parametrize("mottagare", ["till_dj", "till_besokare"])
-def test_us2_s15_mejlen_for_klubb_har_grundpaketet_utan_djbank_och_inga_tillval(
+def test_us2_s16_mejlen_for_klubb_har_grundpaketet_utan_djbank_och_inga_tillval(
     mejl: JinjaMejl, regler: Prisregler, mottagare: str
 ) -> None:
     meddelande = getattr(mejl, mottagare)(_forfragan(regler, KLUBB_I_NORRKOPING))

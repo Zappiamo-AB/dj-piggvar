@@ -2,7 +2,7 @@
 
 Bygget renderar sidan tom. API:t renderar den med besökarens val och prisförslaget eller felen,
 när formuläret skickas utan JavaScript. Då visas bara tillvalen som finns för den valda
-eventtypen, och inga tillval för klubb (FR-059).
+eventtypen, och inga tillval för klubb (FR-060).
 """
 
 from collections.abc import Mapping
@@ -50,7 +50,7 @@ class Tillvalsrad:
     foto: Bild | None = None
     """Texten och fotot från redigeringsverktyget (FR-050). Saknas fotot visas bara texten."""
     eventtyper: str = ""
-    """Eventtyperna som tillvalet finns för, för skriptet. Tom när det finns för alla (FR-059)."""
+    """Eventtyperna som tillvalet finns för, för skriptet. Tom när det finns för alla (FR-060)."""
 
 
 def text_id_for_sidan(regler: Prisregler) -> frozenset[str]:

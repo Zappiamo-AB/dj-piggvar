@@ -90,7 +90,7 @@ def _tillval(regler: Prisregler, forfragan: Prisforfragan) -> list[Faltfel]:
     """Okända tillval och tillval som saknar det de kräver (US1-8).
 
     Ett tillval som finns men inte för eventtypen ger inget fel. Beräkningen tar bort det
-    (FR-059, US1-15).
+    (FR-060, US1-15).
     """
     fel = [
         Faltfel("tillval", TILLVAL_OKANT)

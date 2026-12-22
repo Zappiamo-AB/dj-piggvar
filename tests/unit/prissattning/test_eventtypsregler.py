@@ -1,5 +1,5 @@
-"""Eventtypsregler: prisregler som skiljer sig för en eventtyp (spec revision 11, FR-011,
-FR-059, research R51, data-model §1 *Eventtypsregler*, T326).
+"""Eventtypsregler: prisregler som skiljer sig för en eventtyp (spec revision 12, FR-011,
+FR-060, research R52, data-model §1 *Eventtypsregler*, T326).
 
 Valideringen av `eventtypsregler` i prisreglerna och grenarna i kontrollen och beräkningen
 som scenarierna US1-14 och US1-15 inte når. Scenarierna själva prövas i test_acceptans_us1.py.

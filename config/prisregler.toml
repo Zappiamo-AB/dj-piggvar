@@ -61,7 +61,7 @@ utloser_frakt = true
 id = "rokmaskin"  # spec revision 8, US1-13: pris lämnas i vårt svar
 utloser_frakt = true
 
-# Regler som skiljer sig för en eventtyp (FR-059, research R51). En eventtyp utan egna
+# Regler som skiljer sig för en eventtyp (FR-060, research R52). En eventtyp utan egna
 # regler följer de gemensamma, och priserna är alltid de gemensamma.
 # Klubben har egen utrustning: inga tillval, och grundpaketet är utan DJ-bänk till samma pris
 # (ägarens beslut 2026-12-22).

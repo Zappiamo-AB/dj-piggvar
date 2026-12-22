@@ -69,7 +69,7 @@
       "items": { "type": "string", "pattern": "^[a-z_]+$" }
     },
     "eventtypsregler": {
-      "description": "Regler som skiljer sig för en eventtyp (spec revision 11, FR-011, FR-059, research R51). Nyckeln är en eventtyp i 'eventtyper', vilket valideringen i koden kontrollerar. En eventtyp utan nyckel följer de gemensamma reglerna.",
+      "description": "Regler som skiljer sig för en eventtyp (spec revision 12, FR-011, FR-060, research R52). Nyckeln är en eventtyp i 'eventtyper', vilket valideringen i koden kontrollerar. En eventtyp utan nyckel följer de gemensamma reglerna.",
       "type": "object",
       "propertyNames": { "pattern": "^[a-z_]+$" },
       "additionalProperties": {

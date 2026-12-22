@@ -209,7 +209,7 @@ components:
         ignorerade_tillval:
           type: array
           items: { $ref: '#/components/schemas/TillvalId' }
-          description: Tillval i förfrågan som inte finns för eventtypen och som servern har tagit bort innan priset räknades (FR-059, US1-15). Inte tom ger meddelandet från eventtypsreglerna
+          description: Tillval i förfrågan som inte finns för eventtypen och som servern har tagit bort innan priset räknades (FR-060, US1-15). Inte tom ger meddelandet från eventtypsreglerna
         kraver_kompletterande_offert: { type: boolean }
         prisversion: { type: string, description: De första 12 tecknen av SHA-256 av prisreglerna }
       example:

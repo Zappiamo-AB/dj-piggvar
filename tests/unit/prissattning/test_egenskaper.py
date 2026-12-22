@@ -95,7 +95,7 @@ def test_eventtypen_paverkar_inte_priset_mellan_eventtyper_utan_egna_regler(
 def test_eventtyp_med_egna_regler_ger_de_gemensamma_priserna_for_sina_tillval(
     regler: Prisregler, kommuner: Kommunkoppling, data: st.DataObject
 ) -> None:
-    """FR-006, FR-059: eventtypen tar bort de tillval den inte har, priserna är de gemensamma.
+    """FR-006, FR-060: eventtypen tar bort de tillval den inte har, priserna är de gemensamma.
 
     Prisförslaget blir detsamma som för en eventtyp utan egna regler och utan de tillvalen,
     bortsett från grundpaketets radtext och `ignorerade_tillval`.

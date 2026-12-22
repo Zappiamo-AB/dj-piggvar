@@ -149,7 +149,7 @@ function uppdateraKrav(formular: HTMLFormElement): void {
   }
 }
 
-// --- Tillval per eventtyp (FR-059) -------------------------------------------------------------
+// --- Tillval per eventtyp (FR-060) -------------------------------------------------------------
 
 // En ruta med data-eventtyper finns bara för de eventtyperna. Utan vald eventtyp visas alla.
 function finnsForEventtypen(ruta: HTMLInputElement, eventtyp: string): boolean {
@@ -158,7 +158,7 @@ function finnsForEventtypen(ruta: HTMLInputElement, eventtyp: string): boolean {
 }
 
 // Döljer och avmarkerar tillvalen som inte finns för eventtypen, och gruppen när inga finns.
-// Byter besökaren tillbaka visas tillvalen omarkerade (kantfallet i spec revision 11).
+// Byter besökaren tillbaka visas tillvalen omarkerade (kantfallet i spec revision 12).
 function uppdateraEventtyp(formular: HTMLFormElement): void {
   const grupp = formular.querySelector<HTMLElement>("[data-tillval]");
   if (grupp === null) return;

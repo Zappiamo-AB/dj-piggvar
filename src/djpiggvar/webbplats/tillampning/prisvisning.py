@@ -35,7 +35,7 @@ def radtext(rad: Prisrad, regler: Prisregler, sprak: Sprakfil) -> str:
 def prisvisning(
     forslag: Prisforslag, regler: Prisregler, sprak: Sprakfil, eventtyp: str = ""
 ) -> Prisvisning:
-    """Prisförslaget med texter. `eventtyp` ger meddelandet om ignorerade tillval (FR-059)."""
+    """Prisförslaget med texter. `eventtyp` ger meddelandet om ignorerade tillval (FR-060)."""
     return Prisvisning(
         rader=tuple(
             Visningsrad(radtext(rad, regler, sprak), rad.belopp_inkl_moms) for rad in forslag.rader

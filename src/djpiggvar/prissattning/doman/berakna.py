@@ -3,7 +3,7 @@
 En ren funktion: samma regler, kommunkoppling och prisförfrågan ger alltid samma prisförslag.
 Förfrågan ska vara kontrollerad med `kontroll.kontrollera_forfragan` först. Tillval som inte
 finns i prisreglerna räknas inte med, och ett okänt postnummer ger `OkantPostnummer`. Tillval
-som finns men inte för eventtypen tas bort och står i `ignorerade_tillval` (FR-059).
+som finns men inte för eventtypen tas bort och står i `ignorerade_tillval` (FR-060).
 """
 
 from dataclasses import replace
@@ -65,7 +65,7 @@ def _rad(regler: Prisregler, typ: Radtyp, id_: str, text_id: str, belopp: int | 
 def _ignorerade_tillval(
     regler: Prisregler, forfragan: Prisforfragan, valda: list[Tillval]
 ) -> tuple[str, ...]:
-    """Tillvalen i förfrågan som finns i prisreglerna men inte för eventtypen (FR-059)."""
+    """Tillvalen i förfrågan som finns i prisreglerna men inte för eventtypen (FR-060)."""
     return tuple(t.id for t in regler.tillval if t.id in forfragan.tillval and t not in valda)
 
 

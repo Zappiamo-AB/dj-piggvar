@@ -212,7 +212,7 @@ def test_us1_s12_tillvalen_visar_text(sida: Page, bevis: Bevis) -> None:
     bevis(sida, "us1_s12")
 
 
-# --- Klubb utan tillval (US1-14, US1-15, FR-059) ---------------------------------------------
+# --- Klubb utan tillval (US1-14, US1-15, FR-060) ---------------------------------------------
 
 # Texterna ordagrant ur specen (US1-15) och data-model §1 (prisrader.grundpaket_klubb).
 GRUNDPAKET_KLUBB = "Grundpaket: DJ och 3 timmar"
@@ -257,7 +257,7 @@ def test_us1_s14_annan_eventtyp_efter_klubb_visar_tillvalen_igen(sida: Page) -> 
 
 
 def test_byte_till_klubb_tar_bort_valda_tillval_och_tillbaka_ar_de_omarkerade(sida: Page) -> None:
-    """Kantfallet i revision 11: ingen gammal markering följer med utan att besökaren ser den."""
+    """Kantfallet i revision 12: ingen gammal markering följer med utan att besökaren ser den."""
     resultat = _rakna_ut(sida, Val(postnummer="411 05", tillval=("Toppar",)))
     expect(_rad(resultat, "Toppar")).to_have_count(1)
     sida.get_by_label("Typ av event").select_option("klubb")

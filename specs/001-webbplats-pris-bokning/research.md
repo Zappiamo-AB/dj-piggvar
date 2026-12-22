@@ -51,4 +51,4 @@ Besluten står i en fil per beslut i `research/` (issue #103, research R37 i
 - [R40. Feedback från demon av bokningen (beslut 2026-12-18)](./research/R40-feedback-fran-demon.md)
 - [R41. DJ-mejlet som original att citera (beslut 2026-12-19)](./research/R41-mejlet-att-citera.md)
 - [R50. Tillval och timmar i fri text (beslut 2026-12-21)](./research/R50-tillval-i-fri-text.md)
-- [R51. Prisregler per eventtyp och klubb utan tillval (beslut 2026-12-22)](./research/R51-prisregler-per-eventtyp.md)
+- [R52. Prisregler per eventtyp och klubb utan tillval (beslut 2026-12-22)](./research/R52-prisregler-per-eventtyp.md)

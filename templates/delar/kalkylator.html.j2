@@ -72,7 +72,7 @@
         {{ textfalt("antal_gaster", typ="number", extra=' inputmode="numeric"') }}
       </div>
       {#- Bara tillvalen som finns för den valda eventtypen, och ingen grupp när det inte finns
-          några (FR-059). Skriptet döljer tillvalen som inte finns för eventtypen (data-eventtyper). -#}
+          några (FR-060). Skriptet döljer tillvalen som inte finns för eventtypen (data-eventtyper). -#}
       {% if tillval %}
       <fieldset class="{{ faltklass('tillval') }} sajt-kalkylator__tillval" data-tillval>
         <legend class="dp-label">{{ t("kalkylator.tillval") }}</legend>

@@ -3,7 +3,7 @@
 Ordningen är (1) omräkning av priset, där ett ogiltigt event stoppar, (2) honeypot, (3) läsning
 av dubblettnyckeln, (4) begränsningarna, (5) jämförelse med den visade summan och (6) sparande
 med nyckeln från steg 3. Efter steg 2 tas tillval som inte finns för eventtypen bort, så att de
-inte sparas (FR-059). Priset räknas en gång. En möjlig dubblett räknas inte mot
+inte sparas (FR-060). Priset räknas en gång. En möjlig dubblett räknas inte mot
 begränsningarna (FR-056). Ett väntat utfall returneras som ett värde. Tekniska fel, som att
 räknarna inte svarar, är undantag.
 """
@@ -144,9 +144,9 @@ def _omraknat_pris(inskick: Inskick, prisberakning: Prisberakning) -> OmraknatPr
 
 
 def _utan_ignorerade_tillval(inskick: Inskick, pris: OmraknatPris) -> tuple[Inskick, OmraknatPris]:
-    """Tar bort tillvalen som inte finns för eventtypen, så att de inte sparas (US2-15).
+    """Tar bort tillvalen som inte finns för eventtypen, så att de inte sparas (US2-16).
 
-    Priset är redan räknat utan dem, och prisförslaget säger vilka som togs bort (FR-059).
+    Priset är redan räknat utan dem, och prisförslaget säger vilka som togs bort (FR-060).
     """
     tillval = inskick.prisforfragan.tillval - set(pris.prisforslag.ignorerade_tillval)
     prisforfragan = replace(inskick.prisforfragan, tillval=tillval)

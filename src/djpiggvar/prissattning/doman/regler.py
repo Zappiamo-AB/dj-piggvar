@@ -83,7 +83,7 @@ class Prisregler:
     eventtyper: tuple[str, ...]
     prisversion: str
     eventtypsregler: tuple[Eventtypsregler, ...] = ()
-    """Regler som skiljer sig för en eventtyp (FR-059, research R51)."""
+    """Regler som skiljer sig för en eventtyp (FR-060, research R52)."""
 
     def __post_init__(self) -> None:
         _kontrollera_grundvarden(self)

@@ -431,7 +431,7 @@ def test_fr045_faktureringsuppgifter_sparas_inte_for_privatperson(tabell: str) -
     assert "fakturering" not in _forfragningar(tabell)[kropp["referens"]]
 
 
-# --- Klubb utan tillval (US2-15, FR-059) ----------------------------------------------------
+# --- Klubb utan tillval (US2-16, FR-060) ----------------------------------------------------
 
 KLUBB: dict[str, Any] = {"eventtyp": "klubb", "timmar": 4, "postnummer": "602 22"}
 """Klubb i Norrköping i 4 timmar, som i US1-14. Priset är 6 250 kr."""
@@ -451,8 +451,8 @@ def _klubben_sparades_utan_tillval(tabell: str) -> None:
     assert int(sparad["prisforslag"]["summa_inkl_moms"]) == SUMMA_KLUBB
 
 
-@pytest.mark.scenario("001", "us2_s15")
-def test_us2_s15_tillval_for_klubb_sparas_inte(tabell: str) -> None:
+@pytest.mark.scenario("001", "us2_s16")
+def test_us2_s16_tillval_for_klubb_sparas_inte(tabell: str) -> None:
     status, kropp = _anropa_json({**MED_TILLVAL, **KLUBB, "visad_summa_inkl_moms": SUMMA_KLUBB})
     assert status == 201
     _ar_kvitto(kropp)
@@ -461,8 +461,8 @@ def test_us2_s15_tillval_for_klubb_sparas_inte(tabell: str) -> None:
     _klubben_sparades_utan_tillval(tabell)
 
 
-@pytest.mark.scenario("001", "us2_s15")
-def test_us2_s15_formular_utan_javascript_sparar_klubb_utan_tillval(tabell: str) -> None:
+@pytest.mark.scenario("001", "us2_s16")
+def test_us2_s16_formular_utan_javascript_sparar_klubb_utan_tillval(tabell: str) -> None:
     svar = _anropa_formular({**GILTIGT_FORMULAR, **KLUBB})
     assert svar["statusCode"] == 201
     _visar_texten(svar["body"], "tack.besked")
