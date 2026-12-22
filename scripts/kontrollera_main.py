@@ -13,9 +13,16 @@ marginal allt som hamnar på `main` mellan två körningar på schema, också n�
 Det är enklare än att spara var förra körningen slutade. En otillåten commit ger alltså röda
 körningar tills 100 nya commits har lagts ovanpå den.
 
-Om en commit är mergen av en PR avgör GitHubs API: commiten räknas som en merge när en PR som
-den hör till har den som `merge_commit_sha`. Skriptet behöver bara läsrätt (`GH_TOKEN` och
-`GITHUB_REPOSITORY`), och använder bara standardbiblioteket:
+Filerna räknas mot commitens första förälder, och i rotcommiten mot ett tomt träd. En
+mergecommit kommer alltså inte förbi med de ändringar den tar in från en annan gren
+(förgranskningen av PR #172).
+
+Om en commit är mergen av en PR avgör GitHubs API. Commiten räknas som en merge bara när en PR
+har den som `merge_commit_sha` och GitHub har skapat och signerat den vid en merge i webben:
+`commit.verification.verified` är sant och `committer.login` är `web-flow`. GitHub kan räkna
+en PR som mergad när dess commit pushas direkt till `main`, och en push med en deploy key kan
+inte få GitHubs signatur. Skriptet behöver bara läsrätt (`GH_TOKEN` och `GITHUB_REPOSITORY`),
+och använder bara standardbiblioteket:
 
     python3 scripts/kontrollera_main.py
 
@@ -27,8 +34,10 @@ import json
 import os
 import subprocess
 import sys
+from typing import Any
 
 ANTAL = 100
+WEB_FLOW = "web-flow"
 TILLATNA_UTAN_PR = ("specs/*/tasks.md", "docs/matt/historik.json")
 
 
@@ -59,13 +68,40 @@ def _commitarna() -> list[str]:
 
 
 def _filerna(sha: str) -> list[str]:
-    utdata = _kor("git", "diff-tree", "--no-commit-id", "--name-only", "-r", "--root", sha)
+    """Filerna som commiten ändrar mot sin första förälder."""
+    utdata = _kor(
+        "git",
+        "diff-tree",
+        "--no-commit-id",
+        "--name-only",
+        "-r",
+        "--root",
+        "--diff-merges=first-parent",
+        sha,
+    )
     return utdata.splitlines()
 
 
+def _api(sokvag: str) -> Any:
+    return json.loads(_kor("gh", "api", sokvag))
+
+
+def _har_pr_med_merge_commit(sha: str, repo: str) -> bool:
+    return any(
+        pr.get("merge_commit_sha") == sha for pr in _api(f"repos/{repo}/commits/{sha}/pulls")
+    )
+
+
+def _skapad_av_github_i_webben(sha: str, repo: str) -> bool:
+    """Om GitHub har skapat och signerat commiten vid en merge i webben."""
+    commiten = _api(f"repos/{repo}/commits/{sha}")
+    verifierad = commiten["commit"]["verification"]["verified"] is True
+    committer = commiten.get("committer") or {}
+    return verifierad and committer.get("login") == WEB_FLOW
+
+
 def _ar_pr_merge(sha: str, repo: str) -> bool:
-    svar = _kor("gh", "api", f"repos/{repo}/commits/{sha}/pulls")
-    return any(pr.get("merge_commit_sha") == sha for pr in json.loads(svar))
+    return _har_pr_med_merge_commit(sha, repo) and _skapad_av_github_i_webben(sha, repo)
 
 
 def main() -> int:
