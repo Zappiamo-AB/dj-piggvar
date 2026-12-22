@@ -476,3 +476,5 @@ Så gick felsökningen, som stöd för nästa gång:
 | 2026-12-18 | Städning efter T081 | Claude | Kön för misslyckade utskick tömd, DP-JHBSG5, DP-R1VMM1 och DP-7B35JF raderade ur tabellen |
 | 2026-12-18 | Gruppens svarsinställning | Jonas | Svar på DJ-mejlet gick till gruppen, inte till besökaren. *Publicera svar till* ändrad till *En mottagare som avsändaren väljer*, ej prövad än |
 | 2026-12-19 | Testförfrågan i produktion (T081) | Jonas | DP-2MSGKF: svaret på DJ-mejlet kom fram till besökaren. Testbokningarna raderade efteråt |
+| 2026-12-22 | Push-ruleset prövat | Claude | T310. GitHub nekar push-ruleset för publika repon (R53 punkt 7). Inget skapades |
+| 2026-12-22 | Rulesetet *main* delat | Claude | T310. *main-historik* (id 30198210) förbjuder borttagning och force-push utan undantag. *main* har bara kraven för en merge, med undantaget för deploy keys |
