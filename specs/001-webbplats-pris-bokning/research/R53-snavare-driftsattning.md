@@ -37,8 +37,12 @@ eftersom *Bocka av* pushar till `main` med en deploy key (research R33). Beslute
    skriver. Kontrollen körs efter varje push till `main` och på schema, eftersom en commit
    med `[skip ci]` inte startar några körningar vid push. Den går igenom de senaste
    commitarna på `main` räknat i antal, inte i dygn, eftersom en commits datum sätts av den
-   som skriver den. Om en commit är mergen av en PR avgör GitHubs API. Kontrollen upptäcker
-   en otillåten commit men hindrar den inte.
+   som skriver den. En commit räknas som mergen av en PR när GitHubs API visar en PR med
+   commiten som `merge_commit_sha` och commiten dessutom är signerad av GitHub vid en merge
+   i webben (verifierad, med `web-flow` som committer). En push med en deploy key kan inte få
+   den signaturen. Filerna räknas mot första föräldern, så en mergecommit kommer inte förbi
+   (förgranskningen av PR #172). Kontrollen upptäcker en otillåten commit men hindrar den
+   inte.
 7. **Push-ruleset prövades och går inte** (2026-12-22): GitHub svarar
    `Source public repos cannot have push rules` för ett publikt repo. Ett ruleset kan alltså
    inte begränsa vilka filer en push får ändra.

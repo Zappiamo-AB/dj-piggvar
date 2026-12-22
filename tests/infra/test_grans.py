@@ -4,8 +4,14 @@ Exekveringsrollen får bara skapa och ändra roller som har boundaryn `djpiggvar
 En roll utan boundaryn skulle alltså fälla driftsättningen. Testerna prövar mallarna från
 conftest.py och mallarna som infra/app.py själv syntetiserar, eftersom boundaryn läggs på
 hela appen med `satt_grans` och conftest.py bygger sin egen app.
+
+Exekveringspolicyn får bara skapa och ändra roller vars namn matchar mönstren i satserna
+RollerMedBoundaryn och AppensRoller i `infra/policyer/exekvering.json`. En roll med ett
+uttryckligt `RoleName` ska matcha mönstren. En roll utan `RoleName` får ett namn som börjar
+med stackens namn, så då ska stackens namn matcha (förgranskningen av PR #172).
 """
 
+import fnmatch
 import json
 import os
 import subprocess
@@ -21,6 +27,8 @@ from stackar.grans import GRANS_NAMN
 REPO = Path(__file__).resolve().parents[2]
 INFRA = REPO / "infra"
 STACKARNA = ["api", "site", "test_api", "test_site", "drift"]
+ROLLSATSERNA = ["RollerMedBoundaryn", "AppensRoller"]
+ROLL_I_ARN = ":role/"
 
 
 def _som_text(varde: Any) -> str:
@@ -61,14 +69,18 @@ def test_varje_roll_i_stacken_har_boundaryn(mallar: dict[str, Template], stack: 
 
 
 def _mallarna_fran_appen(lambdapaket: Path, utkatalog: Path) -> dict[str, dict[str, Any]]:
-    """Kör infra/app.py som cdk gör och läser mallen för varje stack i manifestet."""
+    """Kör infra/app.py som cdk gör och läser mallen för varje stack, med stackens namn.
+
+    Manifestet har `stackName` bara när namnet skiljer sig från artefaktens id."""
     kontext = json.loads((INFRA / "cdk.json").read_text(encoding="utf-8"))["context"]
     kontext["lambda_paket"] = str(lambdapaket)
     miljo = {**os.environ, "CDK_CONTEXT_JSON": json.dumps(kontext), "CDK_OUTDIR": str(utkatalog)}
     subprocess.run([sys.executable, "app.py"], cwd=INFRA, env=miljo, check=True)
     manifest = json.loads((utkatalog / "manifest.json").read_text(encoding="utf-8"))
     return {
-        namn: json.loads((utkatalog / artefakt["properties"]["templateFile"]).read_text("utf-8"))
+        artefakt["properties"].get("stackName", namn): json.loads(
+            (utkatalog / artefakt["properties"]["templateFile"]).read_text("utf-8")
+        )
         for namn, artefakt in manifest["artifacts"].items()
         if artefakt["type"] == "aws:cloudformation:stack"
     }
@@ -80,3 +92,45 @@ def test_app_py_satter_boundaryn_pa_varje_roll(lambdapaket: Path, tmp_path: Path
 
     assert mallarna
     assert {stack: roller for stack, roller in saknar.items() if roller} == {}
+
+
+# --- Rollernas namn ---------------------------------------------------------------------
+
+
+def _rollnamnsmonstren(sid: str) -> list[str]:
+    """Rollnamnen som satsen i exekveringspolicyn gäller, som mönster utan ARN:ens början."""
+    policy = json.loads((INFRA / "policyer" / "exekvering.json").read_text(encoding="utf-8"))
+    (sats,) = [sats for sats in policy["Statement"] if sats.get("Sid") == sid]
+    resurserna = [sats["Resource"]] if isinstance(sats["Resource"], str) else sats["Resource"]
+    return [arn.split(ROLL_I_ARN, 1)[1] for arn in resurserna if ROLL_I_ARN in arn]
+
+
+def _rollens_namn(stack: str, roll: dict[str, Any]) -> str:
+    """Rollens namn, eller stackens namn när rollen inte har något `RoleName`."""
+    namn = roll.get("Properties", {}).get("RoleName")
+    return stack if namn is None else _som_text(namn)
+
+
+def _rollnamnen(mallarna: dict[str, dict[str, Any]]) -> list[str]:
+    return [
+        _rollens_namn(stack, resurs)
+        for stack, mall in mallarna.items()
+        for resurs in mall["Resources"].values()
+        if resurs["Type"] == "AWS::IAM::Role"
+    ]
+
+
+def _matchar_inget(namnen: list[str], monstren: list[str]) -> list[str]:
+    return [namn for namn in namnen if not any(fnmatch.fnmatchcase(namn, m) for m in monstren)]
+
+
+@pytest.mark.parametrize("sid", ROLLSATSERNA)
+def test_varje_roll_i_appen_har_ett_namn_som_exekveringspolicyn_tillater(
+    lambdapaket: Path, tmp_path: Path, sid: str
+) -> None:
+    monstren = _rollnamnsmonstren(sid)
+    namnen = _rollnamnen(_mallarna_fran_appen(lambdapaket, tmp_path / "cdk.out"))
+
+    assert monstren, f"satsen {sid} gäller inga roller"
+    assert namnen
+    assert _matchar_inget(namnen, monstren) == []

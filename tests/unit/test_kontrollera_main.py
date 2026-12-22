@@ -5,6 +5,11 @@ med en deploy key. En commit på `main` som inte är mergen av en PR får därf�
 filer som *Bocka av* skriver: `specs/*/tasks.md` och `docs/matt/historik.json`. Kontrollen
 körs efter varje push till `main` och på schema, eftersom en commit med `[skip ci]` inte
 startar några körningar vid push. Den har bara läsrätt: den upptäcker, men hindrar inte.
+
+En commit räknas som mergen av en PR bara när en PR har den som `merge_commit_sha` och GitHub
+har skapat och signerat den vid en merge i webben: verifierad, med `web-flow` som committer.
+Filerna räknas mot första föräldern, så en mergecommit kommer inte förbi (förgranskningen av
+PR #172).
 """
 
 import json
@@ -12,6 +17,7 @@ import os
 import runpy
 import subprocess
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -28,13 +34,29 @@ SKRIPTET = ROT / "scripts" / "kontrollera_main.py"
 REPO = "exempel/repo"
 GAMMALT_DATUM = "2001-01-01T12:00:00+00:00"
 
-# En låtsad `gh`, som svarar på frågan om commitens PR:er (`repos/<ägare>/<repo>/commits/<sha>/
-# pulls`) med filen `<sha>.json` i katalogen SVARSKATALOG, eller med en tom lista. Inget
-# anrop går mot nätet.
+# En låtsad `gh`. Frågan om commitens PR:er (`repos/<ägare>/<repo>/commits/<sha>/pulls`)
+# besvaras med filen `<sha>.json` i katalogen SVARSKATALOG, eller med en tom lista. Frågan om
+# commiten (`repos/<ägare>/<repo>/commits/<sha>`) besvaras med filen `<sha>.commit.json`,
+# eller med en overifierad commit utan committer på GitHub. Inget anrop går mot nätet.
 LATSAD_GH = """#!/bin/sh
 sha=$(echo "$2" | cut -d/ -f5)
-if [ -f "$SVARSKATALOG/$sha.json" ]; then cat "$SVARSKATALOG/$sha.json"; else echo '[]'; fi
+case "$2" in
+  */pulls) fil="$SVARSKATALOG/$sha.json"; standard='[]' ;;
+  *) fil="$SVARSKATALOG/$sha.commit.json"
+     standard='{"commit": {"verification": {"verified": false}}, "committer": null}' ;;
+esac
+if [ -f "$fil" ]; then cat "$fil"; else echo "$standard"; fi
 """
+WEB_FLOW = "web-flow"
+
+
+@dataclass(frozen=True)
+class Commiten:
+    """Vad API:et säger om commiten: om den är verifierad och vem som är committer."""
+
+    verifierad: bool
+    committer: str | None
+
 
 # --- Skriptet ---------------------------------------------------------------------------
 
@@ -147,6 +169,40 @@ def _svara_med_pr(svarskatalog: Path, sha: str, merge_commit_sha: str) -> None:
     (svarskatalog / f"{sha}.json").write_text(json.dumps(svar), encoding="utf-8")
 
 
+def _svara_med_commit(
+    svarskatalog: Path, sha: str, *, verifierad: bool, committer: str | None
+) -> None:
+    """Låt API:et säga om commiten är verifierad och vem som är committer på GitHub."""
+    svar = {
+        "sha": sha,
+        "commit": {"verification": {"verified": verifierad}},
+        "committer": {"login": committer} if committer else None,
+    }
+    (svarskatalog / f"{sha}.commit.json").write_text(json.dumps(svar), encoding="utf-8")
+
+
+def _svara_med_merge_i_webben(svarskatalog: Path, sha: str) -> None:
+    """Låt API:et säga att commiten är mergen av en PR, skapad av GitHub i webben."""
+    _svara_med_pr(svarskatalog, sha, merge_commit_sha=sha)
+    _svara_med_commit(svarskatalog, sha, verifierad=True, committer=WEB_FLOW)
+
+
+def _mergecommit(gren: str, *filer: str) -> str:
+    """En mergecommit på `main` med två föräldrar, av grenen med en commit som ändrar filerna."""
+    _git("checkout", "-q", "-b", gren)
+    _commit(*filer)
+    _git("checkout", "-q", "main")
+    _commit("docs/matt/historik.json")
+    _git("merge", "-q", "--no-ff", "-m", "merge", gren)
+    return _git("rev-parse", "HEAD").strip()
+
+
+def _raden_for(sha: str, utskrift: str) -> str:
+    """Raden i utskriften som börjar med commitens sha, eller en tom rad."""
+    rader = [rad for rad in utskrift.splitlines() if rad.startswith(sha)]
+    return rader[0] if rader else ""
+
+
 def test_commitarna_ar_de_pa_main_nyast_forst(repot: Path) -> None:
     forsta = _commit("docs/matt/historik.json")
     andra = _commit("specs/001-webbplats-pris-bokning/tasks.md")
@@ -168,6 +224,13 @@ def test_filerna_i_den_forsta_commiten_raknas_med(repot: Path) -> None:
     sha = _commit("src/djpiggvar/__init__.py")
 
     assert skript._filerna(sha) == ["src/djpiggvar/__init__.py"]
+
+
+def test_filerna_i_en_mergecommit_raknas_mot_forsta_foraldern(repot: Path) -> None:
+    _commit("specs/002-arbetssatt/tasks.md")
+    sha = _mergecommit("gren", "infra/app.py")
+
+    assert skript._filerna(sha) == ["infra/app.py"]
 
 
 def test_main_utan_fynd_ger_kod_0(repot: Path) -> None:
@@ -193,11 +256,46 @@ def test_main_med_fynd_ger_felkod_1_med_sha_och_filerna(
     assert tillaten not in utskrift
 
 
-def test_mergen_av_en_pr_ger_inga_fynd(repot: Path, svarskatalog: Path) -> None:
+def test_en_mergecommit_som_andrar_en_otillaten_fil_ger_felkod_1_med_sha_och_filen(
+    repot: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _commit("specs/002-arbetssatt/tasks.md")
+    sha = _mergecommit("gren", "infra/app.py")
+
+    kod = skript.main()
+
+    assert kod == 1
+    assert "infra/app.py" in _raden_for(sha, capsys.readouterr().out)
+
+
+def test_mergen_av_en_pr_i_webben_ger_inga_fynd(repot: Path, svarskatalog: Path) -> None:
     sha = _commit("infra/app.py")
-    _svara_med_pr(svarskatalog, sha, merge_commit_sha=sha)
+    _svara_med_merge_i_webben(svarskatalog, sha)
 
     assert skript.main() == 0
+
+
+@pytest.mark.parametrize(
+    "commiten",
+    [
+        Commiten(verifierad=False, committer=WEB_FLOW),
+        Commiten(verifierad=True, committer="dj-piggvar-agent[bot]"),
+        Commiten(verifierad=True, committer=None),
+    ],
+    ids=["overifierad", "annan-committer", "ingen-committer"],
+)
+def test_en_pr_merge_som_inte_skapades_av_github_i_webben_raknas_inte(
+    repot: Path, svarskatalog: Path, capsys: pytest.CaptureFixture[str], commiten: Commiten
+) -> None:
+    """GitHub kan räkna en PR som mergad när dess commit pushas direkt till `main`."""
+    sha = _commit("infra/app.py")
+    _svara_med_pr(svarskatalog, sha, merge_commit_sha=sha)
+    _svara_med_commit(
+        svarskatalog, sha, verifierad=commiten.verifierad, committer=commiten.committer
+    )
+
+    assert skript.main() == 1
+    assert "infra/app.py" in _raden_for(sha, capsys.readouterr().out)
 
 
 def test_en_pr_med_en_annan_merge_commit_sha_raknas_inte(
@@ -205,6 +303,7 @@ def test_en_pr_med_en_annan_merge_commit_sha_raknas_inte(
 ) -> None:
     sha = _commit("infra/app.py")
     _svara_med_pr(svarskatalog, sha, merge_commit_sha="0" * 40)
+    _svara_med_commit(svarskatalog, sha, verifierad=True, committer=WEB_FLOW)
 
     assert skript.main() == 1
     assert sha in capsys.readouterr().out
