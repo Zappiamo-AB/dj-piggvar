@@ -129,7 +129,7 @@
 
     <section class="sajt-steg" data-steg="3" aria-labelledby="steg-3">
       <h2 class="h3" id="steg-3" tabindex="-1">{{ t("forfragan.rubrik_granska") }}</h2>
-      <p class="dp-note">{{ t("forfragan.svarstid") }}</p>
+      <p class="dp-note">{{ t("forfragan.svarstid", svarstid=t("kontakt.svarstid")) }}</p>
       <div class="{{ faltklass('samtycke') }}">
         <label class="dp-option">
           <input type="checkbox" name="samtycke" value="on" required data-fel-text="{{ t('fel.forfragan.samtycke') }}"{{ beskrivning('samtycke') }}>

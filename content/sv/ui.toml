@@ -145,7 +145,7 @@ webbplats = "Webbplats"
 samtycke = "Jag godkänner att DJ Piggvar sparar mina uppgifter för att kunna svara på förfrågan."
 integritet = "Läs om hur vi hanterar personuppgifter"
 bokningsvillkor = "Bokningsvillkor"
-svarstid = "Du får svar oftast inom 1–3 dagar."
+svarstid = "Du får svar oftast inom {svarstid}."
 tillbaka = "Tillbaka"
 fortsatt = "Fortsätt"
 
@@ -285,7 +285,7 @@ zon_goteborg_och_molndal = "Göteborg och Mölndal"
 zon_ovriga_sverige = "Övriga Sverige"
 tack = "Tack för din förfrågan, {namn}!"
 forfragan_inte_bokning = "Det här är en förfrågan och inte en bokning. DJ Piggvar återkommer och bekräftar om det går att ordna."
-svarstid = "Du får svar oftast inom 1–3 dagar."
+svarstid = "Du får svar oftast inom {svarstid}."
 sammanfattning = "Så här blev din förfrågan"
 andra = "Vill du ändra eller ta tillbaka förfrågan kan du svara på det här mejlet."
 andra_lank = "Ändra och skicka en ny förfrågan"
@@ -297,3 +297,11 @@ integritet = "Integritet"
 radering = "Dina uppgifter raderas 12 månader efter eventet."
 sidfot_varumarke = "{varumarke} är ett varumärke hos {bolag}"
 moms = "Momsreg.nr {nummer}"
+
+# Platshållarna i redaktionell text (contracts/innehallsmodell.md, T339). Svarstiden står bara
+# här, och forfragan.svarstid och mejl.svarstid byggs av den.
+[kontakt]
+svarstid = "1–3 dagar"
+
+[foretag]
+f_skatt = "{bolagsnamn} är godkänt för F-skatt."
