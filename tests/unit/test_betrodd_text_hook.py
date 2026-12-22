@@ -229,6 +229,61 @@ def test_002_us6_s11_nekat_gh_i_fler_former_av_strangen_nekas(kommando: str) -> 
     assert skalet_i_strangen == skalet_direkt
 
 
+# Reservvägen (agentgranskningen av PR #176, bör åtgärdas 1): när `shlex` inte kan läsa hela
+# kommandot, här för att en heredoc har en apostrof, får ett skiljetecken inuti strängen till
+# skalet inte göra att `gh` i strängen går förlorad.
+
+HEREDOC_MED_APOSTROF = "cat <<EOF\nPiggvar's\nEOF\n"
+
+NEKADE_I_RESERVVAGEN = [
+    pytest.param(
+        f'{HEREDOC_MED_APOSTROF}bash -c "{NEKAT_GH}; echo klart"', id="semikolon-i-strangen"
+    ),
+    pytest.param(f'{HEREDOC_MED_APOSTROF}bash -c "{NEKAT_GH} | head"', id="pipe-i-strangen"),
+    pytest.param(f'{HEREDOC_MED_APOSTROF}bash -c "{NEKAT_GH} & wait"', id="et-tecken-i-strangen"),
+    pytest.param(
+        f'{HEREDOC_MED_APOSTROF}bash -c "{NEKAT_GH}\necho klart"', id="radbrytning-i-strangen"
+    ),
+]
+
+
+@pytest.mark.scenario("002", "us6_s11")
+@pytest.mark.parametrize("kommando", NEKADE_I_RESERVVAGEN)
+def test_002_us6_s11_nekat_gh_i_strangen_nekas_nar_shlex_inte_kan_lasa_kommandot(
+    kommando: str,
+) -> None:
+    skalet_direkt = skript.skal_att_neka(_bash(NEKAT_GH))
+
+    skalet_i_strangen = skript.skal_att_neka(_bash(kommando))
+
+    assert _ar_nekat_med_hanvisning(skalet_direkt), skalet_direkt
+    assert skalet_i_strangen == skalet_direkt
+
+
+# En kedja av `eval` (agentgranskningen av PR #176, förslag 1) ska prövas snabbt. Tidsgränsen
+# per test sänks till några sekunder, så att testet fäller sig självt i stället för att hänga.
+
+KEDJA_AV_EVAL = "eval " * 40
+KORT_TIDSGRANS_SEKUNDER = 5
+
+
+@pytest.mark.scenario("002", "us6_s11")
+@pytest.mark.timeout(KORT_TIDSGRANS_SEKUNDER)
+def test_002_us6_s11_kedja_av_eval_fore_ett_tillatet_kommando_tillats_snabbt() -> None:
+    assert skript.skal_att_neka(_bash(f"{KEDJA_AV_EVAL}gh pr checks 12")) is None
+
+
+@pytest.mark.scenario("002", "us6_s11")
+@pytest.mark.timeout(KORT_TIDSGRANS_SEKUNDER)
+def test_002_us6_s11_kedja_av_eval_fore_ett_nekat_gh_nekas_snabbt() -> None:
+    skalet_direkt = skript.skal_att_neka(_bash(NEKAT_GH))
+
+    skalet_i_kedjan = skript.skal_att_neka(_bash(f"{KEDJA_AV_EVAL}{NEKAT_GH}"))
+
+    assert _ar_nekat_med_hanvisning(skalet_direkt), skalet_direkt
+    assert skalet_i_kedjan == skalet_direkt
+
+
 # --- Scenario 10: kortet på boarden (R48 punkt 2, *Kortets id på boarden*) ---------------
 
 PROJEKTET = "1 --owner Zappiamo-AB"
