@@ -24,9 +24,10 @@ och cachningen av CSS och JavaScript (T260). Besluten är ägarens (2026-12-23).
    besökare men kräver ändringar i bygget och mallarna, och sajten har få och små filer.
    Invalideringen av CloudFront görs som förut.
 5. **Prisreglernas datum är git-datumet.** "Senast uppdaterad", `dateModified` och `<lastmod>`
-   är det senaste av sidans `uppdaterad` och datumet för den senaste commiten som ändrade
-   `config/prisregler.toml` (research R26). Bygget läser datumet med git, så att det inte går
-   att glömma. Utcheckningen i `.github/workflows/deploy.yml` hämtar därför hela historiken
+   är sidans `uppdaterad`. För sidor med genererade priser (Pris och boka, Vanliga frågor och
+   områdessidorna) är det det senaste av `uppdaterad` och datumet för den senaste commiten som
+   ändrade `config/prisregler.toml` (research R26). Bygget läser datumet med git
+   (committerdatumet, `git log -1 --format=%cs`), så att det inte går att glömma. Utcheckningen i `.github/workflows/deploy.yml` hämtar därför hela historiken
    (`fetch-depth: 0`). Med bara den senaste commiten skulle varje driftsättning ge dagens datum.
    Alternativet, ett datumfält i prisreglerna som uppdateras för hand, avböjdes.
 6. **schema.org-vokabulären låses i repot.** Testskrivaren hämtar den aktuella versionen av

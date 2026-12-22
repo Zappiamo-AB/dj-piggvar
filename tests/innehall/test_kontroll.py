@@ -552,3 +552,78 @@ def test_us1_s12_bygget_stoppas_vid_platshallare_i_fotots_alternativtext(tmp_pat
 
     with pytest.raises(FelIInnehall, match=r"toppar.*Alternativtext"):
         _bygg_med_andrad_fil(tmp_path, "tillval_text.json", andring)
+
+
+# --- Områdessidorna och bokningsvillkoren (T343, skiva C, FR-046, FR-048, research R26) -------
+
+OMRADEN = ["linkoping", "norrkoping", "ostergotland", "goteborgsregionen"]
+"""Områdenas fasta id (contracts/innehallsmodell.md, `omrade`)."""
+OMRADESSIDOR = {
+    "linkoping": "dj-linkoping",
+    "norrkoping": "dj-norrkoping",
+    "ostergotland": "dj-ostergotland",
+    "goteborgsregionen": "dj-goteborg",
+}
+
+
+def _med_kort_omradestext(omrade_id: str) -> Andring:
+    """Ger områdets dokument en egen text på ett tjugotal ord, långt under 250 (research R26)."""
+
+    def andra(dokument: list[dict]) -> list[dict]:
+        omrade = next(d for d in dokument if d["id"] == omrade_id)
+        omrade["ingress"] = {"sv": "DJ för fester i området."}
+        omrade["sektioner"] = [
+            {"rubrik": {"sv": "Om området"}, "stycken": [{"sv": "Vi spelar gärna här."}]}
+        ]
+        omrade["lokalt"] = {"sv": "Vi har spelat på flera ställen i området."}
+        return dokument
+
+    return andra
+
+
+@pytest.mark.scenario("001", "us3_s6")
+@pytest.mark.parametrize("omrade_id", OMRADEN)
+def test_us3_s6_bygget_stoppas_nar_en_omradessida_har_under_250_ord(
+    omrade_id: str, tmp_path: Path
+) -> None:
+    meddelande = _fel_vid_bygget(tmp_path, "omrade.json", _med_kort_omradestext(omrade_id))
+
+    assert omrade_id in meddelande
+    assert "250" in meddelande
+
+
+@pytest.mark.scenario("001", "us3_s6")
+@pytest.mark.parametrize("sokvag", [("ingress",), ("lokalt",)])
+def test_us3_s6_platshallaren_fylls_i_i_omradets_text(sokvag: Sokvag, tmp_path: Path) -> None:
+    """Områdessidornas textfält fylls i som sidornas (T092, contracts/innehallsmodell.md)."""
+    andring = _med_text("norrkoping", sokvag, "Vi svarar oftast inom {kontakt:svarstid}.")
+    dist = _bygg_med_andrad_fil(tmp_path, "omrade.json", andring)
+
+    assert f"Vi svarar oftast inom {SVARSTID}." in _html(
+        dist / OMRADESSIDOR["norrkoping"] / "index.html"
+    )
+
+
+def _ersatt_med(villkor: dict) -> Callable[[dict], dict]:
+    """Byter hela dokumentet i bokningsvillkor.json, som är ett enda dokument."""
+    return lambda _dokument: villkor
+
+
+@pytest.mark.parametrize(
+    "villkor",
+    [
+        pytest.param({"galler_fran": "2026-11-02"}, id="utan_text"),
+        pytest.param({"galler_fran": "2026-11-02", "text": {"sv": ""}}, id="tom_text"),
+        pytest.param({"galler_fran": "2026-11-02", "text": {"sv": "  \n "}}, id="bara_blanktecken"),
+    ],
+)
+def test_fr_048_bygget_stoppas_nar_bokningsvillkoren_saknar_text(
+    villkor: dict, tmp_path: Path
+) -> None:
+    """Fältet `text` är obligatoriskt, och felet nämner dokumentet och fältets svenska
+    etikett (contracts/innehallsmodell.md, `bokningsvillkor`)."""
+    with pytest.raises(FelIInnehall) as fel:
+        _bygg_med_andrad_fil(tmp_path, "bokningsvillkor.json", _ersatt_med(villkor))
+
+    assert "bokningsvillkor" in str(fel.value).lower()
+    assert "Text" in str(fel.value)
