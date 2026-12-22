@@ -387,7 +387,10 @@ API_FLAGGOR_MED_VARDE = frozenset(
 # Ett kommando delas vid ;, &, |, radbrytningar, parenteser, backticks och $( ).
 SKILJETECKEN = re.compile(r"\$\(|[;&|\n()`]")
 # Skiljetecknen som `shlex` lämnar som egna ord, när strängen till ett skal letas upp.
-SKALETS_SKILJETECKEN = frozenset("();<>|&")
+# Radbrytningen och backticken delar också, men inte inuti citattecken.
+SKALETS_SKILJETECKEN = "();<>|&\n`"
+# Blanksteg som `shlex` delar orden vid. Radbrytningen är ett skiljetecken i stället.
+SKALETS_BLANKSTEG = " \t\r"
 # Skalen vars sträng efter `-c` prövas som ett eget kommando (T321).
 SKALEN = frozenset({"bash", "sh", "zsh"})
 # `-c`, eller en kort flagga med c som `-lc`.
@@ -523,9 +526,11 @@ def _ar_skiljetecken(ordet: str) -> bool:
 
 
 def _ordgrupperna(kommando: str) -> list[list[str]]:
-    """Orden i varje delkommando, delat vid ;, &, |, < , > och parenteser utanför
-    citattecken. Går kommandot inte att läsa delas det som i `_nagot_direkt`."""
-    lasaren = shlex.shlex(kommando, posix=True, punctuation_chars=True)
+    """Orden i varje delkommando, delat vid ;, &, |, < , >, parenteser, radbrytningar och
+    backticks utanför citattecken. Går kommandot inte att läsa delas det som i
+    `_nagot_direkt`."""
+    lasaren = shlex.shlex(kommando, posix=True, punctuation_chars=SKALETS_SKILJETECKEN)
+    lasaren.whitespace = SKALETS_BLANKSTEG
     lasaren.whitespace_split = True
     lasaren.commenters = ""  # ett # får inte gömma resten av kommandot
     try:
@@ -549,14 +554,32 @@ def _strangen_efter_c(argument: list[str]) -> str | None:
     return None
 
 
-def _strangen_till_skalet(orden: list[str]) -> str | None:
-    """Strängen som `bash`, `sh` eller `zsh -c` eller `eval` kör, annars `None` (T321)."""
-    for plats, ordet in enumerate(orden):
-        if ordet == "eval":
-            return " ".join(orden[plats + 1 :])
-        if ordet.rsplit("/", 1)[-1] in SKALEN:
-            return _strangen_efter_c(orden[plats + 1 :])
+def _strangen_efter_ordet(ordet: str, resten: list[str]) -> str | None:
+    """Strängen som `ordet` kör när det är `eval` eller ett skal med `-c`, annars `None`."""
+    if ordet == "eval":
+        return " ".join(resten)
+    if ordet.rsplit("/", 1)[-1] in SKALEN:
+        return _strangen_efter_c(resten)
     return None
+
+
+def _strangarna_till_skalen(orden: list[str]) -> list[str]:
+    """Strängarna som varje `bash`, `sh` eller `zsh -c` och varje `eval` i gruppen kör
+    (T321)."""
+    strangarna = []
+    for plats, ordet in enumerate(orden):
+        strangen = _strangen_efter_ordet(ordet, orden[plats + 1 :])
+        if strangen:
+            strangarna.append(strangen)
+    return strangarna
+
+
+def _strangarna_i_kommandot(kommando: str) -> list[str]:
+    """Strängarna till alla skal och alla `eval` i kommandot, grupp för grupp."""
+    strangarna: list[str] = []
+    for orden in _ordgrupperna(kommando):
+        strangarna.extend(_strangarna_till_skalen(orden))
+    return strangarna
 
 
 def _nagot_direkt(kommando: str, villkoret: Callable[[list[str]], bool]) -> bool:
@@ -573,8 +596,8 @@ def _nagot_gh_kommando(kommando: str, villkoret: Callable[[list[str]], bool]) ->
     när det står i strängen till ett skal eller `eval`, som prövas som ett eget kommando."""
     if _nagot_direkt(kommando, villkoret):
         return True
-    strangarna = (_strangen_till_skalet(orden) for orden in _ordgrupperna(kommando))
-    return any(strangen and _nagot_gh_kommando(strangen, villkoret) for strangen in strangarna)
+    strangarna = _strangarna_i_kommandot(kommando)
+    return any(_nagot_gh_kommando(strangen, villkoret) for strangen in strangarna)
 
 
 def _adressen_har_text(adress: str) -> bool:
