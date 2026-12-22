@@ -204,7 +204,7 @@ class JinjaMejl:
 
     def _rad(self, rad: Prisrad) -> Visningsrad:
         text = self._sprak.text(
-            rad.text_id, antal=rad.antal, timmar=self._regler.grundpaket.ingaende_timmar
+            rad.visningstext_id, antal=rad.antal, timmar=self._regler.grundpaket.ingaende_timmar
         )
         belopp = None if rad.belopp_inkl_moms is None else kronor(rad.belopp_inkl_moms)
         return Visningsrad(text, belopp)

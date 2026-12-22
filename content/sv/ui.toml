@@ -38,12 +38,16 @@ exklusive_resa = "exklusive resa"
 exklusive_tillval = "exklusive {tillval}"
 pa_forfragan = "Pris på förfrågan"
 tomt = "Fyll i uppgifterna så räknar vi ut priset."
+# När servern har tagit bort tillval som inte finns för eventtypen (US1-15, FR-059).
+tillval_ingar_inte_klubb = "Tillval ingår inte för klubb, eftersom klubben har egen utrustning."
 
 # Rader i prisförslaget. Id:n används i config/prisregler.toml. Tillvalens rader har
 # tillvalets id som nyckel.
 [prisrader]
 grundpaket = "Grundpaket: DJ, DJ-bänk och {timmar} timmar"
+grundpaket_klubb = "Grundpaket: DJ och {timmar} timmar"  # klubben har egen DJ-bänk (FR-059)
 extra_timmar = "{antal} extra timmar"
+extra_timme = "{antal} extra timme"  # singular, när antalet är 1 (T330)
 ingar_dj = "DJ"
 ingar_djbank = "DJ-bänk"
 toppar = "Toppar (högtalare)"

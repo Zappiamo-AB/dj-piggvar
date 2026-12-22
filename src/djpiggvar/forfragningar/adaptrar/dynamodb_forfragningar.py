@@ -197,7 +197,7 @@ def _forfragan_post(forfragan: Bokningsforfragan) -> dict[str, Any]:
         "skapad": _tid(forfragan.skapad),
         "kontakt": asdict(forfragan.kontakt),
         "event": _event(forfragan.event),
-        "prisforslag": asdict(forfragan.prisforslag),
+        "prisforslag": _prisforslag(forfragan.prisforslag),
         "mejl_dj": forfragan.mejl_dj,
         "mejl_besokare": forfragan.mejl_besokare,
         "forsok": forfragan.forsok,
@@ -205,6 +205,13 @@ def _forfragan_post(forfragan: Bokningsforfragan) -> dict[str, Any]:
     }
     if forfragan.fakturering is not None:
         post["fakturering"] = _fakturering(forfragan.fakturering)
+    return post
+
+
+def _prisforslag(forslag: Prisforslag) -> dict[str, Any]:
+    """Prisförslaget utan de ignorerade tillvalen, som inte sparas (US2-15, FR-059)."""
+    post = asdict(forslag)
+    del post["ignorerade_tillval"]
     return post
 
 
@@ -254,6 +261,7 @@ def _prisforslag_fran_post(post: Mapping[str, Any]) -> Prisforslag:
             **{namn: int(post[namn]) for namn in heltal},
             "rader": tuple(_prisrad_fran_post(rad) for rad in post["rader"]),
             "exklusive_tillval": _exklusive_tillval_fran_post(post),
+            "ignorerade_tillval": (),
         }
     )
 

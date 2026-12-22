@@ -64,7 +64,7 @@ from djpiggvar.prissattning import (
     las_prisforfragan,
 )
 from djpiggvar.webbplats.tillampning import forfragan_sidor, pris_och_boka
-from djpiggvar.webbplats.tillampning.prisvisning import prisvisning, radtext
+from djpiggvar.webbplats.tillampning.prisvisning import Prisvisning, prisvisning, radtext
 from djpiggvar.webbplats.tillampning.sidmiljo import Sidunderlag, skapa_sidmiljo
 
 TABELL = "DJPIGGVAR_TABELL"
@@ -176,9 +176,7 @@ def _prisforslag(forfragan: HttpForfragan) -> dict[str, Any]:
         return _valideringsfel(forfragan, data, ogiltig.fel)
     logga("prisforslag", summa=forslag.summa_inkl_moms, prisversion=forslag.prisversion)
     if forfragan.vill_ha_html:
-        lage = pris_och_boka.Kalkylatorlage(
-            varden=data, forslag=prisvisning(forslag, _berakning().prisregler(), _sprak())
-        )
+        lage = pris_och_boka.Kalkylatorlage(varden=data, forslag=_prisvisning(forslag, data))
         return html_svar(200, _sida(lage))
     return json_svar(200, _som_json(forslag))
 
@@ -267,7 +265,7 @@ def _pris_andrat(
     if forfragan.vill_ha_html:
         lage = pris_och_boka.Kalkylatorlage(
             varden=data,
-            forslag=prisvisning(forslag, _berakning().prisregler(), _sprak()),
+            forslag=_prisvisning(forslag, data),
             fel={pris_och_boka.ALLMANT: meddelande},
         )
         return html_svar(409, _sida(lage))
@@ -301,6 +299,12 @@ def _text(text_id: str) -> str:
     """Texten från språkfilen, med prisreglernas gränser för timmar insatta."""
     timmar = _berakning().prisregler().timmar
     return _sprak().text(text_id, min=timmar.min, max=timmar.max)
+
+
+def _prisvisning(forslag: Prisforslag, data: Mapping[str, object]) -> Prisvisning:
+    """Prisförslaget med texter för eventtypen som besökaren valde."""
+    eventtyp = str(data.get("eventtyp", ""))
+    return prisvisning(forslag, _berakning().prisregler(), _sprak(), eventtyp)
 
 
 def _sida(lage: pris_och_boka.Kalkylatorlage) -> str:

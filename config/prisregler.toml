@@ -61,6 +61,16 @@ utloser_frakt = true
 id = "rokmaskin"  # spec revision 8, US1-13: pris lämnas i vårt svar
 utloser_frakt = true
 
+# Regler som skiljer sig för en eventtyp (FR-059, research R51). En eventtyp utan egna
+# regler följer de gemensamma, och priserna är alltid de gemensamma.
+# Klubben har egen utrustning: inga tillval, och grundpaketet är utan DJ-bänk till samma pris
+# (ägarens beslut 2026-12-22).
+
+[eventtypsregler.klubb]
+tillval = []
+text_id_grundpaket = "prisrader.grundpaket_klubb"
+text_id_ignorerade_tillval = "pris.tillval_ingar_inte_klubb"
+
 # Zonerna prövas i ordning och den första som har kommunen gäller. Den sista zonen har
 # en tom lista och fångar alla andra kommuner, även kommunkoden "okänd".
 # En zon utan pris ger "Resekostnad lämnas i vårt svar". visa_rad = false döljer resaraden.

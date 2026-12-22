@@ -8,5 +8,6 @@
   <div class="dp-hint">{{ t("pris.varav_moms", moms=forslag.moms | kronor) }}</div>
   {% if forslag.exklusive_resa %}<div class="dp-hint">{{ t("pris.exklusive_resa") }}</div>{% endif %}
   {% for markning in forslag.exklusive_tillval %}<div class="dp-hint">{{ markning }}</div>{% endfor %}
+  {% if forslag.ignorerade_tillval %}<div class="dp-hint">{{ forslag.ignorerade_tillval }}</div>{% endif %}
   <div class="dp-hint">{{ t("pris.ej_bindande") }}</div>
 </div>

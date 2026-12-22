@@ -4,12 +4,15 @@ from dataclasses import dataclass
 from datetime import date, time
 from typing import Literal
 
+from djpiggvar.prissattning.doman.regler import EXTRA_TIMME_TEXT_ID
+
 Radtyp = Literal["grundpaket", "extra_timmar", "tillval", "resa"]
 
 
 @dataclass(frozen=True)
 class Prisforfragan:
-    """Besökarens val. Eventtyp, datum och starttid påverkar inte priset (FR-006).
+    """Besökarens val. Datum och starttid påverkar inte priset, och eventtypen bara genom
+    eventtypens egna prisregler (FR-006, FR-059).
 
     Reglerna som beror på prisreglerna, kommunkopplingen och dagens datum finns i
     `kontroll.kontrollera_forfragan`.
@@ -50,6 +53,13 @@ class Prisrad:
     belopp_exkl_moms: int | None
     belopp_inkl_moms: int | None
 
+    @property
+    def visningstext_id(self) -> str:
+        """Text-id för radens text. En extra timme har en egen text i singular (T330)."""
+        if self.typ == "extra_timmar" and self.antal == 1:
+            return EXTRA_TIMME_TEXT_ID
+        return self.text_id
+
 
 @dataclass(frozen=True)
 class Prisforslag:
@@ -62,6 +72,9 @@ class Prisforslag:
     exklusive_resa: bool
     exklusive_tillval: tuple[str, ...]
     """Valda tillval utan pris, i prisreglernas ordning. Varje ger "exklusive <tillval>"."""
+    ignorerade_tillval: tuple[str, ...]
+    """Tillval i förfrågan som inte finns för eventtypen och togs bort, i prisreglernas
+    ordning (FR-059, US1-15)."""
     kraver_kompletterande_offert: bool
     zon: str
     kommunkod: str

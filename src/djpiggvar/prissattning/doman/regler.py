@@ -7,8 +7,12 @@ språkfilen. Id:n för dem byggs här, så att valideringen kan kontrollera att 
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from djpiggvar.prissattning.doman.eventtypsregler import Eventtypsregler, forsta_felet
+
 GRUNDPAKET_TEXT_ID = "prisrader.grundpaket"
 EXTRA_TIMMAR_TEXT_ID = "prisrader.extra_timmar"
+EXTRA_TIMME_TEXT_ID = "prisrader.extra_timme"
+"""Raden för extra timmar i singular, "1 extra timme" (T330)."""
 
 
 class FelIPrisreglerna(ValueError):
@@ -78,6 +82,8 @@ class Prisregler:
     zoner: tuple[Zon, ...]
     eventtyper: tuple[str, ...]
     prisversion: str
+    eventtypsregler: tuple[Eventtypsregler, ...] = ()
+    """Regler som skiljer sig för en eventtyp (FR-059, research R51)."""
 
     def __post_init__(self) -> None:
         _kontrollera_grundvarden(self)
@@ -85,6 +91,7 @@ class Prisregler:
         _kontrollera_unika_id(self)
         _kontrollera_krav(self.tillval)
         _kontrollera_zoner(self.zoner)
+        _kontrollera_eventtypsregler(self)
 
     def inkl_moms(self, belopp: int) -> int:
         """Beloppet inklusive moms. Valideringen garanterar att det blir hela kronor (R9)."""
@@ -93,18 +100,35 @@ class Prisregler:
     def tillval_med_id(self, tillvals_id: str) -> Tillval | None:
         return next((t for t in self.tillval if t.id == tillvals_id), None)
 
+    def regler_for(self, eventtyp: str) -> Eventtypsregler:
+        """Eventtypens egna regler. En eventtyp utan egna regler följer de gemensamma."""
+        egna = (regler for regler in self.eventtypsregler if regler.eventtyp == eventtyp)
+        return next(egna, Eventtypsregler(eventtyp))
+
+    def tillval_for(self, eventtyp: str) -> tuple[Tillval, ...]:
+        """Tillvalen som finns för eventtypen, i prisreglernas ordning."""
+        egna = self.regler_for(eventtyp)
+        return tuple(tillval for tillval in self.tillval if egna.har_tillval(tillval.id))
+
+    def grundpaket_text_id(self, eventtyp: str) -> str:
+        """Radtexten för grundpaketet, eventtypens egen om den har en."""
+        return self.regler_for(eventtyp).text_id_grundpaket or GRUNDPAKET_TEXT_ID
+
     def zon_for(self, kommunkod: str) -> Zon:
         """Första zonen som har kommunen, annars den sista (Övriga Sverige)."""
         return next((z for z in self.zoner if kommunkod in z.kommuner), self.zoner[-1])
 
     def text_id(self) -> frozenset[str]:
         """Alla text-id som prisreglerna använder."""
-        id_ = {GRUNDPAKET_TEXT_ID, EXTRA_TIMMAR_TEXT_ID, *self.grundpaket.ingar}
+        id_ = {GRUNDPAKET_TEXT_ID, EXTRA_TIMMAR_TEXT_ID, EXTRA_TIMME_TEXT_ID}
+        id_.update(self.grundpaket.ingar)
         id_.update(t.text_id for t in self.tillval)
         id_.update(t.kraver_text_id for t in self.tillval if t.kraver)
         id_.update(t.markningsnamn_text_id for t in self.tillval if t.pris is None)
         id_.update(z.rad_text_id for z in self.zoner)
         id_.update(z.rad_text_id_med_utrustning for z in self.zoner if z.rad_text_id_med_utrustning)
+        for egna in self.eventtypsregler:
+            id_.update(egna.text_id())
         return frozenset(id_)
 
     def saknade_text_id(self, finns: Callable[[str], bool]) -> list[str]:
@@ -209,3 +233,12 @@ def _kontrollera_zoner(zoner: tuple[Zon, ...]) -> None:
 
 def _saknar_text_med_utrustning(zon: Zon) -> bool:
     return zon.pris_med_utrustning is not None and not zon.rad_text_id_med_utrustning
+
+
+def _kontrollera_eventtypsregler(regler: Prisregler) -> None:
+    """Varje eventtyp med egna regler finns, och dess tillval finns och har sina krav."""
+    krav = {tillval.id: tillval.kraver for tillval in regler.tillval}
+    for egna in regler.eventtypsregler:
+        fel = forsta_felet(egna, regler.eventtyper, krav)
+        if fel is not None:
+            raise FelIPrisreglerna(fel)

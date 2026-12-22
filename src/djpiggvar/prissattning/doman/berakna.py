@@ -2,7 +2,8 @@
 
 En ren funktion: samma regler, kommunkoppling och prisförfrågan ger alltid samma prisförslag.
 Förfrågan ska vara kontrollerad med `kontroll.kontrollera_forfragan` först. Tillval som inte
-finns i prisreglerna räknas inte med, och ett okänt postnummer ger `OkantPostnummer`.
+finns i prisreglerna räknas inte med, och ett okänt postnummer ger `OkantPostnummer`. Tillval
+som finns men inte för eventtypen tas bort och står i `ignorerade_tillval` (FR-059).
 """
 
 from dataclasses import replace
@@ -11,7 +12,6 @@ from djpiggvar.prissattning.doman.kommuner import Kommunkoppling
 from djpiggvar.prissattning.doman.modeller import Prisforfragan, Prisforslag, Prisrad, Radtyp
 from djpiggvar.prissattning.doman.regler import (
     EXTRA_TIMMAR_TEXT_ID,
-    GRUNDPAKET_TEXT_ID,
     Prisregler,
     Tillval,
     Zon,
@@ -23,10 +23,10 @@ def berakna_prisforslag(
 ) -> Prisforslag:
     kommunkod = kommuner.kommunkod_for(forfragan.postnummer)
     zon = regler.zon_for(kommunkod)
-    valda = [t for t in regler.tillval if t.id in forfragan.tillval]
+    valda = [t for t in regler.tillval_for(forfragan.eventtyp) if t.id in forfragan.tillval]
     resa = _resa(regler, zon, valda)
     rader = (
-        _grundpaket(regler),
+        _grundpaket(regler, forfragan.eventtyp),
         *_extra_timmar(regler, forfragan.timmar),
         *(_tillvalsrad(regler, t) for t in valda),
         *([resa] if zon.visa_rad else []),
@@ -42,6 +42,7 @@ def berakna_prisforslag(
         summa_inkl_moms=summa_inkl_moms,
         exklusive_resa=exklusive_resa,
         exklusive_tillval=exklusive_tillval,
+        ignorerade_tillval=_ignorerade_tillval(regler, forfragan, valda),
         kraver_kompletterande_offert=exklusive_resa or len(exklusive_tillval) > 0,
         zon=zon.id,
         kommunkod=kommunkod,
@@ -61,9 +62,17 @@ def _rad(regler: Prisregler, typ: Radtyp, id_: str, text_id: str, belopp: int | 
     )
 
 
-def _grundpaket(regler: Prisregler) -> Prisrad:
-    """Regel 1: grundpaketet finns alltid."""
-    return _rad(regler, "grundpaket", "grundpaket", GRUNDPAKET_TEXT_ID, regler.grundpaket.pris)
+def _ignorerade_tillval(
+    regler: Prisregler, forfragan: Prisforfragan, valda: list[Tillval]
+) -> tuple[str, ...]:
+    """Tillvalen i förfrågan som finns i prisreglerna men inte för eventtypen (FR-059)."""
+    return tuple(t.id for t in regler.tillval if t.id in forfragan.tillval and t not in valda)
+
+
+def _grundpaket(regler: Prisregler, eventtyp: str) -> Prisrad:
+    """Regel 1: grundpaketet finns alltid, med eventtypens radtext om den har en."""
+    text_id = regler.grundpaket_text_id(eventtyp)
+    return _rad(regler, "grundpaket", "grundpaket", text_id, regler.grundpaket.pris)
 
 
 def _extra_timmar(regler: Prisregler, timmar: int) -> list[Prisrad]:

@@ -12,6 +12,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
+from djpiggvar.prissattning.doman.eventtypsregler import Eventtypsregler
 from djpiggvar.prissattning.doman.regler import (
     FelIPrisreglerna,
     Grundpaket,
@@ -26,7 +27,7 @@ Falt = tuple[set[str], set[str]]
 
 _FIL: Falt = (
     {"valuta", "momssats_procent", "grundpaket", "timmar", "tillval", "zoner", "eventtyper"},
-    set(),
+    {"eventtypsregler"},
 )
 _GRUNDPAKET: Falt = ({"pris", "ingaende_timmar", "ingar"}, set())
 _TIMMAR: Falt = ({"min", "max", "pris_per_extra_timme"}, set())
@@ -34,6 +35,10 @@ _TILLVAL: Falt = ({"id", "utloser_frakt"}, {"pris", "kraver"})
 _ZON: Falt = (
     {"id", "kommuner", "rad_text_id"},
     {"pris", "pris_med_utrustning", "rad_text_id_med_utrustning", "visa_rad"},
+)
+_EVENTTYPSREGLER: Falt = (
+    set(),
+    {"tillval", "text_id_grundpaket", "text_id_ignorerade_tillval"},
 )
 
 
@@ -74,6 +79,7 @@ def prisregler_fran_data(data: Mapping[str, Any], prisversion: str) -> Prisregle
         zoner=tuple(_zon(z, f"zoner[{i}]") for i, z in enumerate(_lista(data, "zoner"))),
         eventtyper=_textlista(data["eventtyper"], "eventtyper"),
         prisversion=prisversion,
+        eventtypsregler=_alla_eventtypsregler(data.get("eventtypsregler", {})),
     )
 
 
@@ -107,19 +113,32 @@ def _tillval(data: Any, plats: str) -> Tillval:
 
 def _zon(data: Any, plats: str) -> Zon:
     _kontrollera_falt(data, _ZON, plats)
-    text_med_utrustning = data.get("rad_text_id_med_utrustning")
     return Zon(
         id=_text(data["id"], f"{plats}.id"),
         kommuner=frozenset(_textlista(data["kommuner"], f"{plats}.kommuner")),
         rad_text_id=_text(data["rad_text_id"], f"{plats}.rad_text_id"),
         pris=_valfritt_heltal(data, "pris", plats),
         pris_med_utrustning=_valfritt_heltal(data, "pris_med_utrustning", plats),
-        rad_text_id_med_utrustning=(
-            None
-            if text_med_utrustning is None
-            else _text(text_med_utrustning, f"{plats}.rad_text_id_med_utrustning")
-        ),
+        rad_text_id_med_utrustning=_valfri_text(data, "rad_text_id_med_utrustning", plats),
         visa_rad=_sant_falskt(data.get("visa_rad", True), f"{plats}.visa_rad"),
+    )
+
+
+def _alla_eventtypsregler(data: Any) -> tuple[Eventtypsregler, ...]:
+    if not isinstance(data, dict):
+        raise FelIPrisreglerna("eventtypsregler måste vara en tabell.")
+    return tuple(_eventtypsregler(eventtyp, regler) for eventtyp, regler in data.items())
+
+
+def _eventtypsregler(eventtyp: str, data: Any) -> Eventtypsregler:
+    plats = f"eventtypsregler.{eventtyp}"
+    _kontrollera_falt(data, _EVENTTYPSREGLER, plats)
+    tillval = data.get("tillval")
+    return Eventtypsregler(
+        eventtyp=eventtyp,
+        tillval=None if tillval is None else _textlista(tillval, f"{plats}.tillval"),
+        text_id_grundpaket=_valfri_text(data, "text_id_grundpaket", plats),
+        text_id_ignorerade_tillval=_valfri_text(data, "text_id_ignorerade_tillval", plats),
     )
 
 
@@ -160,6 +179,10 @@ def _text(varde: Any, namn: str) -> str:
     if not isinstance(varde, str) or not varde:
         raise FelIPrisreglerna(f"{namn} måste vara en text.")
     return varde
+
+
+def _valfri_text(data: dict[str, Any], falt: str, plats: str) -> str | None:
+    return None if falt not in data else _text(data[falt], f"{plats}.{falt}")
 
 
 def _lista(data: Mapping[str, Any], falt: str) -> list[Any]:

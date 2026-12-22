@@ -149,6 +149,30 @@ function uppdateraKrav(formular: HTMLFormElement): void {
   }
 }
 
+// --- Tillval per eventtyp (FR-059) -------------------------------------------------------------
+
+// En ruta med data-eventtyper finns bara för de eventtyperna. Utan vald eventtyp visas alla.
+function finnsForEventtypen(ruta: HTMLInputElement, eventtyp: string): boolean {
+  const eventtyper = ruta.dataset.eventtyper;
+  return eventtyper === undefined || eventtyp === "" || eventtyper.split(" ").includes(eventtyp);
+}
+
+// Döljer och avmarkerar tillvalen som inte finns för eventtypen, och gruppen när inga finns.
+// Byter besökaren tillbaka visas tillvalen omarkerade (kantfallet i spec revision 11).
+function uppdateraEventtyp(formular: HTMLFormElement): void {
+  const grupp = formular.querySelector<HTMLElement>("[data-tillval]");
+  if (grupp === null) return;
+  const eventtyp = String(new FormData(formular).get("eventtyp") ?? "");
+  const rutor = [...grupp.querySelectorAll<HTMLInputElement>("input[name=tillval]")];
+  for (const ruta of rutor) {
+    const finns = finnsForEventtypen(ruta, eventtyp);
+    if (!finns) ruta.checked = false;
+    const val = ruta.closest<HTMLElement>(".dp-option");
+    if (val !== null) val.hidden = !finns;
+  }
+  grupp.hidden = rutor.every((ruta) => !finnsForEventtypen(ruta, eventtyp));
+}
+
 function arKalkylatorfalt(mal: EventTarget | null): boolean {
   return mal instanceof HTMLInputElement || mal instanceof HTMLSelectElement
     ? KALKYLATORNS_FALT.includes(mal.name)
@@ -190,6 +214,7 @@ function kalkylator(formular: HTMLFormElement, resultat: HTMLElement): void {
   }
 
   function raknaOm(): void {
+    uppdateraEventtyp(formular);
     uppdateraKrav(formular);
     window.clearTimeout(timer);
     pagaende?.abort(); // svaret gäller val som inte längre stämmer (FR-010)
@@ -202,6 +227,7 @@ function kalkylator(formular: HTMLFormElement, resultat: HTMLElement): void {
   }
 
   const forvald = forvalFranLank(formular, window.location.search);
+  uppdateraEventtyp(formular);
   uppdateraKrav(formular);
   formular.addEventListener("input", andrat);
   formular.addEventListener("change", andrat);

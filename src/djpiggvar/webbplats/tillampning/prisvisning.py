@@ -22,14 +22,20 @@ class Prisvisning:
     exklusive_resa: bool
     exklusive_tillval: tuple[str, ...]
     """Märkningarna för de valda tillvalen utan pris, till exempel "exklusive rökmaskin"."""
+    ignorerade_tillval: str | None = None
+    """Meddelandet när tillval som inte finns för eventtypen har tagits bort (US1-15)."""
 
 
 def radtext(rad: Prisrad, regler: Prisregler, sprak: Sprakfil) -> str:
     """Radens text från språkfilen, med antal och ingående timmar insatta."""
-    return sprak.text(rad.text_id, antal=rad.antal, timmar=regler.grundpaket.ingaende_timmar)
+    timmar = regler.grundpaket.ingaende_timmar
+    return sprak.text(rad.visningstext_id, antal=rad.antal, timmar=timmar)
 
 
-def prisvisning(forslag: Prisforslag, regler: Prisregler, sprak: Sprakfil) -> Prisvisning:
+def prisvisning(
+    forslag: Prisforslag, regler: Prisregler, sprak: Sprakfil, eventtyp: str = ""
+) -> Prisvisning:
+    """Prisförslaget med texter. `eventtyp` ger meddelandet om ignorerade tillval (FR-059)."""
     return Prisvisning(
         rader=tuple(
             Visningsrad(radtext(rad, regler, sprak), rad.belopp_inkl_moms) for rad in forslag.rader
@@ -38,7 +44,18 @@ def prisvisning(forslag: Prisforslag, regler: Prisregler, sprak: Sprakfil) -> Pr
         summa_inkl_moms=forslag.summa_inkl_moms,
         exklusive_resa=forslag.exklusive_resa,
         exklusive_tillval=exklusive_tillval(forslag, regler, sprak),
+        ignorerade_tillval=_ignorerade_tillval(forslag, regler, sprak, eventtyp),
     )
+
+
+def _ignorerade_tillval(
+    forslag: Prisforslag, regler: Prisregler, sprak: Sprakfil, eventtyp: str
+) -> str | None:
+    """Eventtypens meddelande när servern har tagit bort tillval, annars `None`."""
+    text_id = regler.regler_for(eventtyp).text_id_ignorerade_tillval
+    if not forslag.ignorerade_tillval or text_id is None:
+        return None
+    return sprak.text(text_id)
 
 
 def exklusive_tillval(forslag: Prisforslag, regler: Prisregler, sprak: Sprakfil) -> tuple[str, ...]:

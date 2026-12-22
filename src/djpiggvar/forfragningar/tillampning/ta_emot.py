@@ -2,13 +2,14 @@
 
 Ordningen är (1) omräkning av priset, där ett ogiltigt event stoppar, (2) honeypot, (3) läsning
 av dubblettnyckeln, (4) begränsningarna, (5) jämförelse med den visade summan och (6) sparande
-med nyckeln från steg 3. Priset räknas en gång. En möjlig dubblett räknas inte mot
+med nyckeln från steg 3. Efter steg 2 tas tillval som inte finns för eventtypen bort, så att de
+inte sparas (FR-059). Priset räknas en gång. En möjlig dubblett räknas inte mot
 begränsningarna (FR-056). Ett väntat utfall returneras som ett värde. Tekniska fel, som att
 räknarna inte svarar, är undantag.
 """
 
 import secrets
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 
 from djpiggvar.forfragningar.doman.bokningsforfragan import Bokningsforfragan, OmraknatPris
@@ -111,6 +112,7 @@ def ta_emot_forfragan(inskick: Inskick, ip: str, beroenden: Beroenden) -> Utfall
         return OgiltigtEvent(fel=ogiltig.fel)
     if ar_honeypot_ifylld(inskick.webbplats):
         return HoneypotIfylld(prisforslag=pris.prisforslag)
+    inskick, pris = _utan_ignorerade_tillval(inskick, pris)
     return _ta_emot_med_pris(inskick, ip, pris, beroenden)
 
 
@@ -139,6 +141,19 @@ def _omraknat_pris(inskick: Inskick, prisberakning: Prisberakning) -> OmraknatPr
         prisforslag=prisberakning.rakna_ut(inskick.prisforfragan),
         gallande_prisversion=prisberakning.prisregler().prisversion,
     )
+
+
+def _utan_ignorerade_tillval(inskick: Inskick, pris: OmraknatPris) -> tuple[Inskick, OmraknatPris]:
+    """Tar bort tillvalen som inte finns för eventtypen, så att de inte sparas (US2-15).
+
+    Priset är redan räknat utan dem, och prisförslaget säger vilka som togs bort (FR-059).
+    """
+    tillval = inskick.prisforfragan.tillval - set(pris.prisforslag.ignorerade_tillval)
+    prisforfragan = replace(inskick.prisforfragan, tillval=tillval)
+    event = replace(inskick.uppgifter.event, tillval=tillval)
+    uppgifter = replace(inskick.uppgifter, event=event)
+    inskick = replace(inskick, uppgifter=uppgifter, prisforfragan=prisforfragan)
+    return inskick, replace(pris, prisforfragan=prisforfragan)
 
 
 def _priset_har_andrats(inskick: Inskick, prisforslag: Prisforslag) -> bool:

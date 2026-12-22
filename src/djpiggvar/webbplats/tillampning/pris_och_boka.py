@@ -1,7 +1,8 @@
 """Sidan Pris och boka (contracts/sajt.md, FR-022). Samma mall för bygget och API:ts HTML-svar.
 
 Bygget renderar sidan tom. API:t renderar den med besökarens val och prisförslaget eller felen,
-när formuläret skickas utan JavaScript.
+när formuläret skickas utan JavaScript. Då visas bara tillvalen som finns för den valda
+eventtypen, och inga tillval för klubb (FR-059).
 """
 
 from collections.abc import Mapping
@@ -48,6 +49,8 @@ class Tillvalsrad:
     beskrivning: str | None = None
     foto: Bild | None = None
     """Texten och fotot från redigeringsverktyget (FR-050). Saknas fotot visas bara texten."""
+    eventtyper: str = ""
+    """Eventtyperna som tillvalet finns för, för skriptet. Tom när det finns för alla (FR-059)."""
 
 
 def text_id_for_sidan(regler: Prisregler) -> frozenset[str]:
@@ -80,7 +83,7 @@ def rendera(miljo: Environment, underlag: Sidunderlag, lage: Kalkylatorlage) -> 
         timmar=regler.timmar,
         tillval=[
             _tillvalsrad(tillval, regler, sprak, texter.get(tillval.id))
-            for tillval in regler.tillval
+            for tillval in regler.tillval_for(str(lage.varden.get("eventtyp", "")))
         ],
         prismodell=_prismodell(regler, sprak),
         lage=lage,
@@ -106,7 +109,14 @@ def _tillvalsrad(
         markningsnamn=markningsnamn,
         beskrivning=text.beskrivning.sv if text else None,
         foto=text.foto if text else None,
+        eventtyper=_eventtyper_med(tillval, regler),
     )
+
+
+def _eventtyper_med(tillval: Tillval, regler: Prisregler) -> str:
+    """Eventtyperna som har tillvalet, åtskilda med blanksteg. Tom när alla har det."""
+    eventtyper = [e for e in regler.eventtyper if tillval in regler.tillval_for(e)]
+    return "" if len(eventtyper) == len(regler.eventtyper) else " ".join(eventtyper)
 
 
 def _prismodell(regler: Prisregler, sprak: Sprakfil) -> dict[str, object]:

@@ -87,12 +87,17 @@ def _postnummer(kommuner: Kommunkoppling, forfragan: Prisforfragan) -> list[Falt
 
 
 def _tillval(regler: Prisregler, forfragan: Prisforfragan) -> list[Faltfel]:
-    """Okända tillval och tillval som saknar det de kräver (US1-8)."""
-    fel: list[Faltfel] = []
-    for tillvals_id in sorted(forfragan.tillval):
-        tillval = regler.tillval_med_id(tillvals_id)
-        if tillval is None:
-            fel.append(Faltfel("tillval", TILLVAL_OKANT))
-        elif not set(tillval.kraver) <= forfragan.tillval:
+    """Okända tillval och tillval som saknar det de kräver (US1-8).
+
+    Ett tillval som finns men inte för eventtypen ger inget fel. Beräkningen tar bort det
+    (FR-059, US1-15).
+    """
+    fel = [
+        Faltfel("tillval", TILLVAL_OKANT)
+        for tillvals_id in sorted(forfragan.tillval)
+        if regler.tillval_med_id(tillvals_id) is None
+    ]
+    for tillval in regler.tillval_for(forfragan.eventtyp):
+        if tillval.id in forfragan.tillval and not set(tillval.kraver) <= forfragan.tillval:
             fel.append(Faltfel("tillval", tillval.kraver_text_id))
     return fel

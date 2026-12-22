@@ -71,11 +71,14 @@
         {{ textfalt("adress", krav=true, rubrik="adress", extra=' autocomplete="street-address"') }}
         {{ textfalt("antal_gaster", typ="number", extra=' inputmode="numeric"') }}
       </div>
-      <fieldset class="{{ faltklass('tillval') }} sajt-kalkylator__tillval">
+      {#- Bara tillvalen som finns för den valda eventtypen, och ingen grupp när det inte finns
+          några (FR-059). Skriptet döljer tillvalen som inte finns för eventtypen (data-eventtyper). -#}
+      {% if tillval %}
+      <fieldset class="{{ faltklass('tillval') }} sajt-kalkylator__tillval" data-tillval>
         <legend class="dp-label">{{ t("kalkylator.tillval") }}</legend>
         {% for val in tillval %}
         <label class="dp-option">
-          <input type="checkbox" name="tillval" value="{{ val.id }}"{% if val.id in varden.get("tillval", []) %} checked{% endif %}{% if val.kraver %} data-kraver="{{ val.kraver }}"{% endif %}{% if val.markningsnamn %} data-markningsnamn="{{ val.markningsnamn }}"{% endif %}>
+          <input type="checkbox" name="tillval" value="{{ val.id }}"{% if val.id in varden.get("tillval", []) %} checked{% endif %}{% if val.kraver %} data-kraver="{{ val.kraver }}"{% endif %}{% if val.markningsnamn %} data-markningsnamn="{{ val.markningsnamn }}"{% endif %}{% if val.eventtyper %} data-eventtyper="{{ val.eventtyper }}"{% endif %}>
           <span class="dp-option__text">{{ val.text }}{% if val.beskrivning %}<span class="dp-option__note">{{ val.beskrivning }}</span>{% endif %}{% if val.kraver_text %}<span class="dp-option__note">{{ val.kraver_text }}</span>{% endif %}</span>
           {% if val.foto %}
           {% set kallor = bildkallor(val.foto.fil) %}
@@ -91,6 +94,7 @@
         {% endfor %}
         {{ felmeddelande("tillval") }}
       </fieldset>
+      {% endif %}
     </section>
 
     <section class="sajt-steg" data-steg="2" aria-labelledby="steg-2">
