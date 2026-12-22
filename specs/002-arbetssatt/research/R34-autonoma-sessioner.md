@@ -980,17 +980,17 @@ huvudagenten prövade med små profiler utanför agentens klon, utan en riktig s
 för end-to-end utgick från `python-dev`, som sessionens.
 
 - *Porten*: testservern nekas att lyssna, eftersom den tar en ledig port. Med nonos
-  `open_port` och en fast port lyssnar den, och webbläsarna når den. Port 0 går inte att
-  ange.
+  `open_port` och en fast port lyssnar den, och webbläsarna når den. `--open-port 0` nekades
+  i provet. Enligt nonos schema betyder port 0 på macOS ändå anslutningar till alla portar på
+  localhost, så en fast port är smalare.
 - *Chromium*: nekas `bootstrap_check_in` för
-  `org.chromium.Chromium.MachPortRendezvousServer.<pid>`. Två regler räcker:
-  `mach-register` och `mach-lookup` med `global-name-prefix` för det namnet. Chromium
-  registrerar och slår då bara upp sin egen tjänst.
+  `org.chromium.Chromium.MachPortRendezvousServer.<pid>`. Det räcker att Chromium får
+  registrera namn med det prefixet (`mach-register` med `global-name-prefix`).
 - *Firefox*: hittar först inte sin profilkatalog, eftersom den läser katalogposten
   `~/Library/Application Support`. Det räcker att den posten är läsbar (`literal`, inte
   innehållet), att Firefox får läsa sin egen inställningsdomän
-  (`org.mozilla.nightlyunofficial`) och att den får registrera och slå upp Mach-namn som
-  börjar med `org.mozilla.machname.` och `Mozilla_`. Innehållsprocessen kraschar ändå,
+  (`org.mozilla.nightlyunofficial`) och att den får registrera Mach-namn som börjar med
+  `org.mozilla.machname.`. Innehållsprocessen kraschar ändå,
   eftersom Firefox lägger sina egna processer i en inre sandlåda, och det nekas inuti nonos.
   Med `MOZ_DISABLE_CONTENT_SANDBOX`, `MOZ_DISABLE_GMP_SANDBOX`, `MOZ_DISABLE_RDD_SANDBOX`,
   `MOZ_DISABLE_SOCKET_PROCESS_SANDBOX` och `MOZ_DISABLE_UTILITY_SANDBOX` satta till 1
@@ -1006,6 +1006,22 @@ för end-to-end utgick från `python-dev`, som sessionens.
 Ägarens beslut 2026-12-22: Chromium och Firefox körs i sandlådan, och WebKit läses från CI
 som tidigare. `make e2e` får ett sätt att välja webbläsare. Byggt i T207.
 
+*Vad reglerna öppnar mot ägarens egna processer* (förgranskningen av #179): Seatbelt-reglerna
+för Mach-namn och nonos port gäller hela datorn, inte bara sandlådans processer.
+
+- De första reglerna tillät också `mach-lookup` för Chromiums och Firefox prefix och
+  `mach-register` för `Mozilla_`. Då kunde en session slå upp tjänsterna i ägarens egna
+  Chromium- och Firefox-processer, till exempel när ägaren kör `make e2e` eller har Firefox
+  öppet. Ett prov 2026-12-23 visade att hela `make e2e` går igenom utan uppslagen och utan
+  `Mozilla_`, så de reglerna togs bort. Utan `org.mozilla.machname.` kraschar Firefox.
+- Kvar är att en session kan registrera namn med de två prefixen. Chromiums namn slutar med
+  processens id och Firefox med ett slumptal. Hinner en session registrera namnet för en
+  av ägarens processer först, kraschar den processen vid starten (`bootstrap_check_in`
+  misslyckas). Det ger ett avbrott, inte åtkomst. Känd rest.
+- Porten öppnar både lyssning och anslutning på `localhost:8765`. En session kan alltså nå
+  det som ägaren själv kör på den porten utanför sandlådan. `make dev` använder 8000. Kör
+  inget annat på 8765 medan en session pågår. Känd rest.
+
 *Prov med profilen från grenen* (2026-12-23, före merge, eftersom en riktig start skapar
 profilen från klonen av `main`): profilen från `scripts/agentprofil.py` utan inloggningarna
 till GitHub och Anthropic, körd med `nono run --allow-cwd` som `agent/start.sh` gör, och
@@ -1014,9 +1030,9 @@ profilen inte kunde läsa `$HOME/Library/Caches/ms-playwright`, där Playwright 
 installerat dem. Katalogen är läsbar sedan dess, inte skrivbar. Då gick 187 av 188 tester
 igenom, och WebKit valdes bort. Det som fallerade,
 `test_us2_s9_nej_behaller_den_forsta_med_javascript[chromium]`, gick igenom tre gånger av
-tre när det kördes ensamt i sandlådan. Med läsrätten i profilen gick hela `make e2e` igenom i sandlådan:
-188 godkända, 4 överhoppade (granskningens tester utan `GRANSKNING_KATALOG`) och 4
-bortvalda (WebKit).
+tre när det kördes ensamt i sandlådan. Med läsrätten i profilen gick hela `make e2e`
+igenom i sandlådan: 188 godkända, 4 överhoppade (granskningens tester utan
+`GRANSKNING_KATALOG`) och 4 bortvalda (WebKit).
 
 - *CodeScene*: `cs` är byggt med GraalVM (Java), och dess HTTP-klient använder varken
   `HTTPS_PROXY` eller Javas `-Dhttps.proxyHost`. Den ansluter alltid direkt och nekas.

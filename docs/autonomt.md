@@ -362,12 +362,15 @@ ombaserar utanför sandlådan.
   testservern, ger webbläsarna de Mach-tjänster de behöver och stänger av Firefox inre
   sandlåda. Den sätter också `E2E_URVAL="not webkit"`, så `make e2e` hoppar över WebKit i en
   session. WebKit skulle behöva skrivrätt i ägarens kataloger och systemtjänster, så en
-  session läser det resultatet från CI.
+  session läser det resultatet från CI. Porten är 8765 och gäller hela datorn: kör inget
+  annat där medan en session pågår (research R34, *Vad reglerna öppnar mot ägarens egna
+  processer*).
 - **Inga MCP-servrar.** Sessionen startas utan projektets `.mcp.json`, eftersom den enda
   servern där är CodeScene.
 - **CodeScene-MCP:n går inte i sandlådan.** Dess verktyg kontrollerar licensen utan att
-  använda proxyn. En egen sandlåda för verktyget prövades och avböjdes (T208, research R34). En session kan inte köra `code_health_review` före commit och
-  rättar kodhälsan efter kontrollen i CI.
+  använda proxyn. En egen sandlåda för verktyget prövades och avböjdes (T208, research
+  R34). En session kan inte köra `code_health_review` före commit och rättar kodhälsan
+  efter kontrollen i CI.
 - **Rollernas hooks kräver att huvudklonen är betrodd.** Claude Code räknar rollernas
   definitioner som komna från huvudklonen och hoppar över deras hooks, utan annat besked än
   i debugloggen, när den mappen inte är betrodd (T229, research R35, *Orsaken till att

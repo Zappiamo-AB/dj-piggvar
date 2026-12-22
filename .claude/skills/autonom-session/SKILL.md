@@ -43,8 +43,9 @@ skillen säger i vilken ordning du gör saker. Den upprepar inte reglerna.
   med en fråga eller när tiden är slut. Läs sista svaret i utskriften och PR:en
   (`uv run python scripts/betrodd_text.py pr <n>`, research R48) när bakgrundskommandot är
   klart.
-- Kör det sessionen inte kan köra: `gh pr checks`, `make e2e` och `code_health_review` på de
-  ändrade filerna. Felen skickas ordagrant i nästa uppdrag.
+- Kör det sessionen inte kan köra: `gh pr checks` och `code_health_review` på de ändrade
+  filerna. Sessionen kör `make e2e` i Chromium och Firefox sedan T207, och WebKit läses från
+  CI (research R34, *End-to-end och CodeScene i sandlådan*). Felen skickas ordagrant i nästa uppdrag.
 
 ## 4. Frågor
 
