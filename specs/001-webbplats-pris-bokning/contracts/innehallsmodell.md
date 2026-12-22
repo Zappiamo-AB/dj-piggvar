@@ -99,7 +99,10 @@ Platshållare får stå i frågan (`fraga`) och svaret (`svar`), i textfälten i
 `eventtyp` och `omrade` (se `sida` ovan) och i tillvalstexternas `beskrivning` (`tillval_text`).
 Längdgränserna gäller texten efter ifyllningen, alltså den som visas och står i
 meta-beskrivningen. Blir en text för lång när platshållarna fylls i ger det **fel**, och felet
-nämner platshållarna i texten. Alla tre sorterna, `{pris:…}`, `{kontakt:…}` och `{foretag:…}`, har samma form,
+nämner platshållarna i texten. Allt som har formen `{<sort>:<namn>}` med en annan sort än de tre,
+till exempel `{pirs:grundpaket}`, ger **fel** som en okänd platshållare. I bildernas
+alternativtext (`alt`) får platshållare inte stå: en platshållare där ger **fel**, och
+alternativtextens längd prövas som förut (agentgranskningen av #175). Alla tre sorterna, `{pris:…}`, `{kontakt:…}` och `{foretag:…}`, har samma form,
 `{<sort>:<namn>}` med gemener och utan mellanslag. Står något som liknar en platshållare kvar
 efter ifyllningen, till exempel `{pris :grundpaket}`, `{pris.grundpaket}` eller `{Pris:timmar}`,
 ger det **fel**, så att ingen platshållare publiceras som rå text (T340).
