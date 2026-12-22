@@ -55,6 +55,16 @@ def test_prismodellen_upprepar_inte_tillvalen_fr022(html_sidor: dict[str, str]) 
     assert "Discoljus" not in prismodell
 
 
+def test_prismodellen_sager_att_klubb_saknar_djbank_och_tillval_fr022(
+    html_sidor: dict[str, str],
+) -> None:
+    prismodell = _prismodell(html_sidor[PRIS_OCH_BOKA])
+    assert (
+        "För klubb ingår ingen DJ-bänk och inga tillval, eftersom klubben har egen utrustning."
+        " Grundpaketet kostar detsamma."
+    ) in prismodell
+
+
 def test_prismodellen_visar_att_resan_ingar_i_linkoping(html_sidor: dict[str, str]) -> None:
     prismodell = _prismodell(html_sidor[PRIS_OCH_BOKA])
     assert "Linköpings kommun: resan ingår." in prismodell
