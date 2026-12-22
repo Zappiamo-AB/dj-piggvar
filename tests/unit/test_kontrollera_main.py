@@ -7,6 +7,10 @@ körs efter varje push till `main` och på schema, eftersom en commit med `[skip
 startar några körningar vid push. Den har bara läsrätt: den upptäcker, men hindrar inte.
 """
 
+import json
+import os
+import runpy
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -20,6 +24,17 @@ import kontrollera_main as skript
 
 ROT = Path(__file__).resolve().parents[2]
 ARBETSFLODET = ROT / ".github" / "workflows" / "kontrollera-main.yml"
+SKRIPTET = ROT / "scripts" / "kontrollera_main.py"
+REPO = "exempel/repo"
+GAMMALT_DATUM = "2001-01-01T12:00:00+00:00"
+
+# En låtsad `gh`, som svarar på frågan om commitens PR:er (`repos/<ägare>/<repo>/commits/<sha>/
+# pulls`) med filen `<sha>.json` i katalogen SVARSKATALOG, eller med en tom lista. Inget
+# anrop går mot nätet.
+LATSAD_GH = """#!/bin/sh
+sha=$(echo "$2" | cut -d/ -f5)
+if [ -f "$SVARSKATALOG/$sha.json" ]; then cat "$SVARSKATALOG/$sha.json"; else echo '[]'; fi
+"""
 
 # --- Skriptet ---------------------------------------------------------------------------
 
@@ -69,6 +84,150 @@ def test_mergen_av_en_pr_far_andra_vilka_filer_som_helst() -> None:
     filer = ["src/djpiggvar/__init__.py", ".github/workflows/ci.yml", "infra/app.py"]
 
     assert skript.otillatna_filer(filer, ar_pr_merge=True) == []
+
+
+# --- Körningen, mot ett tillfälligt git-repo och en låtsad gh ---------------------------
+
+
+@pytest.fixture
+def svarskatalog(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Katalogen med den låtsade `gh`:s svar. `gh` på PATH byts mot LATSAD_GH."""
+    bin_katalog = tmp_path / "bin"
+    katalog = tmp_path / "svar"
+    bin_katalog.mkdir()
+    katalog.mkdir()
+    gh = bin_katalog / "gh"
+    gh.write_text(LATSAD_GH, encoding="utf-8")
+    gh.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_katalog}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setenv("SVARSKATALOG", str(katalog))
+    return katalog
+
+
+@pytest.fixture
+def repot(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, svarskatalog: Path) -> Path:
+    """Ett tomt git-repo med grenen `main`, som arbetskatalog."""
+    katalog = tmp_path / "repo"
+    katalog.mkdir()
+    monkeypatch.setenv("GITHUB_REPOSITORY", REPO)
+    monkeypatch.chdir(katalog)
+    _git("init", "-q", "-b", "main")
+    return katalog
+
+
+def _git(*argument: str, datum: str = "") -> str:
+    installningar = ["-c", "user.name=Test", "-c", "user.email=test@example.com"]
+    installningar += ["-c", "commit.gpgsign=false"]
+    miljo = dict(os.environ)
+    if datum:
+        miljo |= {"GIT_AUTHOR_DATE": datum, "GIT_COMMITTER_DATE": datum}
+    kommando = ["git", *installningar, *argument]
+    return subprocess.run(kommando, check=True, capture_output=True, text=True, env=miljo).stdout
+
+
+def _skriv(fil: str) -> None:
+    sokvag = Path(fil)
+    sokvag.parent.mkdir(parents=True, exist_ok=True)
+    with sokvag.open("a", encoding="utf-8") as utdata:
+        utdata.write("en rad till\n")
+
+
+def _commit(*filer: str, datum: str = "") -> str:
+    """En commit som ändrar filerna. Returnerar commitens sha."""
+    for fil in filer:
+        _skriv(fil)
+    _git("add", *filer)
+    _git("commit", "-q", "-m", "commit", datum=datum)
+    return _git("rev-parse", "HEAD").strip()
+
+
+def _svara_med_pr(svarskatalog: Path, sha: str, merge_commit_sha: str) -> None:
+    """Låt API:et säga att commiten hör till en PR med `merge_commit_sha`."""
+    svar = [{"number": 1, "merge_commit_sha": merge_commit_sha}]
+    (svarskatalog / f"{sha}.json").write_text(json.dumps(svar), encoding="utf-8")
+
+
+def test_commitarna_ar_de_pa_main_nyast_forst(repot: Path) -> None:
+    forsta = _commit("docs/matt/historik.json")
+    andra = _commit("specs/001-webbplats-pris-bokning/tasks.md")
+    _git("checkout", "-q", "-b", "annan")
+    _commit("src/annan.py")
+    _git("checkout", "-q", "main")
+
+    assert skript._commitarna() == [andra, forsta]
+
+
+def test_filerna_ar_de_som_commiten_andrar(repot: Path) -> None:
+    _commit("docs/matt/historik.json")
+    sha = _commit("infra/app.py", "specs/002-arbetssatt/tasks.md")
+
+    assert sorted(skript._filerna(sha)) == ["infra/app.py", "specs/002-arbetssatt/tasks.md"]
+
+
+def test_filerna_i_den_forsta_commiten_raknas_med(repot: Path) -> None:
+    sha = _commit("src/djpiggvar/__init__.py")
+
+    assert skript._filerna(sha) == ["src/djpiggvar/__init__.py"]
+
+
+def test_main_utan_fynd_ger_kod_0(repot: Path) -> None:
+    _commit("docs/matt/historik.json")
+    _commit("specs/001-webbplats-pris-bokning/tasks.md")
+
+    assert skript.main() == 0
+
+
+def test_main_med_fynd_ger_felkod_1_med_sha_och_filerna(
+    repot: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    tillaten = _commit("docs/matt/historik.json")
+    otillaten = _commit("infra/app.py", "src/djpiggvar/__init__.py")
+
+    kod = skript.main()
+
+    utskrift = capsys.readouterr().out
+    assert kod == 1
+    assert otillaten in utskrift
+    assert "infra/app.py" in utskrift
+    assert "src/djpiggvar/__init__.py" in utskrift
+    assert tillaten not in utskrift
+
+
+def test_mergen_av_en_pr_ger_inga_fynd(repot: Path, svarskatalog: Path) -> None:
+    sha = _commit("infra/app.py")
+    _svara_med_pr(svarskatalog, sha, merge_commit_sha=sha)
+
+    assert skript.main() == 0
+
+
+def test_en_pr_med_en_annan_merge_commit_sha_raknas_inte(
+    repot: Path, svarskatalog: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    sha = _commit("infra/app.py")
+    _svara_med_pr(svarskatalog, sha, merge_commit_sha="0" * 40)
+
+    assert skript.main() == 1
+    assert sha in capsys.readouterr().out
+
+
+def test_en_bakdaterad_commit_senast_pa_main_kontrolleras(
+    repot: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Commitens datum sätts av den som skriver commiten, så det får inte avgöra urvalet."""
+    _commit("docs/matt/historik.json")
+    bakdaterad = _commit("infra/app.py", datum=GAMMALT_DATUM)
+
+    assert skript.main() == 1
+    assert bakdaterad in capsys.readouterr().out
+
+
+def test_skriptet_avslutas_med_felkoden_fran_main(repot: Path) -> None:
+    _commit("infra/app.py")
+
+    with pytest.raises(SystemExit) as avslut:
+        runpy.run_path(str(SKRIPTET), run_name="__main__")
+
+    assert avslut.value.code == 1
 
 
 # --- Arbetsflödet -----------------------------------------------------------------------
