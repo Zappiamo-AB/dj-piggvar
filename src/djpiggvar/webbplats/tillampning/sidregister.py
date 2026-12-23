@@ -83,14 +83,14 @@ def alla_sidor(kallor: Sidkallor, innehall: IfylltInnehall, miljo: Environment) 
 
 
 def _sidbyggare(kallor: Sidkallor, miljo: Environment) -> Sidbyggare:
-    """Byggaren med verksamheten och dess serviceområde, de fyra områdena (research R12)."""
+    """Byggaren med verksamheten och dess serviceområde, områdessidornas orter (research R12)."""
     regler, sprak = kallor.prisregler, kallor.sprak
     verksamhet = Verksamhet(
         foretag=kallor.foretag,
         bas_url=kallor.bas_url,
         omraden=tuple(
-            Serviceomrade(omrade.typ, sprak.text(f"omraden.{omrade_id}"))
-            for omrade_id, omrade in omradessidor.OMRADEN.items()
+            Serviceomrade(omrade.typ, sprak.text(f"omraden.{omrade.ort.nyckel}"))
+            for omrade in omradessidor.OMRADEN.values()
         ),
         prisniva=sprak.text(
             "strukturerad_data.prisniva", pris=kronor(regler.inkl_moms(regler.grundpaket.pris))

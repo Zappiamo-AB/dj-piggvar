@@ -37,30 +37,43 @@ from djpiggvar.webbplats.tillampning.strukturerad_data import (
 
 
 @dataclass(frozen=True)
-class Omradesadress:
-    """Områdets adress, en kommun i området (SCB:s kod) och schema.org-typen för området.
+class Ort:
+    """En ort som resan räknas till: nyckeln till ortens namn under `omraden` i språkfilen och
+    en kommun i orten (SCB:s kod). Kommunen avgör zonen i prisreglerna."""
 
-    `undantag` är ett annat område inom området där resan kostar något annat, som Linköping i
+    nyckel: str
+    kommunkod: str
+
+
+@dataclass(frozen=True)
+class Omradesadress:
+    """Områdets adress, orten som resan och prisexemplet räknas till och schema.org-typen för
+    området.
+
+    `undantag` är en ort inom området där resan kostar något annat, som Linköping i
     Östergötland. Resekostnaden och prisexemplet gäller då resten av området ("övriga
     Östergötland"), och sidan säger vad resan till undantaget kostar.
     """
 
     adress: str
-    kommunkod: str
+    ort: Ort
     typ: str
-    undantag: str | None = None
+    undantag: Ort | None = None
 
 
 OMRADEN = {
-    "linkoping": Omradesadress("/dj-linkoping/", "0580", "City"),
-    "norrkoping": Omradesadress("/dj-norrkoping/", "0581", "City"),
-    "ostergotland": Omradesadress(
-        "/dj-ostergotland/", "0583", "AdministrativeArea", undantag="linkoping"
+    "linkoping-och-ostergotland": Omradesadress(
+        "/dj-linkoping-och-ostergotland/",
+        Ort("ostergotland", "0583"),
+        "AdministrativeArea",
+        undantag=Ort("linkoping", "0580"),
     ),
-    "goteborgsregionen": Omradesadress("/dj-goteborg/", "1480", "AdministrativeArea"),
+    "goteborgsregionen": Omradesadress(
+        "/dj-goteborg/", Ort("goteborgsregionen", "1480"), "AdministrativeArea"
+    ),
 }
-"""Områdenas id i CMS:et (contracts/innehallsmodell.md). Östergötland räknas med Motala och
-Göteborgsregionen med Göteborg."""
+"""Områdenas id i CMS:et (contracts/innehallsmodell.md, research R54 punkt 10). Östergötland
+räknas med Motala, Linköping med Linköpings kommun och Göteborgsregionen med Göteborg."""
 PRISEXEMPLETS_TIMMAR = 4
 EXEMPLETS_POSTNUMMER = "00000"
 """Ett påhittat postnummer som bara finns i prisexemplets kommunkoppling."""
@@ -85,17 +98,15 @@ class Resekostnad:
 
 @dataclass(frozen=True)
 class Undantag:
-    """Ett område inom området där resan kostar något annat, med sitt namn och sin resa."""
+    """En ort inom området där resan kostar något annat, med sitt namn och sin resa."""
 
     ort: str
     resekostnad: Resekostnad
 
 
-def prisexempel(
-    regler: Prisregler, omrade_id: str, tillval: frozenset[str] = frozenset()
-) -> Prisforslag:
-    """Prisförslaget för grundpaketet och 4 timmar i området, som kalkylatorn räknar det."""
-    kommuner = Kommunkoppling({EXEMPLETS_POSTNUMMER: OMRADEN[omrade_id].kommunkod})
+def prisexempel(regler: Prisregler, ort: Ort, tillval: frozenset[str] = frozenset()) -> Prisforslag:
+    """Prisförslaget för grundpaketet och 4 timmar i orten, som kalkylatorn räknar det."""
+    kommuner = Kommunkoppling({EXEMPLETS_POSTNUMMER: ort.kommunkod})
     forfragan = Prisforfragan(
         eventtyp=_eventtyp_med_allmanna_regler(regler),
         datum=EXEMPLETS_DATUM,
@@ -107,9 +118,9 @@ def prisexempel(
     return berakna_prisforslag(regler, kommuner, forfragan)
 
 
-def resekostnad(regler: Prisregler, omrade_id: str) -> Resekostnad:
-    resa = _resans_belopp(prisexempel(regler, omrade_id))
-    med_utrustning = _resans_belopp(prisexempel(regler, omrade_id, _fraktande_tillval(regler)))
+def resekostnad(regler: Prisregler, ort: Ort) -> Resekostnad:
+    resa = _resans_belopp(prisexempel(regler, ort))
+    med_utrustning = _resans_belopp(prisexempel(regler, ort, _fraktande_tillval(regler)))
     return Resekostnad(resa, None if med_utrustning == resa else med_utrustning)
 
 
@@ -117,8 +128,8 @@ def rendera(
     byggare: Sidbyggare, omrade: Omrade, underlag: Prisunderlag, fragor: Sequence[Fraga]
 ) -> ByggdSida:
     adress = OMRADEN[omrade.id]
-    resans_ort = _resans_ort(byggare, omrade.id)
-    forslag = prisexempel(underlag.regler, omrade.id)
+    resans_ort = _resans_ort(byggare, adress)
+    forslag = prisexempel(underlag.regler, adress.ort)
     ram = replace(
         sidans_ram(omrade, adress.adress),
         uppdaterad=senast_andrad(omrade.uppdaterad, underlag.prisreglernas_datum),
@@ -128,45 +139,46 @@ def rendera(
         "sidor/omrade.html.j2",
         ram,
         sida=omrade,
-        ort=byggare.sprak.text(f"omraden.{omrade.id}"),
+        ort=ortens_namn(byggare, adress.ort),
         resans_ort=resans_ort,
         timmar=PRISEXEMPLETS_TIMMAR,
-        resekostnad=resekostnad(underlag.regler, omrade.id),
+        resekostnad=resekostnad(underlag.regler, adress.ort),
         undantag=_undantaget(byggare, underlag.regler, adress.undantag),
         lage=Kalkylatorlage(forslag=prisvisning(forslag, underlag.regler, byggare.sprak)),
         fragor=[fraga for fraga in fragor if omrade.id in fraga.omraden],
     )
 
 
-def _resans_ort(byggare: Sidbyggare, omrade_id: str) -> str:
-    """Orten som resekostnaden och prisexemplet gäller: området, eller "övriga" området när
-    ett undantag inom det har en annan resa."""
-    text = byggare.sprak.text
-    ort = text(f"omraden.{omrade_id}")
-    if OMRADEN[omrade_id].undantag is None:
+def ortens_namn(byggare: Sidbyggare, ort: Ort) -> str:
+    return byggare.sprak.text(f"omraden.{ort.nyckel}")
+
+
+def _resans_ort(byggare: Sidbyggare, adress: Omradesadress) -> str:
+    """Orten som resekostnaden och prisexemplet gäller: områdets ort, eller "övriga" orten när
+    ett undantag inom den har en annan resa."""
+    ort = ortens_namn(byggare, adress.ort)
+    if adress.undantag is None:
         return ort
-    return text("omrade.ovriga", ort=ort)
+    return byggare.sprak.text("omrade.ovriga", ort=ort)
 
 
-def _undantaget(
-    byggare: Sidbyggare, regler: Prisregler, undantag_id: str | None
-) -> Undantag | None:
-    if undantag_id is None:
+def _undantaget(byggare: Sidbyggare, regler: Prisregler, undantag: Ort | None) -> Undantag | None:
+    if undantag is None:
         return None
-    ort = byggare.sprak.text(f"omraden.{undantag_id}")
-    return Undantag(ort, resekostnad(regler, undantag_id))
+    return Undantag(ortens_namn(byggare, undantag), resekostnad(regler, undantag))
 
 
 def _tjansten(byggare: Sidbyggare, omrade: Omrade, resans_ort: str, forslag: Prisforslag) -> Objekt:
     """`Service` med området och prisexemplet inklusive moms (research R26, T095). Priset
     gäller orten som resan räknas till."""
     text = byggare.sprak.text
+    adress = OMRADEN[omrade.id]
     namn = text("omrade.prisexempel_namn", timmar=PRISEXEMPLETS_TIMMAR, ort=resans_ort)
     uppgifter = Tjanst(
         namn=omrade.rubrik.sv,
         tjanstetyp=text("strukturerad_data.tjanstetyp"),
         priser=(Pris(namn, forslag.summa_inkl_moms),),
-        omrade=Serviceomrade(OMRADEN[omrade.id].typ, text(f"omraden.{omrade.id}")),
+        omrade=Serviceomrade(adress.typ, ortens_namn(byggare, adress.ort)),
     )
     return tjanst(uppgifter, byggare.bas_url)
 
