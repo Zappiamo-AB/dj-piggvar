@@ -47,3 +47,22 @@ och cachningen av CSS och JavaScript (T260). Besluten är ägarens (2026-12-23).
    (US4) ingår inte. Startsidan länkar däremot till de fyra områdessidorna
    (`contracts/sajt.md`, *Områdessidor*). Prisexemplet på en områdessida räknas med de
    allmänna reglerna (inte klubbens) och områdets zon i prisreglerna.
+9. **Musiklicenser i bokningsvillkoren** (ägarens beslut 2026-12-23, efter förgranskningen och
+   agentgranskningen av #182). Kunden, eller den som kunden hyr lokalen av, ansvarar för och betalar
+   de musiklicenser som behövs. DJ Piggvars pris omfattar dem inte. Källor, lästa 2026-12-23:
+   - Stim, *Vem är ansvarig arrangör för ett evenemang?*
+     (https://www.stim.se/kund/live-och-scenkonst/anordna-liveevenemang/ansvarig-arrangor).
+     Ansvarig arrangör ska skaffa licensen. Vid ett entréfritt evenemang är det "den som står för
+     merparten av kostnaderna". Lokalägaren "kan hållas ansvarig för musikanvändningen" om
+     hyresgästen inte skaffar tillstånd. Därför nämner texten också den som kunden hyr lokalen av.
+   - Stim, *Musik i event* (https://www.stim.se/om-oss/villkor-och-avtal/licensvillkor/event):
+     när en DJ spelar eller det är dans behövs licensen för diskotek och bar-DJ.
+   - SAMI, *Varför ska man betala?*
+     (https://www.sami.se/sv/musik-i-verksamhet/spela-musik/varfoer-ska-man-betala): den som spelar
+     inspelad musik för kunder, gäster eller anställda betalar musikavgift till SAMI, som
+     samarbetar med Ifpi Sverige.
+   - Upphovsrättslagen (1960:729) 2 § fjärde stycket (https://lagen.nu/1960:729): framföranden som
+     anordnas i förvärvsverksamhet för en större sluten krets räknas som offentliga.
+   Vilka privata fester som slipper licens framgår inte entydigt av källorna. Texten säger därför
+   inte att en privat fest är undantagen. Den hänvisar i stället till Stim och SAMI. Den
+   juridiska granskningen före lanseringen (punkt 3) omfattar också den här texten.
