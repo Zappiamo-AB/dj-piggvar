@@ -5,6 +5,9 @@ Visuellt granskningsunderlag (research R30):
   test_granskning.py tar helsidesbilder och video dit.
 - GRANSKNING_DIST: en redan byggd katalog att visa i stället för att bygga (för "före" i en PR).
 
+DJPIGGVAR_E2E_PORT: en fast port för den lokala servern, som i en autonom session (T207).
+Utan den tar servern en ledig port.
+
 TypeScript-täckningen i Chromium mäts av `typescript_tackning.py`, som registreras här
 (research R43 punkt 3). Sajten byggs därför med source maps, som bara testbygget har.
 """
@@ -25,6 +28,7 @@ from djpiggvar.ingangar.dev_server import starta_i_bakgrunden
 sys.path.insert(0, str(Path(__file__).parent))
 
 import typescript_tackning
+from serverport import serverns_port
 
 ROT = Path(__file__).resolve().parents[2]
 
@@ -64,7 +68,7 @@ def sidor(dist: Path) -> list[str]:
 
 @pytest.fixture(scope="session")
 def bas_url(dist: Path) -> Iterator[str]:
-    server = starta_i_bakgrunden(dist)
+    server = starta_i_bakgrunden(dist, port=serverns_port(os.environ))
     yield f"http://127.0.0.1:{server.server_address[1]}"
     server.shutdown()
 

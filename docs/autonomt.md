@@ -67,8 +67,9 @@ lägger på dem utanför sandlådan.
      felet att den saknas i inställningarna (`scripts/agentstart.py`, T210). Starten vägrar
      också en worktree eller en sessionskatalog vars sökväg har en radbrytning, eftersom
      `agent/start.sh` läser skriptets svar en rad i taget.
-   - `DJPIGGVAR_CODESCENE_TOKEN`: lämnas tom tills vidare. CodeScene-MCP:n fungerar inte i
-     sandlådan ännu (T208), och en token här syns i sandlådans miljö utan att göra nytta.
+   - `DJPIGGVAR_CODESCENE_TOKEN`: lämnas tom. CodeScene-MCP:n körs inte i sandlådan (T208
+     avböjd 2026-12-22, research R34), och en token här syns i sandlådans miljö utan att
+     göra nytta.
    - `DJPIGGVAR_TJANSTEKONTO`: token för tjänstekontot i 1Password som bara har läsrätt
      till agentens valv, där nyckeln och Claude-token ligger (T211, `docs/drift.md` §3).
      Token ligger i ett annat valv än agentens, så att tjänstekontot inte kan läsa sin egen
@@ -356,13 +357,23 @@ ombaserar utanför sandlådan.
 
 ## Kända begränsningar
 
-- **End-to-end-testerna går inte i sandlådan.** Chromium och den lokala testservern nekas.
-  En session kör `make check` och läser resultatet av end-to-end från CI.
+- **WebKit går inte i sandlådan.** Chromium och Firefox gör det (T207, research R34,
+  *End-to-end och CodeScene i sandlådan*): profilen öppnar porten i `DJPIGGVAR_E2E_PORT` för
+  testservern, ger webbläsarna de Mach-tjänster de behöver och stänger av Firefox inre
+  sandlåda. Den sätter också `E2E_URVAL="not webkit"`, så `make e2e` hoppar över WebKit i en
+  session. WebKit skulle behöva skrivrätt i ägarens kataloger och systemtjänster, så en
+  session läser det resultatet från CI. Porten är 8765 och gäller hela datorn: kör inget
+  annat där medan en session pågår (research R34, *Vad reglerna öppnar mot ägarens egna
+  processer*). Det gäller också en annan session: kör två sessioner `make e2e` samtidigt
+  startar testservern i den andra inte (`Address already in use`), och alla dess
+  end-to-end-tester fallerar av ett skäl som inte har med koden att göra. En session som ser
+  felet ska fråga ägaren, inte rätta koden.
 - **Inga MCP-servrar.** Sessionen startas utan projektets `.mcp.json`, eftersom den enda
   servern där är CodeScene.
 - **CodeScene-MCP:n går inte i sandlådan.** Dess verktyg kontrollerar licensen utan att
-  använda proxyn (T208). En session kan inte köra `code_health_review` före commit och
-  rättar kodhälsan efter kontrollen i CI.
+  använda proxyn. En egen sandlåda för verktyget prövades och avböjdes (T208, research
+  R34). En session kan inte köra `code_health_review` före commit och rättar kodhälsan
+  efter kontrollen i CI.
 - **Rollernas hooks kräver att huvudklonen är betrodd.** Claude Code räknar rollernas
   definitioner som komna från huvudklonen och hoppar över deras hooks, utan annat besked än
   i debugloggen, när den mappen inte är betrodd (T229, research R35, *Orsaken till att

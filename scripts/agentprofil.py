@@ -18,6 +18,8 @@ skriptet för hand skriver det profilen som JSON på stdout:
 - Nätverk: bara värdarna i `VARDAR`. GitHub och Anthropic nås genom nonos proxy, som lägger på
   inloggningen. Sessionen ser bara en skenbar token.
 - GitHub: bara anropen i `github_anrop`. Merge, rulesets och GraphQL är inte med.
+- End-to-end (T207): testservern lyssnar på den fasta porten `E2E_PORT`, och Chromium och
+  Firefox får de regler de behöver i `webblasarnas_regler`. WebKit läses från CI.
 
 Skriptet använder bara standardbiblioteket, så att det går att köra utan `uv sync`.
 """
@@ -27,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import posixpath
 import sys
 from dataclasses import dataclass
@@ -72,6 +75,8 @@ VARDAR = (
 )
 CODESCENE_VARD = "api.codescene.io"
 CODESCENE_CACHE = "$HOME/Library/Caches/codehealth-mcp"  # nono byter ut $HOME
+# Webbläsarna som Playwright har installerat. Utan läsrätt startar de inte i sandlådan (T207).
+PLAYWRIGHTS_WEBBLASARE = "$HOME/Library/Caches/ms-playwright"  # nono byter ut $HOME
 # Bara verktygen som granskar kod. En session ska inte kunna logga in, logga ut eller ändra
 # reglerna för kodhälsa.
 CODESCENE_VERKTYG = (
@@ -92,6 +97,22 @@ TILLATNA_VARIABLER = (
     "TMPDIR",
     "LANG",
     "LC_*",
+)
+# End-to-end i sandlådan (T207, research R34, *End-to-end och CodeScene i sandlådan*).
+# Testservern får en fast port i stället för en ledig: port 0 skulle på macOS öppna
+# anslutningar till alla portar på localhost, så en fast port är smalare.
+E2E_PORT = 8765
+E2E_URVAL = "not webkit"  # WebKit läses från CI
+CHROMIUMS_MACH_NAMN = ("org.chromium.Chromium.MachPortRendezvousServer.",)
+FIREFOX_MACH_NAMN = ("org.mozilla.machname.",)
+FIREFOX_INSTALLNINGAR = "org.mozilla.nightlyunofficial"
+# Firefox lägger sina egna processer i en inre sandlåda, och det nekas inuti nonos.
+FIREFOX_INRE_SANDLADOR = (
+    "MOZ_DISABLE_CONTENT_SANDBOX",
+    "MOZ_DISABLE_GMP_SANDBOX",
+    "MOZ_DISABLE_RDD_SANDBOX",
+    "MOZ_DISABLE_SOCKET_PROCESS_SANDBOX",
+    "MOZ_DISABLE_UTILITY_SANDBOX",
 )
 # Token-skriptet läser nyckeln i 1Password. Ägaren hinner godkänna inom två minuter, och
 # token sparas i proxyns minne i 50 minuter. En session får ta högst 35.
@@ -211,6 +232,40 @@ def skrivskydd(session: Session) -> list[str]:
     return regler + _skydda_worktreens_git(session) + skydda_git(session)
 
 
+def _mach_namn(prefix: str) -> list[str]:
+    """Webbläsaren får registrera Mach-tjänster vars namn börjar med prefixet. Regeln gäller
+    bara registrering, eftersom prefixet gäller alla processer på datorn, också ägarens egna
+    webbläsare utanför sandlådan."""
+    return [f'(allow mach-register (global-name-prefix "{prefix}"))']
+
+
+def _katalogposten_application_support() -> str:
+    """Ägarens hemkatalog, som sandlådan ärver i HOME, inte sessionens egen katalog."""
+    hem = os.path.expanduser("~")
+    return kontrollera_sokvag(f"{hem}/Library/Application Support")
+
+
+def chromiums_regler() -> list[str]:
+    """Chromium registrerar bara sin egen tjänst."""
+    return [regel for prefix in CHROMIUMS_MACH_NAMN for regel in _mach_namn(prefix)]
+
+
+def firefox_regler() -> list[str]:
+    """Firefox letar efter sin profilkatalog och behöver bara läsa katalogposten, inte
+    innehållet. Den läser också sin egen inställningsdomän."""
+    katalogposten = _katalogposten_application_support()
+    return [
+        *[regel for prefix in FIREFOX_MACH_NAMN for regel in _mach_namn(prefix)],
+        f'(allow user-preference-read (preference-domain "{FIREFOX_INSTALLNINGAR}"))',
+        f'(allow file-read* (literal "{katalogposten}"))',
+    ]
+
+
+def webblasarnas_regler() -> list[str]:
+    """Seatbelt-regler för end-to-end med Chromium och Firefox (T207)."""
+    return chromiums_regler() + firefox_regler()
+
+
 def github_anrop() -> list[dict[str, str]]:
     """De anrop till GitHubs API som får appens token. Allt annat skickas utan token."""
     return [
@@ -226,7 +281,7 @@ def github_anrop() -> list[dict[str, str]]:
 
 def _lasbart(session: Session) -> list[str]:
     extra = [CODESCENE_CACHE] if session.codescene_token else []
-    return [session.klon, *extra]
+    return [session.klon, PLAYWRIGHTS_WEBBLASARE, *extra]
 
 
 def _vardar(session: Session) -> list[str]:
@@ -238,6 +293,7 @@ def _natverk(session: Session) -> dict[str, object]:
     return {
         "network_profile": None,
         "allow_domain": _vardar(session),
+        "open_port": [E2E_PORT],
         "credentials": ["github_api", "github_git", "anthropic"],
         "custom_credentials": {
             "github_api": {
@@ -286,12 +342,22 @@ def _codescene_miljo(session: Session) -> dict[str, str]:
     }
 
 
+def _e2e_miljo() -> dict[str, str]:
+    """Testserverns port, urvalet av webbläsare och Firefox utan inre sandlåda (T207)."""
+    return {
+        "DJPIGGVAR_E2E_PORT": str(E2E_PORT),
+        "E2E_URVAL": E2E_URVAL,
+        **dict.fromkeys(FIREFOX_INRE_SANDLADOR, "1"),
+    }
+
+
 def _miljo(session: Session) -> dict[str, object]:
     hem = session.hem
     return {
         "allow_vars": list(TILLATNA_VARIABLER),
         "set_vars": {
             **_codescene_miljo(session),
+            **_e2e_miljo(),
             # Katalogen är sessionens egen: inställningar, hooks och minne följer inte med.
             "CLAUDE_CONFIG_DIR": f"{hem}/claude",
             "GH_CONFIG_DIR": f"{hem}/gh",
@@ -322,7 +388,8 @@ def profil(session: Session) -> dict[str, object]:
             "read": _lasbart(session),
             "read_file": [kontrollera_gitconfig(session)],
         },
-        "unsafe_macos_seatbelt_rules": skrivskydd(session),
+        # Webbläsarnas regler gäller Mach-tjänster och läsning, så de rör inte skrivskydden.
+        "unsafe_macos_seatbelt_rules": skrivskydd(session) + webblasarnas_regler(),
         "network": _natverk(session),
         "credential_capture": _hamtning(session),
         "environment": _miljo(session),

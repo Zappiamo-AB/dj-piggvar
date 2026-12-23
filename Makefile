@@ -119,9 +119,9 @@ check-dok: lint kravmatrisgrind  ## Lint, kravmatrisgrind, unika uppgifts-id och
 dev: build  ## Lokal server på http://localhost:8000 med API och utkorg för mejl
 	uv run python -m djpiggvar.ingangar.dev_server
 
-e2e: build  ## End-to-end-tester i Chromium och Firefox (mobilen i Chromium och WebKit) mot den lokala servern
+e2e: build  ## End-to-end-tester i Chromium och Firefox (mobilen i Chromium och WebKit) mot den lokala servern. E2E_URVAL="not webkit" väljer tester med pytest -k
 	@mkdir -p $(TACKNINGSDATA)
-	COVERAGE_FILE=$(TACKNINGSDATA)/e2e.coverage uv run pytest tests/e2e $(MED_TACKNING)
+	COVERAGE_FILE=$(TACKNINGSDATA)/e2e.coverage uv run pytest tests/e2e $(MED_TACKNING) $(if $(E2E_URVAL),-k "$(E2E_URVAL)")
 
 lighthouse: build  ## Lighthouse CI på dist/
 	npx --yes @lhci/cli@0.14.0 autorun
