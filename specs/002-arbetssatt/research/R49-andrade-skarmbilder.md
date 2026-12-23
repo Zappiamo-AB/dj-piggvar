@@ -23,6 +23,6 @@ står nedan, sedan R30, men utan tester. Spec 002 user story 1, scenario 1 och 2
 Två bilder skiljer sig med toleransen från R30. Skillnaden mellan bilderna görs om till
 gråskala, och en pixel räknas som ändrad när dess värde där är minst `TROSKEL_PIXEL` (24). En
 sida räknas som ändrad när mer än `TROSKEL_ANDEL` (0,05 %) av pixlarna är ändrade, och alltid
-när storleken skiljer sig.
+när storleken skiljer sig. Tröskeln i andel ersattes av ett antal pixlar i R56.
 
 **Utfall**: fylls i när PR:en för T319 är prövad.

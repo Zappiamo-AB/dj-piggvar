@@ -27,3 +27,4 @@ Historiken före flytten finns i `git log -- specs/001-webbplats-pris-bokning/re
 - [R47. Snabbare `make check` (beslut 2026-12-21)](./research/R47-snabbare-make-check.md)
 - [R48. Text från betrodda avsändare och CI-jobb utan skrivrätter (beslut 2026-12-21)](./research/R48-betrodd-text.md)
 - [R49. Skärmbilder bara när de skiljer sig från main (beslut 2026-12-21)](./research/R49-andrade-skarmbilder.md)
+- [R56. Tröskeln för en ändrad sida i antal pixlar (beslut 2026-12-23)](./research/R56-troskel-i-pixlar.md)

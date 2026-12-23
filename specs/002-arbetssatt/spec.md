@@ -29,6 +29,9 @@ arbetsflödet kring en PR. Spec 001 beskriver webbplatsen och dess drift.
 - **Revision 8** (2026-12-21, issue #18): undantag i historikmåttet för ett kontextpar medan
   en user story utvecklas. User story 4 får scenario 10 och 11 och FR-025 (research R42
   punkt 16, T327).
+- **Revision 9** (2026-12-23, issue #178): user story 1 får scenario 3, en liten ändring på
+  en lång sida räknas som ändrad, och FR-024 säger när en sida skiljer sig från `main`
+  (research R56, T349).
 
 ## Gränsen mot spec 001
 
@@ -60,7 +63,8 @@ koden.
 
 Besluten och deras prov står i research R30, R32 och R33. Den här user storyn beskriver
 redan byggt arbete. Från revision 7 har den scenarier för skärmbilderna i
-granskningsunderlaget (research R49).
+granskningsunderlaget (research R49), och från revision 9 scenario 3 för små ändringar
+(research R56).
 
 **Acceptance Scenarios**:
 
@@ -71,6 +75,10 @@ granskningsunderlaget (research R49).
 2. **Given** att ingen sida skiljer sig från `main`, **When** granskningsunderlaget
    publiceras, **Then** publiceras inga skärmbilder av sidorna, och kommentaren säger att
    inga sidor skiljer sig från `main` och listar de jämförda sidorna (T319).
+3. **Given** att en PR bara ändrar en kort text i sidhuvudet på en lång sida i mobilens
+   bredd, så att färre än 0,05 % av sidans pixlar ändras men fler än 50, **When**
+   granskningsunderlaget publiceras, **Then** räknas sidan som ändrad, och kommentaren har
+   skärmbilderna före och efter för den (T349, research R56).
 
 ### User Story 2 - Autonoma sessioner och subagenter (Priority: P2)
 
@@ -461,6 +469,8 @@ YAML-filerna, som testet för T308.
   format ur det första jobbets resultat (research R46 punkt 3, R48).
 - **FR-024**: Granskningsunderlaget MÅSTE bara publicera skärmbilder av sidor som skiljer sig
   från `main`. Bevisen per scenario publiceras som förut (research R49, ägarens beslut
+  2026-12-21). En sida skiljer sig när fler än 50 pixlar har ändrats, oavsett hur lång sidan
+  är, eller när bildernas storlek skiljer sig (research R56, ägarens beslut 2026-12-23).
 - **FR-025**: Baslinjen för arkitekturen FÅR ha undantag i historikmåttet för ett kontextpar
   medan en user story utvecklas. Ett undantag MÅSTE ha en motivering och ägarens beslut, och
   gäller bara så länge user storyns fas i specens `tasks.md` har uppgifter kvar. Grinden
