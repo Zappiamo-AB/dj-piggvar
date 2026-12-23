@@ -22,7 +22,10 @@ och cachningen av CSS och JavaScript (T260). Besluten är ägarens (2026-12-23).
    gång och får `304` när filen inte har ändrats. Alternativet med en hash i filnamnen
    (`bundle.<hash>.css` med `immutable`) avböjdes: det är snabbare för en återkommande
    besökare men kräver ändringar i bygget och mallarna, och sajten har få och små filer.
-   Invalideringen av CloudFront görs som förut.
+   Invalideringen av CloudFront görs som förut. HTML-sidorna får också `no-cache`, så att en ny
+   sida och ny JavaScript alltid hör ihop. Utan det kan webbläsaren själv gissa hur länge en
+   sida är färsk utifrån `Last-Modified` (förgranskningen av #182). Typsnitt och bilder laddas
+   upp som förut.
 5. **Prisreglernas datum är git-datumet.** "Senast uppdaterad", `dateModified` och `<lastmod>`
    är sidans `uppdaterad`. För sidor med genererade priser (Pris och boka, Vanliga frågor och
    områdessidorna) är det det senaste av `uppdaterad` och datumet för den senaste commiten som
@@ -35,6 +38,8 @@ och cachningen av CSS och JavaScript (T260). Besluten är ägarens (2026-12-23).
    står i testet (research R12, T083). Inget nytt beroende.
 7. **Sidor utan eget datum.** Pris och boka får ett `sida`-dokument `pris-och-boka`, som
    kontraktet redan har (`contracts/innehallsmodell.md`), och dateras som de andra sidorna.
+   Bara dokumentets `uppdaterad` används. Sidans texter kommer fortfarande från
+   `content/sv/ui.toml`, eftersom API:t renderar samma mall utan CMS (förgranskningen av #182).
    Kontakt, Integritet och områdessidorna dateras från sina dokument och Bokningsvillkor från
    `bokningsvillkor`, som får fältet `text` enligt kontraktet. 404-sidan dateras inte och
    finns inte i sitemap.

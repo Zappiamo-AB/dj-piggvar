@@ -41,6 +41,8 @@ Företagsuppgifter, kontaktuppgifter och faktureringsuppgifter ligger inte i CMS
 
 Id:t är fast: `start`, `pris-och-boka`, `om-oss`, `vanliga-fragor`, `kontakt`, `integritet`.
 Sidorna kan inte skapas eller tas bort i Studio, bara redigeras. Adresserna styrs av koden.
+För `pris-och-boka` används än så länge bara `uppdaterad`, till dateringen (FR-052). Sidans texter
+kommer från `content/sv/ui.toml`, eftersom API:t renderar samma mall utan CMS (research R54 punkt 7).
 
 | Fält | Typ | Regel |
 |------|-----|-------|

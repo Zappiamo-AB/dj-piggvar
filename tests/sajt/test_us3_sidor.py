@@ -601,6 +601,38 @@ def test_us3_s6_omradessidan_visar_resekostnaden_som_kalkylatorn_ger(
     assert saknas == []
 
 
+RESA_I_HELA_OSTERGOTLAND = re.compile(
+    r"\bresan?\b[^.:!?]*\b(?:i|inom|till) (?:hela )?östergötland\b", re.IGNORECASE
+)
+"""En mening om resan som gäller hela Östergötland, till exempel "Resan till en fest i
+Östergötland kostar …". "Övriga Östergötland" (prismodell.zon_ostergotland i
+content/sv/ui.toml) räknas inte."""
+
+
+def _stycken(sida: str) -> list[str]:
+    """Texten i varje `<p>` i sidans `<main>`. Prisraderna är inte stycken, så kalkylatorns
+    rad "Resa inom Östergötland" (US1-3) räknas inte."""
+    stycken = re.findall(r"<p\b[^>]*>(.*?)</p>", _huvudinnehall(sida), re.DOTALL)
+    return [_lasbar_text(stycke) for stycke in stycken]
+
+
+def _stycken_om_resa_i_hela_ostergotland(sida: str) -> list[str]:
+    return [stycke for stycke in _stycken(sida) if RESA_I_HELA_OSTERGOTLAND.search(stycke)]
+
+
+@pytest.mark.scenario("001", "us3_s6")
+def test_us3_s6_ostergotlands_omradessida_sager_inte_att_resan_till_linkoping_kostar(
+    html_sidor: dict[str, str], prisexempel: Callable
+) -> None:
+    """Linköping ligger i Östergötland, och kalkylatorn räknar resan dit till 0 kr (zonen
+    linkoping i config/prisregler.toml). Östergötlands sida får därför inte säga att resan
+    till en fest i Östergötland kostar något (förgranskningen av #182)."""
+    sida = html_sidor[_fil(OMRADEN["ostergotland"])]
+
+    assert _resekostnader(prisexempel, "linkoping") == []
+    assert _stycken_om_resa_i_hela_ostergotland(sida) == []
+
+
 @pytest.mark.scenario("001", "us3_s6")
 @pytest.mark.parametrize("omrade", OMRADEN)
 def test_us3_s6_omradessidan_har_egen_text(omrade: str, html_sidor: dict[str, str]) -> None:

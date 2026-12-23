@@ -1,6 +1,8 @@
 """`scripts/synka_sajt.sh` laddar upp CSS och JavaScript med `Cache-Control: no-cache` (T260,
 research R54 punkt 4), så att besökaren får ny CSS och nytt JavaScript direkt efter en
-driftsättning.
+driftsättning. HTML-sidorna laddas också upp med `no-cache` (huvudagentens beslut efter
+förgranskningen av #182), så att en sida som webbläsaren har sparat inte visas efter en
+driftsättning. Typsnitt och bilder laddas upp som förut.
 
 Skriptet körs med en låtsad `aws` först i PATH, som skriver ner varje anrop. Testet tolkar
 anropen till `aws s3 sync` och `aws s3 cp` med deras `--exclude` och `--include` och avgör
@@ -35,6 +37,7 @@ FILERNA = [
     "fonts/ibm-plex-sans-latin-400-normal.woff2",
 ]
 CSS_OCH_JS = [fil for fil in FILERNA if fil.endswith((".css", ".js"))]
+HTML_SIDORNA = [fil for fil in FILERNA if fil.endswith(".html")]
 ANDRA_FILER = [fil for fil in FILERNA if fil not in CSS_OCH_JS]
 FLAGGOR_UTAN_VARDE = {
     "--delete",
@@ -165,6 +168,14 @@ def korning(tmp_path_factory: pytest.TempPathFactory) -> Korning:
 def test_css_och_javascript_laddas_upp_med_cache_control_no_cache(
     fil: str, korning: Korning
 ) -> None:
+    uppladdningar = korning.uppladdningar(fil)
+
+    assert uppladdningar, f"{fil} laddas inte upp"
+    assert [u.cache_control for u in uppladdningar] == ["no-cache"] * len(uppladdningar)
+
+
+@pytest.mark.parametrize("fil", HTML_SIDORNA)
+def test_html_sidorna_laddas_upp_med_cache_control_no_cache(fil: str, korning: Korning) -> None:
     uppladdningar = korning.uppladdningar(fil)
 
     assert uppladdningar, f"{fil} laddas inte upp"
