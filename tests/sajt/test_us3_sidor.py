@@ -386,13 +386,13 @@ UPPGIFTER_PA_INTEGRITET = [
     "Redigeringsverktyg för DJ:arnas presentationer och omdömen",
     "Belgien (EU)",
     "12 månader",
-    "24 timmar",
+    "raderas automatiskt inom några dagar",
     "Integritetsskyddsmyndigheten",
 ]
 """FR-043 och contracts/sajt.md (*Kontakt och Integritet*): den personuppgiftsansvarige med
 kontaktuppgifter, den rättsliga grunden, personuppgiftsbiträdena i tests/data/foretag.toml,
-lagringstiderna (förfrågningar 12 månader efter eventet, IP-hashar 24 timmar) och rätten att
-klaga hos IMY."""
+lagringstiderna (förfrågningar 12 månader efter eventet, IP-hashar raderas automatiskt inom
+några dagar) och rätten att klaga hos IMY."""
 AMNEN_I_FR048 = ["bindande", "betalning", "avbokning", "ångerrätt", "ansvar"]
 VILLKOR_I_R54 = ["14 dagar", "50 %", "30 dagar"]
 """Ägarens beslut i research R54 punkt 2: avbokning utan kostnad till 14 dagar före eventet,
@@ -517,6 +517,28 @@ def test_fr_043_integritet_visar_uppgiften(uppgift: str, html_sidor: dict[str, s
 
 def test_fr_043_integritet_lankar_till_imy(html_sidor: dict[str, str]) -> None:
     assert IMY in _huvudinnehall(html_sidor[_fil(INTEGRITET)])
+
+
+def _stycken_och_listpunkter(sida: str) -> list[str]:
+    """Texten i varje `<p>` och `<li>` i sidans `<main>`. Lagringstiderna är en lista."""
+    delar = re.findall(r"<(p|li)\b[^>]*>(.*?)</\1>", _huvudinnehall(sida), re.DOTALL)
+    return [_lasbar_text(text) for _, text in delar]
+
+
+def _stycken_om_ip_hashen(sida: str) -> list[str]:
+    return [stycke for stycke in _stycken_och_listpunkter(sida) if "IP-adress" in stycke]
+
+
+def test_fr_043_integritet_lovar_inte_att_ip_hashen_raderas_efter_24_timmar(
+    html_sidor: dict[str, str],
+) -> None:
+    """Räknarens fönster är högst ett dygn och DynamoDB raderar en utgången post med en
+    fördröjning, så IP-hashen raderas inom några dagar, inte efter 24 timmar
+    (contracts/sajt.md, *Kontakt och Integritet*, agentgranskningen av #182)."""
+    stycken = _stycken_om_ip_hashen(html_sidor[_fil(INTEGRITET)])
+
+    assert stycken != []
+    assert [stycke for stycke in stycken if "24 timmar" in stycke] == []
 
 
 @pytest.mark.parametrize("amne", AMNEN_I_FR048)
