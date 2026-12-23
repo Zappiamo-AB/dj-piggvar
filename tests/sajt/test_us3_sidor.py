@@ -394,6 +394,20 @@ kontaktuppgifter, den rättsliga grunden, personuppgiftsbiträdena i tests/data/
 lagringstiderna (förfrågningar 12 månader efter eventet, IP-hashar raderas automatiskt inom
 några dagar) och rätten att klaga hos IMY."""
 AMNEN_I_FR048 = ["bindande", "betalning", "avbokning", "ångerrätt", "ansvar"]
+MUSIKLICENSER_I_FR048 = [
+    "Stim",
+    "SAMI",
+    "hyr lokalen av",
+    "ansvarar för",
+    "betalar",
+    "pris omfattar inte",
+]
+"""Tillägget i FR-048 (research R54 punkt 9): stycket om musiklicenser säger att kunden, eller
+den som kunden hyr lokalen av, ansvarar för och betalar licenserna (Stim och SAMI), och att
+DJ Piggvars pris inte omfattar dem. Texten skrivs i ni-form, som resten av villkoren."""
+LANKAR_OM_MUSIKLICENSER = ['href="https://www.stim.se/"', 'href="https://www.sami.se/"']
+"""Stycket hänvisar till Stim och SAMI i stället för att säga vilka fester som är undantagna
+(research R54 punkt 9)."""
 VILLKOR_I_R54 = ["14 dagar", "50 %", "30 dagar"]
 """Ägarens beslut i research R54 punkt 2: avbokning utan kostnad till 14 dagar före eventet,
 50 % av det överenskomna priset vid senare avbokning och 30 dagars betalningstid."""
@@ -544,6 +558,27 @@ def test_fr_043_integritet_lovar_inte_att_ip_hashen_raderas_efter_24_timmar(
 @pytest.mark.parametrize("amne", AMNEN_I_FR048)
 def test_fr_048_bokningsvillkor_beskriver_amnet(amne: str, html_sidor: dict[str, str]) -> None:
     assert amne in _huvudtext(html_sidor, BOKNINGSVILLKOR).lower()
+
+
+def _stycken_om_musiklicenser(sida: str) -> list[str]:
+    """Texten i varje `<p>` i sidans `<main>` som nämner musiklicenser."""
+    return [stycke for stycke in _stycken(sida) if "musiklicens" in stycke.lower()]
+
+
+@pytest.mark.parametrize("uppgift", MUSIKLICENSER_I_FR048)
+def test_fr_048_bokningsvillkoren_sager_vem_som_betalar_musiklicenserna(
+    uppgift: str, html_sidor: dict[str, str]
+) -> None:
+    stycken = _stycken_om_musiklicenser(html_sidor[_fil(BOKNINGSVILLKOR)])
+
+    assert [stycke for stycke in stycken if uppgift in stycke] != []
+
+
+@pytest.mark.parametrize("lank", LANKAR_OM_MUSIKLICENSER)
+def test_fr_048_bokningsvillkoren_lankar_till_stim_och_sami(
+    lank: str, html_sidor: dict[str, str]
+) -> None:
+    assert lank in _huvudinnehall(html_sidor[_fil(BOKNINGSVILLKOR)])
 
 
 @pytest.mark.parametrize("villkor", VILLKOR_I_R54)
