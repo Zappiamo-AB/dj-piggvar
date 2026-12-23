@@ -69,8 +69,12 @@ och cachningen av CSS och JavaScript (T260). Besluten är ägarens (2026-12-23).
 10. **Två områdessidor i stället för fyra** (ägarens beslut 2026-12-23, efter textgranskningen i
     #182). DJ Piggvar har sin hemvist i Linköping och spelar i hela Östergötland, och därför
     räcker en sida, "DJ i Linköping och Östergötland" på `/dj-linkoping-och-ostergotland/`. Ordet
-    Linköping står i slug:en så att sidan hittas för "DJ Linköping". Sidorna för Linköping och
-    Norrköping utgår, och de var aldrig publicerade. Sidan för Göteborgsregionen, `/dj-goteborg/`,
+    Linköping står i slug:en så att sidan hittas för "DJ Linköping". Sidorna `/dj-linkoping/`,
+    `/dj-norrkoping/` och `/dj-ostergotland/` utgår. De var publicerade några timmar
+    2026-12-23, efter mergen av #182, och ger 404 efter nästa driftsättning (`s3 sync --delete`).
+    Huvudagenten bedömer att 404 räcker, eftersom sajten är ny och sidorna inte har hunnit få
+    länkar utifrån. Ägaren kan i stället välja att `/dj-ostergotland/` skickas vidare till den nya
+    adressen. Det kräver en ändring i `infra/`, som blir en egen uppgift. Sidan för Göteborgsregionen, `/dj-goteborg/`,
     är kvar. Prisexemplet visar att resan i Linköping ingår och vad resan till övriga Östergötland
     kostar (zonen `ostergotland` med undantaget `linkoping`, punkt 8). Startsidan och sidfoten länkar
     till båda sidorna. Ägaren rättade också sakuppgifter i texterna:
@@ -82,3 +86,7 @@ och cachningen av CSS och JavaScript (T260). Besluten är ägarens (2026-12-23).
     - Texten säger att DJ Piggvar har bra koll på Linköpings nöjesliv ur ett discoperspektiv, inte
       att vi känner alla festlokaler.
     Ägaren har godkänt texterna för de två områdessidorna så som de stod i dialogen 2026-12-23.
+11. **Bokningsvillkoren gäller från 2026-12-23** (förgranskningen av #189). Stycket om
+    musiklicenser (punkt 9) är ett nytt villkor, och därför ändras `galler_fran` från 2026-11-02 till
+    2026-12-23. Det är dagen då ägaren godkände villkoren. Då kan en kund se att villkoren i
+    bekräftelsemejlet har ändrats.

@@ -36,6 +36,7 @@ DJ-verksamhet."
 | 12 | 2026-12-21 | Ägarens beslut i issue #18: DJ till klubb har inga tillval, eftersom klubben har egen utrustning. Grundpaketet för klubb är DJ och 4 timmars spelning utan DJ-bänk för samma pris, och resan kostar 500 kr exkl. moms utanför Linköpings, Göteborgs och Mölndals kommun inom prisområdena (ändrade FR-002, FR-003, FR-006, FR-007 och FR-022, ny FR-060, US1-14–US1-18 och US2-16). Besluten står i research R52 |
 | 13 | 2026-12-22 | Ägarens beslut i dialogen om skiva B (T335, T336, T338): Vanliga frågor besvarar också gästernas önskelåtar, ljus och ljud och hur DJ:n läser av publiken (ändrad FR-047, benchmark mot partystockholm.se). Platshållaren `{pris:timmar}` ger grundpaketets timmar, och ett tillval utan pris ger texten för pris på förfrågan, med liten bokstav mitt i meningen (FR-032, research R26) |
 | 14 | 2026-12-22 | Ägarens beslut i dialogen om T142: på en skärm smalare än 720 px ligger huvudmenyn bakom en menyknapp som fungerar utan JavaScript, och knappen till prisräknaren syns hela tiden (ny US3-12). Menyknappens text är "Meny" |
+| 15 | 2026-12-23 | Ägarens beslut efter textgranskningen av #182 (research R54 punkt 9–11): Bokningsvillkor tar upp musiklicenser från Stim och SAMI, som kunden eller den som kunden hyr lokalen av ansvarar för och betalar (ändrad FR-048). Områdessidorna blir två, Linköping och Östergötland på en sida och Göteborgsregionen (ändrad FR-046 och US3-6) |
 
 ## User Scenarios & Testing *(mandatory)*
 
