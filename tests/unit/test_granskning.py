@@ -221,6 +221,61 @@ def test_002_us1_s3_kommentaren_har_bilderna_fore_och_efter_for_den_langa_sidan(
     assert f"{BAS_URL}/sidor/efter-{ANDRAD_SIDA}.png" in text, text
 
 
+def _raden_for_den_andrade_sidan(underlag: Underlag) -> str:
+    return _raden_med(_sammanstall(underlag), f"`{ANDRAD_SIDA}`")
+
+
+@pytest.mark.scenario("002", "us1_s3")
+def test_002_us1_s3_kommentaren_sager_hur_manga_pixlar_som_har_andrats(
+    kort_text_pa_lang_sida: Underlag,
+) -> None:
+    raden = _raden_for_den_andrade_sidan(kort_text_pa_lang_sida)
+
+    assert "(ändrad, 200 pixlar)" in raden, raden
+
+
+@pytest.mark.scenario("002", "us1_s3")
+def test_002_us1_s3_kommentaren_visar_inte_andelen_av_sidan(
+    kort_text_pa_lang_sida: Underlag,
+) -> None:
+    raden = _raden_for_den_andrade_sidan(kort_text_pa_lang_sida)
+
+    assert "%" not in raden, raden
+
+
+@pytest.fixture
+def sida_med_ny_storlek(underlag: Underlag) -> Underlag:
+    """Sidan har en annan storlek i PR:en än på `main`, så inga pixlar räknas (R56 punkt 5)."""
+    _bild(underlag.fore / "sidor" / f"{ANDRAD_SIDA}.png")
+    _bild(underlag.efter / "sidor" / f"{ANDRAD_SIDA}.png", storlek=(100, 101))
+    return underlag
+
+
+@pytest.mark.scenario("002", "us1_s3")
+def test_002_us1_s3_kommentaren_sager_ny_storlek_nar_bildernas_storlek_skiljer_sig(
+    sida_med_ny_storlek: Underlag,
+) -> None:
+    raden = _raden_for_den_andrade_sidan(sida_med_ny_storlek)
+
+    assert "(ändrad, ny storlek)" in raden, raden
+
+
+@pytest.mark.scenario("002", "us1_s3")
+@pytest.mark.parametrize(
+    ("katalogen", "etiketten"),
+    [("efter", f"| `{ANDRAD_SIDA}` (ny) |"), ("fore", f"| `{ANDRAD_SIDA}` (borttagen) |")],
+    ids=["ny sida", "borttagen sida"],
+)
+def test_002_us1_s3_en_ny_eller_borttagen_sida_star_utan_tal(
+    underlag: Underlag, katalogen: str, etiketten: str
+) -> None:
+    _bild(getattr(underlag, katalogen) / "sidor" / f"{ANDRAD_SIDA}.png")
+
+    raden = _raden_for_den_andrade_sidan(underlag)
+
+    assert raden.startswith(etiketten), raden
+
+
 # --- Toleransen i R49 och R56 -----------------------------------------------------------
 
 
