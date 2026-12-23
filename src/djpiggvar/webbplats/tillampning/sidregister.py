@@ -2,7 +2,7 @@
 
 Varje sida renderas med `Sidbyggare`, som lägger verksamheten (`EntertainmentBusiness`) i varje
 sidas JSON-LD (research R12). Sidorna med priser från prisreglerna, Pris och boka, Vanliga
-frågor och områdessidorna, dateras också med prisreglernas datum (research R26).
+frågor, Utrustning och områdessidorna, dateras också med prisreglernas datum (research R26).
 """
 
 from collections.abc import Mapping
@@ -14,7 +14,15 @@ from jinja2 import Environment
 from djpiggvar.foretaget import Foretagsuppgifter
 from djpiggvar.gemensamt.adaptrar.mallar import kronor
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
-from djpiggvar.innehall import Bokningsvillkor, Eventtyp, Fraga, Omrade, Sida, Tillvalstext
+from djpiggvar.innehall import (
+    Bokningsvillkor,
+    Eventtyp,
+    Fakta,
+    Fraga,
+    Omrade,
+    Sida,
+    Tillvalstext,
+)
 from djpiggvar.prissattning import Prisregler
 from djpiggvar.webbplats.tillampning import (
     bokningsvillkor,
@@ -25,6 +33,7 @@ from djpiggvar.webbplats.tillampning import (
     omradessidor,
     pris_och_boka,
     startsida,
+    utrustning,
     vanliga_fragor,
 )
 from djpiggvar.webbplats.tillampning.sidram import ByggdSida, Sidbyggare, Sidram, senast_andrad
@@ -52,7 +61,7 @@ class Sidkallor:
 class IfylltInnehall:
     """Sidorna, eventtyperna, områdena, frågorna, tillvalstexterna och bokningsvillkoren med
     platshållarna ifyllda, så att mallen, meta-taggarna och JSON-LD får samma text
-    (contracts/innehallsmodell.md)."""
+    (contracts/innehallsmodell.md). `fakta` är `None` när avsnittet inte ska visas (FR-051)."""
 
     sidor: Mapping[str, Sida]
     eventtyper: list[Eventtyp]
@@ -60,6 +69,7 @@ class IfylltInnehall:
     fragor: list[Fraga]
     tillvalstexter: Mapping[str, Tillvalstext]
     bokningsvillkor: Bokningsvillkor
+    fakta: Fakta | None
 
 
 def alla_sidor(kallor: Sidkallor, innehall: IfylltInnehall, miljo: Environment) -> list[ByggdSida]:
@@ -68,10 +78,11 @@ def alla_sidor(kallor: Sidkallor, innehall: IfylltInnehall, miljo: Environment) 
     prisunderlag = omradessidor.Prisunderlag(kallor.prisregler, kallor.prisreglernas_datum)
     fragor = innehall.fragor
     return [
-        startsida.rendera(byggare, sidor["start"], innehall.eventtyper, innehall.omraden),
+        _startsidan(kallor, innehall, byggare),
         *(eventtypssidor.rendera(byggare, eventtyp) for eventtyp in innehall.eventtyper),
         _pris_och_boka(kallor, innehall, byggare),
-        om_oss.rendera(byggare, sidor[om_oss.SID_ID]),
+        _utrustning(kallor, innehall, byggare),
+        om_oss.rendera(byggare, sidor[om_oss.SID_ID], innehall.fakta),
         vanliga_fragor.rendera(
             byggare, sidor[vanliga_fragor.SID_ID], fragor, kallor.prisreglernas_datum
         ),
@@ -97,6 +108,23 @@ def _sidbyggare(kallor: Sidkallor, miljo: Environment) -> Sidbyggare:
         ),
     )
     return Sidbyggare(miljo, sprak, kallor.bas_url, verksamheten(verksamhet))
+
+
+def _startsidan(kallor: Sidkallor, innehall: IfylltInnehall, byggare: Sidbyggare) -> ByggdSida:
+    """Startsidan med prisavsnittet, fakta, eventtyperna och områdena (FR-022, FR-051)."""
+    delar = startsida.Startsidansdelar(
+        eventtyper=innehall.eventtyper,
+        omraden=innehall.omraden,
+        prismodell=pris_och_boka.prismodell(kallor.prisregler, kallor.sprak),
+        fakta=innehall.fakta,
+    )
+    return startsida.rendera(byggare, innehall.sidor["start"], delar)
+
+
+def _utrustning(kallor: Sidkallor, innehall: IfylltInnehall, byggare: Sidbyggare) -> ByggdSida:
+    underlag = pris_och_boka.Sidunderlag(kallor.prisregler, kallor.sprak, innehall.tillvalstexter)
+    sida = innehall.sidor[utrustning.SID_ID]
+    return utrustning.rendera(byggare, sida, underlag, kallor.prisreglernas_datum)
 
 
 def _pris_och_boka(kallor: Sidkallor, innehall: IfylltInnehall, byggare: Sidbyggare) -> ByggdSida:

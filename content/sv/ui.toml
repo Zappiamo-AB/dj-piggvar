@@ -10,6 +10,7 @@ till_innehallet = "Hoppa till innehållet"
 etikett = "Huvudmeny"
 meny = "Meny"
 pris_och_boka = "Pris och boka"
+utrustning = "Utrustning"
 om_oss = "Om oss"
 vanliga_fragor = "Vanliga frågor"
 kontakt = "Kontakt"
@@ -192,6 +193,16 @@ rokmaskin = "Rökmaskin"
 [tillval_i_markning]
 silent_disco = "silent disco"
 rokmaskin = "rökmaskin"
+
+# Sidan Utrustning (US3-13, FR-050). Tillvalens namn står i [tillvalsnamn].
+[utrustning]
+rubrik = "Grundpaket och tillval"
+grundpaket = "Grundpaket"
+
+# Verifierbara uppgifter om verksamheten på Start och Om oss (FR-051).
+[fakta]
+rubrik = "DJ Piggvar i siffror"
+kunder = "Kunder"
 
 # Eventtyperna på startsidan, med länk till respektive sida (US3-4).
 [start]

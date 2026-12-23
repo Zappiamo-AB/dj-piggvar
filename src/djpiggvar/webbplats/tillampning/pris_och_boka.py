@@ -93,7 +93,7 @@ def sidans_varden(underlag: Sidunderlag, lage: Kalkylatorlage) -> dict[str, obje
         "utan_tillval": " ".join(e.eventtyp for e in regler.eventtypregler if not e.med_tillval),
         "timmar": regler.timmar,
         "tillval": [
-            _tillvalsrad(tillval, regler, sprak, texter.get(tillval.id))
+            tillvalsrad(tillval, regler, sprak, texter.get(tillval.id))
             for tillval in regler.tillval
         ],
         "prismodell": prismodell(regler, sprak),
@@ -104,23 +104,36 @@ def sidans_varden(underlag: Sidunderlag, lage: Kalkylatorlage) -> dict[str, obje
 def priser(regler: Prisregler, sprak: Sprakfil) -> list[Pris]:
     """Grundpaketet, en extra timme och tillvalen med pris, inklusive moms, med radernas text
     från prisförslaget. För den strukturerade datan (research R12)."""
-    grundpaket = sprak.text(regler.grundpaket.text_id, timmar=regler.grundpaket.ingaende_timmar)
     extra_timme = sprak.text(EXTRA_TIMME_TEXT_ID, antal=1)
-    lista = [
-        Pris(grundpaket, regler.inkl_moms(regler.grundpaket.pris)),
+    return [
+        grundpaketets_pris(regler, sprak),
         Pris(extra_timme, regler.inkl_moms(regler.timmar.pris_per_extra_timme)),
+        *tillvalens_priser(regler, sprak),
     ]
-    lista += [
+
+
+def grundpaketets_pris(regler: Prisregler, sprak: Sprakfil) -> Pris:
+    """Grundpaketet inklusive moms, med radens text från prisförslaget."""
+    paket = regler.grundpaket
+    text = sprak.text(paket.text_id, timmar=paket.ingaende_timmar)
+    return Pris(text, regler.inkl_moms(paket.pris))
+
+
+def tillvalens_priser(regler: Prisregler, sprak: Sprakfil) -> list[Pris]:
+    """Tillvalen med pris, inklusive moms. Ett tillval utan pris har inget pris här. Används
+    också av sidan Utrustning (FR-050)."""
+    return [
         Pris(sprak.text(_namn_id(tillval)), regler.inkl_moms(tillval.pris))
         for tillval in regler.tillval
         if tillval.pris is not None
     ]
-    return lista
 
 
-def _tillvalsrad(
+def tillvalsrad(
     tillval: Tillval, regler: Prisregler, sprak: Sprakfil, text: Tillvalstext | None
 ) -> Tillvalsrad:
+    """Tillvalet med namn, pris, beroenden och texten från redigeringsverktyget, som i
+    kalkylatorn. Används också av sidan Utrustning (FR-050)."""
     if tillval.pris is None:
         pris = sprak.text("pris.pa_forfragan")
         markningsnamn: str | None = sprak.text(tillval.markningsnamn_text_id)
@@ -179,7 +192,7 @@ class Eventtypvillkor:
 
 @dataclass(frozen=True)
 class Prismodell:
-    """Prismodellen i klartext: på Pris och boka och i `llms.txt`."""
+    """Prismodellen i klartext: på Pris och boka, i startsidans prisavsnitt och i `llms.txt`."""
 
     grundpaket: str
     extra_timme: str

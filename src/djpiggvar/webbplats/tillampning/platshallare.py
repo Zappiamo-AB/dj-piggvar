@@ -18,7 +18,8 @@ platshållare publiceras som rå text. Längdgränserna gäller texten efter ify
 platshållare, också en med en okänd sort som `{pirs:grundpaket}`, eller ett tillval som inte
 finns i prisreglerna, stoppar bygget. Det gör också något som liknar en platshållare och står
 kvar efter ifyllningen, till exempel utan avslutande klammer, med versaler, med mellanslag eller
-med punkt i stället för kolon, så att det inte publiceras som rå text.
+med punkt i stället för kolon, också med en okänd sort som `{Pirs:x}`, så att det inte
+publiceras som rå text.
 """
 
 import re
@@ -46,7 +47,10 @@ from djpiggvar.prissattning import Prisregler
 PLATSHALLARE = re.compile(r"\{([a-z_]+):([^{}]*)\}")
 """Allt med formen `{<sort>:<namn>}`, så att en okänd sort också ger fel i stället för att stå
 kvar som rå text (contracts/innehallsmodell.md)."""
-FEL_FORM = re.compile(r"\{\s*(?:pris|kontakt|foretag)\s*[:.][^}\s]*", re.IGNORECASE)
+FEL_FORM = re.compile(r"\{\s*(?:[a-z_]+\s*:|(?:pris|kontakt|foretag)\s*\.)[^}\s]*", re.IGNORECASE)
+"""Det som liknar en platshållare och står kvar efter ifyllningen: en sort med versaler eller
+mellanslag, också en okänd sort som `{Pirs:x}`, och en känd sort med punkt i stället för kolon
+(T340, T342)."""
 TILLVAL = "tillval."
 PA_FORFRAGAN_TEXT_ID = "pris.pa_forfragan_i_text"
 SVARSTID_TEXT_ID = "kontakt.svarstid"

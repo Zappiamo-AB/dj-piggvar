@@ -2,11 +2,23 @@
 publicerar en sida utan innehåll, eftersom skrivningar via API:t inte valideras i Studio (R31)."""
 
 import re
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 
-from djpiggvar.innehall import AMNEN, OVRIGT, Eventtyp, FelIInnehall, Fraga, Omrade, Text
+from djpiggvar.innehall import (
+    AMNEN,
+    OVRIGT,
+    Eventtyp,
+    Fakta,
+    FelIInnehall,
+    Fraga,
+    Kund,
+    Omrade,
+    Text,
+    Tillvalstext,
+)
 from djpiggvar.webbplats.tillampning.eventtypssidor import ADRESSER
 from djpiggvar.webbplats.tillampning.omradessidor import OMRADEN
+from djpiggvar.webbplats.tillampning.utrustning import GRUNDPAKETET
 
 AMNEN_I_FR047 = tuple(amne for amne in AMNEN if amne != OVRIGT)
 MINSTA_ANTAL_ORD = 250
@@ -75,3 +87,32 @@ def _omradets_egna_text(omrade: Omrade) -> list[str]:
     if omrade.lokalt:
         texter.append(omrade.lokalt)
     return [TAGG.sub(" ", text.sv) for text in texter]
+
+
+def tillvalstexter_for_alla(
+    tillval_i_prisreglerna: Iterable[str], texter: Mapping[str, Tillvalstext]
+) -> Mapping[str, Tillvalstext]:
+    """Texterna, om grundpaketet och varje tillval i prisreglerna har en. Annars stoppas
+    bygget (FR-050). Att beskrivningen finns kontrolleras redan när dokumentet läses."""
+    for tillval_id in (GRUNDPAKETET, *tillval_i_prisreglerna):
+        if tillval_id not in texter:
+            raise FelIInnehall(f"Texten för '{tillval_id}' saknas (dokumenttypen tillval_text).")
+    return texter
+
+
+def fakta_att_visa(fakta: Fakta | None) -> Fakta | None:
+    """Fakta med innehåll, om varje kund har gett tillstånd att visas (FR-051). Utan innehåll
+    blir det `None`, och avsnittet visas inte (research R55)."""
+    if fakta is None or not fakta.har_innehall():
+        return None
+    for kund in fakta.kunder:
+        _kontrollera_tillstandet(kund)
+    return fakta
+
+
+def _kontrollera_tillstandet(kund: Kund) -> None:
+    if not kund.tillstand:
+        raise FelIInnehall(
+            f"Fakta, kunden '{kund.namn}': Tillstånd måste vara sant "
+            "(kunden har godkänt att logotypen visas)."
+        )

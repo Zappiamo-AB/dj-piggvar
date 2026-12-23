@@ -1,0 +1,19 @@
+{#- Prismodellen i klartext med beloppen från prisreglerna (FR-022): på Pris och boka och i
+    startsidans prisavsnitt. `prismodell` kommer från pris_och_boka.prismodell. -#}
+<section class="sajt-sektion" aria-labelledby="prismodell">
+  <h2 class="h2" id="prismodell">{{ t("prismodell.rubrik") }}</h2>
+  <p>{{ prismodell.grundpaket }}</p>
+  <p>{{ prismodell.extra_timme }}</p>
+  <p>{{ t("prismodell.omraden") }}</p>
+  <ul>
+    {% for omrade in prismodell.omraden %}<li>{{ omrade }}</li>{% endfor %}
+  </ul>
+  {% for villkor in prismodell.eventtyper %}
+  <p>{{ villkor.grundpaket }}</p>
+  <p>{{ villkor.omraden }}</p>
+  <ul>
+    {% for zon in villkor.zoner %}<li>{{ zon }}</li>{% endfor %}
+  </ul>
+  {% endfor %}
+  <p>{{ prismodell.moms }}</p>
+</section>

@@ -1,7 +1,8 @@
 """Bygger den statiska sajten i dist/ (research R2, R13, contracts/sajt.md).
 
 Sidregistret växer med varje user story: startsidan, Pris och boka (US1), eventtypsidorna,
-Om oss, Vanliga frågor, Kontakt, Integritet, Bokningsvillkor och områdessidorna (US3) och 404.
+Utrustning, Om oss, Vanliga frågor, Kontakt, Integritet, Bokningsvillkor och områdessidorna (US3)
+och 404.
 Varje publicerad sida finns i `sitemap.xml` och `llms.txt` med samma datum som sidan visar.
 """
 
@@ -16,18 +17,15 @@ from jinja2 import Environment
 
 from djpiggvar.foretaget import Foretagsuppgifter
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
-from djpiggvar.innehall import (
-    Bokningsvillkor,
-    FelIInnehall,
-    InnehallsKalla,
-    Tillvalstext,
-)
+from djpiggvar.innehall import Bokningsvillkor, InnehallsKalla
 from djpiggvar.prissattning import Prisregler
 from djpiggvar.webbplats.tillampning.bilder import bildkallor
 from djpiggvar.webbplats.tillampning.kontroll import (
     eventtyper_med_innehall,
+    fakta_att_visa,
     fragor_med_alla_amnen,
     omraden_med_innehall,
+    tillvalstexter_for_alla,
 )
 from djpiggvar.webbplats.tillampning.llms import Llmsunderlag, llms_txt
 from djpiggvar.webbplats.tillampning.meta import Meta
@@ -88,33 +86,26 @@ def _sidmiljo(kallor: Kallor) -> Environment:
 
 def _ifyllt_innehall(kallor: Kallor, villkor: Bokningsvillkor) -> IfylltInnehall:
     """Innehållet med platshållarna ifyllda. Kontrollerna att varje eventtyp, varje ämne,
-    varje område och varje tillval har innehåll görs först (data-model.md avsnitt 7)."""
+    varje område, grundpaketet och varje tillval har innehåll, och att kunderna i fakta har
+    gett tillstånd, görs först (data-model.md avsnitt 7)."""
     ifyllning = Ifyllning(Platshallarkallor(kallor.prisregler, kallor.sprak, kallor.foretag))
-    innehall = kallor.innehall
-    eventtyper = eventtyper_med_innehall(kallor.prisregler.eventtyper, innehall.eventtyper())
+    innehall, regler = kallor.innehall, kallor.prisregler
+    eventtyper = eventtyper_med_innehall(regler.eventtyper, innehall.eventtyper())
     omraden = omraden_med_innehall(innehall.omraden())
+    tillvalstexter = tillvalstexter_for_alla(
+        (tillval.id for tillval in regler.tillval), innehall.tillvalstexter()
+    )
     return IfylltInnehall(
         sidor={sid_id: ifyllning.sida(sida) for sid_id, sida in innehall.sidor().items()},
         eventtyper=[ifyllning.eventtyp(eventtyp) for eventtyp in eventtyper],
         omraden=[ifyllning.omrade(omrade) for omrade in omraden],
         fragor=[ifyllning.fraga(fraga) for fraga in fragor_med_alla_amnen(innehall.fragor())],
         tillvalstexter={
-            tillval_id: ifyllning.tillvalstext(text)
-            for tillval_id, text in _tillvalstexter(kallor).items()
+            tillval_id: ifyllning.tillvalstext(text) for tillval_id, text in tillvalstexter.items()
         },
         bokningsvillkor=ifyllning.bokningsvillkor(villkor),
+        fakta=fakta_att_visa(innehall.fakta()),
     )
-
-
-def _tillvalstexter(kallor: Kallor) -> Mapping[str, Tillvalstext]:
-    """Texten för varje tillval i prisreglerna. Saknas en stoppas bygget (FR-050)."""
-    texter = kallor.innehall.tillvalstexter()
-    for tillval in kallor.prisregler.tillval:
-        if tillval.id not in texter:
-            raise FelIInnehall(
-                f"Tillvalet '{tillval.id}' saknar text (dokumenttypen tillval_text)."
-            )
-    return texter
 
 
 def _skriv_villkorsdatum(villkor: Bokningsvillkor, utkatalog: Path) -> None:
