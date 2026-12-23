@@ -66,7 +66,7 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | Sida | `Sida` | Innehåll | Värdeobjekt | Redaktionellt innehåll för en fast sida |
 | Eventtyp | `Eventtyp` | Innehåll, Prissättning | Värdeobjekt | Bröllop, företagsfest, födelsedag, student, klubb eller privatfest. Samma id i båda kontexterna. I Innehåll är det också eventtypsidans dokument: sidans fält plus `kort_text`, som visas i listor och i `llms.txt` |
 | Område | `Omrade` | Innehåll | Värdeobjekt | Redaktionellt innehåll för en områdessida, kopplad till en resezon |
-| Områdessida | `omrade` | Webbplats | Sida | Sidan för ett område, till exempel `/dj-norrkoping/`, med egen text på minst 250 ord, resekostnaden och ett prisexempel inklusive moms från prisreglerna (FR-046) |
+| Områdessida | `omrade` | Webbplats | Sida | Sidan för ett område, till exempel `/dj-linkoping-och-ostergotland/`, med egen text på minst 250 ord, resekostnaden och ett prisexempel inklusive moms från prisreglerna (FR-046) |
 | Begränsad rik text | `rik_text` | Webbplats | Värdeobjekt | Redaktionell text med bara stycken, fetstil, länkar och punktlistor (`contracts/innehallsmodell.md`). Bygget skriver ut texten på nytt och stoppas av allt annat |
 | Bokningsvillkor | `Bokningsvillkor` | Innehåll | Värdeobjekt | Villkoren för en bokning, med texten och datumet de gäller från (`galler_fran`), som också står i bekräftelsemejlet (FR-048) |
 | Senast uppdaterad | `senast_uppdaterad` | Webbplats | Värdeobjekt | Datumet en sida senast ändrades: det senaste av dokumentets datum och prisreglernas senaste commit. Samma datum står i `dateModified` och i sitemapens `<lastmod>` (FR-052, research R54) |

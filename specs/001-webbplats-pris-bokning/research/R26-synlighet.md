@@ -5,7 +5,7 @@ Del av [research för 001-webbplats-pris-bokning](../research.md).
 Underlag: [benchmark.md](../benchmark.md).
 
 **Beslut**:
-- **Områdessidor**: `/dj-linkoping/`, `/dj-norrkoping/`, `/dj-ostergotland/` och
+- **Områdessidor** *(ersatt 2026-12-23 av research R54 punkt 10: `/dj-linkoping-och-ostergotland/` och `/dj-goteborg/`)*: `/dj-linkoping/`, `/dj-norrkoping/`, `/dj-ostergotland/` och
   `/dj-goteborg/`, med sökordet i adressen och rubriken. De mappas mot zonerna i prisreglerna
   och genereras från dokumenttypen `omrade` i CMS:et. Mallen lägger in resekostnad och ett
   prisexempel (grundpaket och 4 timmar, plus resa) från prisreglerna, omdömen märkta med

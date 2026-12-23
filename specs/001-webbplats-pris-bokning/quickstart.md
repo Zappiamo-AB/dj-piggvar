@@ -73,7 +73,7 @@ försvinner när servern stoppas.
 | Dubbelklicka på Skicka | Fortfarande bara en förfrågan och två mejl (kantfall) |
 | Välj företag och ange organisationsnummer `556677-8890` | Fel vid fältet: ogiltig kontrollsiffra (US2-8) |
 | Ange ett giltigt organisationsnummer och en fakturaadress | Mejlet till DJ Piggvar har ett avsnitt om fakturering (US2-8) |
-| Öppna `/dj-norrkoping/` | Resekostnad 1 250 kr och ett prisexempel som stämmer med kalkylatorn för 602 22 (US3-6) |
+| Öppna `/dj-linkoping-och-ostergotland/` | Resan ingår i Linköping, resekostnaden till övriga Östergötland är 1 250 kr, och prisexemplet stämmer med kalkylatorn för 602 22 (US3-6) |
 | Öppna Vanliga frågor | Alla ämnen i FR-047 är besvarade, och priserna stämmer med prisreglerna (US3-7) |
 | Läs sidfoten och Kontakt | Zappiamo AB med organisationsnummer, momsnummer, F-skatt och adresser (US3-5, FR-042) |
 
