@@ -1,13 +1,13 @@
 """Granskningsunderlaget: skärmbilder bara av sidor som skiljer sig från `main` (T319, T316).
 
 `scripts/granskning.py` jämför skärmbilderna före (`main`) och efter (PR:en) och skriver
-kommentaren (spec 002 US1 scenario 1 och 2, FR-024, research R49). Testerna skapar små
+kommentaren (spec 002 US1 scenario 1–3, FR-024, research R49 och R56). Testerna skapar små
 PNG-bilder i en tillfällig katalog och anropar
 
 - `jamfor(fore, efter, namn)`, som ger en `Jamforelse` med `status` "ändrad" eller
   "oförändrad" med toleransen i R49: skillnaden mellan bilderna görs om till gråskala, en
-  pixel är ändrad när värdet där är minst 24, och en sida är ändrad när mer än 0,05 % av
-  pixlarna är ändrade, och alltid när storleken skiljer sig,
+  pixel är ändrad när värdet där är minst 24, och en sida är ändrad när fler än 50 pixlar
+  är ändrade, oavsett hur lång sidan är, och alltid när storleken skiljer sig (R56),
 - `sammanstall(fore, efter, ut, bas_url, kortsha)`, som kopierar bilderna att publicera till
   `ut` och ger kommentarens text.
 
@@ -35,7 +35,11 @@ SKRIPTET = ROT / "scripts" / "granskning.py"
 BAS_URL = "https://raw.githubusercontent.com/Zappiamo-AB/dj-piggvar/granskning/pr-7/abc1234"
 KORTSHA = "abc1234"
 
-STORLEK = (100, 100)  # 10 000 pixlar, så 0,05 % är 5 pixlar
+STORLEK = (100, 100)  # 10 000 pixlar
+# En lång sida i mobilens bredd: 390 × 8 000 = 3 120 000 pixlar, så 0,05 % är 1 560 pixlar.
+LANG_SIDA = (390, 8000)
+# En kort text i sidhuvudet: färre än 0,05 % av den långa sidans pixlar, men fler än 50.
+KORT_TEXT = 200
 VIT = (255, 255, 255)
 SVART = (0, 0, 0)
 
@@ -64,13 +68,13 @@ def _bild(fil: Path, farg: tuple[int, int, int] = VIT, storlek: tuple[int, int] 
     return fil
 
 
-def _bild_med_prickar(fil: Path, antal: int) -> Path:
+def _bild_med_prickar(fil: Path, antal: int, storlek: tuple[int, int] = STORLEK) -> Path:
     """En vit bild där de `antal` första pixlarna i översta raderna är svarta."""
-    _bild(fil)
+    _bild(fil, storlek=storlek)
     with Image.open(fil) as bilden:
         kopian = bilden.copy()
     for nummer in range(antal):
-        kopian.putpixel((nummer % STORLEK[0], nummer // STORLEK[0]), SVART)
+        kopian.putpixel((nummer % storlek[0], nummer // storlek[0]), SVART)
     kopian.save(fil)
     return fil
 
@@ -183,24 +187,73 @@ def test_002_us1_s2_kommentaren_listar_de_jamforda_sidorna(inga_andrade_sidor: U
     assert OFORANDRAD_SIDA in raden, raden
 
 
-# --- Toleransen i R49 -------------------------------------------------------------------
+# --- Scenario 3: en kort text i sidhuvudet på en lång sida i mobilens bredd -------------
+
+
+@pytest.fixture
+def kort_text_pa_lang_sida(underlag: Underlag) -> Underlag:
+    """Sidhuvudet på en lång sida i mobilens bredd har fått en kort text i PR:en."""
+    _bild(underlag.fore / "sidor" / f"{ANDRAD_SIDA}.png", storlek=LANG_SIDA)
+    _bild_med_prickar(underlag.efter / "sidor" / f"{ANDRAD_SIDA}.png", KORT_TEXT, LANG_SIDA)
+    _sida(underlag, OFORANDRAD_SIDA, VIT)
+    return underlag
+
+
+@pytest.mark.scenario("002", "us1_s3")
+def test_002_us1_s3_sidan_med_en_kort_text_i_sidhuvudet_raknas_som_andrad(
+    kort_text_pa_lang_sida: Underlag,
+) -> None:
+    _sammanstall(kort_text_pa_lang_sida)
+
+    assert _publicerade_sidor(kort_text_pa_lang_sida) == [
+        f"efter-{ANDRAD_SIDA}.png",
+        f"fore-{ANDRAD_SIDA}.png",
+    ]
+
+
+@pytest.mark.scenario("002", "us1_s3")
+def test_002_us1_s3_kommentaren_har_bilderna_fore_och_efter_for_den_langa_sidan(
+    kort_text_pa_lang_sida: Underlag,
+) -> None:
+    text = _sammanstall(kort_text_pa_lang_sida)
+
+    assert f"{BAS_URL}/sidor/fore-{ANDRAD_SIDA}.png" in text, text
+    assert f"{BAS_URL}/sidor/efter-{ANDRAD_SIDA}.png" in text, text
+
+
+# --- Toleransen i R49 och R56 -----------------------------------------------------------
 
 
 def _status(fore: Path, efter: Path) -> str:
     return skript.jamfor(fore, efter, "sida.png").status
 
 
-@pytest.mark.scenario("002", "us1_s1")
+@pytest.mark.scenario("002", "us1_s3")
 @pytest.mark.parametrize(
     ("antal", "status"),
-    [(4, "oförändrad"), (5, "oförändrad"), (6, "ändrad")],
-    ids=["0,04 %", "0,05 %", "0,06 %"],
+    [(6, "oförändrad"), (49, "oförändrad"), (50, "oförändrad"), (51, "ändrad")],
+    ids=["6 pixlar", "49 pixlar", "50 pixlar", "51 pixlar"],
 )
-def test_002_us1_s1_en_sida_ar_andrad_nar_mer_an_005_procent_av_pixlarna_skiljer_sig(
+def test_002_us1_s3_en_sida_ar_andrad_nar_fler_an_50_pixlar_skiljer_sig(
     tmp_path: Path, antal: int, status: str
 ) -> None:
     fore = _bild(tmp_path / "fore.png")
     efter = _bild_med_prickar(tmp_path / "efter.png", antal)
+
+    assert _status(fore, efter) == status
+
+
+@pytest.mark.scenario("002", "us1_s3")
+@pytest.mark.parametrize(
+    ("antal", "status"),
+    [(50, "oförändrad"), (51, "ändrad"), (KORT_TEXT, "ändrad")],
+    ids=["50 pixlar", "51 pixlar", "en kort text"],
+)
+def test_002_us1_s3_en_lang_sida_i_mobilens_bredd_ar_andrad_nar_fler_an_50_pixlar_skiljer_sig(
+    tmp_path: Path, antal: int, status: str
+) -> None:
+    fore = _bild(tmp_path / "fore.png", storlek=LANG_SIDA)
+    efter = _bild_med_prickar(tmp_path / "efter.png", antal, LANG_SIDA)
 
     assert _status(fore, efter) == status
 
