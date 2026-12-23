@@ -32,7 +32,7 @@ Engångssteg och rutiner som inte kan göras i kod (constitution VII). Stegen f�
          utan `--cloudformation-execution-policies` (i konsolen: töm parametern) för att få tillbaka
          de gamla rättigheterna. Prövat 2026-12-22 med en driftsättning som uppdaterade
          Lambdafunktionerna. Ändringar av roller är inte prövade än och prövas av nästa PR som
-         ändrar en roll (T341).
+         ändrar en roll (issue #183).
 
       En ny tjänst i en stack kräver en ändring i `exekvering.json` (testerna i
       `tests/infra/test_exekveringspolicy.py` säger till) och att steg 1 körs före merge.
