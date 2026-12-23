@@ -24,8 +24,8 @@ from pathlib import Path
 from PIL import Image, ImageChops
 
 MARKOR = "<!-- visuell-granskning -->"
-TROSKEL_PIXEL = 24  # skillnad per färgkanal som räknas som ändrad
-TROSKEL_ANDEL = 0.0005  # andel ändrade pixlar innan en sida räknas som ändrad
+TROSKEL_PIXEL = 24  # skillnad i gråskala som räknar en pixel som ändrad (R49)
+TROSKEL_ANTAL = 50  # fler ändrade pixlar än så räknar sidan som ändrad (R56)
 # Ett scenario-id, sidnamn eller videonamn: små bokstäver och siffror, med - eller _ emellan.
 NAMNET = re.compile(r"[a-z0-9]+(?:[_-][a-z0-9]+)*")
 # Katalogerna från PR:ens jobb, och filändelsen som filerna där ska ha.
@@ -40,6 +40,10 @@ class Jamforelse:
 
 
 def jamfor(fore: Path | None, efter: Path | None, namn: str) -> Jamforelse:
+    """Sidan är ändrad när bildernas storlek skiljer sig eller fler än 50 pixlar har ändrats.
+
+    Antalet beror inte på sidans längd (research R56). Andelen visas bara i kommentaren.
+    """
     if fore is None:
         return Jamforelse(namn, "ny")
     if efter is None:
@@ -51,7 +55,7 @@ def jamfor(fore: Path | None, efter: Path | None, namn: str) -> Jamforelse:
         histogram = skillnad.histogram()
         andrade = sum(histogram[TROSKEL_PIXEL:])
         andel = andrade / (a.size[0] * a.size[1])
-    return Jamforelse(namn, "ändrad" if andel > TROSKEL_ANDEL else "oförändrad", andel)
+    return Jamforelse(namn, "ändrad" if andrade > TROSKEL_ANTAL else "oförändrad", andel)
 
 
 def _bild(url: str, alt: str, bredd: int = 420) -> str:
