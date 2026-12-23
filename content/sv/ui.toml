@@ -342,7 +342,7 @@ imy = "Integritetsskyddsmyndigheten (IMY)"
 # Bokningsvillkor (FR-048). Texten står i CMS:et (dokumentet bokningsvillkor).
 [bokningsvillkor]
 titel = "Bokningsvillkor | DJ Piggvar"
-beskrivning = "Villkoren när du bokar DJ Piggvar: när bokningen blir bindande, betalning, avbokning, ångerrätt och ansvar."
+beskrivning = "Villkoren när du bokar DJ Piggvar: när bokningen blir bindande, betalning, avbokning, ångerrätt, musiklicenser och ansvar."
 rubrik = "Bokningsvillkor"
 galler_fran = "Villkoren gäller från {datum}."
 
