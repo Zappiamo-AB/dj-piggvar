@@ -1,7 +1,9 @@
 {% extends "bas.html.j2" %}
 {% block innehall %}
 {#- En områdessida (FR-046, contracts/sajt.md): egen text från CMS:et, resekostnaden och
-    prisexemplet från prisreglerna, Lokalt och frågorna som hör till området. Rubriken är
+    prisexemplet från prisreglerna, Lokalt och frågorna som hör till området. Resan och
+    prisexemplet gäller resans_ort, som är "övriga" området när ett undantag inom det (Linköping
+    i Östergötland) har en annan resa. Rubriken är
     densamma som i CMS:et, utan punkt. -#}
 {% set rubrikens_punkt = false %}
 {% include "delar/hero.html.j2" %}
@@ -10,10 +12,17 @@
 
 <section class="sajt-sektion" aria-labelledby="resekostnad">
   <h2 class="h2" id="resekostnad">{{ t("omrade.resekostnad_rubrik") }}</h2>
-  {% if resekostnad.resa %}
-  <p>{{ t("omrade.resa", ort=ort, pris=resekostnad.resa | kronor) }}</p>
+  {% if undantag %}
+  {% if undantag.resekostnad.resa %}
+  <p>{{ t("omrade.resa", ort=undantag.ort, pris=undantag.resekostnad.resa | kronor) }}</p>
   {% else %}
-  <p>{{ t("omrade.resa_ingar", ort=ort) }}</p>
+  <p>{{ t("omrade.resa_ingar", ort=undantag.ort) }}</p>
+  {% endif %}
+  {% endif %}
+  {% if resekostnad.resa %}
+  <p>{{ t("omrade.resa", ort=resans_ort, pris=resekostnad.resa | kronor) }}</p>
+  {% else %}
+  <p>{{ t("omrade.resa_ingar", ort=resans_ort) }}</p>
   {% endif %}
   {% if resekostnad.med_utrustning %}
   <p>{{ t("omrade.frakt", pris=resekostnad.med_utrustning | kronor) }}</p>
@@ -22,7 +31,7 @@
 
 <section class="sajt-sektion" aria-labelledby="prisexempel">
   <h2 class="h2" id="prisexempel">{{ t("omrade.prisexempel_rubrik") }}</h2>
-  <p>{{ t("omrade.prisexempel", timmar=timmar, ort=ort) }}</p>
+  <p>{{ t("omrade.prisexempel", timmar=timmar, ort=resans_ort) }}</p>
   <div class="dp-calc__summary">
     {% include "delar/prisrader.html.j2" %}
   </div>

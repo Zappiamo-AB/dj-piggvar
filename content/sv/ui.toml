@@ -355,6 +355,8 @@ goteborgsregionen = "Göteborgsregionen"
 # Områdessidornas genererade avsnitt (FR-046, research R26). Beloppen kommer från prisreglerna.
 [omrade]
 resekostnad_rubrik = "Resekostnad"
+# Orten när resan till ett område inom området (Linköping i Östergötland) kostar något annat.
+ovriga = "övriga {ort}"
 resa_ingar = "Resan till en fest i {ort} ingår i priset."
 resa = "Resan till en fest i {ort} kostar {pris} inklusive moms."
 frakt = "Väljer ni tillval som toppar eller ljus tillkommer frakt av utrustningen för {pris} inklusive moms."
