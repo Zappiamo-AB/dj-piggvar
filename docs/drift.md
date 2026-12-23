@@ -291,7 +291,19 @@ Teststeget: HTTP API `8493e275m6`, tabell `djpiggvar-test`, CloudFront `E3C2Z1SA
 
 ## 4. Larm
 
-- [ ] Bekräfta prenumerationen på SNS-ämnet *DJ Piggvar larm* i mejlet från AWS.
+- [x] Bekräfta prenumerationen på SNS-ämnet *DJ Piggvar larm* i mejlet från AWS (T271,
+      2026-12-22). Den första prenumerationen från DriftStack togs bort av SNS efter 48 timmar
+      utan bekräftelse. En ny skapades för hand med `Subscribe` (e-post till
+      djpiggvar@zappiamo.se) och bekräftades. CloudFormation vet inte om det: resursen i
+      DriftStack pekar på den borttagna prenumerationen. Ersätts resursen vid en senare
+      driftsättning kan det bli två prenumerationer, och då tas den som skapades för hand bort.
+      Bekräftelsemejlet från AWS fastnade i Google-gruppens moderering och godkändes där.
+- [x] Google-gruppen djpiggvar släpper igenom larmen (2026-12-22, ägaren): *Moderering av
+      meddelanden* är *Ingen moderering* och *Hantering av skräppost* hoppar över
+      modereringskön. Ägarens Gmail har ett filter för `no-reply@sns.amazonaws.com` som aldrig
+      skickar till skräppost och markerar som viktigt. Ett andra provmeddelande kom direkt till
+      inkorgen. Budgetlarmet har en annan avsändare och läggs till i filtret när det första
+      mejlet kommer.
 - [ ] Kontrollera att budgetlarmet `djpiggvar-manadsbudget` skickar till djpiggvar@zappiamo.se.
 
 Larmen till larmämnet `djpiggvar-larm`:
@@ -431,9 +443,12 @@ Kontrollen följer quickstart.md §9 och §10.
       gruppen: Google-gruppen djpiggvar skrev om `Reply-To` till djpiggvar@zappiamo.com och lade
       `[DJ Piggvar]` i ämnet. Ägaren ändrade *Publicera svar till* till *En mottagare som
       avsändaren väljer*. 2026-12-19 kom svaret på DJ-mejlet för DP-2MSGKF fram till besökaren.
-- [ ] Larmet når djpiggvar@zappiamo.se (flyttat till T271, ägarens beslut 2026-12-19). Larmet `KonInteTom` gick till ALARM 2026-12-18 när två
-      misslyckade utskick låg i kön, men prenumerationen på larmämnet är obekräftad (§4) och SNS
-      spärrar adressen efter en studs 2026-12-17. Ett supportärende hos AWS är öppet.
+- [x] Larmet når djpiggvar@zappiamo.se (T271, 2026-12-22). Larmet `KonInteTom` gick till ALARM
+      2026-12-18 när två misslyckade utskick låg i kön, men då var prenumerationen på larmämnet
+      obekräftad (§4). Supportärendet hos AWS hamnade hos fel team och ledde ingenstans. När
+      prenumerationen var bekräftad skickades ett provmeddelande till `djpiggvar-larm`
+      (*Prov av larmet för DJ Piggvar (T271)*), och det kom fram direkt till gruppens
+      mottagare, utan moderering.
 
 Så gick felsökningen, som stöd för nästa gång:
 
@@ -491,3 +506,4 @@ Så gick felsökningen, som stöd för nästa gång:
 | 2026-12-22 | IAM-policyerna `djpiggvar-cdk-grans` och `djpiggvar-cdk-exekvering` | Claude | T310, steg 1 i §1. Skapade ur `infra/policyer/` (version v1), inte fastsatta någonstans än |
 | 2026-12-22 | CDKToolkit med exekveringspolicyn | Ägaren | T310, steg 3 i §1, i konsolen efter två misslyckade försök med `cdk bootstrap` och AWS-verktyget (tillbakarullade). Exekveringsrollen har bara `djpiggvar-cdk-exekvering`, stacken ingen tjänsteroll |
 | 2026-12-22 | Driftsättning med exekveringspolicyn | Claude | T310, steg 4 i §1. Körning 51039063777 (`workflow_dispatch`) grön i teststeget och produktionen, Lambdafunktionerna uppdaterade |
+| 2026-12-22 | Prenumerationen på `djpiggvar-larm` | Claude och Jonas | T271. Skapad för hand med `Subscribe`, bekräftad i Google-gruppens moderering. Provmeddelandet kom fram direkt, se §4 och §7 |

@@ -8,6 +8,7 @@ till_innehallet = "Hoppa till innehållet"
 
 [navigation]
 etikett = "Huvudmeny"
+meny = "Meny"
 pris_och_boka = "Pris och boka"
 om_oss = "Om oss"
 vanliga_fragor = "Vanliga frågor"
