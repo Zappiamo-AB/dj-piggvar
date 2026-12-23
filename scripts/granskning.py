@@ -36,13 +36,13 @@ KATALOGERNA = (("sidor", ".png"), ("bevis", ".png"), ("video", ".webm"))
 class Jamforelse:
     namn: str
     status: str  # "ny", "borttagen", "ändrad" eller "oförändrad"
-    andel: float = 0.0
+    andrade_pixlar: int | None = None  # None när det inte finns två bilder av samma storlek
 
 
 def jamfor(fore: Path | None, efter: Path | None, namn: str) -> Jamforelse:
     """Sidan är ändrad när bildernas storlek skiljer sig eller fler än 50 pixlar har ändrats.
 
-    Antalet beror inte på sidans längd (research R56). Andelen visas bara i kommentaren.
+    Antalet beror inte på sidans längd (research R56), och kommentaren visar det (punkt 5).
     """
     if fore is None:
         return Jamforelse(namn, "ny")
@@ -50,12 +50,11 @@ def jamfor(fore: Path | None, efter: Path | None, namn: str) -> Jamforelse:
         return Jamforelse(namn, "borttagen")
     with Image.open(fore) as a, Image.open(efter) as b:
         if a.size != b.size:
-            return Jamforelse(namn, "ändrad", 1.0)
+            return Jamforelse(namn, "ändrad")
         skillnad = ImageChops.difference(a.convert("RGB"), b.convert("RGB")).convert("L")
         histogram = skillnad.histogram()
         andrade = sum(histogram[TROSKEL_PIXEL:])
-        andel = andrade / (a.size[0] * a.size[1])
-    return Jamforelse(namn, "ändrad" if andrade > TROSKEL_ANTAL else "oförändrad", andel)
+    return Jamforelse(namn, "ändrad" if andrade > TROSKEL_ANTAL else "oförändrad", andrade)
 
 
 def _bild(url: str, alt: str, bredd: int = 420) -> str:
@@ -106,6 +105,16 @@ def _sidorna(katalog: Path) -> dict[str, Path]:
     return {fil.name: fil for fil in (katalog / "sidor").glob("*.png")}
 
 
+def _etiketten(r: Jamforelse) -> str:
+    """Statusen, och för en ändrad sida antalet ändrade pixlar eller "ny storlek" (R56 punkt 5)."""
+    namnet = f"`{r.namn.removesuffix('.png')}`"
+    if r.status != "ändrad":
+        return f"{namnet} ({r.status})"
+    if r.andrade_pixlar is None:
+        return f"{namnet} (ändrad, ny storlek)"
+    return f"{namnet} (ändrad, {r.andrade_pixlar} pixlar)"
+
+
 def _tabellen_med_andrade(
     andrade: list[Jamforelse], fore: Path, efter: Path, publicering: Publicering
 ) -> list[str]:
@@ -115,8 +124,7 @@ def _tabellen_med_andrade(
     for r in andrade:
         fore_cell = _cell(fore_bilder, r.namn, "fore", publicering)
         efter_cell = _cell(efter_bilder, r.namn, "efter", publicering)
-        etikett = f"`{r.namn.removesuffix('.png')}` ({r.status}, {r.andel:.1%})"
-        rader.append(f"| {etikett} | {fore_cell} | {efter_cell} |")
+        rader.append(f"| {_etiketten(r)} | {fore_cell} | {efter_cell} |")
     return rader
 
 
