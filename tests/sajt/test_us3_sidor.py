@@ -342,13 +342,16 @@ KONTAKT = "/kontakt/"
 INTEGRITET = "/integritet/"
 BOKNINGSVILLKOR = "/bokningsvillkor/"
 OMRADEN = {
-    "linkoping": "/dj-linkoping/",
-    "norrkoping": "/dj-norrkoping/",
-    "ostergotland": "/dj-ostergotland/",
+    "linkoping-och-ostergotland": "/dj-linkoping-och-ostergotland/",
     "goteborgsregionen": "/dj-goteborg/",
 }
 """Områdets id i CMS:et (contracts/innehallsmodell.md, `omrade`) och adressen i
-contracts/sajt.md."""
+contracts/sajt.md. Två områdessidor sedan 2026-12-23 (FR-046, research R54 punkt 10)."""
+OSTERGOTLAND = OMRADEN["linkoping-och-ostergotland"]
+UTGANGNA_OMRADESSIDOR = ["/dj-linkoping/", "/dj-norrkoping/", "/dj-ostergotland/"]
+"""Sidorna för Linköping, Norrköping och Östergötland utgår (research R54 punkt 10)."""
+RESAN_I_LINKOPING_INGAR = "Resan till en fest i Linköping ingår i priset."
+"""Texten `omrade.resa_ingar` i content/sv/ui.toml med orten Linköping (research R54 punkt 10)."""
 SKIVA_C = [KONTAKT, INTEGRITET, BOKNINGSVILLKOR, *OMRADEN.values()]
 ALLA_ADRESSER = [START, PRIS_OCH_BOKA, *ADRESSER.values(), OM_OSS, VANLIGA_FRAGOR, *SKIVA_C]
 """Sidorna i contracts/sajt.md utom DJ-sidorna, som hör till US4 (research R54 punkt 1)."""
@@ -497,6 +500,12 @@ def test_us3_s1_omradessidans_text_finns_i_html_utan_javascript(
     saknas = [text for text in _omradets_texter(omrade) if text not in sida]
 
     assert saknas == []
+
+
+@pytest.mark.scenario("001", "us3_s1")
+@pytest.mark.parametrize("adress", UTGANGNA_OMRADESSIDOR)
+def test_us3_s1_utgangna_omradessidor_byggs_inte(adress: str, html_sidor: dict[str, str]) -> None:
+    assert _fil(adress) not in html_sidor
 
 
 def _sidfot(sida: str) -> str:
@@ -684,10 +693,33 @@ def test_us3_s6_ostergotlands_omradessida_sager_inte_att_resan_till_linkoping_ko
     """Linköping ligger i Östergötland, och kalkylatorn räknar resan dit till 0 kr (zonen
     linkoping i config/prisregler.toml). Östergötlands sida får därför inte säga att resan
     till en fest i Östergötland kostar något (förgranskningen av #182)."""
-    sida = html_sidor[_fil(OMRADEN["ostergotland"])]
+    sida = html_sidor[_fil(OSTERGOTLAND)]
 
     assert _resekostnader(prisexempel, "linkoping") == []
     assert _stycken_om_resa_i_hela_ostergotland(sida) == []
+
+
+@pytest.mark.scenario("001", "us3_s6")
+def test_us3_s6_ostergotlands_omradessida_sager_att_resan_i_linkoping_ingar(
+    html_sidor: dict[str, str],
+) -> None:
+    """Prisexemplet gäller övriga Östergötland, och sidan säger att resan i Linköping ingår
+    (zonen `linkoping` i config/prisregler.toml, research R54 punkt 8 och 10)."""
+    assert RESAN_I_LINKOPING_INGAR in _huvudtext(html_sidor, OSTERGOTLAND)
+
+
+DJ_BANKENS_EGNA_HOGTALARE = re.compile(r"DJ-bänk\w*\b[^.!?]*\begna högtalare", re.IGNORECASE)
+"""En mening som säger att DJ-bänken har egna högtalare. DJ-bänken har inga (research R54
+punkt 10). En mening om lokalens egna högtalare, där DJ-bänken nämns efteråt, räknas inte."""
+
+
+@pytest.mark.parametrize("adress", OMRADEN.values())
+def test_omradessidan_sager_inte_att_dj_banken_har_egna_hogtalare(
+    adress: str, html_sidor: dict[str, str]
+) -> None:
+    stycken = _stycken(html_sidor[_fil(adress)])
+
+    assert [stycke for stycke in stycken if DJ_BANKENS_EGNA_HOGTALARE.search(stycke)] == []
 
 
 @pytest.mark.scenario("001", "us3_s6")

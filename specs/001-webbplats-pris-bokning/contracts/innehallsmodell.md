@@ -149,9 +149,10 @@ Tjänsten bestäms av värden. Spelaren laddas först vid klick ([sajt.md](./saj
 | `samtycke` | sant/falskt | Måste vara sant (**fel**): "Kunden har godkänt att omdömet visas" |
 | `omrade` | referens till `omrade` | Valfritt. Omdömet visas också på områdessidan |
 
-### `omrade` (fyra dokument, FR-046)
+### `omrade` (två dokument, FR-046)
 
-Id:t är fast: `linkoping`, `norrkoping`, `ostergotland`, `goteborgsregionen`. Varje id kopplas i
+Id:t är fast: `linkoping-och-ostergotland` och `goteborgsregionen` (research R54 punkt 10, som
+ersätter de fyra id:na `linkoping`, `norrkoping`, `ostergotland` och `goteborgsregionen`). Varje id kopplas i
 koden till en zon i prisreglerna och till en adress enligt [sajt.md](./sajt.md).
 
 Fälten är desamma som för `sida`, plus `lokalt` (språkfält, begränsad rik text), som till

@@ -1,18 +1,18 @@
 [
   {
-    "id": "linkoping",
+    "id": "linkoping-och-ostergotland",
     "uppdaterad": "2026-12-23",
     "titel": {
-      "sv": "DJ i Linköping – pris direkt | DJ Piggvar"
+      "sv": "DJ i Linköping och Östergötland – pris direkt | DJ Piggvar"
     },
     "beskrivning": {
-      "sv": "DJ i Linköping till bröllop, företagsfest, födelsedag och studentfest. Se priset med resa och moms direkt och skicka en förfrågan."
+      "sv": "DJ i Linköping och hela Östergötland till bröllop, företagsfest, födelsedag och studentfest. Se priset med resa och moms direkt."
     },
     "rubrik": {
-      "sv": "DJ i Linköping"
+      "sv": "DJ i Linköping och Östergötland"
     },
     "ingress": {
-      "sv": "DJ Piggvar har sin hemmabas i Linköping. Här har vi spelat på bröllop, företagsfester, studentfester och klubbkvällar i många år, och priset med resa ser du direkt i prisräknaren."
+      "sv": "DJ Piggvar har sin hemvist i Linköping och spelar på fester i hela Östergötland. Prisräknaren visar priset med resa direkt när du fyller i postnumret."
     },
     "sektioner": [
       {
@@ -21,10 +21,17 @@
         },
         "stycken": [
           {
-            "sv": "Linköping är staden där DJ Piggvar började spela, och det är fortfarande här vi spelar mest. Vi känner stadens lokaler, från festvåningar i centrum till gårdar och bygdegårdar utanför stan, och vet hur ljudet brukar bete sig i dem. Det gör att vi kan lägga upp kvällen så att musiken når hela dansgolvet utan att den tar över samtalen vid borden."
-          },
+            "sv": "DJ Piggvar är ett familjeföretag med hemvist i Linköping. Här har vi spelat på klubbar, nattklubbar och fester av alla slag i många år, så vi har bra koll på Linköpings nöjesliv och på vad som får ett dansgolv att fyllas här."
+          }
+        ]
+      },
+      {
+        "rubrik": {
+          "sv": "Hela Östergötland"
+        },
+        "stycken": [
           {
-            "sv": "Eftersom vi bor här kan vi också komma ut och titta på lokalen före festen om ni vill. Ett förmöte på plats brukar vara ett bra sätt att bestämma var DJ-bänken ska stå och när vi ska ställa upp."
+            "sv": "Från Linköping åker vi till fester i hela länet: Norrköping, Motala, Mjölby, Söderköping, Finspång och de andra kommunerna. Festen kan vara i en festvåning i stan, en bygdegård eller på en gård på landet. Resan räknas in i priset när du fyller i postnumret, och längre ner på sidan ser du vad den kostar."
           }
         ]
       },
@@ -34,10 +41,17 @@
         },
         "stycken": [
           {
-            "sv": "Vi spelar på bröllop, 40- och 50-årsfester, företagsfester, studentfester och privatfester i hela kommunen. Musiken väljer vi tillsammans med er, och under kvällen läser DJ:n av dansgolvet och byter spår innan det hinner tömmas. Gästerna får gärna önska låtar."
-          },
+            "sv": "Vi spelar på bröllop, födelsedagsfester oavsett ålder, företagsfester, studentfester och privatfester. Musiken väljer vi tillsammans med er, och under kvällen läser DJ:n av dansgolvet och blandar så att alla generationer får något att dansa till. Gästerna får gärna önska låtar."
+          }
+        ]
+      },
+      {
+        "rubrik": {
+          "sv": "Ljud och ljus"
+        },
+        "stycken": [
           {
-            "sv": "Behöver ni mer ljud eller ljus lägger ni till toppar, baslåda, discoljus eller rökmaskin som tillval i prisräknaren. Där ser ni också hur priset ändras med antalet timmar."
+            "sv": "Grundpaketet är DJ och DJ-bänk. Har lokalen ingen egen ljudanläggning lägger ni till toppar, och gärna en baslåda, som tillval. Det räcker för fester med upp till 150 gäster. Blir ni fler hyr vi in mer ljudutrustning efter överenskommelse, så skriv antalet gäster i förfrågan. Discoljus och stroboskop gör dansgolvet till kvällens mittpunkt."
           }
         ]
       },
@@ -47,160 +61,13 @@
         },
         "stycken": [
           {
-            "sv": "Skicka en förfrågan med datum, tid och postnummer, så ser ni priset direkt och vi återkommer med ett svar. När bokningen är bekräftad går vi igenom musiken och kvällens program med er."
-          }
-        ]
-      },
-      {
-        "rubrik": {
-          "sv": "Ljud och ljus i lokalen"
-        },
-        "stycken": [
-          {
-            "sv": "I mindre lokaler räcker ofta grundpaketet, eftersom DJ-bänken har egna högtalare för rummet. I större salar, eller när många gäster ska dansa samtidigt, ger toppar och en baslåda ett jämnare ljud. Discoljus och stroboskop gör dansgolvet till kvällens mittpunkt. Berätta om lokalen i förfrågan, så hjälper vi er att välja."
+            "sv": "Skicka en förfrågan med datum, tid och postnummer, så ser ni priset direkt och vi återkommer med ett svar. När bokningen är bekräftad går vi igenom musiken och kvällens program med er. På festdagen kommer vi i god tid och ställer upp innan gästerna kommer. På plats behöver vi ett jordat eluttag nära DJ-platsen, och är festen utomhus behöver DJ-platsen tak eller annat skydd mot regn."
           }
         ]
       }
     ],
     "lokalt": {
-      "sv": "<p>Genom åren har DJ Piggvar varit fast DJ på Konsert &amp; Kongress och på klubben Nationernas Hus i Linköping, och på forte! vid Linköpings universitet. Vi har också spelat på många privata fester i villor, festlokaler och på gårdar runt Linköping.</p><p>Ligger festen utanför Linköpings kommun men i Östergötland räknar prisräknaren ut resan direkt när ni fyller i postnumret.</p>"
-    }
-  },
-  {
-    "id": "norrkoping",
-    "uppdaterad": "2026-12-23",
-    "titel": {
-      "sv": "DJ i Norrköping – pris direkt | DJ Piggvar"
-    },
-    "beskrivning": {
-      "sv": "DJ i Norrköping till bröllop, företagsfest och födelsedag. Se priset med resa och moms direkt och skicka en förfrågan."
-    },
-    "rubrik": {
-      "sv": "DJ i Norrköping"
-    },
-    "ingress": {
-      "sv": "DJ Piggvar spelar gärna i Norrköping, från fester i industrilandskapets gamla fabrikslokaler till bröllop på gårdar runt Bråviken. Resan räknas in i priset direkt."
-    },
-    "sektioner": [
-      {
-        "rubrik": {
-          "sv": "DJ till festen i Norrköping"
-        },
-        "stycken": [
-          {
-            "sv": "Norrköping ligger bara en kort bilresa från vår bas i Linköping, och vi spelar här ofta. Staden har många fina festlokaler, både i de gamla industribyggnaderna vid Motala ström och i festvåningar och bygdegårdar runt staden. Varje lokal låter olika, och vi anpassar ljudet efter rummet och antalet gäster."
-          },
-          {
-            "sv": "Vi kommer i god tid, ställer upp utrustningen och provspelar innan gästerna kommer, så att allt är klart när festen börjar."
-          }
-        ]
-      },
-      {
-        "rubrik": {
-          "sv": "Så räknar vi priset"
-        },
-        "stycken": [
-          {
-            "sv": "Priset för en fest i Norrköping är grundpaketet, de timmar ni väljer, de tillval ni behöver och resan från Linköping. Prisräknaren visar varje del med moms, och längre ner på sidan ser ni ett prisexempel."
-          },
-          {
-            "sv": "Vill ni ha mer ljud eller ljus lägger ni till toppar, baslåda eller discoljus som tillval. Är ni osäkra på vad som behövs i er lokal kan ni skriva det i förfrågan, så föreslår vi en lösning."
-          }
-        ]
-      },
-      {
-        "rubrik": {
-          "sv": "Inför festen"
-        },
-        "stycken": [
-          {
-            "sv": "När ni har skickat förfrågan svarar vi med ett förslag och frågar det vi behöver veta om lokalen och kvällens program. Vill ni prata igenom musiken innan tar vi ett förmöte, på plats i Norrköping eller via video."
-          }
-        ]
-      },
-      {
-        "rubrik": {
-          "sv": "Ljud och ljus i lokalen"
-        },
-        "stycken": [
-          {
-            "sv": "I mindre lokaler räcker ofta grundpaketet, eftersom DJ-bänken har egna högtalare för rummet. I större salar, eller när många gäster ska dansa samtidigt, ger toppar och en baslåda ett jämnare ljud. Discoljus och stroboskop gör dansgolvet till kvällens mittpunkt. Berätta om lokalen i förfrågan, så hjälper vi er att välja det som passar."
-          }
-        ]
-      }
-    ],
-    "lokalt": {
-      "sv": "<p>I Norrköping spelar vi på bröllop, födelsedagar, företagsfester och studentfester. Många fester här hålls i lokaler med högt i tak och hårda väggar, och där ger toppar och en baslåda ett jämnare ljud över hela dansgolvet.</p><p>Har ni frågor om just er lokal kan ni skriva det i förfrågan, så svarar vi oftast inom {kontakt:svarstid}.</p>"
-    }
-  },
-  {
-    "id": "ostergotland",
-    "uppdaterad": "2026-12-23",
-    "titel": {
-      "sv": "DJ i Östergötland – pris direkt | DJ Piggvar"
-    },
-    "beskrivning": {
-      "sv": "DJ i hela Östergötland till bröllop, företagsfest och födelsedag. Priset med resa och moms ser du direkt i prisräknaren."
-    },
-    "rubrik": {
-      "sv": "DJ i Östergötland"
-    },
-    "ingress": {
-      "sv": "Från Motala och Mjölby till Söderköping och Finspång: DJ Piggvar spelar på fester i hela Östergötland, och prisräknaren räknar ut resan när du fyller i postnumret."
-    },
-    "sektioner": [
-      {
-        "rubrik": {
-          "sv": "Hela länet"
-        },
-        "stycken": [
-          {
-            "sv": "Östergötland är vårt hemmalän, och vi spelar i alla dess kommuner. Många av festerna hålls i bygdegårdar, på gårdar och i festlokaler på landsbygden, och vi är vana vid att ställa upp utrustningen i allt från lador till slottssalar."
-          },
-          {
-            "sv": "Resekostnaden beror på var i länet festen är, och prisräknaren lägger till den när du fyller i postnumret."
-          }
-        ]
-      },
-      {
-        "rubrik": {
-          "sv": "Det här behöver vi på plats"
-        },
-        "stycken": [
-          {
-            "sv": "På plats behöver vi ett jordat eluttag nära DJ-platsen, en plan yta nära dansgolvet och möjlighet att lasta av nära lokalen. Är festen utomhus behöver DJ-platsen tak eller annat skydd mot regn."
-          },
-          {
-            "sv": "Vi kommer överens med er om när vi ställer upp och plockar ner, så att det passar lokalen och kvällens program."
-          }
-        ]
-      },
-      {
-        "rubrik": {
-          "sv": "Från förfrågan till fest"
-        },
-        "stycken": [
-          {
-            "sv": "Skicka en förfrågan med datum, tid och postnummer, så ser ni priset direkt och vi återkommer med ett svar. När bokningen är bekräftad går vi igenom musiken och kvällens program med er, och på festdagen kommer vi i god tid och ställer upp innan gästerna kommer."
-          },
-          {
-            "sv": "Under kvällen läser DJ:n av dansgolvet och blandar musiken så att alla generationer får något att dansa till. Gästerna får gärna önska låtar."
-          }
-        ]
-      },
-      {
-        "rubrik": {
-          "sv": "Ljud och ljus på landet"
-        },
-        "stycken": [
-          {
-            "sv": "På gårdar och i bygdegårdar finns sällan någon ljudanläggning, och då tar vi med det som behövs. Toppar och en baslåda räcker för de flesta fester, och discoljus gör dansgolvet till kvällens mittpunkt även i en lada. Berätta om lokalen i förfrågan, så hjälper vi er att välja."
-          }
-        ]
-      }
-    ],
-    "lokalt": {
-      "sv": "<p>Vi har spelat på bröllop och fester runt Vättern, i skärgården vid Söderköping och på gårdar på slätten. Ligger festen långt från närmaste stad kan ni berätta om lokalen i förfrågan, så planerar vi resan och uppställningen efter den.</p><p>Bor ni i Linköping eller Norrköping finns egna sidor för de städerna.</p>"
+      "sv": "<p>Genom åren har DJ Piggvar varit fast DJ på Konsert &amp; Kongress och på klubben Nationernas Hus i Linköping, och på forte! vid Linköpings universitet. Vi har också spelat på bröllop och fester i villor, festlokaler och bygdegårdar runt om i länet.</p>"
     }
   },
   {
@@ -264,7 +131,7 @@
         },
         "stycken": [
           {
-            "sv": "I mindre lokaler räcker ofta grundpaketet, eftersom DJ-bänken har egna högtalare för rummet. I större salar ger toppar och en baslåda ett jämnare ljud, och discoljus gör dansgolvet till kvällens mittpunkt. Eftersom utrustningen fraktas från Linköping lönar det sig att fråga vad lokalen redan har innan ni väljer tillval."
+            "sv": "Har lokalen egen ljudanläggning kopplar DJ:n in sig i den. Annars ger toppar och en baslåda bra ljud för upp till 150 gäster, och blir ni fler hyr vi in mer ljudutrustning. Discoljus gör dansgolvet till kvällens mittpunkt. Eftersom utrustningen fraktas från Linköping lönar det sig att fråga vad lokalen redan har innan ni väljer tillval."
           }
         ]
       }
