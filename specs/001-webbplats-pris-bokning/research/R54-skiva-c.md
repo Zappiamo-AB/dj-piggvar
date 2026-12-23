@@ -72,9 +72,8 @@ och cachningen av CSS och JavaScript (T260). Besluten är ägarens (2026-12-23).
     Linköping står i slug:en så att sidan hittas för "DJ Linköping". Sidorna `/dj-linkoping/`,
     `/dj-norrkoping/` och `/dj-ostergotland/` utgår. De var publicerade några timmar
     2026-12-23, efter mergen av #182, och ger 404 efter nästa driftsättning (`s3 sync --delete`).
-    Huvudagenten bedömer att 404 räcker, eftersom sajten är ny och sidorna inte har hunnit få
-    länkar utifrån. Ägaren kan i stället välja att `/dj-ostergotland/` skickas vidare till den nya
-    adressen. Det kräver en ändring i `infra/`, som blir en egen uppgift. Sidan för Göteborgsregionen, `/dj-goteborg/`,
+    404 räcker, och ingen omdirigering behövs (ägarens beslut 2026-12-23), eftersom sajten är ny
+    och sidorna inte har hunnit få länkar utifrån. Sidan för Göteborgsregionen, `/dj-goteborg/`,
     är kvar. Prisexemplet visar att resan i Linköping ingår och vad resan till övriga Östergötland
     kostar (zonen `ostergotland` med undantaget `linkoping`, punkt 8). Startsidan och sidfoten länkar
     till båda sidorna. Ägaren rättade också sakuppgifter i texterna:
