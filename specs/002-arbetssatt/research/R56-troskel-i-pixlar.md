@@ -27,7 +27,6 @@ vara för att synas.
 4. I samma PR rättas `design-system/components/Header/README.md` till 48 px för logotypen på
    mobil, som sajten visar, och ändringen publiceras till designsystemets artefakt (kommentar
    på #178).
-
 5. Kommentaren visar antalet ändrade pixlar för en ändrad sida, till exempel "(ändrad, 200
    pixlar)", i stället för andelen. Med andelen stod en sida med en kort ändring som "ändrad,
    0.0%", och då ser den som granskar samma motsägelse som i #177 (förgranskningen av #186,
