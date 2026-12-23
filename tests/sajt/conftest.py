@@ -18,13 +18,14 @@ from djpiggvar.prissattning import (
 ROT = Path(__file__).resolve().parents[2]
 
 OMRADENAS_POSTNUMMER = {
-    "linkoping": "58222",
-    "norrkoping": "60222",
-    "ostergotland": "59130",
+    "linkoping-och-ostergotland": "59130",
     "goteborgsregionen": "41101",
+    "linkoping": "58222",
 }
-"""Ett postnummer i områdets zon i prisreglerna (research R54 punkt 8): Linköping i zonen
-`linkoping`, Norrköping och Motala i `ostergotland` och Göteborg i `goteborgsregionen`."""
+"""Ett postnummer i områdets zon i prisreglerna (research R54 punkt 8 och 10). Sidan för
+Linköping och Östergötland räknar med övriga Östergötland (Motala i zonen `ostergotland`),
+eftersom resan i Linköping (zonen `linkoping`) ingår. `linkoping` är undantaget, som sidan
+också säger något om. Göteborg ligger i `goteborgsregionen`."""
 PRISEXEMPLETS_TIMMAR = 4
 """Prisexemplet på en områdessida är grundpaketet och 4 timmar, plus resa (research R26, T092)."""
 
@@ -54,7 +55,7 @@ def html_sidor(dist: Path) -> dict[str, str]:
 @pytest.fixture(scope="session")
 def prisexempel() -> Prisexempel:
     """Kalkylatorns prisförslag för ett område med de allmänna prisreglerna, inte klubbens
-    (research R54 punkt 8): `prisexempel("norrkoping")`, eller med tillval
+    (research R54 punkt 8): `prisexempel("linkoping-och-ostergotland")`, eller med tillval
     `prisexempel("goteborgsregionen", frozenset({"toppar"}))`."""
     regler = las_prisregler(ROT / "config" / "prisregler.toml")
     kommuner = las_kommunkoppling(ROT / "data" / "postnummer.json")

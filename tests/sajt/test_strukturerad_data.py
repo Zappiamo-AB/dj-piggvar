@@ -39,11 +39,10 @@ EVENTTYPSIDOR = {
     "privatfest": "/privatfest/",
 }
 OMRADEN = {
-    "linkoping": "/dj-linkoping/",
-    "norrkoping": "/dj-norrkoping/",
-    "ostergotland": "/dj-ostergotland/",
+    "linkoping-och-ostergotland": "/dj-linkoping-och-ostergotland/",
     "goteborgsregionen": "/dj-goteborg/",
 }
+"""Områdessidorna sedan 2026-12-23 (FR-046, research R54 punkt 10)."""
 START = "/"
 PRIS_OCH_BOKA = "/pris-och-boka/"
 KONTAKT = "/kontakt/"

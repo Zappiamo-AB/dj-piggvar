@@ -44,7 +44,7 @@ och cachningen av CSS och JavaScript (T260). Besluten är ägarens (2026-12-23).
    `bokningsvillkor`, som får fältet `text` enligt kontraktet. 404-sidan dateras inte och
    finns inte i sitemap.
 8. **Utanför skivan.** `fakta` (FR-051), startsidans prisavsnitt och fakta, och DJ-sidorna
-   (US4) ingår inte. Startsidan länkar däremot till de fyra områdessidorna
+   (US4) ingår inte. Startsidan länkar däremot till områdessidorna (två sedan punkt 10)
    (`contracts/sajt.md`, *Områdessidor*). Prisexemplet på en områdessida räknas med de
    allmänna reglerna (inte klubbens) och områdets zon i prisreglerna.
 9. **Musiklicenser i bokningsvillkoren** (ägarens beslut 2026-12-23, efter förgranskningen och
