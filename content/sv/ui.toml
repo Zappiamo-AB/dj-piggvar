@@ -196,7 +196,7 @@ rokmaskin = "rökmaskin"
 # Eventtyperna på startsidan, med länk till respektive sida (US3-4).
 [start]
 eventtyper_rubrik = "Vad ska du fira?"
-# Länkarna till de fyra områdessidorna (contracts/sajt.md, Områdessidor).
+# Länkarna till områdessidorna (contracts/sajt.md, Områdessidor).
 omraden_rubrik = "Här spelar vi"
 
 [eventtyper]
