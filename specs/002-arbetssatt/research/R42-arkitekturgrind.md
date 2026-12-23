@@ -61,7 +61,7 @@ koden i `src/` Python, och grimp, som import-linter bygger på, ger samma grafer
 6. **Telemetri i drift väntar.** Spårning med X-Ray i Lambda skulle ge fel och fördröjning per
    adapter, men med dagens trafik säger siffrorna lite om arkitekturen. Det rör också AWS och
    ett nytt beroende. Det blir en senare uppgift, och prövas först när trafiken växer eller
-   felsökningen behöver det.
+   felsökningen behöver det. Uppgiften (T278) ligger sedan 2026-12-23 i inkorgen som issue #183.
 
 **Preciseringar för första PR:en** (ägarens beslut 2026-12-19, issue #142, T272, T273, T276):
 
