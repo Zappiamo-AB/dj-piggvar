@@ -196,6 +196,8 @@ rokmaskin = "rökmaskin"
 # Eventtyperna på startsidan, med länk till respektive sida (US3-4).
 [start]
 eventtyper_rubrik = "Vad ska du fira?"
+# Länkarna till de fyra områdessidorna (contracts/sajt.md, Områdessidor).
+omraden_rubrik = "Här spelar vi"
 
 [eventtyper]
 brollop = "Bröllop"
@@ -306,3 +308,75 @@ svarstid = "1–3 dagar"
 
 [foretag]
 f_skatt = "{varumarke} drivs av {bolagsnamn}, som är godkänt för F-skatt."
+
+# Kontakt (FR-042, contracts/sajt.md). Uppgifterna kommer från config/foretag.toml, och meningen
+# om varumärket är mejl.sidfot_varumarke, så att den står likadant överallt (FR-044).
+[kontaktsidan]
+foretagsuppgifter = "Företagsuppgifter"
+bolagsnamn = "Bolagsnamn"
+organisationsnummer = "Organisationsnummer"
+momsregistreringsnummer = "Momsregistreringsnummer"
+f_skatt = "F-skatt"
+postadress = "Postadress"
+fakturaadress = "Fakturaadress"
+epost = "E-post"
+telefon = "Telefon"
+faktura_epost = "Fakturafrågor"
+
+# Integritet (FR-043, contracts/sajt.md). Den redaktionella texten står i CMS:et, och de här
+# avsnitten lägger mallen till med uppgifterna från config/foretag.toml.
+[integritet]
+ansvarig_rubrik = "Personuppgiftsansvarig"
+ansvarig = "{bolag}, organisationsnummer {nummer}, är personuppgiftsansvarig för de uppgifter du lämnar på webbplatsen. Frågor om hur vi behandlar dina personuppgifter skickar du till"
+bitraden_rubrik = "Personuppgiftsbiträden"
+bitraden = "De här leverantörerna behandlar personuppgifter för vår räkning, enligt avtal med oss:"
+bitrade = "{namn}: {syfte}. Uppgifterna behandlas i {land}."
+lagring_rubrik = "Hur länge vi sparar uppgifterna"
+lagring_forfragan = "En förfrågan och uppgifterna i den raderas 12 månader efter eventet."
+lagring_ip = "För att skydda formuläret mot missbruk sparar vi en hash av din IP-adress, aldrig adressen själv. Hashen raderas automatiskt inom några dagar."
+rattigheter_rubrik = "Dina rättigheter"
+rattigheter = "Du har rätt att få veta vilka uppgifter vi har om dig, att få fel rättade, att få uppgifterna raderade och att invända mot behandlingen. Hör av dig till oss, så hjälper vi dig."
+klagomal = "Tycker du att vi behandlar dina personuppgifter fel kan du klaga hos"
+imy = "Integritetsskyddsmyndigheten (IMY)"
+
+# Bokningsvillkor (FR-048). Texten står i CMS:et (dokumentet bokningsvillkor).
+[bokningsvillkor]
+titel = "Bokningsvillkor | DJ Piggvar"
+beskrivning = "Villkoren när du bokar DJ Piggvar: när bokningen blir bindande, betalning, avbokning, ångerrätt och ansvar."
+rubrik = "Bokningsvillkor"
+galler_fran = "Villkoren gäller från {datum}."
+
+# Områdena med pris (FR-046). Nyckeln är områdets id i CMS:et.
+[omraden]
+linkoping = "Linköping"
+norrkoping = "Norrköping"
+ostergotland = "Östergötland"
+goteborgsregionen = "Göteborgsregionen"
+
+# Områdessidornas genererade avsnitt (FR-046, research R26). Beloppen kommer från prisreglerna.
+[omrade]
+resekostnad_rubrik = "Resekostnad"
+# Orten när resan till ett område inom området (Linköping i Östergötland) kostar något annat.
+ovriga = "övriga {ort}"
+resa_ingar = "Resan till en fest i {ort} ingår i priset."
+resa = "Resan till en fest i {ort} kostar {pris} inklusive moms."
+frakt = "Väljer ni tillval som toppar eller ljus tillkommer frakt av utrustningen för {pris} inklusive moms."
+prisexempel_rubrik = "Prisexempel"
+prisexempel = "Grundpaketet med {timmar} timmars spelning och resa till en fest i {ort}:"
+prisexempel_namn = "Grundpaket med {timmar} timmars spelning i {ort}, inklusive resa"
+kalkylatorn = "Räkna ut priset för din fest"
+lokalt_rubrik = "Fester i {ort}"
+fragor_rubrik = "Frågor och svar"
+
+# Den strukturerade datan (research R12).
+[strukturerad_data]
+tjanstetyp = "DJ"
+prisniva = "Från {pris}"
+
+# llms.txt (contracts/sajt.md, US3-3).
+[llms]
+sammanfattning = "DJ-tjänst från Linköping för bröllop, företagsfester, födelsedagar, studentfester, klubbar och privatfester i Östergötland och Göteborgsregionen. Pris direkt på sajten."
+priser = "Priser (inkl. {procent} % moms)"
+serviceomrade = "Serviceområde och resa"
+sidor = "Sidor"
+tillval = "Tillval {namn}: {pris}"

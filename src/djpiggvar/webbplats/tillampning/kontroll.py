@@ -1,12 +1,17 @@
 """Byggkontroller över flera källor (data-model.md avsnitt 7). Bygget stoppas hellre än
 publicerar en sida utan innehåll, eftersom skrivningar via API:t inte valideras i Studio (R31)."""
 
+import re
 from collections.abc import Mapping
 
-from djpiggvar.innehall import AMNEN, OVRIGT, Eventtyp, FelIInnehall, Fraga
+from djpiggvar.innehall import AMNEN, OVRIGT, Eventtyp, FelIInnehall, Fraga, Omrade, Text
 from djpiggvar.webbplats.tillampning.eventtypssidor import ADRESSER
+from djpiggvar.webbplats.tillampning.omradessidor import OMRADEN
 
 AMNEN_I_FR047 = tuple(amne for amne in AMNEN if amne != OVRIGT)
+MINSTA_ANTAL_ORD = 250
+"""Så många ord egen text en områdessida minst har (research R26, contracts/innehallsmodell.md)."""
+TAGG = re.compile(r"<[^>]+>")
 
 
 def eventtyper_med_innehall(
@@ -41,3 +46,32 @@ def fragor_med_alla_amnen(fragor: tuple[Fraga, ...]) -> tuple[Fraga, ...]:
                 f"Ämnet '{amne}' i FR-047 saknar en publicerad fråga (dokumenttypen fraga)."
             )
     return fragor
+
+
+def omraden_med_innehall(innehall: Mapping[str, Omrade]) -> list[Omrade]:
+    """Innehållet för varje område med en områdessida, i adressernas ordning. Saknas ett
+    område, eller har det under 250 ord egen text, stoppas bygget (FR-046, research R26)."""
+    for omrade_id in OMRADEN:
+        if omrade_id not in innehall:
+            raise FelIInnehall(f"Området '{omrade_id}' saknar innehåll (dokumenttypen omrade).")
+        _kontrollera_antal_ord(innehall[omrade_id])
+    return [innehall[omrade_id] for omrade_id in OMRADEN]
+
+
+def _kontrollera_antal_ord(omrade: Omrade) -> None:
+    antal = len(" ".join(_omradets_egna_text(omrade)).split())
+    if antal < MINSTA_ANTAL_ORD:
+        raise FelIInnehall(
+            f"Området '{omrade.id}' har {antal} ord egen text. Sidan behöver minst "
+            f"{MINSTA_ANTAL_ORD} ord i ingressen, sektionerna och Lokalt."
+        )
+
+
+def _omradets_egna_text(omrade: Omrade) -> list[str]:
+    """Ingressen, sektionernas rubriker och stycken och `lokalt` utan taggar."""
+    texter: list[Text] = [omrade.ingress] if omrade.ingress else []
+    for sektion in omrade.sektioner:
+        texter += [sektion.rubrik, *sektion.stycken]
+    if omrade.lokalt:
+        texter.append(omrade.lokalt)
+    return [TAGG.sub(" ", text.sv) for text in texter]

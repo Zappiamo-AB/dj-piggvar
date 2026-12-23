@@ -1,0 +1,12 @@
+{% extends "bas.html.j2" %}
+{% block innehall %}
+{#- Bokningsvillkoren (FR-048): datumet villkoren gäller från och texten från CMS:et, begränsad rik text som rik_text har gjort säker. -#}
+<section class="dp-hero">
+  <h1 class="dp-hero__title">{{ t("bokningsvillkor.rubrik") }}<span class="dp-dot">.</span></h1>
+  <p class="dp-hero__lead">{{ t("bokningsvillkor.galler_fran", datum=villkor.galler_fran | datum) }}</p>
+</section>
+
+<section class="sajt-sektion">
+  {{ villkor.text.sv | rik_text | safe }}
+</section>
+{% endblock %}

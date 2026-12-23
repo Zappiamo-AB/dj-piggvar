@@ -1,11 +1,19 @@
-"""Eventtypsidorna, Om oss och Vanliga frågor (US3-1, US3-2, US3-4 och US3-7, contracts/sajt.md)."""
+"""Eventtypsidorna, Om oss, Vanliga frågor, Kontakt, Integritet, Bokningsvillkor och
+områdessidorna (US3-1, US3-2, US3-4–US3-7 och FR-052, contracts/sajt.md)."""
 
 import html
 import json
 import re
+import subprocess
+from collections.abc import Callable
+from datetime import date
+from functools import partial
 from pathlib import Path
+from typing import Any
 
 import pytest
+
+from djpiggvar.gemensamt.adaptrar.mallar import datum
 
 ROT = Path(__file__).resolve().parents[2]
 INNEHALL = ROT / "tests" / "data" / "innehall"
@@ -324,3 +332,417 @@ def test_us3_s7_vanliga_fragor_visar_svarstiden_och_f_skatt_ifyllda(
 
     assert f"Vi svarar {SVARSTID} på en förfrågan." in sida
     assert F_SKATT in sida
+
+
+# --- Kontakt, Integritet, Bokningsvillkor och områdessidorna (T343, skiva C, research R54) -----
+
+START = "/"
+PRIS_OCH_BOKA = "/pris-och-boka/"
+KONTAKT = "/kontakt/"
+INTEGRITET = "/integritet/"
+BOKNINGSVILLKOR = "/bokningsvillkor/"
+OMRADEN = {
+    "linkoping": "/dj-linkoping/",
+    "norrkoping": "/dj-norrkoping/",
+    "ostergotland": "/dj-ostergotland/",
+    "goteborgsregionen": "/dj-goteborg/",
+}
+"""Områdets id i CMS:et (contracts/innehallsmodell.md, `omrade`) och adressen i
+contracts/sajt.md."""
+SKIVA_C = [KONTAKT, INTEGRITET, BOKNINGSVILLKOR, *OMRADEN.values()]
+ALLA_ADRESSER = [START, PRIS_OCH_BOKA, *ADRESSER.values(), OM_OSS, VANLIGA_FRAGOR, *SKIVA_C]
+"""Sidorna i contracts/sajt.md utom DJ-sidorna, som hör till US4 (research R54 punkt 1)."""
+
+BOLAGET = "Exempelbolaget AB"
+ORGANISATIONSNUMMER = "556677-8899"
+EPOST = "djpiggvar@exempel.se"
+FORETAGSUPPGIFTER = [
+    "Företagsuppgifter",
+    BOLAGET,
+    "DJ Piggvar är ett varumärke hos Exempelbolaget AB",
+    ORGANISATIONSNUMMER,
+    "SE556677889901",
+    "godkänt för F-skatt",
+    "Exempelgatan 1",
+    "582 22",
+    EPOST,
+    "013-00 00 00",
+    "faktura@exempel.se",
+]
+"""Kontakts avsnitt "Företagsuppgifter" med uppgifterna i FR-042 ur tests/data/foretag.toml.
+Varumärket med meningen `mejl.sidfot_varumarke` i content/sv/ui.toml, eftersom uppgifterna
+visas likadant överallt (FR-044). Telefonen visas eftersom testdatan har ett nummer
+(contracts/sajt.md: "telefon (om det finns)"). Ingen fakturaadress, eftersom testdatan
+inte har någon som skiljer sig från postadressen."""
+UPPGIFTER_PA_INTEGRITET = [
+    "personuppgiftsansvarig",
+    BOLAGET,
+    EPOST,
+    "rättslig grund",
+    "Amazon Web Services",
+    "Drift av sajten, lagring av förfrågningar och utskick av mejl",
+    "Sverige (eu-north-1)",
+    "Sanity",
+    "Redigeringsverktyg för DJ:arnas presentationer och omdömen",
+    "Belgien (EU)",
+    "12 månader",
+    "raderas automatiskt inom några dagar",
+    "Integritetsskyddsmyndigheten",
+]
+"""FR-043 och contracts/sajt.md (*Kontakt och Integritet*): den personuppgiftsansvarige med
+kontaktuppgifter, den rättsliga grunden, personuppgiftsbiträdena i tests/data/foretag.toml,
+lagringstiderna (förfrågningar 12 månader efter eventet, IP-hashar raderas automatiskt inom
+några dagar) och rätten att klaga hos IMY."""
+AMNEN_I_FR048 = ["bindande", "betalning", "avbokning", "ångerrätt", "ansvar"]
+VILLKOR_I_R54 = ["14 dagar", "50 %", "30 dagar"]
+"""Ägarens beslut i research R54 punkt 2: avbokning utan kostnad till 14 dagar före eventet,
+50 % av det överenskomna priset vid senare avbokning och 30 dagars betalningstid."""
+IMY = 'href="https://www.imy.se'
+SIDOR_MED_PRISER = {PRIS_OCH_BOKA, VANLIGA_FRAGOR, *OMRADEN.values()}
+"""Sidor med priser från prisreglerna, som dateras med det senaste av dokumentets datum och
+prisreglernas senaste ändring (research R26, R54 punkt 5)."""
+
+
+def _fil(adress: str) -> str:
+    """Filen i dist/ för adressen: `/` ger `index.html`, `/kontakt/` ger `kontakt/index.html`."""
+    return (adress.strip("/") + "/index.html").lstrip("/")
+
+
+def _las_json(filnamn: str) -> Any:
+    return json.loads((INNEHALL / filnamn).read_text(encoding="utf-8"))
+
+
+def _omraden() -> dict[str, dict]:
+    return {d["id"]: d for d in _las_json("omrade.json")}
+
+
+def _bokningsvillkor() -> dict:
+    return _las_json("bokningsvillkor.json")
+
+
+def _huvudtext(html_sidor: dict[str, str], adress: str) -> str:
+    """Den läsbara texten i sidans `<main>`."""
+    return _lasbar_text(_huvudinnehall(html_sidor[_fil(adress)]))
+
+
+def _rik_text(text: dict) -> list[str]:
+    """Delarna av en text med begränsad rik text mellan platshållarna, som läsbar text."""
+    return [_lasbar_text(del_) for del_ in PLATSHALLARE.split(text["sv"]) if del_.strip()]
+
+
+def _omradets_texter(omrade: str) -> list[str]:
+    """Rubriken, ingressen, sektionerna och `lokalt` i områdets dokument."""
+    dokument = _omraden()[omrade]
+    texter = [_lasbar_text(text) for text in _texter_pa_sidan(dokument)]
+    return texter + _rik_text(dokument.get("lokalt", {"sv": ""}))
+
+
+def _kronor(belopp: int) -> str:
+    return f"{belopp:,}".replace(",", " ") + " kr"
+
+
+@pytest.mark.scenario("001", "us3_s1")
+@pytest.mark.parametrize("adress", SKIVA_C)
+def test_us3_s1_sidan_i_skiva_c_finns(adress: str, html_sidor: dict[str, str]) -> None:
+    assert _fil(adress) in html_sidor
+
+
+@pytest.mark.scenario("001", "us3_s1")
+@pytest.mark.parametrize("adress", [KONTAKT, INTEGRITET])
+def test_us3_s1_kontakt_och_integritet_har_sidans_text_i_html_utan_javascript(
+    adress: str, html_sidor: dict[str, str]
+) -> None:
+    """Rubriken, ingressen och sektionerna ur `sida`-dokumentet med sidans id."""
+    sida = _sida(html_sidor, adress)
+    dokument = _sidans_dokument(adress.strip("/"))
+
+    saknas = [text for text in _texter_pa_sidan(dokument) if text not in sida]
+
+    assert f"<title>{dokument['titel']['sv']}</title>" in sida
+    assert saknas == []
+
+
+@pytest.mark.scenario("001", "us3_s1")
+def test_us3_s1_bokningsvillkorens_text_finns_i_html_utan_javascript(
+    html_sidor: dict[str, str],
+) -> None:
+    sida = _huvudtext(html_sidor, BOKNINGSVILLKOR)
+
+    saknas = [text for text in _rik_text(_bokningsvillkor()["text"]) if text not in sida]
+
+    assert saknas == []
+
+
+@pytest.mark.scenario("001", "us3_s1")
+@pytest.mark.parametrize("omrade", OMRADEN)
+def test_us3_s1_omradessidans_text_finns_i_html_utan_javascript(
+    omrade: str, html_sidor: dict[str, str]
+) -> None:
+    sida = _huvudtext(html_sidor, OMRADEN[omrade])
+
+    saknas = [text for text in _omradets_texter(omrade) if text not in sida]
+
+    assert saknas == []
+
+
+def _sidfot(sida: str) -> str:
+    traff = re.search(r"<footer\b.*?</footer>", sida, re.DOTALL)
+    assert traff, "sidan saknar <footer>"
+    return traff.group(0)
+
+
+@pytest.mark.scenario("001", "us3_s5")
+@pytest.mark.parametrize("adress", ALLA_ADRESSER)
+def test_us3_s5_sidfoten_namner_bolaget_och_lankar_till_kontakt(
+    adress: str, html_sidor: dict[str, str]
+) -> None:
+    """FR-041, med texterna `sidfot.drivs_av` och `sidfot.organisationsnummer` i ui.toml."""
+    sidfot = _sidfot(html_sidor[_fil(adress)])
+
+    assert "DJ Piggvar drivs av Exempelbolaget AB" in _lasbar_text(sidfot)
+    assert f"Org.nr {ORGANISATIONSNUMMER}" in _lasbar_text(sidfot)
+    assert f'href="{KONTAKT}"' in sidfot
+
+
+@pytest.mark.scenario("001", "us3_s5")
+@pytest.mark.parametrize("uppgift", FORETAGSUPPGIFTER)
+def test_us3_s5_kontakt_visar_foretagsuppgiften(uppgift: str, html_sidor: dict[str, str]) -> None:
+    assert uppgift in _huvudtext(html_sidor, KONTAKT)
+
+
+@pytest.mark.parametrize("uppgift", UPPGIFTER_PA_INTEGRITET)
+def test_fr_043_integritet_visar_uppgiften(uppgift: str, html_sidor: dict[str, str]) -> None:
+    assert uppgift.lower() in _huvudtext(html_sidor, INTEGRITET).lower()
+
+
+def test_fr_043_integritet_lankar_till_imy(html_sidor: dict[str, str]) -> None:
+    assert IMY in _huvudinnehall(html_sidor[_fil(INTEGRITET)])
+
+
+def _stycken_och_listpunkter(sida: str) -> list[str]:
+    """Texten i varje `<p>` och `<li>` i sidans `<main>`. Lagringstiderna är en lista."""
+    delar = re.findall(r"<(p|li)\b[^>]*>(.*?)</\1>", _huvudinnehall(sida), re.DOTALL)
+    return [_lasbar_text(text) for _, text in delar]
+
+
+def _stycken_om_ip_hashen(sida: str) -> list[str]:
+    return [stycke for stycke in _stycken_och_listpunkter(sida) if "IP-adress" in stycke]
+
+
+def test_fr_043_integritet_lovar_inte_att_ip_hashen_raderas_efter_24_timmar(
+    html_sidor: dict[str, str],
+) -> None:
+    """Räknarens fönster är högst ett dygn och DynamoDB raderar en utgången post med en
+    fördröjning, så IP-hashen raderas inom några dagar, inte efter 24 timmar
+    (contracts/sajt.md, *Kontakt och Integritet*, agentgranskningen av #182)."""
+    stycken = _stycken_om_ip_hashen(html_sidor[_fil(INTEGRITET)])
+
+    assert stycken != []
+    assert [stycke for stycke in stycken if "24 timmar" in stycke] == []
+
+
+@pytest.mark.parametrize("amne", AMNEN_I_FR048)
+def test_fr_048_bokningsvillkor_beskriver_amnet(amne: str, html_sidor: dict[str, str]) -> None:
+    assert amne in _huvudtext(html_sidor, BOKNINGSVILLKOR).lower()
+
+
+@pytest.mark.parametrize("villkor", VILLKOR_I_R54)
+def test_fr_048_bokningsvillkoren_foljer_agarens_beslut(
+    villkor: str, html_sidor: dict[str, str]
+) -> None:
+    assert villkor in _huvudtext(html_sidor, BOKNINGSVILLKOR)
+
+
+def _datumets_former(dag: date) -> list[str]:
+    """Datumet som sajten skriver det ("mån 2 nov 2026") och i ISO-form."""
+    return [datum(dag), dag.isoformat()]
+
+
+def test_fr_048_bokningsvillkor_visar_datumet_villkoren_galler_fran(
+    html_sidor: dict[str, str],
+) -> None:
+    sida = _huvudtext(html_sidor, BOKNINGSVILLKOR)
+    galler_fran = date.fromisoformat(_bokningsvillkor()["galler_fran"])
+
+    assert "gäller från" in sida.lower()
+    assert [form for form in _datumets_former(galler_fran) if form in sida] != []
+
+
+def _svarets_html(html_sidor: dict[str, str], fraga: str) -> str:
+    """HTML:en för frågan på Vanliga frågor, från frågan till nästa fråga."""
+    sida = html.unescape(_huvudinnehall(html_sidor[_fil(VANLIGA_FRAGOR)]))
+    delar = [del_ for del_ in sida.split("<details")[1:] if fraga in del_]
+    assert len(delar) == 1, f"frågan finns inte en gång på sidan: {fraga}"
+    return delar[0]
+
+
+@pytest.mark.parametrize("amne", ["betalning", "avbokning"])
+def test_fr_048_svaret_om_betalning_och_avbokning_lankar_till_bokningsvillkor(
+    amne: str, html_sidor: dict[str, str]
+) -> None:
+    """Ägarens beslut i #175, FR-048 (tillägg 2026-12-23)."""
+    fragor = [f["fraga"]["sv"] for f in _fragor() if f["amne"] == amne]
+
+    utan_lank = [
+        f for f in fragor if f'href="{BOKNINGSVILLKOR}"' not in _svarets_html(html_sidor, f)
+    ]
+
+    assert fragor, f"ingen fråga har ämnet {amne}"
+    assert utan_lank == []
+
+
+def _resekostnader(prisexempel: Callable, omrade: str) -> list[str]:
+    """Resekostnaderna till området enligt kalkylatorn, utan tillval och med tillval som
+    kräver frakt (toppar), som inte är 0 kr."""
+    forslag = [prisexempel(omrade), prisexempel(omrade, frozenset({"toppar"}))]
+    belopp = [rad.belopp_inkl_moms for f in forslag for rad in f.rader if rad.typ == "resa"]
+    return sorted({_kronor(b) for b in belopp if b})
+
+
+@pytest.mark.scenario("001", "us3_s6")
+@pytest.mark.parametrize("omrade", OMRADEN)
+def test_us3_s6_omradessidan_visar_prisexemplet_som_kalkylatorn_ger(
+    omrade: str, html_sidor: dict[str, str], prisexempel: Callable
+) -> None:
+    """Grundpaketet och 4 timmar plus resa, inklusive moms (research R26, T092)."""
+    sida = _huvudtext(html_sidor, OMRADEN[omrade])
+
+    assert _kronor(prisexempel(omrade).summa_inkl_moms) in sida
+    assert "moms" in sida
+
+
+@pytest.mark.scenario("001", "us3_s6")
+@pytest.mark.parametrize("omrade", OMRADEN)
+def test_us3_s6_omradessidan_visar_resekostnaden_som_kalkylatorn_ger(
+    omrade: str, html_sidor: dict[str, str], prisexempel: Callable
+) -> None:
+    sida = _huvudtext(html_sidor, OMRADEN[omrade])
+
+    saknas = [belopp for belopp in _resekostnader(prisexempel, omrade) if belopp not in sida]
+
+    assert saknas == []
+
+
+RESA_I_HELA_OSTERGOTLAND = re.compile(
+    r"\bresan?\b[^.:!?]*\b(?:i|inom|till) (?:hela )?östergötland\b", re.IGNORECASE
+)
+"""En mening om resan som gäller hela Östergötland, till exempel "Resan till en fest i
+Östergötland kostar …". "Övriga Östergötland" (prismodell.zon_ostergotland i
+content/sv/ui.toml) räknas inte."""
+
+
+def _stycken(sida: str) -> list[str]:
+    """Texten i varje `<p>` i sidans `<main>`. Prisraderna är inte stycken, så kalkylatorns
+    rad "Resa inom Östergötland" (US1-3) räknas inte."""
+    stycken = re.findall(r"<p\b[^>]*>(.*?)</p>", _huvudinnehall(sida), re.DOTALL)
+    return [_lasbar_text(stycke) for stycke in stycken]
+
+
+def _stycken_om_resa_i_hela_ostergotland(sida: str) -> list[str]:
+    return [stycke for stycke in _stycken(sida) if RESA_I_HELA_OSTERGOTLAND.search(stycke)]
+
+
+@pytest.mark.scenario("001", "us3_s6")
+def test_us3_s6_ostergotlands_omradessida_sager_inte_att_resan_till_linkoping_kostar(
+    html_sidor: dict[str, str], prisexempel: Callable
+) -> None:
+    """Linköping ligger i Östergötland, och kalkylatorn räknar resan dit till 0 kr (zonen
+    linkoping i config/prisregler.toml). Östergötlands sida får därför inte säga att resan
+    till en fest i Östergötland kostar något (förgranskningen av #182)."""
+    sida = html_sidor[_fil(OMRADEN["ostergotland"])]
+
+    assert _resekostnader(prisexempel, "linkoping") == []
+    assert _stycken_om_resa_i_hela_ostergotland(sida) == []
+
+
+@pytest.mark.scenario("001", "us3_s6")
+@pytest.mark.parametrize("omrade", OMRADEN)
+def test_us3_s6_omradessidan_har_egen_text(omrade: str, html_sidor: dict[str, str]) -> None:
+    sida = _huvudtext(html_sidor, OMRADEN[omrade])
+    ingresser = {id_: _lasbar_text(d["ingress"]["sv"]) for id_, d in _omraden().items()}
+
+    andras = [text for id_, text in ingresser.items() if id_ != omrade and text in sida]
+
+    assert ingresser[omrade] in sida
+    assert andras == []
+
+
+@pytest.mark.scenario("001", "us3_s6")
+@pytest.mark.parametrize("omrade", OMRADEN)
+def test_us3_s6_omradessidan_lankar_till_kalkylatorn(
+    omrade: str, html_sidor: dict[str, str]
+) -> None:
+    assert f'href="{PRIS_OCH_BOKA}' in _huvudinnehall(html_sidor[_fil(OMRADEN[omrade])])
+
+
+@pytest.mark.scenario("001", "us3_s6")
+@pytest.mark.parametrize("omrade", OMRADEN)
+def test_us3_s6_startsidan_lankar_till_omradessidan(
+    omrade: str, html_sidor: dict[str, str]
+) -> None:
+    """I startsidans innehåll, inte bara i sidfoten (contracts/sajt.md, *Områdessidor*)."""
+    assert f'href="{OMRADEN[omrade]}"' in _huvudinnehall(html_sidor["index.html"])
+
+
+# --- Datering (FR-052, research R26, R54 punkt 5 och 7) -------------------------------------
+
+
+def _prisreglernas_datum() -> date:
+    """Datumet för den senaste commiten som ändrade config/prisregler.toml (research R54
+    punkt 5)."""
+    utdata = subprocess.run(
+        ["git", "log", "-1", "--format=%cs", "--", "config/prisregler.toml"],
+        cwd=ROT,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return date.fromisoformat(utdata.stdout.strip())
+
+
+def _eventtypens_dokument(eventtyp: str) -> dict:
+    return _dokument()[eventtyp]
+
+
+def _omradets_dokument(omrade: str) -> dict:
+    return _omraden()[omrade]
+
+
+def _dokumentet_for_adressen(adress: str) -> dict:
+    """Dokumentet som sidan dateras från (research R54 punkt 7)."""
+    kallor: dict[str, Callable[[], dict]] = {
+        START: partial(_sidans_dokument, "start"),
+        PRIS_OCH_BOKA: partial(_sidans_dokument, "pris-och-boka"),
+        OM_OSS: partial(_sidans_dokument, "om-oss"),
+        VANLIGA_FRAGOR: partial(_sidans_dokument, "vanliga-fragor"),
+        KONTAKT: partial(_sidans_dokument, "kontakt"),
+        INTEGRITET: partial(_sidans_dokument, "integritet"),
+        BOKNINGSVILLKOR: _bokningsvillkor,
+        **{a: partial(_eventtypens_dokument, id_) for id_, a in ADRESSER.items()},
+        **{a: partial(_omradets_dokument, id_) for id_, a in OMRADEN.items()},
+    }
+    return kallor[adress]()
+
+
+def _godtagna_datum(adress: str) -> set[date]:
+    """En sida med priser dateras med det senaste av dokumentets datum och prisreglernas
+    (research R26). För de andra sidorna godtas båda läsningarna av research R54 punkt 5."""
+    uppdaterad = date.fromisoformat(_dokumentet_for_adressen(adress)["uppdaterad"])
+    senaste = max(uppdaterad, _prisreglernas_datum())
+    return {senaste} if adress in SIDOR_MED_PRISER else {uppdaterad, senaste}
+
+
+@pytest.mark.parametrize("adress", ALLA_ADRESSER)
+def test_fr_052_sidan_visar_nar_den_senast_uppdaterades(
+    adress: str, html_sidor: dict[str, str]
+) -> None:
+    """Texten `sidfot.senast_uppdaterad` i ui.toml, "Senast uppdaterad {datum}"."""
+    sida = _lasbar_text(html_sidor[_fil(adress)])
+    texter = [f"Senast uppdaterad {datum(dag)}" for dag in _godtagna_datum(adress)]
+
+    assert [text for text in texter if text in sida] != [], texter
+
+
+def test_fr_052_404_sidan_dateras_inte(html_sidor: dict[str, str]) -> None:
+    """404-sidan dateras inte och finns inte i sitemap (research R54 punkt 7)."""
+    assert "Senast uppdaterad" not in html_sidor["404.html"]

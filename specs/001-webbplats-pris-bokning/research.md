@@ -54,3 +54,4 @@ Besluten står i en fil per beslut i `research/` (issue #103, research R37 i
 - [R51. Tak för bekräftelsemejlen (beslut 2026-12-21)](./research/R51-tak-for-bekraftelser.md)
 - [R52. Klubb utan tillval (beslut 2026-12-21)](./research/R52-klubb-utan-tillval.md)
 - [R53. Snävare behörigheter för driftsättningen (beslut 2026-12-22)](./research/R53-snavare-driftsattning.md)
+- [R54. Skiva C av US3: villkor, cachning och omfång (beslut 2026-12-23)](./research/R54-skiva-c.md)

@@ -540,7 +540,8 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   prisreglerna (FR-032).
 - **FR-048**: Sidan Bokningsvillkor MÅSTE beskriva hur en bokning blir bindande, betalning,
   avbokning, ångerrätt för konsumenter och ansvar. Formuläret för förfrågan och
-  bekräftelsemejlet MÅSTE länka till den.
+  bekräftelsemejlet MÅSTE länka till den, och likaså svaren om betalning och avbokning i
+  Vanliga frågor. *(Tillägg 2026-12-23, ägarens beslut i #175 och research R54.)*
 - **FR-049**: Den tid inom vilken DJ Piggvar svarar på en förfrågan MÅSTE visas vid formuläret
   och i bekräftelsemejlet. Svarstiden är "oftast inom 1–3 dagar" (ägarens beslut 2026-12-18,
   ersätter 48 timmar).

@@ -8,6 +8,7 @@ from djpiggvar.innehall.doman.modeller import (
     Eventtyp,
     Fraga,
     Installningar,
+    Omrade,
     Sida,
     Tillvalstext,
 )
@@ -22,6 +23,10 @@ class InnehallsKalla(Protocol):
 
     def fragor(self) -> tuple[Fraga, ...]:
         """Alla vanliga frågor, sorterade efter `ordning`."""
+        ...
+
+    def omraden(self) -> Mapping[str, Omrade]:
+        """Innehållet för varje områdessida, med områdets id som nyckel."""
         ...
 
     def installningar(self) -> Installningar: ...

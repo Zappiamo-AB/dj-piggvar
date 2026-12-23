@@ -17,4 +17,13 @@
     {% endfor %}
   </ul>
 </section>
+
+<section class="sajt-sektion">
+  <h2 class="h2">{{ t("start.omraden_rubrik") }}</h2>
+  <ul>
+    {% for omrade in omraden %}
+    <li><a href="{{ omradenas_adresser[omrade.id] }}">{{ omrade.rubrik.sv }}</a></li>
+    {% endfor %}
+  </ul>
+</section>
 {% endblock %}

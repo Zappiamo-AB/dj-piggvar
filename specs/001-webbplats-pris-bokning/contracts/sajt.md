@@ -129,7 +129,8 @@ till Bokningsvillkor. Texten ligger i `content/sv/ui.toml`.
   fakturaadress, e-post, telefon (om det finns) och e-post för fakturafrågor. Texten runt omkring kommer från CMS:et.
 - **Integritet** har en redaktionell text från CMS:et. Mallen lägger in uppgifterna om den
   personuppgiftsansvarige, listan över personuppgiftsbiträden från `foretag.toml` och lagringstiderna
-  (förfrågningar 12 månader efter eventet, IP-hashar 24 timmar). Den har också ett avsnitt om
+  (förfrågningar 12 månader efter eventet, IP-hashar raderas automatiskt inom några dagar: räknarens
+  fönster är högst ett dygn och DynamoDB raderar en utgången post med en fördröjning, agentgranskningen av #182). Den har också ett avsnitt om
   rättigheter med länk till IMY. Ett sajttest kontrollerar att alla dessa delar finns.
 
 ## Eventtypsidor (US3-4)

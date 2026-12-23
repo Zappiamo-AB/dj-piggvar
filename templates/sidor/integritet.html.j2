@@ -1,0 +1,38 @@
+{% extends "bas.html.j2" %}
+{% block innehall %}
+{% include "delar/hero.html.j2" %}
+
+{% include "delar/sektioner.html.j2" %}
+
+{#- Avsnitten i FR-043 som mallen lägger till: den personuppgiftsansvarige och
+    personuppgiftsbiträdena från config/foretag.toml, lagringstiderna och rättigheterna. -#}
+<section class="sajt-sektion" aria-labelledby="ansvarig">
+  <h2 class="h2" id="ansvarig">{{ t("integritet.ansvarig_rubrik") }}</h2>
+  <p>{{ t("integritet.ansvarig", bolag=foretag.bolagsnamn, nummer=foretag.organisationsnummer) }} <a href="mailto:{{ foretag.epost }}">{{ foretag.epost }}</a>.</p>
+  <p>{{ foretag.bolagsnamn }}<br>{{ foretag.postadress.gata }}<br>{{ foretag.postadress.postnummer }} {{ foretag.postadress.ort }}</p>
+</section>
+
+<section class="sajt-sektion" aria-labelledby="bitraden">
+  <h2 class="h2" id="bitraden">{{ t("integritet.bitraden_rubrik") }}</h2>
+  <p>{{ t("integritet.bitraden") }}</p>
+  <ul>
+    {% for bitrade in foretag.personuppgiftsbitraden %}
+    <li>{{ t("integritet.bitrade", namn=bitrade.namn, syfte=bitrade.syfte, land=bitrade.land) }}</li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section class="sajt-sektion" aria-labelledby="lagring">
+  <h2 class="h2" id="lagring">{{ t("integritet.lagring_rubrik") }}</h2>
+  <ul>
+    <li>{{ t("integritet.lagring_forfragan") }}</li>
+    <li>{{ t("integritet.lagring_ip") }}</li>
+  </ul>
+</section>
+
+<section class="sajt-sektion" aria-labelledby="rattigheter">
+  <h2 class="h2" id="rattigheter">{{ t("integritet.rattigheter_rubrik") }}</h2>
+  <p>{{ t("integritet.rattigheter") }}</p>
+  <p>{{ t("integritet.klagomal") }} <a href="https://www.imy.se/">{{ t("integritet.imy") }}</a>.</p>
+</section>
+{% endblock %}

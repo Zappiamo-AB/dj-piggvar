@@ -1,6 +1,7 @@
 """Kommandot som bygger sajten: python -m djpiggvar.ingangar.bygg --innehall ogonblicksbild.
 
-Kompositionsrot: väljer innehållskälla och företagsuppgifter och kompilerar TypeScript.
+Kompositionsrot: väljer innehållskälla och företagsuppgifter, läser prisreglernas datum ur
+gitloggen och kompilerar TypeScript.
 Företagsuppgifterna kan pekas om med miljövariabeln DJPIGGVAR_FORETAG (används av CI med
 testdata tills config/foretag.toml är ifylld).
 """
@@ -10,6 +11,7 @@ import os
 import shutil
 import subprocess
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 from djpiggvar.foretaget import las_foretagsuppgifter
@@ -19,6 +21,8 @@ from djpiggvar.ingangar.sokvagar import BAS_URL, projektrot
 from djpiggvar.innehall import las_ogonblicksbild
 from djpiggvar.prissattning import las_prisregler
 from djpiggvar.webbplats.tillampning.bygg import Kallor, bygg_sajt
+
+PRISREGLERNA = Path("config") / "prisregler.toml"
 
 
 @dataclass(frozen=True)
@@ -47,7 +51,8 @@ def kor_bygget(
     kallor = Kallor(
         innehall=las_ogonblicksbild(innehall_katalog),
         foretag=las_foretagsuppgifter(foretag_fil),
-        prisregler=las_prisregler(rot / "config" / "prisregler.toml"),
+        prisregler=las_prisregler(rot / PRISREGLERNA),
+        prisreglernas_datum=prisreglernas_datum(rot),
         sprak=Sprakfil.las(rot / "content" / "sv" / "ui.toml"),
         mallar=rot / "templates",
         designsystem=rot / "design-system",
@@ -59,6 +64,19 @@ def kor_bygget(
     if skripten.kompilera_js:
         _kompilera_typescript(rot, utkatalog, source_maps=skripten.source_maps)
     return sidor
+
+
+def prisreglernas_datum(rot: Path) -> date:
+    """Datumet för den senaste commiten som ändrade prisreglerna (research R54 punkt 5). Bygget
+    läser det ur gitloggen, så att det inte går att glömma att uppdatera det."""
+    git = shutil.which("git")
+    if git is None:
+        raise RuntimeError("git saknas: prisreglernas datum läses ur gitloggen.")
+    kommando = [git, "log", "-1", "--format=%cs", "--", str(PRISREGLERNA)]
+    utdata = subprocess.run(kommando, cwd=rot, capture_output=True, text=True, check=True)
+    if not utdata.stdout.strip():
+        raise RuntimeError(f"Gitloggen har ingen commit som ändrade {PRISREGLERNA}.")
+    return date.fromisoformat(utdata.stdout.strip())
 
 
 def _kompilera_typescript(rot: Path, utkatalog: Path, *, source_maps: bool) -> None:

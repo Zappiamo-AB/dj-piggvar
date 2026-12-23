@@ -1,6 +1,8 @@
 /* Sajtens layout ovanpå designsystemet. Bara variabler från tokens.css (constitution VI). */
 .sajt-huvud { max-width: var(--container); margin: 0 auto; padding: 0 var(--space-5) var(--space-9); }
-.sajt-sektion { margin-top: var(--space-8); max-width: 68ch; }
+.sajt-sektion { margin-top: var(--space-8); max-width: 68ch; overflow-wrap: break-word; }
+/* Långa svenska ord i rubrikerna, som Personuppgiftsbiträden, avstavas i smala fönster. */
+.sajt-sektion h2 { hyphens: auto; }
 .sajt-sektion p { color: var(--ink-muted); }
 .sajt-sidrubrik { margin-top: var(--space-8); max-width: 68ch; }
 .sajt-sidrubrik .lead { color: var(--ink-muted); }
@@ -16,6 +18,10 @@
 /* Referensnummer och tid på tack-sidan och sidan för möjlig dubblett (T070, T219). */
 .sajt-kvitto { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-4); align-items: baseline; margin: 0 0 var(--space-5); }
 .sajt-kvitto dd { margin: 0; }
+/* Företagsuppgifterna på Kontakt: etiketten över värdet, så att långa adresser får plats i 320 px. */
+.sajt-uppgifter { margin: 0 0 var(--space-5); }
+.sajt-uppgifter dt { margin-top: var(--space-3); }
+.sajt-uppgifter dd { margin: 0; overflow-wrap: anywhere; }
 .sajt-hero .dp-btn { margin-top: var(--space-5); }
 /* Hero med bakgrundsbild i full bredd. Tonas med --overlay så att texten klarar WCAG AA. */
 .sajt-hero { position: relative; isolation: isolate; }

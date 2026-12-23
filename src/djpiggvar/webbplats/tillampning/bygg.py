@@ -1,28 +1,43 @@
 """Bygger den statiska sajten i dist/ (research R2, R13, contracts/sajt.md).
 
 Sidregistret växer med varje user story: startsidan, Pris och boka (US1), eventtypsidorna,
-Om oss och Vanliga frågor (US3) och 404.
+Om oss, Vanliga frågor, Kontakt, Integritet, Bokningsvillkor och områdessidorna (US3) och 404.
+Varje publicerad sida finns i `sitemap.xml` och `llms.txt` med samma datum som sidan visar.
 """
 
 import json
 import shutil
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 from jinja2 import Environment
 
 from djpiggvar.foretaget import Foretagsuppgifter
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
-from djpiggvar.innehall import Eventtyp, FelIInnehall, Fraga, InnehallsKalla, Sida, Tillvalstext
+from djpiggvar.innehall import (
+    Bokningsvillkor,
+    FelIInnehall,
+    InnehallsKalla,
+    Tillvalstext,
+)
 from djpiggvar.prissattning import Prisregler
-from djpiggvar.webbplats.tillampning import eventtypssidor, om_oss, pris_och_boka, vanliga_fragor
 from djpiggvar.webbplats.tillampning.bilder import bildkallor
-from djpiggvar.webbplats.tillampning.kontroll import eventtyper_med_innehall, fragor_med_alla_amnen
+from djpiggvar.webbplats.tillampning.kontroll import (
+    eventtyper_med_innehall,
+    fragor_med_alla_amnen,
+    omraden_med_innehall,
+)
+from djpiggvar.webbplats.tillampning.llms import Llmsunderlag, llms_txt
 from djpiggvar.webbplats.tillampning.meta import Meta
 from djpiggvar.webbplats.tillampning.platshallare import Ifyllning
 from djpiggvar.webbplats.tillampning.platshallare import Kallor as Platshallarkallor
+from djpiggvar.webbplats.tillampning.rik_text import som_html
 from djpiggvar.webbplats.tillampning.sidmiljo import Sidunderlag, skapa_sidmiljo
+from djpiggvar.webbplats.tillampning.sidram import Sidram
+from djpiggvar.webbplats.tillampning.sidregister import IfylltInnehall, Sidkallor, alla_sidor
+from djpiggvar.webbplats.tillampning.sitemap import robots_txt, sitemap_xml
 
 PUBLICERADE_SPRAK = ("sv",)
 GOOGLE_FONTS_IMPORT = '@import url("https://fonts.googleapis.com'
@@ -30,11 +45,13 @@ GOOGLE_FONTS_IMPORT = '@import url("https://fonts.googleapis.com'
 
 @dataclass(frozen=True)
 class Kallor:
-    """Allt bygget läser. Sökvägarna sätts av kompositionsroten."""
+    """Allt bygget läser. Sökvägarna och prisreglernas datum sätts av kompositionsroten."""
 
     innehall: InnehallsKalla
     foretag: Foretagsuppgifter
     prisregler: Prisregler
+    prisreglernas_datum: date
+    """Datumet för den senaste ändringen av prisreglerna (research R54 punkt 5)."""
     sprak: Sprakfil
     mallar: Path
     designsystem: Path
@@ -43,64 +60,49 @@ class Kallor:
     faltregler: Mapping[str, Mapping[str, str | int]]
 
 
-@dataclass(frozen=True)
-class IfylltInnehall:
-    """Sidorna, eventtyperna, frågorna och tillvalstexterna med platshållarna ifyllda, så att
-    mallen, meta-taggarna och JSON-LD får samma text (contracts/innehallsmodell.md)."""
-
-    sidor: Mapping[str, Sida]
-    eventtyper: list[Eventtyp]
-    fragor: list[Fraga]
-    tillvalstexter: Mapping[str, Tillvalstext]
-
-
 def bygg_sajt(kallor: Kallor, utkatalog: Path) -> list[Path]:
-    """Skriver alla sidor och tillgångar till `utkatalog` och returnerar de skrivna sidorna."""
+    """Skriver alla sidor, tillgångar, `sitemap.xml`, `robots.txt` och `llms.txt` till
+    `utkatalog` och returnerar de skrivna sidorna."""
     utkatalog.mkdir(parents=True, exist_ok=True)
     _kopiera_tillgangar(kallor, utkatalog)
+    miljo = _sidmiljo(kallor)
+    villkor = kallor.innehall.bokningsvillkor()
+    _skriv_villkorsdatum(villkor, utkatalog)
+    sidkallor = Sidkallor(
+        kallor.foretag, kallor.prisregler, kallor.prisreglernas_datum, kallor.sprak, kallor.bas_url
+    )
+    sidor = alla_sidor(sidkallor, _ifyllt_innehall(kallor, villkor), miljo)
+    filer = [_rendera(sida.html, _filen(utkatalog, sida.ram.sokvag)) for sida in sidor]
+    _skriv_sokmotorernas_filer(kallor, [sida.ram for sida in sidor], utkatalog)
+    return [*filer, _rendera(_sidan_finns_inte(kallor, miljo), utkatalog / "404.html")]
+
+
+def _sidmiljo(kallor: Kallor) -> Environment:
     miljo = skapa_sidmiljo(
         Sidunderlag(kallor.mallar, kallor.sprak, kallor.foretag, kallor.bas_url, kallor.faltregler)
     )
     miljo.globals["bildkallor"] = lambda fil: bildkallor(kallor.statiskt / "bilder", fil)
-    _skriv_villkorsdatum(kallor, utkatalog)
-    innehall = _ifyllt_innehall(kallor)
-    return [
-        _rendera(_startsidan(innehall, miljo), utkatalog / "index.html"),
-        *_eventtypssidor(innehall.eventtyper, miljo, utkatalog),
-        _rendera(
-            pris_och_boka.rendera(
-                miljo,
-                pris_och_boka.Sidunderlag(kallor.prisregler, kallor.sprak, innehall.tillvalstexter),
-                pris_och_boka.Kalkylatorlage(),
-            ),
-            utkatalog / pris_och_boka.SOKVAG.strip("/") / "index.html",
-        ),
-        _rendera(
-            om_oss.rendera(miljo, innehall.sidor[om_oss.SID_ID], kallor.bas_url),
-            utkatalog / om_oss.SID_ID / "index.html",
-        ),
-        _rendera(
-            _vanliga_fragor(innehall, miljo, kallor.bas_url),
-            utkatalog / vanliga_fragor.SID_ID / "index.html",
-        ),
-        _rendera(_sidan_finns_inte(kallor, miljo), utkatalog / "404.html"),
-    ]
+    miljo.filters["rik_text"] = som_html
+    return miljo
 
 
-def _ifyllt_innehall(kallor: Kallor) -> IfylltInnehall:
-    """Innehållet med platshållarna ifyllda. Kontrollerna att varje eventtyp, varje ämne och
-    varje tillval har innehåll görs först (data-model.md avsnitt 7)."""
+def _ifyllt_innehall(kallor: Kallor, villkor: Bokningsvillkor) -> IfylltInnehall:
+    """Innehållet med platshållarna ifyllda. Kontrollerna att varje eventtyp, varje ämne,
+    varje område och varje tillval har innehåll görs först (data-model.md avsnitt 7)."""
     ifyllning = Ifyllning(Platshallarkallor(kallor.prisregler, kallor.sprak, kallor.foretag))
-    eventtyper = eventtyper_med_innehall(kallor.prisregler.eventtyper, kallor.innehall.eventtyper())
-    fragor = fragor_med_alla_amnen(kallor.innehall.fragor())
+    innehall = kallor.innehall
+    eventtyper = eventtyper_med_innehall(kallor.prisregler.eventtyper, innehall.eventtyper())
+    omraden = omraden_med_innehall(innehall.omraden())
     return IfylltInnehall(
-        sidor={sid_id: ifyllning.sida(sida) for sid_id, sida in kallor.innehall.sidor().items()},
+        sidor={sid_id: ifyllning.sida(sida) for sid_id, sida in innehall.sidor().items()},
         eventtyper=[ifyllning.eventtyp(eventtyp) for eventtyp in eventtyper],
-        fragor=[ifyllning.fraga(fraga) for fraga in fragor],
+        omraden=[ifyllning.omrade(omrade) for omrade in omraden],
+        fragor=[ifyllning.fraga(fraga) for fraga in fragor_med_alla_amnen(innehall.fragor())],
         tillvalstexter={
             tillval_id: ifyllning.tillvalstext(text)
             for tillval_id, text in _tillvalstexter(kallor).items()
         },
+        bokningsvillkor=ifyllning.bokningsvillkor(villkor),
     )
 
 
@@ -115,38 +117,29 @@ def _tillvalstexter(kallor: Kallor) -> Mapping[str, Tillvalstext]:
     return texter
 
 
-def _skriv_villkorsdatum(kallor: Kallor, utkatalog: Path) -> None:
+def _skriv_villkorsdatum(villkor: Bokningsvillkor, utkatalog: Path) -> None:
     """`/bokningsvillkor.json`: datumet i bekräftelsemejlet (contracts/sajt.md)."""
-    galler_fran = kallor.innehall.bokningsvillkor().galler_fran.isoformat()
+    galler_fran = villkor.galler_fran.isoformat()
     (utkatalog / "bokningsvillkor.json").write_text(
         json.dumps({"galler_fran": galler_fran}) + "\n", encoding="utf-8"
     )
 
 
-def _eventtypssidor(eventtyper: list[Eventtyp], miljo: Environment, utkatalog: Path) -> list[Path]:
-    return [
-        _rendera(
-            eventtypssidor.rendera(miljo, eventtyp),
-            utkatalog / eventtypssidor.ADRESSER[eventtyp.id].strip("/") / "index.html",
-        )
-        for eventtyp in eventtyper
-    ]
+def _skriv_sokmotorernas_filer(kallor: Kallor, sidor: Sequence[Sidram], utkatalog: Path) -> None:
+    """`sitemap.xml`, `robots.txt` och `llms.txt` (contracts/sajt.md)."""
+    llms = Llmsunderlag(kallor.prisregler, kallor.sprak, kallor.bas_url, sidor)
+    filer = {
+        "sitemap.xml": sitemap_xml(kallor.bas_url, sidor),
+        "robots.txt": robots_txt(kallor.bas_url),
+        "llms.txt": llms_txt(llms),
+    }
+    for namn, text in filer.items():
+        (utkatalog / namn).write_text(text, encoding="utf-8")
 
 
-def _startsidan(innehall: IfylltInnehall, miljo: Environment) -> str:
-    start = innehall.sidor["start"]
-    return miljo.get_template("sidor/start.html.j2").render(
-        meta=Meta(start.titel.sv, start.beskrivning.sv, "/"),
-        sida=start,
-        eventtyper=innehall.eventtyper,
-        adresser=eventtypssidor.ADRESSER,
-        senast_uppdaterad=start.uppdaterad,
-    )
-
-
-def _vanliga_fragor(innehall: IfylltInnehall, miljo: Environment, bas_url: str) -> str:
-    sida = innehall.sidor[vanliga_fragor.SID_ID]
-    return vanliga_fragor.rendera(miljo, sida, innehall.fragor, bas_url)
+def _filen(utkatalog: Path, sokvag: str) -> Path:
+    """`/` ger `index.html` och `/kontakt/` ger `kontakt/index.html`."""
+    return utkatalog / sokvag.strip("/") / "index.html"
 
 
 def _sidan_finns_inte(kallor: Kallor, miljo: Environment) -> str:

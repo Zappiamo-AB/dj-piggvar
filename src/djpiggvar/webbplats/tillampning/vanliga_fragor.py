@@ -1,24 +1,32 @@
 """Sidan Vanliga frågor (US3-7, FR-047, contracts/sajt.md). Frågorna kommer med
-platshållarna redan ifyllda (FR-032, `platshallare.py`), och sidan har `FAQPage` (research R12)."""
+platshållarna redan ifyllda (FR-032, `platshallare.py`), och sidan har `FAQPage` (research R12).
+Svaren har priser från prisreglerna, så sidan dateras också med prisreglernas datum (R26)."""
 
 from collections.abc import Sequence
-
-from jinja2 import Environment
+from dataclasses import replace
+from datetime import date
 
 from djpiggvar.innehall import Fraga, Sida
-from djpiggvar.webbplats.tillampning.meta import Meta
-from djpiggvar.webbplats.tillampning.strukturerad_data import FragaOchSvar, faq_sida, som_skript
+from djpiggvar.webbplats.tillampning.sidram import (
+    ByggdSida,
+    Sidbyggare,
+    senast_andrad,
+    sidans_ram,
+)
+from djpiggvar.webbplats.tillampning.strukturerad_data import FragaOchSvar, fragor_och_svar
 
 SID_ID = "vanliga-fragor"
 SOKVAG = f"/{SID_ID}/"
 
 
-def rendera(miljo: Environment, sida: Sida, fragor: Sequence[Fraga], bas_url: str) -> str:
+def rendera(
+    byggare: Sidbyggare, sida: Sida, fragor: Sequence[Fraga], prisreglernas_datum: date
+) -> ByggdSida:
     besvarade = [FragaOchSvar(fraga.fraga.sv, fraga.svar.sv) for fraga in fragor]
-    return miljo.get_template("sidor/vanliga-fragor.html.j2").render(
-        meta=Meta(sida.titel.sv, sida.beskrivning.sv, SOKVAG),
-        sida=sida,
-        fragor=besvarade,
-        jsonld=som_skript(faq_sida(besvarade, bas_url + SOKVAG)),
-        senast_uppdaterad=sida.uppdaterad,
+    ram = replace(
+        sidans_ram(sida, SOKVAG),
+        uppdaterad=senast_andrad(sida.uppdaterad, prisreglernas_datum),
+        sidtyp="FAQPage",
+        sidans_falt=fragor_och_svar(besvarade),
     )
+    return byggare.rendera("sidor/vanliga-fragor.html.j2", ram, sida=sida, fragor=besvarade)
