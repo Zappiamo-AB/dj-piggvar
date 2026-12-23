@@ -1,4 +1,4 @@
-{#- Första vyn på startsidan och eventtypsidorna (designsystemets Hero, med kalkylator_lank på eventtypsidorna). Bakgrundsbilden tonas med token overlay. -#}
+{#- Första vyn på sidorna med en sida från CMS:et (designsystemets Hero, med kalkylator_lank på eventtypsidorna). Bakgrundsbilden tonas med token overlay. Med rubrikens_punkt = false får rubriken ingen punkt, så att den är densamma som i CMS:et (områdessidorna). -#}
 <section class="sajt-hero{% if sida.bild %} sajt-hero--bild{% endif %}">
   {% if sida.bild %}
   {% set kallor = bildkallor(sida.bild.fil) %}
@@ -10,7 +10,7 @@
   </picture>
   {% endif %}
   <div class="dp-hero">
-    <h1 class="dp-hero__title">{{ sida.rubrik.sv }}<span class="dp-dot">.</span></h1>
+    <h1 class="dp-hero__title">{{ sida.rubrik.sv }}{% if rubrikens_punkt | default(true) %}<span class="dp-dot">.</span>{% endif %}</h1>
     {% if sida.ingress %}<p class="dp-hero__lead">{{ sida.ingress.sv }}</p>{% endif %}
     <a class="dp-btn dp-btn--primary" href="{{ kalkylator_lank | default('/pris-och-boka/') }}">{{ t("navigation.knapp") }}</a>
   </div>

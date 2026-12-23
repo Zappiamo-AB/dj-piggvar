@@ -8,12 +8,14 @@ from pathlib import Path
 from typing import Any
 
 from djpiggvar.innehall.doman.modeller import (
+    BOKNINGSVILLKOREN,
     Bild,
     Bokningsvillkor,
     Eventtyp,
     FelIInnehall,
     Fraga,
     Installningar,
+    Omrade,
     Sektion,
     Sida,
     SocialLank,
@@ -71,6 +73,28 @@ def _eventtyp(data: dict[str, Any]) -> Eventtyp:
     return Eventtyp(**_sidfalt(data), kort_text=kort_text)
 
 
+def _omrade(data: dict[str, Any]) -> Omrade:
+    return Omrade(**_sidfalt(data), lokalt=_text(data.get("lokalt")))
+
+
+def _bokningsvillkor(data: dict[str, Any]) -> Bokningsvillkor:
+    """Texten kontrolleras först, eftersom den är det redigeraren oftast har glömt."""
+    text = _text(data.get("text"))
+    if text is None or not text.sv.strip():
+        raise FelIInnehall(f"{BOKNINGSVILLKOREN}: Text saknas.")
+    return Bokningsvillkor(
+        text=text,
+        galler_fran=_datum(data, "galler_fran", "Gäller från"),
+        uppdaterad=_datum(data, "uppdaterad", "Uppdaterad"),
+    )
+
+
+def _datum(data: dict[str, Any], falt: str, etikett: str) -> date:
+    if falt not in data:
+        raise FelIInnehall(f"{BOKNINGSVILLKOREN}: {etikett} saknas.")
+    return date.fromisoformat(data[falt])
+
+
 def _tillvalstext(data: dict[str, Any]) -> Tillvalstext:
     dokument = f"Tillvalstexten '{data['tillval_id']}'"
     return Tillvalstext(
@@ -87,6 +111,7 @@ def _fraga(data: dict[str, Any]) -> Fraga:
         svar=_kravd_text(data.get("svar"), dokument, "Svar"),
         amne=data.get("amne") or "",
         ordning=data["ordning"],
+        omraden=tuple(data.get("omraden", [])),
     )
 
 
@@ -108,6 +133,9 @@ class Ogonblicksbild:
             eventtyper[eventtyp.id] = eventtyp
         return eventtyper
 
+    def omraden(self) -> Mapping[str, Omrade]:
+        return {omrade.id: omrade for omrade in map(_omrade, self._las("omrade"))}
+
     def tillvalstexter(self) -> Mapping[str, Tillvalstext]:
         texter: dict[str, Tillvalstext] = {}
         for text in map(_tillvalstext, self._las("tillval_text")):
@@ -128,8 +156,7 @@ class Ogonblicksbild:
         )
 
     def bokningsvillkor(self) -> Bokningsvillkor:
-        data = self._las("bokningsvillkor")
-        return Bokningsvillkor(galler_fran=date.fromisoformat(data["galler_fran"]))
+        return _bokningsvillkor(self._las("bokningsvillkor"))
 
 
 def las_ogonblicksbild(katalog: Path) -> Ogonblicksbild:

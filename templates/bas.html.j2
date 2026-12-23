@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/bundle.css">
   <link rel="stylesheet" href="/css/sajt.css">
-  {% block strukturerad_data %}{% endblock %}
+  {% if jsonld is defined %}{% include "delar/strukturerad_data.html.j2" %}{% endif %}
 </head>
 <body class="dp">
   <a class="dp-visually-hidden" href="#innehall">{{ t("webbplats.till_innehallet") }}</a>

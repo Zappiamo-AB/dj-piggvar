@@ -1,0 +1,77 @@
+"""Begränsad rik text från CMS:et som säker HTML (contracts/innehallsmodell.md).
+
+Begränsad rik text har stycken (`<p>`), fetstil (`<strong>`), länkar (`<a href>`) och
+punktlistor (`<ul>` och `<li>`). Inga rubriker och inga inbäddningar. Texten tolkas och skrivs
+ut på nytt, så att bara de tillåtna taggarna kommer med och all annan text skrivs som text.
+En annan tagg, ett annat attribut eller en länk som inte går till sajten, `https` eller
+`mailto` stoppar bygget, eftersom skrivningar via API:t inte valideras i Studio (research R31).
+En text utan stycken och listor blir ett stycke. Mallen skriver ut resultatet med `safe`,
+eftersom det redan är säker HTML.
+"""
+
+from html import escape
+from html.parser import HTMLParser
+
+from djpiggvar.innehall import FelIInnehall
+
+TILLATNA_TAGGAR = frozenset({"p", "strong", "a", "ul", "li"})
+BLOCKTAGGAR = frozenset({"p", "ul"})
+TILLATNA_LANKAR = ("/", "https://", "mailto:")
+BORJAN_I_FELET = 40
+"""Så många tecken av texten som felet visar, så att redigeraren hittar den."""
+
+
+def som_html(text: str) -> str:
+    """Texten som HTML med bara de tillåtna taggarna."""
+    tolk = _Tolk(text)
+    tolk.feed(text)
+    tolk.close()
+    html = "".join(tolk.delar)
+    if not tolk.har_block:
+        html = f"<p>{html}</p>"
+    return html
+
+
+class _Tolk(HTMLParser):
+    """Skriver ut de tillåtna taggarna och texten, och stoppar vid allt annat."""
+
+    def __init__(self, text: str) -> None:
+        super().__init__(convert_charrefs=True)
+        self.text = text
+        self.delar: list[str] = []
+        self.har_block = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self._kontrollera_taggen(tag)
+        self.har_block = self.har_block or tag in BLOCKTAGGAR
+        if tag == "a":
+            self.delar.append(f'<a href="{escape(self._lankens_mal(attrs))}">')
+            return
+        self._kontrollera_utan_attribut(tag, attrs)
+        self.delar.append(f"<{tag}>")
+
+    def handle_endtag(self, tag: str) -> None:
+        self._kontrollera_taggen(tag)
+        self.delar.append(f"</{tag}>")
+
+    def handle_data(self, data: str) -> None:
+        self.delar.append(escape(data, quote=False))
+
+    def _kontrollera_taggen(self, tag: str) -> None:
+        if tag not in TILLATNA_TAGGAR:
+            raise self._fel(f"taggen <{tag}>, som inte är tillåten i begränsad rik text")
+
+    def _kontrollera_utan_attribut(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if attrs:
+            raise self._fel(f"attributet {attrs[0][0]} i <{tag}>, som inte är tillåtet")
+
+    def _lankens_mal(self, attrs: list[tuple[str, str | None]]) -> str:
+        """Länkens `href`. Andra attribut och andra mål än de tillåtna stoppar bygget."""
+        mal = dict(attrs).get("href") or ""
+        if [namn for namn, _ in attrs] != ["href"] or not mal.startswith(TILLATNA_LANKAR):
+            raise self._fel("en länk som bara får ha href till sajten, https eller mailto")
+        return mal
+
+    def _fel(self, vad: str) -> FelIInnehall:
+        borjan = self.text[:BORJAN_I_FELET]
+        return FelIInnehall(f"Texten som börjar '{borjan}' har {vad}.")

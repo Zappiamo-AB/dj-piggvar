@@ -12,12 +12,13 @@ platshållare som fylls i när sidan byggs:
 - `{foretag:f_skatt}`: meningen `foretag.f_skatt` i språkfilen med varumärket och bolagsnamnet.
   Är företaget inte godkänt för F-skatt stoppas bygget
 
-Platshållarna får stå i frågor, svar, textfälten i sidor och eventtyper och i tillvalstexternas
-beskrivning. Längdgränserna gäller texten efter ifyllningen. En okänd platshållare, också en
-med en okänd sort som `{pirs:grundpaket}`, eller ett tillval som inte finns i prisreglerna,
-stoppar bygget. Det gör också något som liknar en platshållare och står kvar efter
-ifyllningen, till exempel utan avslutande klammer, med versaler, med mellanslag eller med punkt
-i stället för kolon, så att det inte publiceras som rå text.
+Platshållarna får stå i frågor, svar, textfälten i sidor, eventtyper och områden och i
+tillvalstexternas beskrivning. Bokningsvillkorens text fylls också i, så att ingen
+platshållare publiceras som rå text. Längdgränserna gäller texten efter ifyllningen. En okänd
+platshållare, också en med en okänd sort som `{pirs:grundpaket}`, eller ett tillval som inte
+finns i prisreglerna, stoppar bygget. Det gör också något som liknar en platshållare och står
+kvar efter ifyllningen, till exempel utan avslutande klammer, med versaler, med mellanslag eller
+med punkt i stället för kolon, så att det inte publiceras som rå text.
 """
 
 import re
@@ -29,7 +30,17 @@ from typing import TypedDict
 from djpiggvar.foretaget import Foretagsuppgifter
 from djpiggvar.gemensamt.adaptrar.mallar import kronor
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
-from djpiggvar.innehall import Eventtyp, FelIInnehall, Fraga, Sektion, Sida, Text, Tillvalstext
+from djpiggvar.innehall import (
+    Bokningsvillkor,
+    Eventtyp,
+    FelIInnehall,
+    Fraga,
+    Omrade,
+    Sektion,
+    Sida,
+    Text,
+    Tillvalstext,
+)
 from djpiggvar.prissattning import Prisregler
 
 PLATSHALLARE = re.compile(r"\{([a-z_]+):([^{}]*)\}")
@@ -91,6 +102,17 @@ class Ifyllning:
         texter = (*_sidans_begransade_texter(eventtyp), eventtyp.kort_text)
         with _langden_efter_ifyllningen(texter):
             return replace(eventtyp, **falt, kort_text=kort_text)
+
+    def omrade(self, omrade: Omrade) -> Omrade:
+        """Området med platshållarna ifyllda i sidans textfält och i `lokalt`."""
+        falt = self._sidans_falt(omrade)
+        lokalt = None if omrade.lokalt is None else self._text(omrade.lokalt)
+        with _langden_efter_ifyllningen(_sidans_begransade_texter(omrade)):
+            return replace(omrade, **falt, lokalt=lokalt)
+
+    def bokningsvillkor(self, villkor: Bokningsvillkor) -> Bokningsvillkor:
+        """Bokningsvillkoren med platshållarna ifyllda i texten."""
+        return replace(villkor, text=self._text(villkor.text))
 
     def fraga(self, fraga: Fraga) -> Fraga:
         """Frågan med platshållarna ifyllda i frågan och i svaret."""

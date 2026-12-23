@@ -120,5 +120,104 @@
       "sv": "Här svarar vi på det som oftast undras inför en fest. Hittar ni inte svaret går det bra att ställa frågan i förfrågan."
     },
     "sektioner": []
+  },
+  {
+    "id": "pris-och-boka",
+    "uppdaterad": "2026-12-23",
+    "titel": {
+      "sv": "Pris och boka DJ | DJ Piggvar"
+    },
+    "beskrivning": {
+      "sv": "Räkna ut priset för DJ till din fest direkt, inklusive moms, resa och tillval. DJ Piggvar spelar i Östergötland och Göteborgsregionen."
+    },
+    "rubrik": {
+      "sv": "Pris och boka"
+    },
+    "ingress": {
+      "sv": "Välj vad du behöver så ser du priset direkt, med varje del och momsen utskrivna."
+    },
+    "sektioner": []
+  },
+  {
+    "id": "kontakt",
+    "uppdaterad": "2026-12-23",
+    "titel": {
+      "sv": "Kontakt | DJ Piggvar"
+    },
+    "beskrivning": {
+      "sv": "Kontakta DJ Piggvar via mejl. Här finns också företagsuppgifterna för fakturering och för att lägga upp oss som leverantör."
+    },
+    "rubrik": {
+      "sv": "Kontakt"
+    },
+    "ingress": {
+      "sv": "Vill du boka DJ är det snabbaste sättet att räkna ut priset och skicka en förfrågan. Har du andra frågor når du oss via mejl."
+    },
+    "sektioner": [
+      {
+        "rubrik": {
+          "sv": "Så når du oss"
+        },
+        "stycken": [
+          {
+            "sv": "Skicka gärna ett mejl om du undrar över något som inte står i vanliga frågor. Vi svarar oftast inom {kontakt:svarstid}."
+          },
+          {
+            "sv": "Är du företagskund och behöver lägga upp oss som leverantör hittar du uppgifterna nedan. Fakturafrågor skickar du till adressen för fakturafrågor."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "integritet",
+    "uppdaterad": "2026-12-23",
+    "titel": {
+      "sv": "Integritet | DJ Piggvar"
+    },
+    "beskrivning": {
+      "sv": "Så behandlar DJ Piggvar dina personuppgifter: vilka uppgifter vi sparar, varför, hur länge och vilka rättigheter du har."
+    },
+    "rubrik": {
+      "sv": "Integritet"
+    },
+    "ingress": {
+      "sv": "Vi samlar bara in de uppgifter vi behöver för att svara på din förfrågan och genomföra din fest, och vi raderar dem när de inte behövs längre."
+    },
+    "sektioner": [
+      {
+        "rubrik": {
+          "sv": "Vilka uppgifter vi samlar in"
+        },
+        "stycken": [
+          {
+            "sv": "När du skickar en förfrågan sparar vi det du fyller i: namn, e-post, telefon, eventets datum, tid och adress, antal gäster, tillval och ditt meddelande. Bokar du som företag sparar vi också företagsnamn, organisationsnummer, fakturaadress, fakturareferens och e-post för fakturor."
+          },
+          {
+            "sv": "Webbplatsen sätter inga egna kakor och har ingen spårning. En musikspelare från till exempel SoundCloud laddas först när du klickar på Spela, och tjänsten kan då sätta egna kakor."
+          }
+        ]
+      },
+      {
+        "rubrik": {
+          "sv": "Varför vi behandlar uppgifterna"
+        },
+        "stycken": [
+          {
+            "sv": "Vi använder uppgifterna för att svara på din förfrågan, lämna ett prisförslag och, om du bokar, genomföra festen och skicka fakturan. Vi skickar också ett mejl som bekräftar att vi har tagit emot din förfrågan."
+          }
+        ]
+      },
+      {
+        "rubrik": {
+          "sv": "Rättslig grund"
+        },
+        "stycken": [
+          {
+            "sv": "Uppgifterna i en förfrågan behandlar vi för att kunna ingå och fullgöra ett avtal med dig (artikel 6.1 b i dataskyddsförordningen). Hashen av din IP-adress sparar vi med stöd av vårt berättigade intresse av att skydda formuläret mot missbruk (artikel 6.1 f). Fakturor och annat bokföringsunderlag sparar vi så länge bokföringslagen kräver (artikel 6.1 c)."
+          }
+        ]
+      }
+    ]
   }
 ]

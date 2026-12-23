@@ -1,0 +1,124 @@
+"""Sajtens publicerade sidor i den ordning de byggs (contracts/sajt.md).
+
+Varje sida renderas med `Sidbyggare`, som lägger verksamheten (`EntertainmentBusiness`) i varje
+sidas JSON-LD (research R12). Sidorna med priser från prisreglerna, Pris och boka, Vanliga
+frågor och områdessidorna, dateras också med prisreglernas datum (research R26).
+"""
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import date
+
+from jinja2 import Environment
+
+from djpiggvar.foretaget import Foretagsuppgifter
+from djpiggvar.gemensamt.adaptrar.mallar import kronor
+from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
+from djpiggvar.innehall import Bokningsvillkor, Eventtyp, Fraga, Omrade, Sida, Tillvalstext
+from djpiggvar.prissattning import Prisregler
+from djpiggvar.webbplats.tillampning import (
+    bokningsvillkor,
+    eventtypssidor,
+    integritet,
+    kontakt,
+    om_oss,
+    omradessidor,
+    pris_och_boka,
+    startsida,
+    vanliga_fragor,
+)
+from djpiggvar.webbplats.tillampning.sidram import ByggdSida, Sidbyggare, Sidram, senast_andrad
+from djpiggvar.webbplats.tillampning.strukturerad_data import (
+    Serviceomrade,
+    Tjanst,
+    Verksamhet,
+    tjanst,
+    verksamheten,
+)
+
+
+@dataclass(frozen=True)
+class Sidkallor:
+    """Det som sidorna behöver utöver innehållet."""
+
+    foretag: Foretagsuppgifter
+    prisregler: Prisregler
+    prisreglernas_datum: date
+    sprak: Sprakfil
+    bas_url: str
+
+
+@dataclass(frozen=True)
+class IfylltInnehall:
+    """Sidorna, eventtyperna, områdena, frågorna, tillvalstexterna och bokningsvillkoren med
+    platshållarna ifyllda, så att mallen, meta-taggarna och JSON-LD får samma text
+    (contracts/innehallsmodell.md)."""
+
+    sidor: Mapping[str, Sida]
+    eventtyper: list[Eventtyp]
+    omraden: list[Omrade]
+    fragor: list[Fraga]
+    tillvalstexter: Mapping[str, Tillvalstext]
+    bokningsvillkor: Bokningsvillkor
+
+
+def alla_sidor(kallor: Sidkallor, innehall: IfylltInnehall, miljo: Environment) -> list[ByggdSida]:
+    byggare = _sidbyggare(kallor, miljo)
+    sidor = innehall.sidor
+    prisunderlag = omradessidor.Prisunderlag(kallor.prisregler, kallor.prisreglernas_datum)
+    fragor = innehall.fragor
+    return [
+        startsida.rendera(byggare, sidor["start"], innehall.eventtyper, innehall.omraden),
+        *(eventtypssidor.rendera(byggare, eventtyp) for eventtyp in innehall.eventtyper),
+        _pris_och_boka(kallor, innehall, byggare),
+        om_oss.rendera(byggare, sidor[om_oss.SID_ID]),
+        vanliga_fragor.rendera(
+            byggare, sidor[vanliga_fragor.SID_ID], fragor, kallor.prisreglernas_datum
+        ),
+        kontakt.rendera(byggare, sidor[kontakt.SID_ID]),
+        integritet.rendera(byggare, sidor[integritet.SID_ID]),
+        bokningsvillkor.rendera(byggare, innehall.bokningsvillkor),
+        *(omradessidor.rendera(byggare, o, prisunderlag, fragor) for o in innehall.omraden),
+    ]
+
+
+def _sidbyggare(kallor: Sidkallor, miljo: Environment) -> Sidbyggare:
+    """Byggaren med verksamheten och dess serviceområde, de fyra områdena (research R12)."""
+    regler, sprak = kallor.prisregler, kallor.sprak
+    verksamhet = Verksamhet(
+        foretag=kallor.foretag,
+        bas_url=kallor.bas_url,
+        omraden=tuple(
+            Serviceomrade(omrade.typ, sprak.text(f"omraden.{omrade_id}"))
+            for omrade_id, omrade in omradessidor.OMRADEN.items()
+        ),
+        prisniva=sprak.text(
+            "strukturerad_data.prisniva", pris=kronor(regler.inkl_moms(regler.grundpaket.pris))
+        ),
+    )
+    return Sidbyggare(miljo, sprak, kallor.bas_url, verksamheten(verksamhet))
+
+
+def _pris_och_boka(kallor: Sidkallor, innehall: IfylltInnehall, byggare: Sidbyggare) -> ByggdSida:
+    """Pris och boka med texterna från språkfilen, så att API:ts svar blir likadant, och
+    datumet från dokumentet `pris-och-boka` och prisreglerna (research R54 punkt 7)."""
+    regler, sprak = kallor.prisregler, kallor.sprak
+    dokument = innehall.sidor[pris_och_boka.SID_ID]
+    meta = pris_och_boka.meta(sprak)
+    rubrik = sprak.text("pris_och_boka.rubrik")
+    tjansten = Tjanst(
+        namn=rubrik,
+        tjanstetyp=sprak.text("strukturerad_data.tjanstetyp"),
+        priser=tuple(pris_och_boka.priser(regler, sprak)),
+    )
+    ram = Sidram(
+        sokvag=pris_och_boka.SOKVAG,
+        titel=meta.titel,
+        beskrivning=meta.beskrivning,
+        rubrik=rubrik,
+        uppdaterad=senast_andrad(dokument.uppdaterad, kallor.prisreglernas_datum),
+        objekt=(tjanst(tjansten, kallor.bas_url),),
+    )
+    underlag = pris_och_boka.Sidunderlag(regler, sprak, innehall.tillvalstexter)
+    varden = pris_och_boka.sidans_varden(underlag, pris_och_boka.Kalkylatorlage())
+    return byggare.rendera(pris_och_boka.MALL, ram, **varden)

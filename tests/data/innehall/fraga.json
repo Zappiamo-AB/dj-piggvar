@@ -74,7 +74,7 @@
       "sv": "Hur betalar privatpersoner och företag?"
     },
     "svar": {
-      "sv": "Ni får en faktura efter festen, med 30 dagars betalningstid. Det gäller både privatpersoner och företag. Bokar ni som företag fyller ni i organisationsnummer och fakturaadress i förfrågan. {foretag:f_skatt}"
+      "sv": "Ni får en faktura efter festen, med 30 dagars betalningstid. Det gäller både privatpersoner och företag. Bokar ni som företag fyller ni i organisationsnummer och fakturaadress i förfrågan. Mer om betalning står i <a href=\"/bokningsvillkor/\">bokningsvillkoren</a>. {foretag:f_skatt}"
     },
     "amne": "betalning",
     "ordning": 80
@@ -84,7 +84,7 @@
       "sv": "Vad gäller om vi behöver avboka?"
     },
     "svar": {
-      "sv": "Ni kan avboka utan kostnad fram till 14 dagar före festen. Vad som gäller vid en senare avbokning står i bokningsvillkoren."
+      "sv": "Ni kan avboka utan kostnad fram till 14 dagar före festen. Avbokar ni senare debiteras 50 % av det överenskomna priset. Allt om avbokning står i <a href=\"/bokningsvillkor/\">bokningsvillkoren</a>."
     },
     "amne": "avbokning",
     "ordning": 90
@@ -107,7 +107,13 @@
       "sv": "Ja. Inom Östergötland och Göteborgsregionen räknar prisräknaren ut resan direkt. För andra platser räknar vi ut resekostnaden från fall till fall, och den står i vårt svar på förfrågan."
     },
     "amne": "resor",
-    "ordning": 110
+    "ordning": 110,
+    "omraden": [
+      "linkoping",
+      "norrkoping",
+      "ostergotland",
+      "goteborgsregionen"
+    ]
   },
   {
     "fraga": {

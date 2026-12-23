@@ -1,0 +1,39 @@
+{% extends "bas.html.j2" %}
+{% block innehall %}
+{% include "delar/hero.html.j2" %}
+
+{% include "delar/sektioner.html.j2" %}
+
+{#- Företagsuppgifterna i FR-042 från config/foretag.toml, likadant som i sidfoten och mejlen (FR-044). -#}
+{% macro adress(postadress) %}{{ postadress.gata }}<br>{{ postadress.postnummer }} {{ postadress.ort }}{% endmacro %}
+<section class="sajt-sektion" aria-labelledby="foretagsuppgifter">
+  <h2 class="h2" id="foretagsuppgifter">{{ t("kontaktsidan.foretagsuppgifter") }}</h2>
+  <p>{{ t("mejl.sidfot_varumarke", varumarke=foretag.varumarke, bolag=foretag.bolagsnamn) }}.</p>
+  <dl class="sajt-uppgifter">
+    <dt class="dp-label">{{ t("kontaktsidan.bolagsnamn") }}</dt>
+    <dd>{{ foretag.bolagsnamn }}</dd>
+    <dt class="dp-label">{{ t("kontaktsidan.organisationsnummer") }}</dt>
+    <dd>{{ foretag.organisationsnummer }}</dd>
+    <dt class="dp-label">{{ t("kontaktsidan.momsregistreringsnummer") }}</dt>
+    <dd>{{ foretag.momsregistreringsnummer }}</dd>
+    {% if foretag.f_skatt %}
+    <dt class="dp-label">{{ t("kontaktsidan.f_skatt") }}</dt>
+    <dd>{{ t("foretag.f_skatt", varumarke=foretag.varumarke, bolagsnamn=foretag.bolagsnamn) }}</dd>
+    {% endif %}
+    <dt class="dp-label">{{ t("kontaktsidan.postadress") }}</dt>
+    <dd>{{ adress(foretag.postadress) }}</dd>
+    {% if foretag.fakturaadress %}
+    <dt class="dp-label">{{ t("kontaktsidan.fakturaadress") }}</dt>
+    <dd>{{ adress(foretag.fakturaadress) }}</dd>
+    {% endif %}
+    <dt class="dp-label">{{ t("kontaktsidan.epost") }}</dt>
+    <dd><a href="mailto:{{ foretag.epost }}">{{ foretag.epost }}</a></dd>
+    {% if foretag.telefon %}
+    <dt class="dp-label">{{ t("kontaktsidan.telefon") }}</dt>
+    <dd>{{ foretag.telefon }}</dd>
+    {% endif %}
+    <dt class="dp-label">{{ t("kontaktsidan.faktura_epost") }}</dt>
+    <dd><a href="mailto:{{ foretag.faktura_epost }}">{{ foretag.faktura_epost }}</a></dd>
+  </dl>
+</section>
+{% endblock %}

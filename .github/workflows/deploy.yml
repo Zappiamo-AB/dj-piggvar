@@ -27,8 +27,12 @@ jobs:
     timeout-minutes: 45  # yttre gräns om ett steg hänger (T255, research R39 punkt 5)
     if: ${{ vars.AWS_ROLE_ARN != '' }}
     steps:
-      - name: Hämta koden
+      # Hela gitloggen, eftersom bygget läser prisreglernas datum ur den. Med bara den senaste
+      # commiten skulle varje driftsättning få dagens datum (research R54 punkt 5).
+      - name: Hämta koden med hela historiken
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
       - name: Installera uv
         uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:

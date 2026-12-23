@@ -1,6 +1,6 @@
 """Redaktionellt innehåll som värdeobjekt (contracts/innehallsmodell.md, data-model §7).
 
-Fler dokumenttyper (eventtyp, fraga, omrade, dj, omdome …) läggs till i sina user stories.
+Fler dokumenttyper (dj, omdome, fakta …) läggs till i sina user stories.
 """
 
 import re
@@ -81,6 +81,17 @@ class Eventtyp(Sida):
         _langd(self._dokument(), "Kort text", self.kort_text, 1, 160)
 
 
+@dataclass(frozen=True, kw_only=True)
+class Omrade(Sida):
+    """En områdessida (FR-046): fälten som `Sida` plus `lokalt`, begränsad rik text om
+    området. Id:t kopplas i koden till en adress och en zon i prisreglerna."""
+
+    lokalt: Text | None = None
+
+    def _dokument(self) -> str:
+        return f"Området '{self.id}'"
+
+
 @dataclass(frozen=True)
 class Tillvalstext:
     """Beskrivningen och det valfria fotot för ett tillval i prisreglerna (FR-050).
@@ -130,6 +141,8 @@ class Fraga:
     svar: Text
     amne: str
     ordning: int
+    omraden: tuple[str, ...] = ()
+    """Områdena där frågan också visas, med områdets id (valfritt)."""
 
     def __post_init__(self) -> None:
         dokument = f"Frågan med ordning {self.ordning}"
@@ -140,11 +153,19 @@ class Fraga:
             raise FelIInnehall(f"{dokument}: Ämne ska vara ett av {', '.join(AMNEN)}.")
 
 
+BOKNINGSVILLKOREN = "Bokningsvillkoren"
+"""Dokumentets namn i felen."""
+
+
 @dataclass(frozen=True)
 class Bokningsvillkor:
-    """Datumet villkoren gäller från (FR-048). Texten kommer med T087."""
+    """Bokningsvillkoren (FR-048): texten, som är begränsad rik text, datumet villkoren
+    gäller från och datumet texten senast ändrades. Texten är obligatorisk, och källan
+    kontrollerar den först, eftersom den är det redigeraren oftast har glömt."""
 
+    text: Text
     galler_fran: date
+    uppdaterad: date
 
 
 @dataclass(frozen=True)

@@ -1,5 +1,4 @@
 {% extends "bas.html.j2" %}
-{% block strukturerad_data %}{% include "delar/strukturerad_data.html.j2" %}{% endblock %}
 {% block innehall %}
 {% include "delar/hero.html.j2" %}
 
@@ -11,7 +10,7 @@
     {% for fraga in fragor %}
     <details class="dp-faq__item">
       <summary class="dp-faq__q">{{ fraga.fraga }}</summary>
-      <div class="dp-faq__a"><p>{{ fraga.svar }}</p></div>
+      <div class="dp-faq__a">{{ fraga.svar | rik_text | safe }}</div>
     </details>
     {% endfor %}
   </div>

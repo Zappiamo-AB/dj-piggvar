@@ -15,8 +15,11 @@ from djpiggvar.innehall import Bild, Tillvalstext
 from djpiggvar.prissattning import Eventtypregler, Prisregler, Tillval
 from djpiggvar.webbplats.tillampning.meta import Meta
 from djpiggvar.webbplats.tillampning.prisvisning import Prisvisning
+from djpiggvar.webbplats.tillampning.strukturerad_data import Pris
 
 SOKVAG = "/pris-och-boka/"
+SID_ID = "pris-och-boka"
+EXTRA_TIMME_TEXT_ID = "prisrader.extra_timme"
 MALL = "sidor/pris-och-boka.html.j2"
 ALLMANT = "_"
 """Nyckeln för ett fel som inte hör till ett fält (contracts/api.openapi.yaml, Valideringsfel)."""
@@ -71,23 +74,48 @@ class Sidunderlag:
     tillvalstexter: Mapping[str, Tillvalstext] = field(default_factory=dict)
 
 
+def meta(sprak: Sprakfil) -> Meta:
+    return Meta(sprak.text("pris_och_boka.titel"), sprak.text("pris_och_boka.beskrivning"), SOKVAG)
+
+
 def rendera(miljo: Environment, underlag: Sidunderlag, lage: Kalkylatorlage) -> str:
-    regler, sprak, texter = underlag.regler, underlag.sprak, underlag.tillvalstexter
+    """Sidan som API:t svarar med, utan datum och strukturerad data."""
     return miljo.get_template(MALL).render(
-        meta=Meta(
-            sprak.text("pris_och_boka.titel"), sprak.text("pris_och_boka.beskrivning"), SOKVAG
-        ),
-        eventtyper=regler.eventtyper,
-        utan_tillval=" ".join(e.eventtyp for e in regler.eventtypregler if not e.med_tillval),
-        timmar=regler.timmar,
-        tillval=[
+        meta=meta(underlag.sprak), senast_uppdaterad=None, **sidans_varden(underlag, lage)
+    )
+
+
+def sidans_varden(underlag: Sidunderlag, lage: Kalkylatorlage) -> dict[str, object]:
+    """Mallens värden utom `meta` och datumet, som bygget och API:t sätter var för sig."""
+    regler, sprak, texter = underlag.regler, underlag.sprak, underlag.tillvalstexter
+    return {
+        "eventtyper": regler.eventtyper,
+        "utan_tillval": " ".join(e.eventtyp for e in regler.eventtypregler if not e.med_tillval),
+        "timmar": regler.timmar,
+        "tillval": [
             _tillvalsrad(tillval, regler, sprak, texter.get(tillval.id))
             for tillval in regler.tillval
         ],
-        prismodell=_prismodell(regler, sprak),
-        lage=lage,
-        senast_uppdaterad=None,
-    )
+        "prismodell": prismodell(regler, sprak),
+        "lage": lage,
+    }
+
+
+def priser(regler: Prisregler, sprak: Sprakfil) -> list[Pris]:
+    """Grundpaketet, en extra timme och tillvalen med pris, inklusive moms, med radernas text
+    från prisförslaget. För den strukturerade datan (research R12)."""
+    grundpaket = sprak.text(regler.grundpaket.text_id, timmar=regler.grundpaket.ingaende_timmar)
+    extra_timme = sprak.text(EXTRA_TIMME_TEXT_ID, antal=1)
+    lista = [
+        Pris(grundpaket, regler.inkl_moms(regler.grundpaket.pris)),
+        Pris(extra_timme, regler.inkl_moms(regler.timmar.pris_per_extra_timme)),
+    ]
+    lista += [
+        Pris(sprak.text(_namn_id(tillval)), regler.inkl_moms(tillval.pris))
+        for tillval in regler.tillval
+        if tillval.pris is not None
+    ]
+    return lista
 
 
 def _tillvalsrad(
@@ -111,33 +139,33 @@ def _tillvalsrad(
     )
 
 
-def _prismodell(regler: Prisregler, sprak: Sprakfil) -> dict[str, object]:
+def prismodell(regler: Prisregler, sprak: Sprakfil) -> "Prismodell":
     """Prismodellen i klartext med beloppen från prisreglerna (FR-022)."""
 
     def pris(belopp: int | None) -> str:
         return _kronor(regler, belopp)
 
-    return {
-        "grundpaket": sprak.text(
+    return Prismodell(
+        grundpaket=sprak.text(
             "prismodell.grundpaket",
             pris=pris(regler.grundpaket.pris),
             timmar=regler.grundpaket.ingaende_timmar,
         ),
-        "extra_timme": sprak.text(
+        extra_timme=sprak.text(
             "prismodell.extra_timme",
             pris=pris(regler.timmar.pris_per_extra_timme),
             min=regler.timmar.min,
             max=regler.timmar.max,
         ),
-        "moms": sprak.text("prismodell.moms", procent=regler.momssats_procent),
-        "omraden": [
+        moms=sprak.text("prismodell.moms", procent=regler.momssats_procent),
+        omraden=[
             sprak.text(
                 f"prismodell.zon_{zon.id}", pris=pris(zon.pris), frakt=pris(zon.pris_med_utrustning)
             )
             for zon in regler.zoner
         ],
-        "eventtyper": [_eventtypens_villkor(e, regler, sprak) for e in regler.eventtypregler],
-    }
+        eventtyper=[_eventtypens_villkor(e, regler, sprak) for e in regler.eventtypregler],
+    )
 
 
 @dataclass(frozen=True)
@@ -147,6 +175,17 @@ class Eventtypvillkor:
     grundpaket: str
     omraden: str
     zoner: list[str]
+
+
+@dataclass(frozen=True)
+class Prismodell:
+    """Prismodellen i klartext: på Pris och boka och i `llms.txt`."""
+
+    grundpaket: str
+    extra_timme: str
+    moms: str
+    omraden: list[str]
+    eventtyper: list[Eventtypvillkor]
 
 
 def _eventtypens_villkor(
