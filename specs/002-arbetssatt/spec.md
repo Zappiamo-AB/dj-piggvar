@@ -78,7 +78,8 @@ granskningsunderlaget (research R49), och från revision 9 scenario 3 för små 
 3. **Given** att en PR bara ändrar en kort text i sidhuvudet på en lång sida i mobilens
    bredd, så att färre än 0,05 % av sidans pixlar ändras men fler än 50, **When**
    granskningsunderlaget publiceras, **Then** räknas sidan som ändrad, och kommentaren har
-   skärmbilderna före och efter för den (T349, research R56).
+   skärmbilderna före och efter för den och säger hur många pixlar som har ändrats, i stället
+   för andelen av sidan (T349, research R56).
 
 ### User Story 2 - Autonoma sessioner och subagenter (Priority: P2)
 
