@@ -17,6 +17,7 @@ Testerna i `tests/sajt/` kontrollerar varje punkt mot den byggda katalogen `dist
 | Privatfest | `/privatfest/` | `Service` |
 | Linköping och Östergötland (research R54 punkt 10) | `/dj-linkoping-och-ostergotland/` | `Service` med `areaServed` och `offers` |
 | Göteborgsregionen | `/dj-goteborg/` | `Service` med `areaServed` och `offers` |
+| Utrustning (revision 16) | `/utrustning/` | `Service` med `offers` |
 | Bokningsvillkor (revision 2) | `/bokningsvillkor/` | – |
 | Om oss och våra DJ:ar | `/om-oss/` | `AboutPage` med en lista av `Person` |
 | En sida per DJ (revision 2) | `/dj/<slug>/` | `ProfilePage` med `Person` (research R12) |

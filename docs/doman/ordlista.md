@@ -56,6 +56,8 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | Begränsad | `Begransad` | Förfrågningar | Utfall | En begränsning stoppade inskicket (`overskriden_regel`). Inget sparas (FR-018) |
 | Pris ändrat | `PrisAndrat`, `pris_andrat` | Förfrågningar | Utfall | Det omräknade priset skiljer sig från det visade. Har det nya prisförslaget. Inget sparas (research R10) |
 | Tack-sidan | `tack` | Webbplats | Sida | Bekräftelsen med referensnumret som API:t visar efter en förfrågan utan JavaScript. `noindex`. Vid honeypot visas den med en nyskapad referens som inte sparas (US2-7) |
+| Utrustning | `utrustning` | Webbplats | Sida | Sidan `/utrustning/` som beskriver grundpaketet och varje tillval med text, foto och pris inklusive moms, i kalkylatorns ordning (US3-13, FR-050, research R55) |
+| Prisavsnitt | `prisavsnitt` | Webbplats | Gränssnitt | Prismodellen och serviceområdet i klartext på startsidan och Pris och boka, med beloppen och klubbens villkor från prisreglerna (FR-022) |
 | Eventtypsida | `eventtyp`, `eventtypssidor` | Webbplats | Sida | En sida per eventtyp, till exempel `/brollop/`, med egen text och en länk till kalkylatorn med eventtypen förvald. Adressen är fast i koden (US3-4) |
 | Menyknapp | `dp-menu`, `navigation.meny` | Webbplats | Gränssnitt | Knappen "Meny" i sidhuvudet som visar huvudmenyn på en skärm smalare än 720 px, även utan JavaScript. Knappen till prisräknaren syns hela tiden (US3-12) |
 | Sidan för möjlig dubblett | `mojlig_dubblett` | Webbplats | Sida | Frågan om möjlig dubblett utan JavaScript, med den första förfrågans referensnummer och tid. Knappen ja skickar formuläret igen med `skicka_igen`. `noindex` (FR-056, T219) |
@@ -66,6 +68,9 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | Sida | `Sida` | Innehåll | Värdeobjekt | Redaktionellt innehåll för en fast sida |
 | Eventtyp | `Eventtyp` | Innehåll, Prissättning | Värdeobjekt | Bröllop, företagsfest, födelsedag, student, klubb eller privatfest. Samma id i båda kontexterna. I Innehåll är det också eventtypsidans dokument: sidans fält plus `kort_text`, som visas i listor och i `llms.txt` |
 | Område | `Omrade` | Innehåll | Värdeobjekt | Redaktionellt innehåll för en områdessida, kopplad till en resezon |
+| Fakta | `Fakta` | Innehåll | Värdeobjekt | Verifierbara uppgifter om verksamheten: högst fyra siffror och kunder som har godkänt att logotypen visas. Bara verkliga uppgifter. Avsnittet visas inte utan innehåll (FR-051, research R55) |
+| Siffra | `Siffra` | Innehåll | Värdeobjekt | En verklig siffra i fakta, med värde och etikett, till exempel "120" och "bröllop sedan 2015" (FR-051) |
+| Kund | `Kund` | Innehåll | Värdeobjekt | En kund i fakta med namn och logotyp. Bygget stoppas om kunden inte har godkänt att logotypen visas (`tillstand`, FR-051) |
 | Områdessida | `omrade` | Webbplats | Sida | Sidan för ett område, till exempel `/dj-linkoping-och-ostergotland/`, med egen text på minst 250 ord, resekostnaden och ett prisexempel inklusive moms från prisreglerna (FR-046) |
 | Begränsad rik text | `rik_text` | Webbplats | Värdeobjekt | Redaktionell text med bara stycken, fetstil, länkar och punktlistor (`contracts/innehallsmodell.md`). Bygget skriver ut texten på nytt och stoppas av allt annat |
 | Bokningsvillkor | `Bokningsvillkor` | Innehåll | Värdeobjekt | Villkoren för en bokning, med texten och datumet de gäller från (`galler_fran`), som också står i bekräftelsemejlet (FR-048) |

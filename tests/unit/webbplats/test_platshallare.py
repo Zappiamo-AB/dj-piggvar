@@ -157,6 +157,17 @@ def test_platshallare_med_fel_form_stoppar_bygget(
         _fyll_i(f"Det kostar {fel_form}.", regler, sprak)
 
 
+@pytest.mark.parametrize("fel_form", ["{Pirs:x}", "{pirs :x}", "{PIRS:grundpaket}", "{ pirs:x}"])
+def test_okand_sort_med_fel_form_stoppar_bygget(
+    regler: Prisregler, sprak: Sprakfil, fel_form: str
+) -> None:
+    """En okänd sort med versaler eller mellanslag har inte formen `{<sort>:<namn>}` och ska
+    inte publiceras som rå text, lika lite som en känd sort med fel form (T342,
+    contracts/innehallsmodell.md, avsnittet `fraga`)."""
+    with pytest.raises(FelIInnehall, match=re.escape(fel_form.removesuffix("}"))):
+        _fyll_i(f"Det kostar {fel_form}.", regler, sprak)
+
+
 # --- Svarstiden och F-skatten (T339, FR-049, contracts/innehallsmodell.md) ---------------------
 
 

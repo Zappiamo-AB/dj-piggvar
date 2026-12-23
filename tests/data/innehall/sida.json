@@ -105,6 +105,34 @@
     ]
   },
   {
+    "id": "utrustning",
+    "uppdaterad": "2026-12-24",
+    "titel": {
+      "sv": "Utrustning: ljud, ljus och tillval | DJ Piggvar"
+    },
+    "beskrivning": {
+      "sv": "Vad som ingår i grundpaketet och vilka tillval som finns: toppar, baslåda, ljus, mikrofon och mer, med priser inklusive moms."
+    },
+    "rubrik": {
+      "sv": "Utrustning"
+    },
+    "ingress": {
+      "sv": "Grundpaketet har DJ och DJ-bänk. Ljud, ljus och annat lägger ni till efter lokalen och festen, och priset ser ni direkt i prisräknaren."
+    },
+    "sektioner": [
+      {
+        "rubrik": {
+          "sv": "Välj efter lokalen"
+        },
+        "stycken": [
+          {
+            "sv": "Har lokalen inget eget ljud väljer ni toppar, och till ett stort dansgolv också en baslåda. Ljus gör dansgolvet till en egen plats i rummet, och ska det hållas tal passar en trådlös mikrofon. Är ni osäkra på vad lokalen behöver kan ni skriva det i förfrågan, så hjälper vi till."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "vanliga-fragor",
     "uppdaterad": "2026-12-22",
     "titel": {

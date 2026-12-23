@@ -19,7 +19,7 @@ Bevis = Callable[[Page, str], None]
 MENYKNAPPEN = "Meny"  # navigation.meny i content/sv/ui.toml
 HUVUDMENYN = "Huvudmeny"  # navigation.etikett
 PRISRAKNAREN = "Räkna ut pris"  # navigation.knapp
-LANKARNA_I_HUVUDMENYN = ["Pris och boka", "Om oss", "Vanliga frågor", "Kontakt"]
+LANKARNA_I_HUVUDMENYN = ["Pris och boka", "Utrustning", "Om oss", "Vanliga frågor", "Kontakt"]
 BREDDER = [320, 390]
 BRED_SKARM: ViewportSize = {"width": 1280, "height": 800}
 

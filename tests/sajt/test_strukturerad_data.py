@@ -46,10 +46,13 @@ OMRADEN = {
 START = "/"
 PRIS_OCH_BOKA = "/pris-och-boka/"
 KONTAKT = "/kontakt/"
+UTRUSTNING = "/utrustning/"
+"""Sidan Utrustning (spec revision 16, research R55)."""
 UTOM_START = [
     PRIS_OCH_BOKA,
     *EVENTTYPSIDOR.values(),
     *OMRADEN.values(),
+    UTRUSTNING,
     "/bokningsvillkor/",
     "/om-oss/",
     "/vanliga-fragor/",
@@ -98,6 +101,8 @@ FORETAGSUPPGIFTER = [
 PRISER_PA_PRIS_OCH_BOKA = [4000, 1000, 1250, 625]
 """Grundpaketet 4 000 kr, en extra timme 1 000 kr, toppar 1 250 kr och baslåda 625 kr,
 inklusive moms (US1-1, US1-2)."""
+PRISER_PA_UTRUSTNING = [4000, 1250, 625]
+"""Grundpaketet 4 000 kr, toppar 1 250 kr och baslåda 625 kr, inklusive moms (US1-1, US1-2)."""
 OMDOMEN = {"Review", "AggregateRating", "review", "aggregateRating"}
 
 
@@ -270,13 +275,22 @@ def test_us3_s2_pris_och_boka_har_en_tjanst_med_priserna(html_sidor: dict[str, s
     assert set(PRISER_PA_PRIS_OCH_BOKA) <= _priser(html_sidor, PRIS_OCH_BOKA)
 
 
+@pytest.mark.scenario("001", "us3_s2")
+def test_us3_s2_utrustning_har_en_tjanst_med_priserna(html_sidor: dict[str, str]) -> None:
+    """`Service` med `offers` (contracts/sajt.md, research R12)."""
+    tjanster = _av_typ(html_sidor, UTRUSTNING, "Service")
+
+    assert [t for t in tjanster if t.get("offers")] != []
+    assert set(PRISER_PA_UTRUSTNING) <= _priser(html_sidor, UTRUSTNING)
+
+
 def _i_kronor_inklusive_moms(specifikation: dict[str, Any]) -> bool:
     valuta = specifikation.get("priceCurrency")
     return valuta == "SEK" and specifikation.get("valueAddedTaxIncluded") is True
 
 
 @pytest.mark.scenario("001", "us3_s2")
-@pytest.mark.parametrize("adress", [PRIS_OCH_BOKA, *OMRADEN.values()])
+@pytest.mark.parametrize("adress", [PRIS_OCH_BOKA, UTRUSTNING, *OMRADEN.values()])
 def test_us3_s2_priserna_ar_i_kronor_inklusive_moms(
     adress: str, html_sidor: dict[str, str]
 ) -> None:
