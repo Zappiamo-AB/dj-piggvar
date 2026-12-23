@@ -5,7 +5,9 @@ punktlistor (`<ul>` och `<li>`). Inga rubriker och inga inbäddningar. Texten to
 ut på nytt, så att bara de tillåtna taggarna kommer med och all annan text skrivs som text.
 En annan tagg, ett annat attribut eller en länk som inte går till sajten, `https` eller
 `mailto` stoppar bygget, eftersom skrivningar via API:t inte valideras i Studio (research R31).
-En text utan stycken och listor blir ett stycke. Mallen skriver ut resultatet med `safe`,
+Varje tagg måste stängas, i omvänd ordning mot hur den öppnades, och en länk som börjar
+med `//` går till en annan värd och stoppar bygget. En text utan stycken och listor blir ett
+stycke. Mallen skriver ut resultatet med `safe`,
 eftersom det redan är säker HTML.
 """
 
@@ -17,6 +19,8 @@ from djpiggvar.innehall import FelIInnehall
 TILLATNA_TAGGAR = frozenset({"p", "strong", "a", "ul", "li"})
 BLOCKTAGGAR = frozenset({"p", "ul"})
 TILLATNA_LANKAR = ("/", "https://", "mailto:")
+ANNAN_VARD = "//"
+"""En länk som börjar så går till en annan värd, inte till sajten."""
 BORJAN_I_FELET = 40
 """Så många tecken av texten som felet visar, så att redigeraren hittar den."""
 
@@ -26,6 +30,7 @@ def som_html(text: str) -> str:
     tolk = _Tolk(text)
     tolk.feed(text)
     tolk.close()
+    tolk.kontrollera_att_allt_ar_stangt()
     html = "".join(tolk.delar)
     if not tolk.har_block:
         html = f"<p>{html}</p>"
@@ -40,9 +45,15 @@ class _Tolk(HTMLParser):
         self.text = text
         self.delar: list[str] = []
         self.har_block = False
+        self.oppna: list[str] = []
+
+    def kontrollera_att_allt_ar_stangt(self) -> None:
+        if self.oppna:
+            raise self._fel(f"taggen <{self.oppna[-1]}>, som inte stängs")
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         self._kontrollera_taggen(tag)
+        self.oppna.append(tag)
         self.har_block = self.har_block or tag in BLOCKTAGGAR
         if tag == "a":
             self.delar.append(f'<a href="{escape(self._lankens_mal(attrs))}">')
@@ -52,6 +63,8 @@ class _Tolk(HTMLParser):
 
     def handle_endtag(self, tag: str) -> None:
         self._kontrollera_taggen(tag)
+        if not self.oppna or self.oppna.pop() != tag:
+            raise self._fel(f"sluttaggen </{tag}>, som inte stänger den senast öppnade taggen")
         self.delar.append(f"</{tag}>")
 
     def handle_data(self, data: str) -> None:
@@ -68,7 +81,8 @@ class _Tolk(HTMLParser):
     def _lankens_mal(self, attrs: list[tuple[str, str | None]]) -> str:
         """Länkens `href`. Andra attribut och andra mål än de tillåtna stoppar bygget."""
         mal = dict(attrs).get("href") or ""
-        if [namn for namn, _ in attrs] != ["href"] or not mal.startswith(TILLATNA_LANKAR):
+        har_bara_href = [namn for namn, _ in attrs] == ["href"]
+        if not har_bara_href or mal.startswith(ANNAN_VARD) or not mal.startswith(TILLATNA_LANKAR):
             raise self._fel("en länk som bara får ha href till sajten, https eller mailto")
         return mal
 
