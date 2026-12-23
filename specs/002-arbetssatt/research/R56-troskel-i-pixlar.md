@@ -32,7 +32,8 @@ vara för att synas.
    pixlar)", i stället för andelen. Med andelen stod en sida med en kort ändring som "ändrad,
    0.0%", och då ser den som granskar samma motsägelse som i #177 (förgranskningen av #186,
    förslag 1, ägarens beslut 2026-12-23). När bildernas storlek skiljer sig räknas inga
-   pixlar, och kommentaren säger "(ändrad, ny storlek)".
+   pixlar, och kommentaren säger "(ändrad, ny storlek)". En ny eller borttagen sida har ingen
+   bild att jämföra med och står som "(ny)" eller "(borttagen)", utan tal.
 
 **Risk**: Skiftar renderingen i CI några pixlar mellan körningarna räknas sidan som ändrad.
 Det ger en bild för mycket i underlaget, inget som går sönder.
