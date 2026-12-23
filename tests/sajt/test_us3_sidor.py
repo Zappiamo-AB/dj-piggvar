@@ -415,6 +415,10 @@ VILLKOR_I_R54 = ["14 dagar", "50 %", "30 dagar"]
 """Ägarens beslut i research R54 punkt 2: avbokning utan kostnad till 14 dagar före eventet,
 50 % av det överenskomna priset vid senare avbokning och 30 dagars betalningstid."""
 IMY = 'href="https://www.imy.se'
+BOKNINGSVILLKOREN_GALLER_FRAN = date(2026, 12, 23)
+"""Stycket om musiklicenser är ett nytt villkor, så villkoren gäller från dagen då ägaren
+godkände dem (research R54 punkt 11)."""
+META_BESKRIVNING = re.compile(r'<meta\s+name="description"\s+content="([^"]*)"')
 SIDOR_MED_PRISER = {PRIS_OCH_BOKA, VANLIGA_FRAGOR, *OMRADEN.values()}
 """Sidor med priser från prisreglerna, som dateras med det senaste av dokumentets datum och
 prisreglernas senaste ändring (research R26, R54 punkt 5)."""
@@ -610,6 +614,27 @@ def test_fr_048_bokningsvillkor_visar_datumet_villkoren_galler_fran(
 
     assert "gäller från" in sida.lower()
     assert [form for form in _datumets_former(galler_fran) if form in sida] != []
+
+
+def test_fr_048_bokningsvillkoren_galler_fran_2026_12_23(html_sidor: dict[str, str]) -> None:
+    sida = _huvudtext(html_sidor, BOKNINGSVILLKOR)
+
+    assert datum(BOKNINGSVILLKOREN_GALLER_FRAN) in sida
+
+
+def _meta_beskrivning(sida: str) -> str:
+    """Innehållet i sidans `<meta name="description">`, tomt om den saknas."""
+    traff = META_BESKRIVNING.search(sida)
+    return html.unescape(traff.group(1)) if traff else ""
+
+
+def test_fr_048_bokningsvillkorens_metabeskrivning_namner_musiklicenser(
+    html_sidor: dict[str, str],
+) -> None:
+    """Sökresultatet visar att villkoren tar upp musiklicenser (FR-048, research R54 punkt 9)."""
+    beskrivning = _meta_beskrivning(html_sidor[_fil(BOKNINGSVILLKOR)])
+
+    assert "musiklicens" in beskrivning.lower()
 
 
 def _svarets_html(html_sidor: dict[str, str], fraga: str) -> str:

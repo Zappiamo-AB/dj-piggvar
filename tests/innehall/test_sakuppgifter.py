@@ -12,6 +12,8 @@ också Om oss (research R54 punkt 10)."""
 
 
 def _ogonblicksbildens_filer() -> list[Path]:
+    """Filerna i ögonblicksbilden (tests/data/innehall/*.json). Testet läser bara dem, inte
+    content/sv/ui.toml eller mallarna."""
     return sorted(DATA.glob("*.json"))
 
 
