@@ -66,3 +66,19 @@ och cachningen av CSS och JavaScript (T260). Besluten är ägarens (2026-12-23).
    Vilka privata fester som slipper licens framgår inte entydigt av källorna. Texten säger därför
    inte att en privat fest är undantagen. Den hänvisar i stället till Stim och SAMI. Den
    juridiska granskningen före lanseringen (punkt 3) omfattar också den här texten.
+10. **Två områdessidor i stället för fyra** (ägarens beslut 2026-12-23, efter textgranskningen i
+    #182). DJ Piggvar har sin hemvist i Linköping och spelar i hela Östergötland, och därför
+    räcker en sida, "DJ i Linköping och Östergötland" på `/dj-linkoping-och-ostergotland/`. Ordet
+    Linköping står i slug:en så att sidan hittas för "DJ Linköping". Sidorna för Linköping och
+    Norrköping utgår, och de var aldrig publicerade. Sidan för Göteborgsregionen, `/dj-goteborg/`,
+    är kvar. Prisexemplet visar att resan i Linköping ingår och vad resan till övriga Östergötland
+    kostar (zonen `ostergotland` med undantaget `linkoping`, punkt 8). Startsidan och sidfoten länkar
+    till båda sidorna. Ägaren rättade också sakuppgifter i texterna:
+    - DJ-bänken har inga egna högtalare. Grundpaketet är DJ och DJ-bänk, utom för klubb.
+    - Toppar och baslåda räcker för upp till 150 gäster. Blir gästerna fler hyrs mer
+      ljudutrustning in efter överenskommelse.
+    - DJ Piggvar spelar på alla födelsedagsfester, inte bara 40- och 50-årsfester. Det gäller
+      också Om oss.
+    - Texten säger att DJ Piggvar har bra koll på Linköpings nöjesliv ur ett discoperspektiv, inte
+      att vi känner alla festlokaler.
+    Ägaren har godkänt texterna för de två områdessidorna så som de stod i dialogen 2026-12-23.

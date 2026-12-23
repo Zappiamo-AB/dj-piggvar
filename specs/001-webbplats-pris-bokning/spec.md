@@ -221,7 +221,7 @@ data och prestandamätning, och kontrollera att `llms.txt` och sitemap listar al
 5. **Given** vilken sida som helst, **When** besökaren läser sidfoten, **Then** framgår att DJ
    Piggvar drivs av Zappiamo AB, med organisationsnummer och en länk till Kontakt, där alla
    företags- och faktureringsuppgifter finns.
-6. **Given** sidan för ett område (till exempel Norrköping), **When** den läses, **Then** visar
+6. **Given** sidan för ett område (till exempel Linköping och Östergötland), **When** den läses, **Then** visar
    den resekostnaden till området, ett prisexempel inklusive moms som stämmer med kalkylatorn,
    och text och omdömen som gäller området.
 7. **Given** sidan Vanliga frågor, **When** den läses, **Then** besvaras varje ämne i FR-047.
@@ -520,12 +520,14 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
 
 **Lokal synlighet och förtroende** *(ny i revision 2, från [benchmark.md](./benchmark.md))*
 
-- **FR-046**: Sajten MÅSTE ha en sida per område där DJ Piggvar har pris: Linköping,
-  Norrköping, Östergötland och Göteborgsregionen. Varje sida MÅSTE ha egen text, resekostnaden
+- **FR-046**: Sajten MÅSTE ha en sida per område där DJ Piggvar har pris: Linköping och
+  Östergötland (en sida, eftersom DJ Piggvar har sin hemvist i Linköping och spelar i hela länet)
+  och Göteborgsregionen. *(Ändrat 2026-12-23, ägarens beslut och research R54 punkt 10: Linköping
+  och Norrköping får inga egna sidor.)* Varje sida MÅSTE ha egen text, resekostnaden
   till området och minst ett prisexempel inklusive moms, båda genererade från prisreglerna,
   samt omdömen från området om sådana finns och en länk till kalkylatorn. Sidor för enskilda
-  kommuner utan eget innehåll MÅSTE inte skapas. Sidfoten länkar bara till Östergötland och
-  Göteborgsregionen, eftersom Linköping och Norrköping ingår i Östergötland. *(Ändrat 2026-12-13.)*
+  kommuner utan eget innehåll MÅSTE inte skapas. Sidfoten länkar till båda områdessidorna.
+  *(Ändrat 2026-12-13 och 2026-12-23.)*
 - **FR-047**: Vanliga frågor MÅSTE minst besvara: vad grundpaketet och varje tillval innehåller,
   när utrustningen ställs upp och tas ner och vad som behövs på plats, speltid och förlängning,
   musikönskemål och låtar som inte ska spelas, om ett förmöte ingår, hur långt i förväg man bör

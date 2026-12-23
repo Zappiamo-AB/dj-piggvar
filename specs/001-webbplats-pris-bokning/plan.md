@@ -85,7 +85,7 @@ part innan besökaren väljer det. Personuppgifter i EU. Förfrågningar raderas
 eventet och lagras aldrig i CMS:et. Under 50 kr per månad inklusive CMS. Inga hemligheter i repot.
 
 **Scale/Scope**: Cirka 1 000 besök, 50 förfrågningar och under 10 redigerare per månad. 17 fasta
-sidor (varav fyra områdessidor) plus en per DJ, 2 API-endpoints, 2 Lambda-funktioner, 11 dokumenttyper i CMS:et och cirka
+sidor (varav två områdessidor, research R54 punkt 10) plus en per DJ, 2 API-endpoints, 2 Lambda-funktioner, 11 dokumenttyper i CMS:et och cirka
 19 000 postnummer.
 
 Inga "NEEDS CLARIFICATION" återstår. Två uppgifter om Sanity ska kontrolleras mot leverantören

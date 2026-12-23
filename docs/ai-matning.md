@@ -15,7 +15,7 @@ första mätningen görs i T138, när sajten är i produktion.
    - **Nämns**: `ja` om DJ Piggvar nämns i svaret, annars `nej`.
    - **Pris**: `rätt` om priset stämmer med prisreglerna, `fel` om det inte stämmer (skriv vad
      som sades under "Noteringar"), `–` om inget pris för DJ Piggvar nämns.
-   - **Källor**: de webbplatser som citeras, till exempel `djpiggvar.zappiamo.se/dj-linkoping/`
+   - **Källor**: de webbplatser som citeras, till exempel `djpiggvar.zappiamo.se/dj-linkoping-och-ostergotland/`
      eller `eventzone.se`. Skriv `–` om inga källor visas.
 4. Räkna ut summan: andel svar där DJ Piggvar nämns (av 40), och antal felaktiga priser.
 
