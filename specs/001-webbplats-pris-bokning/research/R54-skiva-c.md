@@ -44,6 +44,48 @@ och cachningen av CSS och JavaScript (T260). Besluten är ägarens (2026-12-23).
    `bokningsvillkor`, som får fältet `text` enligt kontraktet. 404-sidan dateras inte och
    finns inte i sitemap.
 8. **Utanför skivan.** `fakta` (FR-051), startsidans prisavsnitt och fakta, och DJ-sidorna
-   (US4) ingår inte. Startsidan länkar däremot till de fyra områdessidorna
+   (US4) ingår inte. Startsidan länkar däremot till områdessidorna (två sedan punkt 10)
    (`contracts/sajt.md`, *Områdessidor*). Prisexemplet på en områdessida räknas med de
    allmänna reglerna (inte klubbens) och områdets zon i prisreglerna.
+9. **Musiklicenser i bokningsvillkoren** (ägarens beslut 2026-12-23, efter förgranskningen och
+   agentgranskningen av #182). Kunden, eller den som kunden hyr lokalen av, ansvarar för och betalar
+   de musiklicenser som behövs. DJ Piggvars pris omfattar dem inte. Källor, lästa 2026-12-23:
+   - Stim, *Vem är ansvarig arrangör för ett evenemang?*
+     (https://www.stim.se/kund/live-och-scenkonst/anordna-liveevenemang/ansvarig-arrangor).
+     Ansvarig arrangör ska skaffa licensen. Vid ett entréfritt evenemang är det "den som står för
+     merparten av kostnaderna". Lokalägaren "kan hållas ansvarig för musikanvändningen" om
+     hyresgästen inte skaffar tillstånd. Därför nämner texten också den som kunden hyr lokalen av.
+   - Stim, *Musik i event* (https://www.stim.se/om-oss/villkor-och-avtal/licensvillkor/event):
+     när en DJ spelar eller det är dans behövs licensen för diskotek och bar-DJ.
+   - SAMI, *Varför ska man betala?*
+     (https://www.sami.se/sv/musik-i-verksamhet/spela-musik/varfoer-ska-man-betala): den som spelar
+     inspelad musik för kunder, gäster eller anställda betalar musikavgift till SAMI, som
+     samarbetar med Ifpi Sverige.
+   - Upphovsrättslagen (1960:729) 2 § fjärde stycket (https://lagen.nu/1960:729): framföranden som
+     anordnas i förvärvsverksamhet för en större sluten krets räknas som offentliga.
+   Vilka privata fester som slipper licens framgår inte entydigt av källorna. Texten säger därför
+   inte att en privat fest är undantagen. Den hänvisar i stället till Stim och SAMI. Den
+   juridiska granskningen före lanseringen (punkt 3) omfattar också den här texten.
+10. **Två områdessidor i stället för fyra** (ägarens beslut 2026-12-23, efter textgranskningen i
+    #182). DJ Piggvar har sin hemvist i Linköping och spelar i hela Östergötland, och därför
+    räcker en sida, "DJ i Linköping och Östergötland" på `/dj-linkoping-och-ostergotland/`. Ordet
+    Linköping står i slug:en så att sidan hittas för "DJ Linköping". Sidorna `/dj-linkoping/`,
+    `/dj-norrkoping/` och `/dj-ostergotland/` utgår. De var publicerade några timmar
+    2026-12-23, efter mergen av #182, och ger 404 efter nästa driftsättning (`s3 sync --delete`).
+    404 räcker, och ingen omdirigering behövs (ägarens beslut 2026-12-23), eftersom sajten är ny
+    och sidorna inte har hunnit få länkar utifrån. Sidan för Göteborgsregionen, `/dj-goteborg/`,
+    är kvar. Prisexemplet visar att resan i Linköping ingår och vad resan till övriga Östergötland
+    kostar (zonen `ostergotland` med undantaget `linkoping`, punkt 8). Startsidan och sidfoten länkar
+    till båda sidorna. Ägaren rättade också sakuppgifter i texterna:
+    - DJ-bänken har inga egna högtalare. Grundpaketet är DJ och DJ-bänk, utom för klubb.
+    - Toppar och baslåda räcker för upp till 150 gäster. Blir gästerna fler hyrs mer
+      ljudutrustning in efter överenskommelse.
+    - DJ Piggvar spelar på alla födelsedagsfester, inte bara 40- och 50-årsfester. Det gäller
+      också Om oss.
+    - Texten säger att DJ Piggvar har bra koll på Linköpings nöjesliv ur ett discoperspektiv, inte
+      att vi känner alla festlokaler.
+    Ägaren har godkänt texterna för de två områdessidorna så som de stod i dialogen 2026-12-23.
+11. **Bokningsvillkoren gäller från 2026-12-23** (förgranskningen av #189). Stycket om
+    musiklicenser (punkt 9) är ett nytt villkor, och därför ändras `galler_fran` från 2026-11-02 till
+    2026-12-23. Det är dagen då ägaren godkände villkoren. Då kan en kund se att villkoren i
+    bekräftelsemejlet har ändrats.

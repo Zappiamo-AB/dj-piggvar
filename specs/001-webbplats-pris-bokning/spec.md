@@ -36,6 +36,7 @@ DJ-verksamhet."
 | 12 | 2026-12-21 | Ägarens beslut i issue #18: DJ till klubb har inga tillval, eftersom klubben har egen utrustning. Grundpaketet för klubb är DJ och 4 timmars spelning utan DJ-bänk för samma pris, och resan kostar 500 kr exkl. moms utanför Linköpings, Göteborgs och Mölndals kommun inom prisområdena (ändrade FR-002, FR-003, FR-006, FR-007 och FR-022, ny FR-060, US1-14–US1-18 och US2-16). Besluten står i research R52 |
 | 13 | 2026-12-22 | Ägarens beslut i dialogen om skiva B (T335, T336, T338): Vanliga frågor besvarar också gästernas önskelåtar, ljus och ljud och hur DJ:n läser av publiken (ändrad FR-047, benchmark mot partystockholm.se). Platshållaren `{pris:timmar}` ger grundpaketets timmar, och ett tillval utan pris ger texten för pris på förfrågan, med liten bokstav mitt i meningen (FR-032, research R26) |
 | 14 | 2026-12-22 | Ägarens beslut i dialogen om T142: på en skärm smalare än 720 px ligger huvudmenyn bakom en menyknapp som fungerar utan JavaScript, och knappen till prisräknaren syns hela tiden (ny US3-12). Menyknappens text är "Meny" |
+| 15 | 2026-12-23 | Ägarens beslut efter textgranskningen av #182 (research R54 punkt 9–11): Bokningsvillkor tar upp musiklicenser från Stim och SAMI, som kunden eller den som kunden hyr lokalen av ansvarar för och betalar (ändrad FR-048). Områdessidorna blir två, Linköping och Östergötland på en sida och Göteborgsregionen (ändrad FR-046 och US3-6) |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -222,7 +223,7 @@ data och prestandamätning, och kontrollera att `llms.txt` och sitemap listar al
 5. **Given** vilken sida som helst, **When** besökaren läser sidfoten, **Then** framgår att DJ
    Piggvar drivs av Zappiamo AB, med organisationsnummer och en länk till Kontakt, där alla
    företags- och faktureringsuppgifter finns.
-6. **Given** sidan för ett område (till exempel Norrköping), **When** den läses, **Then** visar
+6. **Given** sidan för ett område (till exempel Linköping och Östergötland), **When** den läses, **Then** visar
    den resekostnaden till området, ett prisexempel inklusive moms som stämmer med kalkylatorn,
    och text och omdömen som gäller området.
 7. **Given** sidan Vanliga frågor, **When** den läses, **Then** besvaras varje ämne i FR-047.
@@ -524,12 +525,14 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
 
 **Lokal synlighet och förtroende** *(ny i revision 2, från [benchmark.md](./benchmark.md))*
 
-- **FR-046**: Sajten MÅSTE ha en sida per område där DJ Piggvar har pris: Linköping,
-  Norrköping, Östergötland och Göteborgsregionen. Varje sida MÅSTE ha egen text, resekostnaden
+- **FR-046**: Sajten MÅSTE ha en sida per område där DJ Piggvar har pris: Linköping och
+  Östergötland (en sida, eftersom DJ Piggvar har sin hemvist i Linköping och spelar i hela länet)
+  och Göteborgsregionen. *(Ändrat 2026-12-23, ägarens beslut och research R54 punkt 10: Linköping
+  och Norrköping får inga egna sidor.)* Varje sida MÅSTE ha egen text, resekostnaden
   till området och minst ett prisexempel inklusive moms, båda genererade från prisreglerna,
   samt omdömen från området om sådana finns och en länk till kalkylatorn. Sidor för enskilda
-  kommuner utan eget innehåll MÅSTE inte skapas. Sidfoten länkar bara till Östergötland och
-  Göteborgsregionen, eftersom Linköping och Norrköping ingår i Östergötland. *(Ändrat 2026-12-13.)*
+  kommuner utan eget innehåll MÅSTE inte skapas. Sidfoten länkar till båda områdessidorna.
+  *(Ändrat 2026-12-13 och 2026-12-23.)*
 - **FR-047**: Vanliga frågor MÅSTE minst besvara: vad grundpaketet och varje tillval innehåller,
   när utrustningen ställs upp och tas ner och vad som behövs på plats, speltid och förlängning,
   musikönskemål och låtar som inte ska spelas, om ett förmöte ingår, hur långt i förväg man bör
@@ -541,7 +544,7 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
 - **FR-048**: Sidan Bokningsvillkor MÅSTE beskriva hur en bokning blir bindande, betalning,
   avbokning, ångerrätt för konsumenter och ansvar. Formuläret för förfrågan och
   bekräftelsemejlet MÅSTE länka till den, och likaså svaren om betalning och avbokning i
-  Vanliga frågor. *(Tillägg 2026-12-23, ägarens beslut i #175 och research R54.)*
+  Vanliga frågor. *(Tillägg 2026-12-23, ägarens beslut i #175 och research R54.)* Sidan MÅSTE också säga att kunden, eller den som kunden hyr lokalen av, ansvarar för och betalar de musiklicenser som behövs (Stim och SAMI), och att DJ Piggvars pris inte omfattar dem. *(Tillägg 2026-12-23, ägarens beslut och research R54 punkt 9.)*
 - **FR-049**: Den tid inom vilken DJ Piggvar svarar på en förfrågan MÅSTE visas vid formuläret
   och i bekräftelsemejlet. Svarstiden är "oftast inom 1–3 dagar" (ägarens beslut 2026-12-18,
   ersätter 48 timmar).

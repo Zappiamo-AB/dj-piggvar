@@ -20,7 +20,7 @@ def test_sidor_och_installningar_lases() -> None:
 
 
 def test_bokningsvillkorens_datum_lases() -> None:
-    assert las_ogonblicksbild(DATA).bokningsvillkor().galler_fran == date(2026, 11, 2)
+    assert las_ogonblicksbild(DATA).bokningsvillkor().galler_fran == date(2026, 12, 23)
 
 
 def _skriv_sida(tmp_path: Path, **andring: object) -> Path:

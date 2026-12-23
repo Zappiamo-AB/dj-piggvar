@@ -556,12 +556,11 @@ def test_us1_s12_bygget_stoppas_vid_platshallare_i_fotots_alternativtext(tmp_pat
 
 # --- Områdessidorna och bokningsvillkoren (T343, skiva C, FR-046, FR-048, research R26) -------
 
-OMRADEN = ["linkoping", "norrkoping", "ostergotland", "goteborgsregionen"]
-"""Områdenas fasta id (contracts/innehallsmodell.md, `omrade`)."""
+OMRADEN = ["linkoping-och-ostergotland", "goteborgsregionen"]
+"""Områdenas fasta id (contracts/innehallsmodell.md, `omrade`), två sedan 2026-12-23 (FR-046,
+research R54 punkt 10)."""
 OMRADESSIDOR = {
-    "linkoping": "dj-linkoping",
-    "norrkoping": "dj-norrkoping",
-    "ostergotland": "dj-ostergotland",
+    "linkoping-och-ostergotland": "dj-linkoping-och-ostergotland",
     "goteborgsregionen": "dj-goteborg",
 }
 
@@ -596,12 +595,11 @@ def test_us3_s6_bygget_stoppas_nar_en_omradessida_har_under_250_ord(
 @pytest.mark.parametrize("sokvag", [("ingress",), ("lokalt",)])
 def test_us3_s6_platshallaren_fylls_i_i_omradets_text(sokvag: Sokvag, tmp_path: Path) -> None:
     """Områdessidornas textfält fylls i som sidornas (T092, contracts/innehallsmodell.md)."""
-    andring = _med_text("norrkoping", sokvag, "Vi svarar oftast inom {kontakt:svarstid}.")
+    omrade = "linkoping-och-ostergotland"
+    andring = _med_text(omrade, sokvag, "Vi svarar oftast inom {kontakt:svarstid}.")
     dist = _bygg_med_andrad_fil(tmp_path, "omrade.json", andring)
 
-    assert f"Vi svarar oftast inom {SVARSTID}." in _html(
-        dist / OMRADESSIDOR["norrkoping"] / "index.html"
-    )
+    assert f"Vi svarar oftast inom {SVARSTID}." in _html(dist / OMRADESSIDOR[omrade] / "index.html")
 
 
 def _ersatt_med(villkor: dict) -> Callable[[dict], dict]:

@@ -342,13 +342,16 @@ KONTAKT = "/kontakt/"
 INTEGRITET = "/integritet/"
 BOKNINGSVILLKOR = "/bokningsvillkor/"
 OMRADEN = {
-    "linkoping": "/dj-linkoping/",
-    "norrkoping": "/dj-norrkoping/",
-    "ostergotland": "/dj-ostergotland/",
+    "linkoping-och-ostergotland": "/dj-linkoping-och-ostergotland/",
     "goteborgsregionen": "/dj-goteborg/",
 }
 """Områdets id i CMS:et (contracts/innehallsmodell.md, `omrade`) och adressen i
-contracts/sajt.md."""
+contracts/sajt.md. Två områdessidor sedan 2026-12-23 (FR-046, research R54 punkt 10)."""
+OSTERGOTLAND = OMRADEN["linkoping-och-ostergotland"]
+UTGANGNA_OMRADESSIDOR = ["/dj-linkoping/", "/dj-norrkoping/", "/dj-ostergotland/"]
+"""Sidorna för Linköping, Norrköping och Östergötland utgår (research R54 punkt 10)."""
+RESAN_I_LINKOPING_INGAR = "Resan till en fest i Linköping ingår i priset."
+"""Texten `omrade.resa_ingar` i content/sv/ui.toml med orten Linköping (research R54 punkt 10)."""
 SKIVA_C = [KONTAKT, INTEGRITET, BOKNINGSVILLKOR, *OMRADEN.values()]
 ALLA_ADRESSER = [START, PRIS_OCH_BOKA, *ADRESSER.values(), OM_OSS, VANLIGA_FRAGOR, *SKIVA_C]
 """Sidorna i contracts/sajt.md utom DJ-sidorna, som hör till US4 (research R54 punkt 1)."""
@@ -394,10 +397,28 @@ kontaktuppgifter, den rättsliga grunden, personuppgiftsbiträdena i tests/data/
 lagringstiderna (förfrågningar 12 månader efter eventet, IP-hashar raderas automatiskt inom
 några dagar) och rätten att klaga hos IMY."""
 AMNEN_I_FR048 = ["bindande", "betalning", "avbokning", "ångerrätt", "ansvar"]
+MUSIKLICENSER_I_FR048 = [
+    "Stim",
+    "SAMI",
+    "hyr lokalen av",
+    "ansvarar för",
+    "betalar",
+    "pris omfattar inte",
+]
+"""Tillägget i FR-048 (research R54 punkt 9): stycket om musiklicenser säger att kunden, eller
+den som kunden hyr lokalen av, ansvarar för och betalar licenserna (Stim och SAMI), och att
+DJ Piggvars pris inte omfattar dem. Texten skrivs i ni-form, som resten av villkoren."""
+LANKAR_OM_MUSIKLICENSER = ['href="https://www.stim.se/"', 'href="https://www.sami.se/"']
+"""Stycket hänvisar till Stim och SAMI i stället för att säga vilka fester som är undantagna
+(research R54 punkt 9)."""
 VILLKOR_I_R54 = ["14 dagar", "50 %", "30 dagar"]
 """Ägarens beslut i research R54 punkt 2: avbokning utan kostnad till 14 dagar före eventet,
 50 % av det överenskomna priset vid senare avbokning och 30 dagars betalningstid."""
 IMY = 'href="https://www.imy.se'
+BOKNINGSVILLKOREN_GALLER_FRAN = date(2026, 12, 23)
+"""Stycket om musiklicenser är ett nytt villkor, så villkoren gäller från dagen då ägaren
+godkände dem (research R54 punkt 11)."""
+META_BESKRIVNING = re.compile(r'<meta\s+name="description"\s+content="([^"]*)"')
 SIDOR_MED_PRISER = {PRIS_OCH_BOKA, VANLIGA_FRAGOR, *OMRADEN.values()}
 """Sidor med priser från prisreglerna, som dateras med det senaste av dokumentets datum och
 prisreglernas senaste ändring (research R26, R54 punkt 5)."""
@@ -485,6 +506,12 @@ def test_us3_s1_omradessidans_text_finns_i_html_utan_javascript(
     assert saknas == []
 
 
+@pytest.mark.scenario("001", "us3_s1")
+@pytest.mark.parametrize("adress", UTGANGNA_OMRADESSIDOR)
+def test_us3_s1_utgangna_omradessidor_byggs_inte(adress: str, html_sidor: dict[str, str]) -> None:
+    assert _fil(adress) not in html_sidor
+
+
 def _sidfot(sida: str) -> str:
     traff = re.search(r"<footer\b.*?</footer>", sida, re.DOTALL)
     assert traff, "sidan saknar <footer>"
@@ -546,6 +573,27 @@ def test_fr_048_bokningsvillkor_beskriver_amnet(amne: str, html_sidor: dict[str,
     assert amne in _huvudtext(html_sidor, BOKNINGSVILLKOR).lower()
 
 
+def _stycken_om_musiklicenser(sida: str) -> list[str]:
+    """Texten i varje `<p>` i sidans `<main>` som nämner musiklicenser."""
+    return [stycke for stycke in _stycken(sida) if "musiklicens" in stycke.lower()]
+
+
+@pytest.mark.parametrize("uppgift", MUSIKLICENSER_I_FR048)
+def test_fr_048_bokningsvillkoren_sager_vem_som_betalar_musiklicenserna(
+    uppgift: str, html_sidor: dict[str, str]
+) -> None:
+    stycken = _stycken_om_musiklicenser(html_sidor[_fil(BOKNINGSVILLKOR)])
+
+    assert [stycke for stycke in stycken if uppgift in stycke] != []
+
+
+@pytest.mark.parametrize("lank", LANKAR_OM_MUSIKLICENSER)
+def test_fr_048_bokningsvillkoren_lankar_till_stim_och_sami(
+    lank: str, html_sidor: dict[str, str]
+) -> None:
+    assert lank in _huvudinnehall(html_sidor[_fil(BOKNINGSVILLKOR)])
+
+
 @pytest.mark.parametrize("villkor", VILLKOR_I_R54)
 def test_fr_048_bokningsvillkoren_foljer_agarens_beslut(
     villkor: str, html_sidor: dict[str, str]
@@ -566,6 +614,27 @@ def test_fr_048_bokningsvillkor_visar_datumet_villkoren_galler_fran(
 
     assert "gäller från" in sida.lower()
     assert [form for form in _datumets_former(galler_fran) if form in sida] != []
+
+
+def test_fr_048_bokningsvillkoren_galler_fran_2026_12_23(html_sidor: dict[str, str]) -> None:
+    sida = _huvudtext(html_sidor, BOKNINGSVILLKOR)
+
+    assert datum(BOKNINGSVILLKOREN_GALLER_FRAN) in sida
+
+
+def _meta_beskrivning(sida: str) -> str:
+    """Innehållet i sidans `<meta name="description">`, tomt om den saknas."""
+    traff = META_BESKRIVNING.search(sida)
+    return html.unescape(traff.group(1)) if traff else ""
+
+
+def test_fr_048_bokningsvillkorens_metabeskrivning_namner_musiklicenser(
+    html_sidor: dict[str, str],
+) -> None:
+    """Sökresultatet visar att villkoren tar upp musiklicenser (FR-048, research R54 punkt 9)."""
+    beskrivning = _meta_beskrivning(html_sidor[_fil(BOKNINGSVILLKOR)])
+
+    assert "musiklicens" in beskrivning.lower()
 
 
 def _svarets_html(html_sidor: dict[str, str], fraga: str) -> str:
@@ -649,10 +718,33 @@ def test_us3_s6_ostergotlands_omradessida_sager_inte_att_resan_till_linkoping_ko
     """Linköping ligger i Östergötland, och kalkylatorn räknar resan dit till 0 kr (zonen
     linkoping i config/prisregler.toml). Östergötlands sida får därför inte säga att resan
     till en fest i Östergötland kostar något (förgranskningen av #182)."""
-    sida = html_sidor[_fil(OMRADEN["ostergotland"])]
+    sida = html_sidor[_fil(OSTERGOTLAND)]
 
     assert _resekostnader(prisexempel, "linkoping") == []
     assert _stycken_om_resa_i_hela_ostergotland(sida) == []
+
+
+@pytest.mark.scenario("001", "us3_s6")
+def test_us3_s6_ostergotlands_omradessida_sager_att_resan_i_linkoping_ingar(
+    html_sidor: dict[str, str],
+) -> None:
+    """Prisexemplet gäller övriga Östergötland, och sidan säger att resan i Linköping ingår
+    (zonen `linkoping` i config/prisregler.toml, research R54 punkt 8 och 10)."""
+    assert RESAN_I_LINKOPING_INGAR in _huvudtext(html_sidor, OSTERGOTLAND)
+
+
+DJ_BANKENS_EGNA_HOGTALARE = re.compile(r"DJ-bänk\w*\b[^.!?]*\begna högtalare", re.IGNORECASE)
+"""En mening som säger att DJ-bänken har egna högtalare. DJ-bänken har inga (research R54
+punkt 10). En mening om lokalens egna högtalare, där DJ-bänken nämns efteråt, räknas inte."""
+
+
+@pytest.mark.parametrize("adress", OMRADEN.values())
+def test_omradessidan_sager_inte_att_dj_banken_har_egna_hogtalare(
+    adress: str, html_sidor: dict[str, str]
+) -> None:
+    stycken = _stycken(html_sidor[_fil(adress)])
+
+    assert [stycke for stycke in stycken if DJ_BANKENS_EGNA_HOGTALARE.search(stycke)] == []
 
 
 @pytest.mark.scenario("001", "us3_s6")

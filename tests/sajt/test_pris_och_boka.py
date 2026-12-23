@@ -34,10 +34,11 @@ def test_sidfoten_lankar_bara_till_ostergotland_och_goteborg_fr046(
 ) -> None:
     for namn, html in html_sidor.items():
         sidfot = _sidfot(html)
-        assert "/dj-ostergotland/" in sidfot, namn
+        assert "/dj-linkoping-och-ostergotland/" in sidfot, namn
         assert "/dj-goteborg/" in sidfot, namn
         assert "/dj-linkoping/" not in sidfot, namn
         assert "/dj-norrkoping/" not in sidfot, namn
+        assert "/dj-ostergotland/" not in sidfot, namn
 
 
 def test_prismodellen_beskriver_grundpaketet_som_speltid(html_sidor: dict[str, str]) -> None:

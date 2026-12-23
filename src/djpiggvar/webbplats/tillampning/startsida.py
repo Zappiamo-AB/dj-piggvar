@@ -1,5 +1,5 @@
 """Startsidan (contracts/sajt.md), med `WebSite` och utan brödsmulor (research R12). Den länkar
-till eventtypsidorna och till de fyra områdessidorna."""
+till eventtypsidorna och till områdessidorna."""
 
 from collections.abc import Sequence
 from dataclasses import replace

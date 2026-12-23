@@ -15,9 +15,7 @@ Testerna i `tests/sajt/` kontrollerar varje punkt mot den byggda katalogen `dist
 | Student | `/studentfest/` | `Service` |
 | Klubb | `/klubb/` | `Service` |
 | Privatfest | `/privatfest/` | `Service` |
-| Linköping (revision 2) | `/dj-linkoping/` | `Service` med `areaServed` och `offers` |
-| Norrköping | `/dj-norrkoping/` | `Service` med `areaServed` och `offers` |
-| Östergötland | `/dj-ostergotland/` | `Service` med `areaServed` och `offers` |
+| Linköping och Östergötland (research R54 punkt 10) | `/dj-linkoping-och-ostergotland/` | `Service` med `areaServed` och `offers` |
 | Göteborgsregionen | `/dj-goteborg/` | `Service` med `areaServed` och `offers` |
 | Bokningsvillkor (revision 2) | `/bokningsvillkor/` | – |
 | Om oss och våra DJ:ar | `/om-oss/` | `AboutPage` med en lista av `Person` |
@@ -107,10 +105,9 @@ beslut 2026-12-15).
 
 ## Områdessidor (FR-046, research R26)
 
-Rubriken är till exempel "DJ i Norrköping". Sidan har egen text från CMS:et, ett genererat avsnitt
+Rubrikerna är "DJ i Linköping och Östergötland" och "DJ i Göteborg". Sidan har egen text från CMS:et, ett genererat avsnitt
 med resekostnaden och ett prisexempel inklusive moms, omdömen från området, frågor kopplade
-till området och en länk till kalkylatorn. Startsidan länkar till alla fyra. Sidfoten länkar bara till Östergötland och Göteborgsregionen
-(FR-046).
+till området och en länk till kalkylatorn. Startsidan och sidfoten länkar till båda (FR-046).
 
 ## Datering (FR-052)
 

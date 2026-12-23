@@ -196,7 +196,7 @@ rokmaskin = "rökmaskin"
 # Eventtyperna på startsidan, med länk till respektive sida (US3-4).
 [start]
 eventtyper_rubrik = "Vad ska du fira?"
-# Länkarna till de fyra områdessidorna (contracts/sajt.md, Områdessidor).
+# Länkarna till områdessidorna (contracts/sajt.md, Områdessidor).
 omraden_rubrik = "Här spelar vi"
 
 [eventtyper]
@@ -342,14 +342,14 @@ imy = "Integritetsskyddsmyndigheten (IMY)"
 # Bokningsvillkor (FR-048). Texten står i CMS:et (dokumentet bokningsvillkor).
 [bokningsvillkor]
 titel = "Bokningsvillkor | DJ Piggvar"
-beskrivning = "Villkoren när du bokar DJ Piggvar: när bokningen blir bindande, betalning, avbokning, ångerrätt och ansvar."
+beskrivning = "Villkoren när du bokar DJ Piggvar: när bokningen blir bindande, betalning, avbokning, ångerrätt, musiklicenser och ansvar."
 rubrik = "Bokningsvillkor"
 galler_fran = "Villkoren gäller från {datum}."
 
-# Områdena med pris (FR-046). Nyckeln är områdets id i CMS:et.
+# Orterna som resan och prisexemplet räknas till på områdessidorna (FR-046, research R54
+# punkt 10). Nyckeln står i OMRADEN i src/djpiggvar/webbplats/tillampning/omradessidor.py.
 [omraden]
 linkoping = "Linköping"
-norrkoping = "Norrköping"
 ostergotland = "Östergötland"
 goteborgsregionen = "Göteborgsregionen"
 
