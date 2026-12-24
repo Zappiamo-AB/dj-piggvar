@@ -55,3 +55,6 @@ områdessidorna) i US3 (issue #18). Besluten är ägarens (2026-12-24) och kompl
      `font-display: optional` avböjdes, eftersom utseendet då ändras vid första besöket.
    - Rapporterna laddas upp som artefakten `lighthouse-rapporter`, också när steget fallerar,
      så att orsaken till ett fel går att läsa.
+   - `frontend/tsconfig.json` har `"types": []`. `@lhci/cli` drar in `@types/node`, som tsc
+     annars tar med automatiskt, och då fallerade bygget av frontend (`Cannot find module
+     'undici-types'`). Frontend är kod för webbläsaren och behöver inga typer för Node.
