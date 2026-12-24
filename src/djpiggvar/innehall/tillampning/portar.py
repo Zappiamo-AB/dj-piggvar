@@ -6,6 +6,7 @@ from typing import Protocol
 from djpiggvar.innehall.doman.modeller import (
     Bokningsvillkor,
     Eventtyp,
+    Fakta,
     Fraga,
     Installningar,
     Omrade,
@@ -35,4 +36,8 @@ class InnehallsKalla(Protocol):
 
     def tillvalstexter(self) -> Mapping[str, Tillvalstext]:
         """Texten för varje tillval, med tillvalets id som nyckel."""
+        ...
+
+    def fakta(self) -> Fakta | None:
+        """Verifierbara uppgifter om verksamheten, eller `None` när de saknas (FR-051)."""
         ...

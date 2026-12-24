@@ -37,6 +37,7 @@ DJ-verksamhet."
 | 13 | 2026-12-22 | Ägarens beslut i dialogen om skiva B (T335, T336, T338): Vanliga frågor besvarar också gästernas önskelåtar, ljus och ljud och hur DJ:n läser av publiken (ändrad FR-047, benchmark mot partystockholm.se). Platshållaren `{pris:timmar}` ger grundpaketets timmar, och ett tillval utan pris ger texten för pris på förfrågan, med liten bokstav mitt i meningen (FR-032, research R26) |
 | 14 | 2026-12-22 | Ägarens beslut i dialogen om T142: på en skärm smalare än 720 px ligger huvudmenyn bakom en menyknapp som fungerar utan JavaScript, och knappen till prisräknaren syns hela tiden (ny US3-12). Menyknappens text är "Meny" |
 | 15 | 2026-12-23 | Ägarens beslut efter textgranskningen av #182 (research R54 punkt 9–11): Bokningsvillkor tar upp musiklicenser från Stim och SAMI, som kunden eller den som kunden hyr lokalen av ansvarar för och betalar (ändrad FR-048). Områdessidorna blir två, Linköping och Östergötland på en sida och Göteborgsregionen (ändrad FR-046 och US3-6) |
+| 16 | 2026-12-23 | Ägarens beslut i dialogen om skivan med startsidan: grundpaketet och tillvalen beskrivs på en egen sida, Utrustning (`/utrustning/`), som huvudmenyn länkar till (ändrade FR-020 och FR-050, ny US3-13). Beslutet står i research R55 |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -241,6 +242,10 @@ data och prestandamätning, och kontrollera att `llms.txt` och sitemap listar al
 12. *(Ny i revision 14.)* **Given** vilken sida som helst på en skärm smalare än 720 px,
    **When** besökaren öppnar menyknappen, även utan JavaScript, **Then** visas länkarna till
    alla sidor i huvudmenyn, och knappen till prisräknaren syns hela tiden.
+13. *(Ny i revision 16.)* **Given** sidan Utrustning, **When** den läses, **Then** beskrivs
+   grundpaketet och varje tillval med text, foto när det finns, och pris inklusive moms från
+   prisreglerna, i samma ordning som i kalkylatorn. Ett tillval utan pris visar att priset
+   lämnas på förfrågan.
 
 ---
 
@@ -428,8 +433,8 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
 **Innehåll, hittbarhet och anpassningsbarhet**
 
 - **FR-020**: Sajten MÅSTE ha sidorna Start, Pris och boka, en sida per eventtyp, en sida per
-  område (FR-046), Om oss och våra DJ:ar, en sida per DJ, Vanliga frågor, Bokningsvillkor,
-  Kontakt och Integritet. *(Ändrad i revision 2.)*
+  område (FR-046), Utrustning (FR-050), Om oss och våra DJ:ar, en sida per DJ, Vanliga frågor,
+  Bokningsvillkor, Kontakt och Integritet. *(Ändrad i revision 2 och 16.)*
 - **FR-021**: Varje sida, även sidor som skapas i redigeringsverktyget, MÅSTE ha relevant
   strukturerad data, unik titel och beskrivning, och finnas med i sitemap och `llms.txt`.
   *(Ändrad i revision 2.)*
@@ -550,6 +555,8 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   ersätter 48 timmar).
 - **FR-050**: Grundpaketet och varje tillval MÅSTE beskrivas med text och, när det finns, foto.
   Beskrivningarna redigeras i redigeringsverktyget, och priserna kommer från prisreglerna.
+  Beskrivningarna visas med priserna på sidan Utrustning (`/utrustning/`), som huvudmenyn
+  länkar till. *(Ändrat i revision 16, ägarens beslut 2026-12-23, research R55.)*
 - **FR-051**: Verifierbara uppgifter om verksamheten, till exempel antal spelningar och kunder
   som har gett tillstånd att visas med logotyp, MÅSTE kunna läggas in i redigeringsverktyget och
   visas på Start och Om oss. Uppgifterna MÅSTE vara verkliga.

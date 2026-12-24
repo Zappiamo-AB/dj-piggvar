@@ -12,12 +12,15 @@ from djpiggvar.innehall.doman.modeller import (
     Bild,
     Bokningsvillkor,
     Eventtyp,
+    Fakta,
     FelIInnehall,
     Fraga,
     Installningar,
+    Kund,
     Omrade,
     Sektion,
     Sida,
+    Siffra,
     SocialLank,
     Text,
     Tillvalstext,
@@ -95,6 +98,27 @@ def _datum(data: dict[str, Any], falt: str, etikett: str) -> date:
     return date.fromisoformat(data[falt])
 
 
+def _fakta(data: dict[str, Any]) -> Fakta:
+    return Fakta(
+        siffror=tuple(_siffra(siffra) for siffra in data.get("siffror", [])),
+        kunder=tuple(_kund(kund) for kund in data.get("kunder", [])),
+    )
+
+
+def _siffra(data: dict[str, Any]) -> Siffra:
+    return Siffra(varde=data["varde"], etikett=_kravd_text(data.get("etikett"), "fakta", "Etikett"))
+
+
+def _kund(data: dict[str, Any]) -> Kund:
+    dokument = f"Kunden '{data['namn']}'"
+    logotyp = data["logotyp"]
+    return Kund(
+        namn=data["namn"],
+        logotyp=Bild(logotyp["fil"], _kravd_text(logotyp.get("alt"), dokument, "Alternativtext")),
+        tillstand=data.get("tillstand") is True,
+    )
+
+
 def _tillvalstext(data: dict[str, Any]) -> Tillvalstext:
     dokument = f"Tillvalstexten '{data['tillval_id']}'"
     return Tillvalstext(
@@ -135,6 +159,12 @@ class Ogonblicksbild:
 
     def omraden(self) -> Mapping[str, Omrade]:
         return {omrade.id: omrade for omrade in map(_omrade, self._las("omrade"))}
+
+    def fakta(self) -> Fakta | None:
+        """Fakta, eller `None` när ögonblicksbilden inte har någon fakta.json (research R55)."""
+        if not (self.katalog / "fakta.json").exists():
+            return None
+        return _fakta(self._las("fakta"))
 
     def tillvalstexter(self) -> Mapping[str, Tillvalstext]:
         texter: dict[str, Tillvalstext] = {}

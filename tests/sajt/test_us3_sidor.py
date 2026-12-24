@@ -1,9 +1,11 @@
-"""Eventtypsidorna, Om oss, Vanliga frågor, Kontakt, Integritet, Bokningsvillkor och
-områdessidorna (US3-1, US3-2, US3-4–US3-7 och FR-052, contracts/sajt.md)."""
+"""Eventtypsidorna, Om oss, Vanliga frågor, Kontakt, Integritet, Bokningsvillkor,
+områdessidorna, Utrustning och startsidans prisavsnitt (US3-1, US3-2, US3-4–US3-7, US3-13,
+FR-022 och FR-052, contracts/sajt.md)."""
 
 import html
 import json
 import re
+import shutil
 import subprocess
 from collections.abc import Callable
 from datetime import date
@@ -14,6 +16,8 @@ from typing import Any
 import pytest
 
 from djpiggvar.gemensamt.adaptrar.mallar import datum
+from djpiggvar.ingangar.bygg import Skripten, kor_bygget
+from djpiggvar.prissattning import las_prisregler
 
 ROT = Path(__file__).resolve().parents[2]
 INNEHALL = ROT / "tests" / "data" / "innehall"
@@ -139,6 +143,8 @@ def test_us3_s4_startsidans_lank_har_eventtypsidans_rubrik_som_text(
 
 OM_OSS = "/om-oss/"
 VANLIGA_FRAGOR = "/vanliga-fragor/"
+UTRUSTNING = "/utrustning/"
+"""Sidan Utrustning med id:t `utrustning` i sida.json (spec revision 16, research R55)."""
 AMNEN_I_FR047 = [
     "ingar",
     "uppsattning",
@@ -208,13 +214,13 @@ def _fragorna_i_faqpage(html_sidor: dict[str, str]) -> list[dict]:
 
 
 @pytest.mark.scenario("001", "us3_s1")
-@pytest.mark.parametrize("adress", [OM_OSS, VANLIGA_FRAGOR])
+@pytest.mark.parametrize("adress", [OM_OSS, VANLIGA_FRAGOR, UTRUSTNING])
 def test_us3_s1_sidan_finns(adress: str, html_sidor: dict[str, str]) -> None:
     assert adress.strip("/") + "/index.html" in html_sidor
 
 
 @pytest.mark.scenario("001", "us3_s1")
-@pytest.mark.parametrize("adress", [OM_OSS, VANLIGA_FRAGOR])
+@pytest.mark.parametrize("adress", [OM_OSS, VANLIGA_FRAGOR, UTRUSTNING])
 def test_us3_s1_sidans_rubrik_och_text_finns_i_html_utan_javascript(
     adress: str, html_sidor: dict[str, str]
 ) -> None:
@@ -228,7 +234,7 @@ def test_us3_s1_sidans_rubrik_och_text_finns_i_html_utan_javascript(
 
 
 @pytest.mark.scenario("001", "us3_s1")
-@pytest.mark.parametrize("adress", [OM_OSS, VANLIGA_FRAGOR])
+@pytest.mark.parametrize("adress", [OM_OSS, VANLIGA_FRAGOR, UTRUSTNING])
 def test_us3_s1_sidans_titel_kommer_fran_sidans_dokument(
     adress: str, html_sidor: dict[str, str]
 ) -> None:
@@ -353,7 +359,15 @@ UTGANGNA_OMRADESSIDOR = ["/dj-linkoping/", "/dj-norrkoping/", "/dj-ostergotland/
 RESAN_I_LINKOPING_INGAR = "Resan till en fest i Linköping ingår i priset."
 """Texten `omrade.resa_ingar` i content/sv/ui.toml med orten Linköping (research R54 punkt 10)."""
 SKIVA_C = [KONTAKT, INTEGRITET, BOKNINGSVILLKOR, *OMRADEN.values()]
-ALLA_ADRESSER = [START, PRIS_OCH_BOKA, *ADRESSER.values(), OM_OSS, VANLIGA_FRAGOR, *SKIVA_C]
+ALLA_ADRESSER = [
+    START,
+    PRIS_OCH_BOKA,
+    *ADRESSER.values(),
+    OM_OSS,
+    VANLIGA_FRAGOR,
+    UTRUSTNING,
+    *SKIVA_C,
+]
 """Sidorna i contracts/sajt.md utom DJ-sidorna, som hör till US4 (research R54 punkt 1)."""
 
 BOLAGET = "Exempelbolaget AB"
@@ -419,9 +433,10 @@ BOKNINGSVILLKOREN_GALLER_FRAN = date(2026, 12, 23)
 """Stycket om musiklicenser är ett nytt villkor, så villkoren gäller från dagen då ägaren
 godkände dem (research R54 punkt 11)."""
 META_BESKRIVNING = re.compile(r'<meta\s+name="description"\s+content="([^"]*)"')
-SIDOR_MED_PRISER = {PRIS_OCH_BOKA, VANLIGA_FRAGOR, *OMRADEN.values()}
+SIDOR_MED_PRISER = {START, PRIS_OCH_BOKA, VANLIGA_FRAGOR, UTRUSTNING, *OMRADEN.values()}
 """Sidor med priser från prisreglerna, som dateras med det senaste av dokumentets datum och
-prisreglernas senaste ändring (research R26, R54 punkt 5)."""
+prisreglernas senaste ändring (research R26, R54 punkt 5). Utrustning visar priserna från
+prisreglerna (US3-13), och Start har prisavsnittet (FR-022)."""
 
 
 def _fil(adress: str) -> str:
@@ -807,6 +822,7 @@ def _dokumentet_for_adressen(adress: str) -> dict:
         PRIS_OCH_BOKA: partial(_sidans_dokument, "pris-och-boka"),
         OM_OSS: partial(_sidans_dokument, "om-oss"),
         VANLIGA_FRAGOR: partial(_sidans_dokument, "vanliga-fragor"),
+        UTRUSTNING: partial(_sidans_dokument, "utrustning"),
         KONTAKT: partial(_sidans_dokument, "kontakt"),
         INTEGRITET: partial(_sidans_dokument, "integritet"),
         BOKNINGSVILLKOR: _bokningsvillkor,
@@ -838,3 +854,223 @@ def test_fr_052_sidan_visar_nar_den_senast_uppdaterades(
 def test_fr_052_404_sidan_dateras_inte(html_sidor: dict[str, str]) -> None:
     """404-sidan dateras inte och finns inte i sitemap (research R54 punkt 7)."""
     assert "Senast uppdaterad" not in html_sidor["404.html"]
+
+
+# --- Startsidans prisavsnitt (T345, FR-022, contracts/innehallsmodell.md, `sida`) ---------------
+# Prisavsnittet har samma form som prismodellen på Pris och boka (tests/sajt/test_pris_och_boka.py):
+# en `<section>` med `aria-labelledby="prismodell"`. Klubbens villkor är texten från första gången
+# ordet klubb står i avsnittet (tests/sajt/test_prismodell_klubb.py). Beloppen är specens:
+# grundpaket 4 000 kr (US1-1), en extra timme 1 000 kr (US1-15), resa i Östergötland 1 250 kr
+# (US1-3), frakt till Göteborgsregionen 2 500 kr (US1-5) och klubbens resa 625 kr (US1-15).
+
+SERVICEOMRADET = ["Linköping", "Östergötland", "Göteborgsregionen", "Övriga Sverige"]
+"""Serviceområdet i FR-022."""
+ALLMANNA_BELOPP = ["4 000 kr", "1 000 kr", "1 250 kr", "2 500 kr"]
+
+
+def _startsidans_prisavsnitt(html_sidor: dict[str, str]) -> str:
+    start = html.unescape(html_sidor["index.html"])
+    traff = re.search(r'<section[^>]*aria-labelledby="prismodell".*?</section>', start, re.DOTALL)
+    assert traff, "startsidan saknar prisavsnittet"
+    return _lasbar_text(traff.group(0))
+
+
+def _klubbens_start(prisavsnitt: str) -> int:
+    traff = re.search(r"(?i)klubb", prisavsnitt)
+    assert traff, "prisavsnittet nämner inte klubb"
+    return traff.start()
+
+
+@pytest.mark.parametrize("ort", SERVICEOMRADET)
+def test_fr_022_startsidans_prisavsnitt_beskriver_serviceomradet(
+    ort: str, html_sidor: dict[str, str]
+) -> None:
+    assert ort in _startsidans_prisavsnitt(html_sidor)
+
+
+@pytest.mark.parametrize("belopp", ALLMANNA_BELOPP)
+def test_fr_022_startsidans_prisavsnitt_visar_prismodellens_belopp(
+    belopp: str, html_sidor: dict[str, str]
+) -> None:
+    prisavsnitt = _startsidans_prisavsnitt(html_sidor)
+
+    assert belopp in prisavsnitt[: _klubbens_start(prisavsnitt)]
+
+
+def test_fr_022_startsidans_prisavsnitt_beskriver_klubbens_villkor(
+    html_sidor: dict[str, str],
+) -> None:
+    """Klubbens grundpaket är DJ och 4 timmar för 4 000 kr, utan tillval, och resan till
+    övriga Östergötland och Göteborgsregionen kostar 625 kr (FR-060, US1-14, US1-15)."""
+    prisavsnitt = _startsidans_prisavsnitt(html_sidor)
+    klubbens_del = prisavsnitt[_klubbens_start(prisavsnitt) :]
+
+    assert "4 000 kr" in klubbens_del
+    assert re.search(r"\b4 timmar", klubbens_del)
+    assert re.search(r"(?i)inga tillval", klubbens_del)
+    assert "625 kr" in klubbens_del
+
+
+# --- Utrustning (T345, US3-13, FR-050, spec revision 16, research R55) --------------------------
+# Grundpaketet först och sedan tillvalen i prisreglernas ordning, som designsystemets Equipment
+# (design-system/components/Equipment/README.md): ett kort `.dp-equip__item` per del. Priserna
+# är specens: grundpaket 4 000 kr (US1-1), toppar 1 250 kr och baslåda 625 kr (US1-2).
+# Discoljus, stroboskop, mikrofon och mixer kostar 500 kr exkl. moms i config/prisregler.toml,
+# som baslådan, alltså 625 kr. Silent disco och rökmaskin har inget pris (US1-7, US1-13) och
+# visar `pris.pa_forfragan` i content/sv/ui.toml.
+
+UTRUSTNINGENS_ORDNING = [
+    "grundpaket",
+    "toppar",
+    "baslada",
+    "discoljus",
+    "stroboskop",
+    "mikrofon",
+    "mixer",
+    "silent_disco",
+    "rokmaskin",
+]
+PRISER_PA_UTRUSTNING = {
+    "grundpaket": "4 000 kr",
+    "toppar": "1 250 kr",
+    "baslada": "625 kr",
+    "discoljus": "625 kr",
+    "stroboskop": "625 kr",
+    "mikrofon": "625 kr",
+    "mixer": "625 kr",
+}
+UTAN_PRIS = ["silent_disco", "rokmaskin"]
+INKL_MOMS = "inkl. moms"
+"""`pris.inkl_moms` i content/sv/ui.toml."""
+PA_FORFRAGAN = "pris på förfrågan"
+"""`pris.pa_forfragan` i content/sv/ui.toml, "Pris på förfrågan", jämförd utan versaler."""
+KRAVER = [
+    (tillval.id, kravt)
+    for tillval in las_prisregler(ROT / "config" / "prisregler.toml").tillval
+    for kravt in tillval.kraver
+]
+"""Tillvalen som kräver ett annat, ur prisreglerna: baslådan kräver toppar (US1-8). Equipment
+skriver ut beroendet: "Kräver toppar"."""
+
+
+def _beskrivning(tillval_id: str) -> str:
+    """Den första fasta delen av beskrivningen i tillval_text.json, före en platshållare."""
+    texter = _las_json("tillval_text.json")
+    text = next((t for t in texter if t["tillval_id"] == tillval_id), None)
+    assert text is not None, f"tillval_text.json saknar en text för {tillval_id}"
+    return _lasbar_text(PLATSHALLARE.split(text["beskrivning"]["sv"])[0])
+
+
+def _korten(sida: str) -> list[str]:
+    """HTML:en för varje kort på sidan Utrustning, i sidans ordning."""
+    return _huvudinnehall(sida).split("dp-equip__item")[1:]
+
+
+def _kortets_plats(sida: str, tillval_id: str) -> int:
+    """Platsen för det första kortet med beskrivningen, -1 om inget kort har den."""
+    texter = [_lasbar_text(kort) for kort in _korten(sida)]
+    beskrivning = _beskrivning(tillval_id)
+    return next((i for i, text in enumerate(texter) if beskrivning in text), -1)
+
+
+def _kortet_for(sida: str, tillval_id: str) -> str:
+    plats = _kortets_plats(sida, tillval_id)
+    assert plats >= 0, f"inget kort på Utrustning har beskrivningen för {tillval_id}"
+    return _korten(sida)[plats]
+
+
+def _kortets_text(html_sidor: dict[str, str], tillval_id: str) -> str:
+    return _lasbar_text(_kortet_for(_sida(html_sidor, UTRUSTNING), tillval_id))
+
+
+@pytest.mark.scenario("001", "us3_s13")
+def test_us3_s13_grundpaketet_och_tillvalen_star_i_kalkylatorns_ordning(
+    html_sidor: dict[str, str],
+) -> None:
+    sida = _sida(html_sidor, UTRUSTNING)
+
+    platser = [_kortets_plats(sida, tillval_id) for tillval_id in UTRUSTNINGENS_ORDNING]
+
+    assert platser == list(range(len(UTRUSTNINGENS_ORDNING)))
+
+
+@pytest.mark.scenario("001", "us3_s13")
+@pytest.mark.parametrize(("tillval_id", "pris"), PRISER_PA_UTRUSTNING.items())
+def test_us3_s13_kortet_visar_priset_inklusive_moms(
+    tillval_id: str, pris: str, html_sidor: dict[str, str]
+) -> None:
+    kort = _kortets_text(html_sidor, tillval_id)
+
+    assert pris in kort
+    assert INKL_MOMS in kort
+
+
+@pytest.mark.scenario("001", "us3_s13")
+@pytest.mark.parametrize("tillval_id", UTAN_PRIS)
+def test_us3_s13_tillval_utan_pris_visar_pris_pa_forfragan(
+    tillval_id: str, html_sidor: dict[str, str]
+) -> None:
+    kort = _kortets_text(html_sidor, tillval_id)
+
+    assert PA_FORFRAGAN in kort.lower()
+    assert re.search(r"\d kr", kort) is None
+
+
+@pytest.mark.scenario("001", "us3_s13")
+@pytest.mark.parametrize(("tillval_id", "kravt"), KRAVER)
+def test_us3_s13_kortet_visar_vad_tillvalet_kraver(
+    tillval_id: str, kravt: str, html_sidor: dict[str, str]
+) -> None:
+    assert re.search(rf"(?i)kräver {kravt}", _kortets_text(html_sidor, tillval_id))
+
+
+@pytest.mark.scenario("001", "us3_s13")
+def test_us3_s13_grundpaketets_timmar_fylls_i_fran_prisreglerna(
+    html_sidor: dict[str, str],
+) -> None:
+    """`{pris:timmar}` i grundpaketets beskrivning blir grundpaketets 3 timmar (FR-002)."""
+    assert "3 timmars spelning" in _kortets_text(html_sidor, "grundpaket")
+
+
+def _med_foto_for_topparna(katalog: Path) -> None:
+    fil = katalog / "tillval_text.json"
+    texter = json.loads(fil.read_text(encoding="utf-8"))
+    toppar = next(text for text in texter if text["tillval_id"] == "toppar")
+    toppar["foto"] = {"fil": "start-hero", "alt": {"sv": "Provfoto av toppar"}}
+    fil.write_text(json.dumps(texter), encoding="utf-8")
+
+
+def _utrustning_med_foto_for_topparna(tmp_path: Path) -> str:
+    """Bygger med ett foto för topparna och returnerar sidan Utrustning."""
+    katalog = tmp_path / "innehall"
+    shutil.copytree(INNEHALL, katalog)
+    _med_foto_for_topparna(katalog)
+    kor_bygget(
+        utkatalog=tmp_path / "dist",
+        innehall_katalog=katalog,
+        foretag_fil=ROT / "tests" / "data" / "foretag.toml",
+        skripten=Skripten(kompilera_js=False),
+    )
+    return (tmp_path / "dist" / "utrustning" / "index.html").read_text(encoding="utf-8")
+
+
+@pytest.mark.scenario("001", "us3_s13")
+def test_us3_s13_kortet_visar_fotot_nar_det_finns(tmp_path: Path) -> None:
+    kort = _kortet_for(html.unescape(_utrustning_med_foto_for_topparna(tmp_path)), "toppar")
+
+    assert "<picture" in kort
+    assert 'alt="Provfoto av toppar"' in kort
+
+
+def _huvudmenyn(sida: str) -> str:
+    traff = re.search(r'<nav class="dp-nav".*?</nav>', sida, re.DOTALL)
+    assert traff, "sidan saknar huvudmenyn"
+    return traff.group(0)
+
+
+@pytest.mark.parametrize("adress", ALLA_ADRESSER)
+def test_fr_050_huvudmenyn_lankar_till_utrustning(adress: str, html_sidor: dict[str, str]) -> None:
+    """Länktexten är "Utrustning" (ägarens val, research R55)."""
+    huvudmenyn = _huvudmenyn(html_sidor[_fil(adress)])
+
+    assert "Utrustning" in _lanktexter(huvudmenyn, UTRUSTNING)

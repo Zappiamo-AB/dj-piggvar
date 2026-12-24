@@ -1,6 +1,6 @@
 """Redaktionellt innehåll som värdeobjekt (contracts/innehallsmodell.md, data-model §7).
 
-Fler dokumenttyper (dj, omdome, fakta …) läggs till i sina user stories.
+Fler dokumenttyper (dj, omdome …) läggs till i sina user stories.
 """
 
 import re
@@ -166,6 +166,36 @@ class Bokningsvillkor:
     text: Text
     galler_fran: date
     uppdaterad: date
+
+
+@dataclass(frozen=True)
+class Siffra:
+    """En verklig, kontrollerbar siffra om verksamheten, till exempel "120" och "bröllop
+    sedan 2015" (FR-051)."""
+
+    varde: str
+    etikett: Text
+
+
+@dataclass(frozen=True)
+class Kund:
+    """En kund med logotyp. `tillstand` är sant när kunden har godkänt att logotypen visas."""
+
+    namn: str
+    logotyp: Bild
+    tillstand: bool
+
+
+@dataclass(frozen=True)
+class Fakta:
+    """Verifierbara uppgifter om verksamheten (FR-051). Bara verkliga uppgifter, och utan
+    innehåll visas avsnittet inte (research R55)."""
+
+    siffror: tuple[Siffra, ...]
+    kunder: tuple[Kund, ...]
+
+    def har_innehall(self) -> bool:
+        return bool(self.siffror or self.kunder)
 
 
 @dataclass(frozen=True)

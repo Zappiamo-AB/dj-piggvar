@@ -24,10 +24,19 @@ def _bygg_med_andrad_fil(
     tmp_path: Path, filnamn: str, andra: Andring, foretag_fil: Path = FORETAG
 ) -> Path:
     """Bygger med en ändrad kopia av en fil i ögonblicksbilden och returnerar dist/."""
+    fil = INNEHALL / filnamn
+    innehall = andra(json.loads(fil.read_text(encoding="utf-8")))
+    return _bygg_med_fil(tmp_path, filnamn, innehall, foretag_fil)
+
+
+def _bygg_med_fil(
+    tmp_path: Path, filnamn: str, innehall: object, foretag_fil: Path = FORETAG
+) -> Path:
+    """Bygger med en kopia av ögonblicksbilden där filen har innehållet, också en fil som inte
+    finns i ögonblicksbilden, och returnerar dist/."""
     katalog = tmp_path / "innehall"
     shutil.copytree(INNEHALL, katalog)
-    fil = katalog / filnamn
-    fil.write_text(json.dumps(andra(json.loads(fil.read_text(encoding="utf-8")))), encoding="utf-8")
+    (katalog / filnamn).write_text(json.dumps(innehall), encoding="utf-8")
     kor_bygget(
         utkatalog=tmp_path / "dist",
         innehall_katalog=katalog,
@@ -538,6 +547,16 @@ def test_us3_s7_bygget_stoppas_vid_okand_sort_i_svaret(platshallare: str, tmp_pa
         _bygg_med_andrade_fragor(tmp_path, _med_svar(f"Det kostar {platshallare}."))
 
 
+@pytest.mark.scenario("001", "us3_s7")
+@pytest.mark.parametrize("fel_form", ["{Pirs:x}", "{pirs :x}"])
+def test_us3_s7_bygget_stoppas_vid_okand_sort_med_fel_form_i_svaret(
+    fel_form: str, tmp_path: Path
+) -> None:
+    """En okänd sort med versaler eller mellanslag publiceras inte som rå text (T342)."""
+    with pytest.raises(FelIInnehall, match=_fel_form(fel_form)):
+        _bygg_med_andrade_fragor(tmp_path, _med_svar(f"Det kostar {fel_form}."))
+
+
 @pytest.mark.scenario("001", "us3_s1")
 def test_us3_s1_bygget_stoppas_vid_platshallare_i_bildens_alternativtext(tmp_path: Path) -> None:
     andring = _med_bild("start", "DJ Piggvar vid DJ-bordet, grundpaket för {pris:grundpaket}")
@@ -625,3 +644,99 @@ def test_fr_048_bygget_stoppas_nar_bokningsvillkoren_saknar_text(
 
     assert "bokningsvillkor" in str(fel.value).lower()
     assert "Text" in str(fel.value)
+
+
+# --- Grundpaketet och tillvalen på Utrustning (T345, FR-050, US3-13, research R55) -------------
+# Grundpaketet har en egen tillvalstext med id:t `grundpaket` (contracts/innehallsmodell.md,
+# `tillval_text`). Felet nämner tillvalet och fältets svenska etikett, "Beskrivning".
+
+
+def _utan_tillvalstext(tillval_id: str) -> Andring:
+    return lambda dokument: [d for d in dokument if d["tillval_id"] != tillval_id]
+
+
+def _med_tillvalstext_utan_beskrivning(tillval_id: str) -> Andring:
+    """Tillvalstexten för tillvalet, utan fältet beskrivning."""
+
+    def andra(dokument: list[dict]) -> list[dict]:
+        return [*_utan_tillvalstext(tillval_id)(dokument), {"tillval_id": tillval_id}]
+
+    return andra
+
+
+@pytest.mark.scenario("001", "us3_s13")
+def test_us3_s13_bygget_stoppas_nar_grundpaketet_saknar_text(tmp_path: Path) -> None:
+    with pytest.raises(FelIInnehall, match="grundpaket"):
+        _bygg_med_andrad_fil(tmp_path, "tillval_text.json", _utan_tillvalstext("grundpaket"))
+
+
+@pytest.mark.scenario("001", "us3_s13")
+@pytest.mark.parametrize("tillval_id", ["grundpaket", "toppar", "rokmaskin"])
+def test_us3_s13_bygget_stoppas_nar_beskrivningen_saknas(tillval_id: str, tmp_path: Path) -> None:
+    andring = _med_tillvalstext_utan_beskrivning(tillval_id)
+
+    with pytest.raises(FelIInnehall, match=rf"{tillval_id}.*Beskrivning"):
+        _bygg_med_andrad_fil(tmp_path, "tillval_text.json", andring)
+
+
+# --- Fakta (T345, FR-051, research R55, contracts/innehallsmodell.md, `fakta`) ------------------
+# Ögonblicksbilden har inget fakta-innehåll förrän det finns verkliga uppgifter (research R55).
+# Testerna skriver en egen fakta.json i kopian av ögonblicksbilden. Uppgifterna där är testdata,
+# inte innehåll. Siffrorna och logotyperna visas med designsystemets Facts (`.dp-facts` och
+# `.dp-logos`) på Start och Om oss (FR-051).
+
+KUND = "Exempelkunden AB"
+LOGOTYPENS_ALT = "Exempelkundens logotyp"
+SIFFRANS_ETIKETT = "bröllop sedan 2015"
+SIDOR_MED_FAKTA = [Path("index.html"), Path("om-oss") / "index.html"]
+
+
+def _fakta(tillstand: bool) -> dict:
+    return {
+        "siffror": [{"varde": "120", "etikett": {"sv": SIFFRANS_ETIKETT}}],
+        "kunder": [
+            {
+                "namn": KUND,
+                "logotyp": {"fil": "start-hero", "alt": {"sv": LOGOTYPENS_ALT}},
+                "tillstand": tillstand,
+            }
+        ],
+    }
+
+
+def _bygg_med_fakta(tmp_path: Path, fakta: dict) -> Path:
+    return _bygg_med_fil(tmp_path, "fakta.json", fakta)
+
+
+def test_fr_051_bygget_stoppas_nar_en_kund_i_fakta_saknar_tillstand(tmp_path: Path) -> None:
+    with pytest.raises(FelIInnehall) as fel:
+        _bygg_med_fakta(tmp_path, _fakta(tillstand=False))
+
+    assert KUND in str(fel.value)
+    assert "Tillstånd" in str(fel.value)
+
+
+@pytest.mark.parametrize("sida", SIDOR_MED_FAKTA, ids=str)
+def test_fr_051_sidan_visar_fakta_och_kunden_med_tillstand(sida: Path, tmp_path: Path) -> None:
+    text = _html(_bygg_med_fakta(tmp_path, _fakta(tillstand=True)) / sida)
+
+    assert "dp-facts" in text
+    assert SIFFRANS_ETIKETT in text
+    assert f'alt="{LOGOTYPENS_ALT}"' in text
+
+
+@pytest.mark.parametrize("sida", SIDOR_MED_FAKTA, ids=str)
+def test_fr_051_sidan_visar_inte_fakta_utan_fakta_dokument(sida: Path, tmp_path: Path) -> None:
+    """Ögonblicksbilden har ingen fakta.json (research R55)."""
+    text = _html(_bygg_med_andrad_fil(tmp_path, "sida.json", lambda sidor: sidor) / sida)
+
+    assert "dp-facts" not in text
+    assert "dp-logos" not in text
+
+
+@pytest.mark.parametrize("sida", SIDOR_MED_FAKTA, ids=str)
+def test_fr_051_sidan_visar_inte_fakta_med_tomma_listor(sida: Path, tmp_path: Path) -> None:
+    text = _html(_bygg_med_fakta(tmp_path, {"siffror": [], "kunder": []}) / sida)
+
+    assert "dp-facts" not in text
+    assert "dp-logos" not in text

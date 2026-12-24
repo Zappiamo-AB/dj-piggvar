@@ -1,5 +1,9 @@
 [
   {
+    "tillval_id": "grundpaket",
+    "beskrivning": {"sv": "DJ och DJ-bänk med {pris:timmar} timmars spelning. Musiken lägger vi upp efter era önskemål, och fler timmar, ljud och ljus väljer ni till i prisräknaren."}
+  },
+  {
     "tillval_id": "toppar",
     "beskrivning": {"sv": "Toppar, högtalarna som ger ljudet i lokalen."}
   },

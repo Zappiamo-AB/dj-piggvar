@@ -39,7 +39,8 @@ Företagsuppgifter, kontaktuppgifter och faktureringsuppgifter ligger inte i CMS
 
 ### `sida` (ett dokument per fast sida)
 
-Id:t är fast: `start`, `pris-och-boka`, `om-oss`, `vanliga-fragor`, `kontakt`, `integritet`.
+Id:t är fast: `start`, `pris-och-boka`, `utrustning` (revision 16), `om-oss`, `vanliga-fragor`, `kontakt`,
+`integritet`.
 Sidorna kan inte skapas eller tas bort i Studio, bara redigeras. Adresserna styrs av koden.
 För `pris-och-boka` används än så länge bara `uppdaterad`, till dateringen (FR-052). Sidans texter
 kommer från `content/sv/ui.toml`, eftersom API:t renderar samma mall utan CMS (research R54 punkt 7).
@@ -162,7 +163,7 @@ exempel tar upp lokaler där DJ Piggvar har spelat. Bygget kräver minst 250 ord
 
 | Fält | Typ | Regel |
 |------|-----|-------|
-| `tillval_id` | lista, id från prisreglerna | Unikt (**fel**). Bygget stoppas om ett tillval i prisreglerna saknar text |
+| `tillval_id` | lista, id från prisreglerna | Unikt (**fel**). Bygget stoppas om ett tillval i prisreglerna saknar text. Grundpaketet har id:t `grundpaket` |
 | `beskrivning` | språkfält | 1–300 (**fel**) |
 | `foto` | bild | Valfritt |
 

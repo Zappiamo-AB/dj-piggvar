@@ -48,3 +48,6 @@
 .sajt-kvitto-ruta { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-5); }
 .sajt-dialog { max-width: 32rem; background: var(--surface-raised); color: var(--ink); }
 .sajt-dialog::backdrop { background: var(--overlay); }
+/* Utrustning (US3-13): korten från designsystemets Equipment i hela innehållets bredd. */
+.sajt-utrustning { margin-top: var(--space-8); }
+.sajt-utrustning .dp-equip { margin-top: var(--space-5); }

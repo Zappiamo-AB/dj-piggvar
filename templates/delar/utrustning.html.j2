@@ -1,0 +1,31 @@
+{#- Grundpaketet och tillvalen med foto, text och pris (FR-050, designsystemets Equipment).
+    `utrustning` är en lista av Utrustningskort i kalkylatorns ordning. Utan foto visas
+    vinylplatshållaren. -#}
+<section class="sajt-utrustning" aria-labelledby="utrustningen">
+  <h2 class="h2" id="utrustningen">{{ t("utrustning.rubrik") }}</h2>
+  <div class="dp-equip">
+    {% for kort in utrustning %}
+    <article class="dp-card dp-equip__item">
+      <div class="dp-equip__media">
+        {% if kort.foto %}
+        {% set kallor = bildkallor(kort.foto.fil) %}
+        <picture>
+          {% for typ in ("avif", "webp") if typ in kallor.srcset %}
+          <source type="image/{{ typ }}" srcset="{{ kallor.srcset[typ] }}" sizes="20rem">
+          {% endfor %}
+          <img src="{{ kallor.src }}" srcset="{{ kallor.srcset['jpg'] }}" sizes="20rem" alt="{{ kort.foto.alt.sv }}" width="{{ kallor.bredd }}" height="{{ kallor.hojd }}" loading="lazy" decoding="async">
+        </picture>
+        {% else %}
+        <div class="dp-vinyl"><span></span></div>
+        {% endif %}
+      </div>
+      <div class="dp-equip__body">
+        <h3 class="dp-equip__name">{{ kort.namn }}</h3>
+        {% if kort.beskrivning %}<p class="dp-equip__desc">{{ kort.beskrivning }}</p>{% endif %}
+        {% if kort.kraver_text %}<p class="dp-equip__desc">{{ kort.kraver_text }}</p>{% endif %}
+        <span class="dp-equip__price">{{ kort.pris }}{% if kort.inkl_moms %} <small>{{ t("pris.inkl_moms") }}</small>{% endif %}</span>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>

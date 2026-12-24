@@ -33,6 +33,7 @@ ALLA_ADRESSER = [
     "/privatfest/",
     "/dj-linkoping-och-ostergotland/",
     "/dj-goteborg/",
+    "/utrustning/",
     "/bokningsvillkor/",
     "/om-oss/",
     "/vanliga-fragor/",

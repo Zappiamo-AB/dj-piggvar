@@ -10,22 +10,6 @@
 
 <p class="dp-hint sajt-kalkylator__langre">{{ t("kalkylator.langre_event", max=timmar.max) }}</p>
 
-<section class="sajt-sektion" aria-labelledby="prismodell">
-  <h2 class="h2" id="prismodell">{{ t("prismodell.rubrik") }}</h2>
-  <p>{{ prismodell.grundpaket }}</p>
-  <p>{{ prismodell.extra_timme }}</p>
-  <p>{{ t("prismodell.omraden") }}</p>
-  <ul>
-    {% for omrade in prismodell.omraden %}<li>{{ omrade }}</li>{% endfor %}
-  </ul>
-  {% for villkor in prismodell.eventtyper %}
-  <p>{{ villkor.grundpaket }}</p>
-  <p>{{ villkor.omraden }}</p>
-  <ul>
-    {% for zon in villkor.zoner %}<li>{{ zon }}</li>{% endfor %}
-  </ul>
-  {% endfor %}
-  <p>{{ prismodell.moms }}</p>
-</section>
+{% include "delar/prisavsnitt.html.j2" %}
 {% endblock %}
 {% block skript %}<script type="module" src="/js/kalkylator.js"></script><script type="module" src="/js/forfragan.js"></script>{% endblock %}

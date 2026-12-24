@@ -1,0 +1,20 @@
+{#- Verifierbara uppgifter om verksamheten (FR-051, designsystemets Facts). `fakta` är None när
+    det inte finns något innehåll, och då visas inget (research R55). -#}
+{% if fakta %}
+<section class="sajt-sektion" aria-labelledby="fakta">
+  <h2 class="h2" id="fakta">{{ t("fakta.rubrik") }}</h2>
+  {% if fakta.siffror %}
+  <div class="dp-facts">
+    {% for siffra in fakta.siffror %}<div class="dp-fact"><span class="dp-fact__value">{{ siffra.varde }}</span><span class="dp-fact__label">{{ siffra.etikett.sv }}</span></div>{% endfor %}
+  </div>
+  {% endif %}
+  {% if fakta.kunder %}
+  <ul class="dp-logos" aria-label="{{ t('fakta.kunder') }}">
+    {% for kund in fakta.kunder %}
+    {% set kallor = bildkallor(kund.logotyp.fil) %}
+    <li><img src="{{ kallor.src }}" alt="{{ kund.logotyp.alt.sv }}" width="{{ kallor.bredd }}" height="{{ kallor.hojd }}" loading="lazy" decoding="async"></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endif %}
