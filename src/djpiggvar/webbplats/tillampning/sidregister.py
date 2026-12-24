@@ -117,6 +117,7 @@ def _startsidan(kallor: Sidkallor, innehall: IfylltInnehall, byggare: Sidbyggare
         omraden=innehall.omraden,
         prismodell=pris_och_boka.prismodell(kallor.prisregler, kallor.sprak),
         fakta=innehall.fakta,
+        prisreglernas_datum=kallor.prisreglernas_datum,
     )
     return startsida.rendera(byggare, innehall.sidor["start"], delar)
 
