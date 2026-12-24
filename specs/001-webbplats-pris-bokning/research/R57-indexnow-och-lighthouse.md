@@ -42,10 +42,16 @@ områdessidorna) i US3 (issue #18). Besluten är ägarens (2026-12-24) och kompl
      inget skickas till en annan värd.
    - Länktexterna i sidfoten står i `content/sv/ui.toml` och inte i områdenas rubriker, eftersom
      sidfoten också renderas utanför bygget, där områdena inte finns (T351).
-   - Varje sida mäts tre gånger, och medianen avgör (`numberOfRuns` 3 och `aggregationMethod`
-     `median` i `lighthouserc.json`). Den första körningen i CI mätte bara en gång och gav 89
-     och 91 i Performance på `/utrustning/` och `/fodelsedag/`, som lokalt ger 99 också med
-     tiofaldig CPU-strypning och verklig strypning. Sidorna är inte tyngre än de som gick
-     igenom i samma körning. Medianen är strängare än Lighthouse CI:s förval (den bästa
-     körningen) men tål en avvikande mätning. Steget tar därför ungefär tre gånger så lång tid.
-     Rapporterna laddas upp som artefakten `lighthouse-rapporter`, också när steget fallerar.
+   - Varje sida mäts en gång. Den första körningen i CI gav 89 och 91 i Performance på
+     `/utrustning/` och `/fodelsedag/`, som lokalt ger 99. Tre mätningar med median gav samma
+     värde tre gånger, så det var inte brus. Rapporterna visade Cumulative Layout Shift på 0,22
+     och 0,19: på runnern bröts hero-rubriken på tre rader i Linux reservtypsnitt och på två i
+     Space Grotesk, så första sektionen flyttades när webbtypsnittet kom. På macOS har
+     reservtypsnittet nästan samma bredd, så felet syntes inte lokalt.
+   - Rättelsen är reservtypsnitt med webbtypsnittens mått (`Space Grotesk reserv` och
+     `IBM Plex Sans reserv` i `static/fonts.css`, Arial eller Liberation Sans med `size-adjust`
+     och `ascent-override`), som står i stackarna i designsystemets tokens. Förladdning
+     avböjdes, eftersom den bara flyttar tidpunkten och en riktig mobil får skiftet ändå, och
+     `font-display: optional` avböjdes, eftersom utseendet då ändras vid första besöket.
+   - Rapporterna laddas upp som artefakten `lighthouse-rapporter`, också när steget fallerar,
+     så att orsaken till ett fel går att läsa.
