@@ -29,3 +29,16 @@ områdessidorna) i US3 (issue #18). Besluten är ägarens (2026-12-24) och kompl
    - *Motivering av beroendet* (konstitutionen, *Beroenden*): Lighthouse CI fanns redan i R17
      som verktyg för grinden i constitution IV. Det körs bara lokalt och i CI, aldrig i
      produktionen. Nackdelen är att `npm ci` blir tyngre i alla jobb.
+5. **Implementerarens val i PR:en (2026-12-25).**
+   - 404-sidan mäts inte av Lighthouse (`autodiscoverUrlBlocklist` i `lighthouserc.json`). Den
+     har `noindex` med avsikt och står inte i sitemapen, så SEO-granskningen `is-crawlable` ger
+     den alltid 66. Att sänka SEO-gränsen för alla sidor stred mot punkt 3. Alla 16 sidor i
+     sitemapen mäts och ligger på 99–100 i Performance, 100 i Accessibility och SEO och 96 i
+     Best Practices, där `/favicon.ico` som saknas kostar 4 poäng (T356).
+   - `@lhci/cli` 0.15.1, eftersom 0.16 och senare kräver Node 22.19 och den lokala Node är
+     äldre. Paketen som verktyget drar in har kända sårbarheter enligt `npm audit` (inga i
+     beroendena för produktionen, `npm audit --omit=dev`). Uppgraderingen är T357.
+   - Rapporterna sparas i `.lighthouseci/`, inte i Lighthouse CI:s publika lagring, så att
+     inget skickas till en annan värd.
+   - Länktexterna i sidfoten står i `content/sv/ui.toml` och inte i områdenas rubriker, eftersom
+     sidfoten också renderas utanför bygget, där områdena inte finns (T351).
