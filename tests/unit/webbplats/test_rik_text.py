@@ -76,3 +76,19 @@ def test_tagg_som_stangs_i_fel_ordning_stoppar_bygget(text: str) -> None:
 def test_lank_som_borjar_med_dubbla_snedstreck_stoppar_bygget(mal: str) -> None:
     with pytest.raises(FelIInnehall):
         som_html(f'<p><a href="{mal}">länk</a></p>')
+
+
+@pytest.mark.parametrize(
+    "mal",
+    [
+        "/\\evil.example/",
+        "/&#9;/evil.example/",
+        "/&#10;/evil.example/",
+        "/&#13;/evil.example/",
+        "/ /evil.example/",
+        "https://exempel.se/&#9;sida",
+    ],
+)
+def test_lank_med_bakatstreck_blanksteg_eller_styrtecken_stoppar_bygget(mal: str) -> None:
+    with pytest.raises(FelIInnehall):
+        som_html(f'<p><a href="{mal}">länk</a></p>')
