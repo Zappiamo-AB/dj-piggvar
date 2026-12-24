@@ -29,12 +29,10 @@ områdessidorna) i US3 (issue #18). Besluten är ägarens (2026-12-24) och kompl
    - *Motivering av beroendet* (konstitutionen, *Beroenden*): Lighthouse CI fanns redan i R17
      som verktyg för grinden i constitution IV. Det körs bara lokalt och i CI, aldrig i
      produktionen. Nackdelen är att `npm ci` blir tyngre i alla jobb.
-5. **Implementerarens val i PR:en (2026-12-25).**
-   - 404-sidan mäts inte av Lighthouse (`autodiscoverUrlBlocklist` i `lighthouserc.json`). Den
-     har `noindex` med avsikt och står inte i sitemapen, så SEO-granskningen `is-crawlable` ger
-     den alltid 66. Att sänka SEO-gränsen för alla sidor stred mot punkt 3. Alla 16 sidor i
-     sitemapen mäts och ligger på 99–100 i Performance, 100 i Accessibility och SEO och 96 i
-     Best Practices, där `/favicon.ico` som saknas kostar 4 poäng (T356).
+5. **Implementerarens val i PR:en (2026-12-24).**
+   - Alla 16 sidor i sitemapen ligger på 99–100 i Performance, 100 i Accessibility och SEO och
+     96 i Best Practices, där `/favicon.ico` som saknas kostar 4 poäng (T356). 404-sidan
+     behandlas i punkt 6.
    - `@lhci/cli` 0.15.1, eftersom 0.16 och senare kräver Node 22.19 och den lokala Node är
      äldre. Paketen som verktyget drar in har kända sårbarheter enligt `npm audit` (inga i
      beroendena för produktionen, `npm audit --omit=dev`). Uppgraderingen är T357.
@@ -58,3 +56,10 @@ områdessidorna) i US3 (issue #18). Besluten är ägarens (2026-12-24) och kompl
    - `frontend/tsconfig.json` har `"types": []`. `@lhci/cli` drar in `@types/node`, som tsc
      annars tar med automatiskt, och då fallerade bygget av frontend (`Cannot find module
      'undici-types'`). Frontend är kod för webbläsaren och behöver inga typer för Node.
+6. **404-sidan mäts, men inte i SEO (ägarens beslut 2026-12-25, agentgranskningen av #195).**
+   404-sidan har `noindex` med avsikt och står inte i sitemapen, så SEO-granskningen
+   `is-crawlable` ger den alltid 66. Implementeraren tog först bort sidan helt ur mätningen,
+   men då mättes inte heller Performance, Accessibility och Best Practices, och en 404-sida
+   som hoppar eller har för låg kontrast hade passerat grinden (constitution IV, *varje sida*).
+   Nu mäts den i de tre kategorierna med minst 95, och bara SEO undantas (`assertMatrix` i
+   `lighthouserc.json`). Att behålla undantaget för hela sidan avböjdes.
