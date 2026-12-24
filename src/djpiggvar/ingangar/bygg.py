@@ -1,15 +1,17 @@
 """Kommandot som bygger sajten: python -m djpiggvar.ingangar.bygg --innehall ogonblicksbild.
 
 Kompositionsrot: väljer innehållskälla och företagsuppgifter, läser prisreglernas datum ur
-gitloggen och kompilerar TypeScript.
+gitloggen och IndexNow-nyckeln ur config/indexnow.toml, och kompilerar TypeScript.
 Företagsuppgifterna kan pekas om med miljövariabeln DJPIGGVAR_FORETAG (används av CI med
 testdata tills config/foretag.toml är ifylld).
 """
 
 import argparse
 import os
+import re
 import shutil
 import subprocess
+import tomllib
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -23,6 +25,9 @@ from djpiggvar.prissattning import las_prisregler
 from djpiggvar.webbplats.tillampning.bygg import Kallor, bygg_sajt
 
 PRISREGLERNA = Path("config") / "prisregler.toml"
+INDEXNOW = Path("config") / "indexnow.toml"
+GILTIG_INDEXNOW_NYCKEL = re.compile(r"[A-Za-z0-9-]{8,128}")
+"""Nyckelns form enligt IndexNow. Nyckeln blir också ett filnamn i dist/."""
 
 
 @dataclass(frozen=True)
@@ -59,6 +64,7 @@ def kor_bygget(
         statiskt=rot / "static",
         bas_url=BAS_URL,
         faltregler=FALTREGLER,
+        indexnow_nyckel=las_indexnow_nyckel(rot),
     )
     sidor = bygg_sajt(kallor, utkatalog)
     if skripten.kompilera_js:
@@ -77,6 +83,15 @@ def prisreglernas_datum(rot: Path) -> date:
     if not utdata.stdout.strip():
         raise RuntimeError(f"Gitloggen har ingen commit som ändrade {PRISREGLERNA}.")
     return date.fromisoformat(utdata.stdout.strip())
+
+
+def las_indexnow_nyckel(rot: Path) -> str:
+    """Den offentliga IndexNow-nyckeln (research R57 punkt 2), som bygget lägger i dist/."""
+    with (rot / INDEXNOW).open("rb") as fil:
+        nyckel = str(tomllib.load(fil)["nyckel"])
+    if not GILTIG_INDEXNOW_NYCKEL.fullmatch(nyckel):
+        raise RuntimeError(f"{INDEXNOW}: nyckeln ska vara 8–128 tecken a–z, A–Z, 0–9 och -.")
+    return nyckel
 
 
 def _kompilera_typescript(rot: Path, utkatalog: Path, *, source_maps: bool) -> None:

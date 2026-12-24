@@ -1,0 +1,138 @@
+"""Ger sökmotorerna besked om ändrade sidor med IndexNow (US3-8, FR-053, research R26 och R57).
+
+Körs av `.github/workflows/deploy.yml` i två steg:
+
+    uv run python scripts/indexnow.py hamta build/driftsatt-sitemap.xml   # före synken
+    uv run python scripts/indexnow.py skicka dist/sitemap.xml build/driftsatt-sitemap.xml
+
+`hamta` sparar den driftsatta `/sitemap.xml`. Finns den inte skrivs ingen fil. `skicka`
+jämför den nya sitemapen med den driftsatta och skickar adresserna som är nya eller har ett
+annat `<lastmod>` (research R57 punkt 1). Saknas den driftsatta filen räknas alla adresser som
+nya. Nyckeln står i `config/indexnow.toml` (research R57 punkt 2).
+
+Ett fel från IndexNow eller sajten skrivs som en varning i loggen (`::warning::`) men stoppar
+inte driftsättningen: skriptet avslutar alltid med 0. Skriptet använder bara
+standardbiblioteket.
+"""
+
+import argparse
+import json
+import tomllib
+import urllib.error
+import urllib.request
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from urllib.parse import urlsplit
+
+ROT = Path(__file__).resolve().parents[1]
+NYCKELFILEN = ROT / "config" / "indexnow.toml"
+BAS_URL = "https://djpiggvar.zappiamo.se"
+"""Samma som `BAS_URL` i `src/djpiggvar/ingangar/sokvagar.py`."""
+INDEXNOW = "https://api.indexnow.org/indexnow"
+SITEMAP_NS = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+TIDSGRANS_SEKUNDER = 30
+
+
+def las_nyckel() -> str:
+    with NYCKELFILEN.open("rb") as fil:
+        return str(tomllib.load(fil)["nyckel"])
+
+
+def _sidor(sitemap: str) -> dict[str, str]:
+    """Varje adress i sitemapen med sitt `<lastmod>`."""
+    urlset = ET.fromstring(sitemap)
+    return {
+        url.findtext("s:loc", "", SITEMAP_NS): url.findtext("s:lastmod", "", SITEMAP_NS)
+        for url in urlset.findall("s:url", SITEMAP_NS)
+    }
+
+
+def andrade_adresser(ny: str, driftsatt: str | None) -> list[str]:
+    """Adresserna i den nya sitemapen som är nya eller har ett annat `<lastmod>` än i den
+    driftsatta. Utan driftsatt sitemap räknas alla adresser."""
+    gamla = _sidor(driftsatt) if driftsatt is not None else {}
+    return [adress for adress, datum in _sidor(ny).items() if gamla.get(adress) != datum]
+
+
+def anmalan(adresser: list[str], nyckel: str) -> urllib.request.Request:
+    """Anropet till IndexNow med adresserna, nyckeln och nyckelfilens adress."""
+    kropp = {
+        "host": urlsplit(BAS_URL).netloc,
+        "key": nyckel,
+        "keyLocation": f"{BAS_URL}/{nyckel}.txt",
+        "urlList": adresser,
+    }
+    return urllib.request.Request(
+        INDEXNOW,
+        data=json.dumps(kropp).encode(),
+        method="POST",
+        headers={"Content-Type": "application/json; charset=utf-8"},
+    )
+
+
+def _varna(text: str) -> None:
+    """En varning som GitHub Actions visar i körningens sammanfattning."""
+    print(f"::warning::{text}")
+
+
+def hamta(fil: Path) -> None:
+    """Sparar den driftsatta sitemapen i filen, eller ingenting om den inte går att hämta."""
+    try:
+        with urllib.request.urlopen(f"{BAS_URL}/sitemap.xml", timeout=TIDSGRANS_SEKUNDER) as svar:
+            innehall = svar.read()
+    except urllib.error.HTTPError as fel:
+        print(f"Ingen driftsatt sitemap (HTTP {fel.code}): alla adresser räknas som nya.")
+        return
+    except OSError as fel:
+        _varna(f"Den driftsatta sitemapen gick inte att hämta ({fel}): alla adresser skickas.")
+        return
+    fil.parent.mkdir(parents=True, exist_ok=True)
+    fil.write_bytes(innehall)
+
+
+def _las_om_den_finns(fil: Path) -> str | None:
+    return fil.read_text(encoding="utf-8") if fil.is_file() else None
+
+
+def skicka(ny: Path, driftsatt: Path) -> None:
+    """Skickar de ändrade adresserna till IndexNow och skriver svaret i loggen."""
+    adresser = andrade_adresser(ny.read_text(encoding="utf-8"), _las_om_den_finns(driftsatt))
+    if not adresser:
+        print("Inga ändrade adresser: IndexNow får inget anrop.")
+        return
+    try:
+        with urllib.request.urlopen(
+            anmalan(adresser, las_nyckel()), timeout=TIDSGRANS_SEKUNDER
+        ) as svar:
+            print(f"IndexNow svarade {svar.getcode()} för {len(adresser)} adresser:")
+    except urllib.error.HTTPError as fel:
+        _varna(f"IndexNow svarade HTTP {fel.code} för {len(adresser)} adresser.")
+        return
+    except OSError as fel:
+        _varna(f"IndexNow gick inte att nå ({fel}).")
+        return
+    for adress in adresser:
+        print(f"  {adress}")
+
+
+def _tolk() -> argparse.ArgumentParser:
+    tolk = argparse.ArgumentParser(description="Ge IndexNow besked om ändrade sidor.")
+    steg = tolk.add_subparsers(dest="steg", required=True)
+    steg.add_parser("hamta", help="spara den driftsatta sitemapen").add_argument("fil", type=Path)
+    skicka_steget = steg.add_parser("skicka", help="skicka de ändrade adresserna")
+    skicka_steget.add_argument("ny", type=Path)
+    skicka_steget.add_argument("driftsatt", type=Path)
+    return tolk
+
+
+def main(argument: list[str] | None = None) -> int:
+    tolkat = _tolk().parse_args(argument)
+    if tolkat.steg == "hamta":
+        hamta(tolkat.fil)
+    else:
+        skicka(tolkat.ny, tolkat.driftsatt)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

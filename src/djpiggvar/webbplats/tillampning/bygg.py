@@ -56,11 +56,13 @@ class Kallor:
     statiskt: Path
     bas_url: str
     faltregler: Mapping[str, Mapping[str, str | int]]
+    indexnow_nyckel: str
+    """Nyckeln som sökmotorn hämtar från `/<nyckel>.txt` (FR-053, research R57 punkt 2)."""
 
 
 def bygg_sajt(kallor: Kallor, utkatalog: Path) -> list[Path]:
-    """Skriver alla sidor, tillgångar, `sitemap.xml`, `robots.txt` och `llms.txt` till
-    `utkatalog` och returnerar de skrivna sidorna."""
+    """Skriver alla sidor, tillgångar, `sitemap.xml`, `robots.txt`, `llms.txt` och
+    IndexNow-nyckeln till `utkatalog` och returnerar de skrivna sidorna."""
     utkatalog.mkdir(parents=True, exist_ok=True)
     _kopiera_tillgangar(kallor, utkatalog)
     miljo = _sidmiljo(kallor)
@@ -117,12 +119,14 @@ def _skriv_villkorsdatum(villkor: Bokningsvillkor, utkatalog: Path) -> None:
 
 
 def _skriv_sokmotorernas_filer(kallor: Kallor, sidor: Sequence[Sidram], utkatalog: Path) -> None:
-    """`sitemap.xml`, `robots.txt` och `llms.txt` (contracts/sajt.md)."""
+    """`sitemap.xml`, `robots.txt`, `llms.txt` (contracts/sajt.md) och nyckelfilen för
+    IndexNow (research R57 punkt 2)."""
     llms = Llmsunderlag(kallor.prisregler, kallor.sprak, kallor.bas_url, sidor)
     filer = {
         "sitemap.xml": sitemap_xml(kallor.bas_url, sidor),
         "robots.txt": robots_txt(kallor.bas_url),
         "llms.txt": llms_txt(llms),
+        f"{kallor.indexnow_nyckel}.txt": kallor.indexnow_nyckel + "\n",
     }
     for namn, text in filer.items():
         (utkatalog / namn).write_text(text, encoding="utf-8")

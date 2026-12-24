@@ -152,6 +152,16 @@ jobs:
         env:
           DJPIGGVAR_FORETAG: tests/data/foretag.toml
         run: uv run python -m djpiggvar.ingangar.bygg --innehall ogonblicksbild
+      # Alla sidor i dist/ i mobilprofilen, minst 95 i varje kategori (T097, constitution IV,
+      # research R57 punkt 3). 404-sidan mäts inte: den har noindex med avsikt, och SEO fäller
+      # den därför alltid. Lighthouse CI är låst i package-lock.json och mäter i Playwrights
+      # Chromium (research R57 punkt 4), som make lighthouse.
+      - name: Lighthouse
+        if: steps.andring.outputs.sajt == 'true'
+        run: |
+          CHROME_PATH=$(uv run python -c 'from playwright.sync_api import sync_playwright; p = sync_playwright().start(); print(p.chromium.executable_path); p.stop()')
+          export CHROME_PATH
+          npx --no-install lhci autorun
       # Täckningen i .tackning/, som make sajttest och make e2e (research R43 punkt 1).
       - name: Sajttester
         if: steps.andring.outputs.sajt == 'true'
