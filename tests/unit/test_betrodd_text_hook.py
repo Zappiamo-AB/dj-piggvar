@@ -431,6 +431,22 @@ def test_lasande_gh_efter_skiljetecken_utanfor_citattecken_nekas(kommando: str) 
     assert _ar_nekat_med_hanvisning(skript.skal_att_neka(_bash(kommando)))
 
 
+# Skalet läser citattecken på ett annat sätt än `shlex` i två fall: ANSI-C-citat (`$'\''` är
+# ett `'`) och citattecken i en kommentar (`#"` eller `# don't`). Skalet kör då ett `gh` som
+# `shlex` ser som en del av en sträng, så en läsning prövas utan hänsyn till citattecken
+# (förgranskningen av PR #190).
+NEKADE_DAR_SKALET_LASER_CITATTECKEN_ANNORLUNDA = [
+    pytest.param("echo $'\\'' ; gh pr view 5 #'", id="ansi-c-citat"),
+    pytest.param('echo x #"\ngh pr view 5\n: #"', id="dubbelt-citattecken-i-kommentar"),
+    pytest.param("echo x # don't\ngh pr view 5\n: # don't", id="apostrof-i-kommentar"),
+]
+
+
+@pytest.mark.parametrize("kommando", NEKADE_DAR_SKALET_LASER_CITATTECKEN_ANNORLUNDA)
+def test_lasande_gh_som_skalet_kor_men_shlex_ser_som_strang_nekas(kommando: str) -> None:
+    assert _ar_nekat_med_hanvisning(skript.skal_att_neka(_bash(kommando)))
+
+
 NEKADE_INOM_DUBBLA_CITATTECKEN = [
     pytest.param('echo "$(gh pr view 5)"', id="dollarparentes"),
     pytest.param('echo "`gh pr view 5`"', id="backticks"),
