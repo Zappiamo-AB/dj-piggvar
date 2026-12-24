@@ -384,9 +384,12 @@ API_FLAGGOR_MED_VARDE = frozenset(
         *("-t", "--template", "--input", "--hostname", "--cache", "-p", "--preview"),
     }
 )
-# Ett kommando delas vid ;, &, |, radbrytningar, parenteser, backticks och $( ).
+# Ett kommando som inte går att läsa delas vid ;, &, |, radbrytningar, parenteser, backticks
+# och $( ), också inom citattecken.
 SKILJETECKEN = re.compile(r"\$\(|[;&|\n()`]")
-# Skiljetecknen som `shlex` lämnar som egna ord, när strängen till ett skal letas upp.
+# Början på en kommandosubstitution, som skalet kör också inom dubbla citattecken.
+KOMMANDOSUBSTITUTION = re.compile(r"\$\(|`")
+# Skiljetecknen som `shlex` lämnar som egna ord, när kommandot delas i delkommandon.
 # Radbrytningen och backticken delar också, men inte inuti citattecken.
 SKALETS_SKILJETECKEN = "();<>|&\n`"
 # Blanksteg som `shlex` delar orden vid. Radbrytningen är ett skiljetecken i stället.
@@ -530,8 +533,8 @@ def _ar_skiljetecken(ordet: str) -> bool:
 
 def _ordgrupperna(kommando: str) -> list[list[str]]:
     """Orden i varje delkommando, delat vid ;, &, |, < , >, parenteser, radbrytningar och
-    backticks utanför citattecken. Går kommandot inte att läsa delas det som i
-    `_nagot_direkt`."""
+    backticks utanför citattecken. Går kommandot inte att läsa, till exempel för att ett
+    citattecken står öppet, delas det vid skiljetecknen också inom citattecken."""
     lasaren = shlex.shlex(kommando, posix=True, punctuation_chars=SKALETS_SKILJETECKEN)
     lasaren.whitespace = SKALETS_BLANKSTEG
     lasaren.whitespace_split = True
@@ -590,18 +593,35 @@ def _strangarna_i_kommandot(kommando: str) -> list[str]:
 
 
 def _nagot_direkt(kommando: str, villkoret: Callable[[list[str]], bool]) -> bool:
-    """Sant när något `gh`-kommando som står direkt i kedjan uppfyller villkoret."""
-    for delkommando in SKILJETECKEN.split(kommando):
-        argumenten = _gh_argumenten(_orden(delkommando))
+    """Sant när något `gh`-kommando som står direkt i kedjan uppfyller villkoret. Kedjan
+    delas vid skiljetecken utanför citattecken (T353)."""
+    for orden in _ordgrupperna(kommando):
+        argumenten = _gh_argumenten(orden)
         if argumenten is not None and villkoret(argumenten):
             return True
     return False
 
 
+def _texten_efter_varje_substitution(kommando: str) -> list[str]:
+    """Texten efter varje `$(` och backtick, också inom citattecken. Skalet kör
+    kommandosubstitutionen inom dubbla citattecken, men `shlex` ser den som en del av ett
+    ord. Texten börjar med kommandot som substitutionen kör (T353)."""
+    return [kommando[traffen.end() :] for traffen in KOMMANDOSUBSTITUTION.finditer(kommando)]
+
+
+def _nagot_i_substitutionerna(kommando: str, villkoret: Callable[[list[str]], bool]) -> bool:
+    """Sant när något `gh`-kommando i en kommandosubstitution uppfyller villkoret."""
+    texterna = _texten_efter_varje_substitution(kommando)
+    return any(_nagot_direkt(texten, villkoret) for texten in texterna)
+
+
 def _nagot_gh_kommando(kommando: str, villkoret: Callable[[list[str]], bool]) -> bool:
     """Sant när något `gh`-kommando i kedjan uppfyller villkoret för sina argument, också
-    när det står i strängen till ett skal eller `eval`, som prövas som ett eget kommando."""
+    när det står i en kommandosubstitution eller i strängen till ett skal eller `eval`, som
+    prövas som ett eget kommando."""
     if _nagot_direkt(kommando, villkoret):
+        return True
+    if _nagot_i_substitutionerna(kommando, villkoret):
         return True
     strangarna = _strangarna_i_kommandot(kommando)
     return any(_nagot_gh_kommando(strangen, villkoret) for strangen in strangarna)
