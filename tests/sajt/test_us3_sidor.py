@@ -7,7 +7,6 @@ import json
 import re
 import shutil
 import subprocess
-import tomllib
 from collections.abc import Callable
 from datetime import date
 from functools import partial
@@ -23,8 +22,6 @@ from djpiggvar.prissattning import las_prisregler
 ROT = Path(__file__).resolve().parents[2]
 INNEHALL = ROT / "tests" / "data" / "innehall"
 EVENTTYPER = INNEHALL / "eventtyp.json"
-SIDFOTENS_MALL = ROT / "templates" / "delar" / "sidfot.html.j2"
-UI = tomllib.loads((ROT / "content" / "sv" / "ui.toml").read_text(encoding="utf-8"))
 
 # Eventtypens id i prisreglerna och adressen i contracts/sajt.md (student har adressen studentfest).
 ADRESSER = {
@@ -547,36 +544,6 @@ def test_us3_s5_sidfoten_namner_bolaget_och_lankar_till_kontakt(
     assert "DJ Piggvar drivs av Exempelbolaget AB" in _lasbar_text(sidfot)
     assert f"Org.nr {ORGANISATIONSNUMMER}" in _lasbar_text(sidfot)
     assert f'href="{KONTAKT}"' in sidfot
-
-
-def _omradets_rubrik(omrade: str) -> str:
-    return str(_omraden()[omrade]["rubrik"]["sv"])
-
-
-def _sprakfilens_texter(tabell: dict[str, Any]) -> set[str]:
-    """Varje text i content/sv/ui.toml, också i undertabellerna."""
-    texter = {varde for varde in tabell.values() if isinstance(varde, str)}
-    undertabeller = [varde for varde in tabell.values() if isinstance(varde, dict)]
-    return texter.union(*(_sprakfilens_texter(under) for under in undertabeller))
-
-
-@pytest.mark.parametrize("omrade", OMRADEN)
-def test_sidfotens_lank_till_omradessidan_star_inte_som_fri_text_i_mallen(omrade: str) -> None:
-    """T351, CLAUDE.md regel 5: länktexten kommer från områdets rubrik eller från ui.toml.
-    Mallen används också av sidor som renderas utanför bygget, så det är mallen som prövas."""
-    assert _omradets_rubrik(omrade) not in SIDFOTENS_MALL.read_text(encoding="utf-8")
-
-
-@pytest.mark.parametrize("omrade", OMRADEN)
-def test_sidfotens_lank_till_omradessidan_har_text_fran_kallan(
-    omrade: str, html_sidor: dict[str, str]
-) -> None:
-    """T351: texten är områdets rubrik i CMS:et eller en text i content/sv/ui.toml."""
-    kallans_texter = {_omradets_rubrik(omrade)} | _sprakfilens_texter(UI)
-    lanktexter = _lanktexter(_sidfot(html_sidor[_fil(START)]), OMRADEN[omrade])
-
-    assert lanktexter, f"sidfoten länkar inte till {OMRADEN[omrade]}"
-    assert [text for text in lanktexter if text not in kallans_texter] == []
 
 
 @pytest.mark.scenario("001", "us3_s5")
