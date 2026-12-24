@@ -542,7 +542,7 @@ def _ordgrupperna(kommando: str) -> list[list[str]]:
     try:
         orden = list(lasaren)
     except ValueError:
-        return [_orden(delkommando) for delkommando in SKILJETECKEN.split(kommando)]
+        return _delkommandona(kommando)
     grupperna: list[list[str]] = [[]]
     for ordet in orden:
         if _ar_skiljetecken(ordet):
@@ -592,14 +592,11 @@ def _strangarna_i_kommandot(kommando: str) -> list[str]:
     return strangarna
 
 
-def _nagot_direkt(kommando: str, villkoret: Callable[[list[str]], bool]) -> bool:
-    """Sant när något `gh`-kommando som står direkt i kedjan uppfyller villkoret. Kedjan
-    delas vid skiljetecken utanför citattecken (T353)."""
-    for orden in _ordgrupperna(kommando):
-        argumenten = _gh_argumenten(orden)
-        if argumenten is not None and villkoret(argumenten):
-            return True
-    return False
+def _delkommandona(kommando: str) -> list[list[str]]:
+    """Orden i varje delkommando, delat vid skiljetecknen också inom citattecken. Skalet
+    läser citattecken på ett annat sätt än `shlex` i ANSI-C-citat och i kommentarer, så en
+    läsning prövas med den här delningen (förgranskningen av PR #190)."""
+    return [_orden(delkommando) for delkommando in SKILJETECKEN.split(kommando)]
 
 
 def _texten_efter_varje_substitution(kommando: str) -> list[str]:
@@ -609,22 +606,37 @@ def _texten_efter_varje_substitution(kommando: str) -> list[str]:
     return [kommando[traffen.end() :] for traffen in KOMMANDOSUBSTITUTION.finditer(kommando)]
 
 
-def _nagot_i_substitutionerna(kommando: str, villkoret: Callable[[list[str]], bool]) -> bool:
-    """Sant när något `gh`-kommando i en kommandosubstitution uppfyller villkoret."""
-    texterna = _texten_efter_varje_substitution(kommando)
-    return any(_nagot_direkt(texten, villkoret) for texten in texterna)
+def _ordgrupperna_med_substitutionerna(kommando: str) -> list[list[str]]:
+    """Ordgrupperna i kommandot och i varje kommandosubstitution. En skrivning prövas med
+    den här delningen, så att `--jq` och `--silent` hör till `gh api` också när en titel har
+    skiljetecken inom citattecken (T353)."""
+    grupperna = _ordgrupperna(kommando)
+    for texten in _texten_efter_varje_substitution(kommando):
+        grupperna.extend(_ordgrupperna(texten))
+    return grupperna
 
 
-def _nagot_gh_kommando(kommando: str, villkoret: Callable[[list[str]], bool]) -> bool:
+def _nagot_direkt(grupperna: list[list[str]], villkoret: Callable[[list[str]], bool]) -> bool:
+    """Sant när något `gh`-kommando bland ordgrupperna uppfyller villkoret."""
+    for orden in grupperna:
+        argumenten = _gh_argumenten(orden)
+        if argumenten is not None and villkoret(argumenten):
+            return True
+    return False
+
+
+def _nagot_gh_kommando(
+    kommando: str,
+    villkoret: Callable[[list[str]], bool],
+    delningen: Callable[[str], list[list[str]]],
+) -> bool:
     """Sant när något `gh`-kommando i kedjan uppfyller villkoret för sina argument, också
-    när det står i en kommandosubstitution eller i strängen till ett skal eller `eval`, som
-    prövas som ett eget kommando."""
-    if _nagot_direkt(kommando, villkoret):
-        return True
-    if _nagot_i_substitutionerna(kommando, villkoret):
+    när det står i strängen till ett skal eller `eval`, som prövas som ett eget kommando.
+    `delningen` delar kommandot i ordgrupper."""
+    if _nagot_direkt(delningen(kommando), villkoret):
         return True
     strangarna = _strangarna_i_kommandot(kommando)
-    return any(_nagot_gh_kommando(strangen, villkoret) for strangen in strangarna)
+    return any(_nagot_gh_kommando(strangen, villkoret, delningen) for strangen in strangarna)
 
 
 def _adressen_har_text(adress: str) -> bool:
@@ -639,9 +651,11 @@ def skal_att_neka(anrop: dict[str, Any]) -> str | None:
     indata = anrop.get("tool_input") or {}
     verktyget = anrop.get("tool_name")
     kommandot = str(indata.get("command", "")) if verktyget == "Bash" else ""
-    if _nagot_gh_kommando(kommandot, _gh_laser_text):
+    if _nagot_gh_kommando(kommandot, _gh_laser_text, _delkommandona):
         return HANVISNINGEN
-    if _nagot_gh_kommando(kommandot, _gh_visar_svaret_pa_en_skrivning):
+    if _nagot_gh_kommando(
+        kommandot, _gh_visar_svaret_pa_en_skrivning, _ordgrupperna_med_substitutionerna
+    ):
         return SKALET_VID_SKRIVNING
     if verktyget == "WebFetch" and _adressen_har_text(str(indata.get("url", ""))):
         return HANVISNINGEN
