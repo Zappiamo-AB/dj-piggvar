@@ -9,6 +9,8 @@ Körs av `.github/workflows/deploy.yml` i två steg:
 jämför den nya sitemapen med den driftsatta och skickar adresserna som är nya eller har ett
 annat `<lastmod>` (research R57 punkt 1). Saknas den driftsatta filen räknas alla adresser som
 nya. Nyckeln står i `config/indexnow.toml` (research R57 punkt 2).
+Skriptet kontrollerar inte nyckeln, eftersom bygget, som körs före skriptet i `deploy.yml`,
+redan har kontrollerat den (`las_indexnow_nyckel` i `src/djpiggvar/ingangar/bygg.py`).
 
 Ett fel från IndexNow eller sajten, eller en sitemap som inte går att tolka, skrivs som en
 varning i loggen (`::warning::`) men stoppar inte driftsättningen: skriptet avslutar alltid
