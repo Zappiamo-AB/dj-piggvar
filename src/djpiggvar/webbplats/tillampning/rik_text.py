@@ -37,6 +37,13 @@ def som_html(text: str) -> str:
     return html
 
 
+def _ar_tillatet_mal(mal: str) -> bool:
+    """Sant för mål på sajten, https eller mailto, men inte för `//värd`."""
+    if mal.startswith(ANNAN_VARD):
+        return False
+    return mal.startswith(TILLATNA_LANKAR)
+
+
 class _Tolk(HTMLParser):
     """Skriver ut de tillåtna taggarna och texten, och stoppar vid allt annat."""
 
@@ -82,7 +89,7 @@ class _Tolk(HTMLParser):
         """Länkens `href`. Andra attribut och andra mål än de tillåtna stoppar bygget."""
         mal = dict(attrs).get("href") or ""
         har_bara_href = [namn for namn, _ in attrs] == ["href"]
-        if not har_bara_href or mal.startswith(ANNAN_VARD) or not mal.startswith(TILLATNA_LANKAR):
+        if not har_bara_href or not _ar_tillatet_mal(mal):
             raise self._fel("en länk som bara får ha href till sajten, https eller mailto")
         return mal
 
