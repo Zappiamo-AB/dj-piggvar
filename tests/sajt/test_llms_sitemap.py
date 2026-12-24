@@ -199,3 +199,19 @@ def test_us3_s3_robots_sparrar_api_och_pekar_pa_sitemap(dist: Path) -> None:
 
     assert "Disallow: /api/" in rader
     assert f"Sitemap: {BAS_URL}/sitemap.xml" in rader
+
+
+def _indexnow_nyckel() -> str:
+    """IndexNow-nyckeln i config/ (research R57 punkt 2)."""
+    with (ROT / "config" / "indexnow.toml").open("rb") as fil:
+        return str(tomllib.load(fil)["nyckel"])
+
+
+@pytest.mark.scenario("001", "us3_s8")
+def test_us3_s8_nyckelfilen_for_indexnow_finns_i_dist(dist: Path) -> None:
+    """Sökmotorn hämtar nyckeln från `/<nyckel>.txt` (research R26 och R57 punkt 2)."""
+    nyckel = _indexnow_nyckel()
+    nyckelfil = dist / f"{nyckel}.txt"
+
+    assert nyckelfil.is_file(), f"{nyckelfil.name} saknas i dist/"
+    assert nyckelfil.read_text(encoding="utf-8").strip() == nyckel
