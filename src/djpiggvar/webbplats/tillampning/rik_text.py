@@ -6,9 +6,10 @@ ut på nytt, så att bara de tillåtna taggarna kommer med och all annan text sk
 En annan tagg, ett annat attribut eller en länk som inte går till sajten, `https` eller
 `mailto` stoppar bygget, eftersom skrivningar via API:t inte valideras i Studio (research R31).
 Varje tagg måste stängas, i omvänd ordning mot hur den öppnades, och en länk som börjar
-med `//` går till en annan värd och stoppar bygget. En text utan stycken och listor blir ett
-stycke. Mallen skriver ut resultatet med `safe`,
-eftersom det redan är säker HTML.
+med `//` går till en annan värd och stoppar bygget. Det gör också en länk med `\\`, blanksteg
+eller styrtecken, eftersom en webbläsare läser `\\` som `/` och tar bort tabbar och radbrytningar
+ur adressen. En text utan stycken och listor blir ett stycke. Mallen skriver ut resultatet med
+`safe`, eftersom det redan är säker HTML.
 """
 
 from html import escape
@@ -39,9 +40,14 @@ def som_html(text: str) -> str:
 
 def _ar_tillatet_mal(mal: str) -> bool:
     """Sant för mål på sajten, https eller mailto, men inte för `//värd`."""
-    if mal.startswith(ANNAN_VARD):
+    if mal.startswith(ANNAN_VARD) or _har_tecken_som_webblasaren_tolkar(mal):
         return False
     return mal.startswith(TILLATNA_LANKAR)
+
+
+def _har_tecken_som_webblasaren_tolkar(mal: str) -> bool:
+    """Sant om målet har `\\`, blanksteg eller styrtecken, som kan ge en annan värd."""
+    return any(tecken == "\\" or tecken.isspace() or not tecken.isprintable() for tecken in mal)
 
 
 class _Tolk(HTMLParser):
@@ -55,6 +61,7 @@ class _Tolk(HTMLParser):
         self.oppna: list[str] = []
 
     def kontrollera_att_allt_ar_stangt(self) -> None:
+        """Stoppar bygget om någon tagg har öppnats men inte stängts."""
         if self.oppna:
             raise self._fel(f"taggen <{self.oppna[-1]}>, som inte stängs")
 
