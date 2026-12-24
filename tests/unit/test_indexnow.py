@@ -17,6 +17,7 @@ Skriptet anropar `urllib.request.urlopen`, som testerna byter mot ett låtsat an
 nås utanför datorn.
 """
 
+import http.client
 import json
 import sys
 import tomllib
@@ -78,11 +79,14 @@ class Svar:
 
     status: int = 200
     innehall: bytes = b""
+    fel_vid_lasning: Exception | None = None
 
     def getcode(self) -> int:
         return self.status
 
     def read(self) -> bytes:
+        if self.fel_vid_lasning is not None:
+            raise self.fel_vid_lasning
         return self.innehall
 
     def __enter__(self) -> "Svar":
@@ -261,6 +265,119 @@ def test_us3_s8_hamta_utan_driftsatt_sitemap_skriver_ingen_fil(
     assert skript.main(["hamta", str(fil)]) == 0
 
     assert not fil.exists()
+
+
+FEL_FRAN_HTTP_CLIENT = [
+    http.client.BadStatusLine("HTTP/9 ???"),
+    http.client.IncompleteRead(b"<urlset", 100),
+]
+"""Fel från `http.client` som inte är `OSError` eller `HTTPError`."""
+
+
+def _hamta(katalog: Path) -> tuple[int, Path]:
+    fil = katalog / "driftsatt-sitemap.xml"
+    return skript.main(["hamta", str(fil)]), fil
+
+
+@pytest.mark.scenario("001", "us3_s8")
+@pytest.mark.parametrize("kod", [500, 503])
+def test_us3_s8_hamta_med_annat_fel_an_404_varnar_i_loggen(
+    kod: int, tmp_path: Path, nat: LatsatNat, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Bara 404 betyder att sitemapen saknas (CloudFront gör 403 till 404)."""
+    nat.fel = _http_fel(kod)
+
+    kod_ut, fil = _hamta(tmp_path)
+
+    assert kod_ut == 0
+    assert not fil.exists()
+    loggen = _loggen(capsys)
+    assert "::warning::" in loggen
+    assert str(kod) in loggen
+
+
+@pytest.mark.scenario("001", "us3_s8")
+def test_us3_s8_hamta_utan_driftsatt_sitemap_varnar_inte(
+    tmp_path: Path, nat: LatsatNat, capsys: pytest.CaptureFixture[str]
+) -> None:
+    nat.fel = _http_fel(404)
+
+    assert _hamta(tmp_path)[0] == 0
+
+    assert "::warning::" not in _loggen(capsys)
+
+
+@pytest.mark.scenario("001", "us3_s8")
+@pytest.mark.parametrize("fel", FEL_FRAN_HTTP_CLIENT, ids=lambda fel: type(fel).__name__)
+def test_us3_s8_hamta_med_fel_i_anslutningen_syns_i_loggen_utan_att_stoppa(
+    fel: Exception, tmp_path: Path, nat: LatsatNat, capsys: pytest.CaptureFixture[str]
+) -> None:
+    nat.fel = fel
+
+    kod_ut, fil = _hamta(tmp_path)
+
+    assert kod_ut == 0
+    assert not fil.exists()
+    assert "::warning::" in _loggen(capsys)
+
+
+@pytest.mark.scenario("001", "us3_s8")
+def test_us3_s8_hamta_med_avbrutet_svar_syns_i_loggen_utan_att_stoppa(
+    tmp_path: Path, nat: LatsatNat, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Svaret bryts medan det läses (`IncompleteRead` i `svar.read()`)."""
+    nat.svar = Svar(fel_vid_lasning=http.client.IncompleteRead(b"<urlset", 100))
+
+    kod_ut, fil = _hamta(tmp_path)
+
+    assert kod_ut == 0
+    assert not fil.exists()
+    assert "::warning::" in _loggen(capsys)
+
+
+@pytest.mark.scenario("001", "us3_s8")
+@pytest.mark.parametrize("fel", FEL_FRAN_HTTP_CLIENT, ids=lambda fel: type(fel).__name__)
+def test_us3_s8_indexnow_med_fel_i_anslutningen_syns_i_loggen_utan_att_stoppa(
+    fel: Exception, tmp_path: Path, nat: LatsatNat, capsys: pytest.CaptureFixture[str]
+) -> None:
+    nat.fel = fel
+
+    assert _skicka(tmp_path) == 0
+
+    loggen = _loggen(capsys)
+    assert "::warning::" in loggen
+    assert "IndexNow" in loggen
+
+
+def _skriv_trasig_driftsatt(katalog: Path) -> tuple[Path, Path]:
+    ny, gammal = _skriv_sitemaps(katalog, driftsatt=None)
+    gammal.write_text("<html>Inte en sitemap", encoding="utf-8")
+    return ny, gammal
+
+
+@pytest.mark.scenario("001", "us3_s8")
+def test_us3_s8_driftsatt_sitemap_som_inte_gar_att_tolka_raknas_som_saknad(
+    tmp_path: Path, nat: LatsatNat, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Alla adresser skickas, med en varning i loggen."""
+    ny, gammal = _skriv_trasig_driftsatt(tmp_path)
+
+    assert skript.main(["skicka", str(ny), str(gammal)]) == 0
+
+    assert _skickade_adresser(nat) == sorted(f"{BAS_URL}{adress}" for adress in NY)
+    assert "::warning::" in _loggen(capsys)
+
+
+@pytest.mark.scenario("001", "us3_s8")
+def test_us3_s8_ny_sitemap_som_inte_gar_att_tolka_syns_i_loggen_utan_att_stoppa(
+    tmp_path: Path, nat: LatsatNat, capsys: pytest.CaptureFixture[str]
+) -> None:
+    ny, gammal = _skriv_sitemaps(tmp_path, DRIFTSATT)
+    ny.write_text("<html>Inte en sitemap", encoding="utf-8")
+
+    assert skript.main(["skicka", str(ny), str(gammal)]) == 0
+
+    assert "::warning::" in _loggen(capsys)
 
 
 def _stegens_kommandon() -> list[str]:
