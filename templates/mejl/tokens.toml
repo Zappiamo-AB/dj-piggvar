@@ -17,8 +17,8 @@ space-4 = "16px"
 space-5 = "24px"
 radius-md = "12px"
 border-width = "1px"
-font-display = '"Space Grotesk", system-ui, sans-serif'
-font-sans = '"IBM Plex Sans", system-ui, sans-serif'
+font-display = '"Space Grotesk", "Space Grotesk reserv", system-ui, sans-serif'
+font-sans = '"IBM Plex Sans", "IBM Plex Sans reserv", system-ui, sans-serif'
 font-mono = '"IBM Plex Mono", ui-monospace, monospace'
 
 # Textstilarna `--text-<namn>` delade i vikt, storlek och radavstånd (typsnittet står i `rot`).

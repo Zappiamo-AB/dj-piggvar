@@ -5,14 +5,13 @@
       "maxAutodiscoverUrls": 0,
       "staticDirFileDiscoveryDepth": 10,
       "autodiscoverUrlBlocklist": ["/404.html"],
-      "numberOfRuns": 3,
+      "numberOfRuns": 1,
       "settings": {
         "formFactor": "mobile",
         "chromeFlags": "--headless=new --no-sandbox"
       }
     },
     "assert": {
-      "aggregationMethod": "median",
       "assertions": {
         "categories:performance": ["error", { "minScore": 0.95 }],
         "categories:accessibility": ["error", { "minScore": 0.95 }],

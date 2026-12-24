@@ -118,7 +118,7 @@ Set text in one of the styles below: write its values from the Styles and Famili
 
 ```css
 /* any surface: a style’s values from the Styles and Families tables */
-font: 700 88px/0.92 "Space Grotesk", system-ui, sans-serif; letter-spacing: -0.03em;
+font: 700 88px/0.92 "Space Grotesk", "Space Grotesk reserv", system-ui, sans-serif; letter-spacing: -0.03em;
 /* a page that links or inlines tokens.css: prefer the variables, so that a change to tokens.css reaches the page */
 font: var(--text-display-xl); letter-spacing: -0.03em;
 font-family: var(--font-display);   /* the family alone */
@@ -145,8 +145,8 @@ font-family: var(--font-display);   /* the family alone */
 
 | family | CSS variable | stack |
 | --- | --- | --- |
-| `display` | `--font-display` | `"Space Grotesk", system-ui, sans-serif` |
-| `sans` | `--font-sans` | `"IBM Plex Sans", system-ui, sans-serif` |
+| `display` | `--font-display` | `"Space Grotesk", "Space Grotesk reserv", system-ui, sans-serif` |
+| `sans` | `--font-sans` | `"IBM Plex Sans", "IBM Plex Sans reserv", system-ui, sans-serif` |
 | `mono` | `--font-mono` | `"IBM Plex Mono", ui-monospace, monospace` |
 
 ## Spacing

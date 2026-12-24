@@ -53,8 +53,8 @@
   --container: 1200px; /* Maxbredd för sidinnehåll. */
   --control-height: 48px; /* Höjd på knappar och fält (stor tryckyta på mobil). */
   --border-width: 1px; /* Alla kantlinjer. */
-  --font-display: "Space Grotesk", system-ui, sans-serif;
-  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Space Grotesk reserv", system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans", "IBM Plex Sans reserv", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --text-display-xl: 700 88px/0.92 var(--font-display); /* Hero på startsidan, versaler tillåtna. En per sida. */
   --text-display: 700 56px/1 var(--font-display); /* Sidrubrik på undersidor. */
