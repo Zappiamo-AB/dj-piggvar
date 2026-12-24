@@ -433,10 +433,10 @@ BOKNINGSVILLKOREN_GALLER_FRAN = date(2026, 12, 23)
 """Stycket om musiklicenser är ett nytt villkor, så villkoren gäller från dagen då ägaren
 godkände dem (research R54 punkt 11)."""
 META_BESKRIVNING = re.compile(r'<meta\s+name="description"\s+content="([^"]*)"')
-SIDOR_MED_PRISER = {PRIS_OCH_BOKA, VANLIGA_FRAGOR, UTRUSTNING, *OMRADEN.values()}
+SIDOR_MED_PRISER = {START, PRIS_OCH_BOKA, VANLIGA_FRAGOR, UTRUSTNING, *OMRADEN.values()}
 """Sidor med priser från prisreglerna, som dateras med det senaste av dokumentets datum och
 prisreglernas senaste ändring (research R26, R54 punkt 5). Utrustning visar priserna från
-prisreglerna (US3-13)."""
+prisreglerna (US3-13), och Start har prisavsnittet (FR-022)."""
 
 
 def _fil(adress: str) -> str:

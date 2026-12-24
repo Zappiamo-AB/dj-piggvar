@@ -37,7 +37,7 @@ DJ-verksamhet."
 | 13 | 2026-12-22 | Ägarens beslut i dialogen om skiva B (T335, T336, T338): Vanliga frågor besvarar också gästernas önskelåtar, ljus och ljud och hur DJ:n läser av publiken (ändrad FR-047, benchmark mot partystockholm.se). Platshållaren `{pris:timmar}` ger grundpaketets timmar, och ett tillval utan pris ger texten för pris på förfrågan, med liten bokstav mitt i meningen (FR-032, research R26) |
 | 14 | 2026-12-22 | Ägarens beslut i dialogen om T142: på en skärm smalare än 720 px ligger huvudmenyn bakom en menyknapp som fungerar utan JavaScript, och knappen till prisräknaren syns hela tiden (ny US3-12). Menyknappens text är "Meny" |
 | 15 | 2026-12-23 | Ägarens beslut efter textgranskningen av #182 (research R54 punkt 9–11): Bokningsvillkor tar upp musiklicenser från Stim och SAMI, som kunden eller den som kunden hyr lokalen av ansvarar för och betalar (ändrad FR-048). Områdessidorna blir två, Linköping och Östergötland på en sida och Göteborgsregionen (ändrad FR-046 och US3-6) |
-| 16 | 2026-12-24 | Ägarens beslut i dialogen om skivan med startsidan: grundpaketet och tillvalen beskrivs på en egen sida, Utrustning (`/utrustning/`), som huvudmenyn länkar till (ändrade FR-020 och FR-050, ny US3-13). Beslutet står i research R55 |
+| 16 | 2026-12-23 | Ägarens beslut i dialogen om skivan med startsidan: grundpaketet och tillvalen beskrivs på en egen sida, Utrustning (`/utrustning/`), som huvudmenyn länkar till (ändrade FR-020 och FR-050, ny US3-13). Beslutet står i research R55 |
 
 ## User Scenarios & Testing *(mandatory)*
 
