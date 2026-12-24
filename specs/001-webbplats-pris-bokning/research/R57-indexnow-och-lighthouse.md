@@ -21,3 +21,11 @@ områdessidorna) i US3 (issue #18). Besluten är ägarens (2026-12-24) och kompl
    fallerar under 95 i någon av de fyra kategorierna (constitution IV, SC-005). Ligger en sida
    under 95 rättas orsaken i samma PR. Blir rättelsen stor får den en egen uppgift, och
    ägaren tillfrågas igen. Att bara varna tills T135 avböjdes.
+4. **Lighthouse CI är låst i `package.json`.** `@lhci/cli` blir ett utvecklingsberoende med
+   exakt version, låst med kontrollsumma i `package-lock.json`, och körs med
+   `npx --no-install lhci`, som Biome, tsc och CDK-klienten (T228, T313, R46 punkt 2). Förut
+   hämtade `make lighthouse` paketet från registret med `npx --yes`, vilket gick så länge det
+   bara kördes lokalt. När CI kör det vid varje PR är det samma risk som T313 tog bort.
+   - *Motivering av beroendet* (konstitutionen, *Beroenden*): Lighthouse CI fanns redan i R17
+     som verktyg för grinden i constitution IV. Det körs bara lokalt och i CI, aldrig i
+     produktionen. Nackdelen är att `npm ci` blir tyngre i alla jobb.
