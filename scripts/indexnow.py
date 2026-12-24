@@ -10,12 +10,14 @@ jämför den nya sitemapen med den driftsatta och skickar adresserna som är nya
 annat `<lastmod>` (research R57 punkt 1). Saknas den driftsatta filen räknas alla adresser som
 nya. Nyckeln står i `config/indexnow.toml` (research R57 punkt 2).
 
-Ett fel från IndexNow eller sajten skrivs som en varning i loggen (`::warning::`) men stoppar
-inte driftsättningen: skriptet avslutar alltid med 0. Skriptet använder bara
+Ett fel från IndexNow eller sajten, eller en sitemap som inte går att tolka, skrivs som en
+varning i loggen (`::warning::`) men stoppar inte driftsättningen: skriptet avslutar alltid
+med 0. En driftsatt sitemap som inte går att tolka räknas som saknad. Skriptet använder bara
 standardbiblioteket.
 """
 
 import argparse
+import http.client
 import json
 import tomllib
 import urllib.error
@@ -31,6 +33,9 @@ BAS_URL = "https://djpiggvar.zappiamo.se"
 INDEXNOW = "https://api.indexnow.org/indexnow"
 SITEMAP_NS = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
 TIDSGRANS_SEKUNDER = 30
+NATFEL = (OSError, http.client.HTTPException)
+"""Fel i anslutningen: `OSError` (bland annat `URLError`) och fel från `http.client` som
+`BadStatusLine` och `IncompleteRead`, som inte är `OSError`."""
 
 
 def las_nyckel() -> str:
@@ -81,25 +86,59 @@ def hamta(fil: Path) -> None:
         with urllib.request.urlopen(f"{BAS_URL}/sitemap.xml", timeout=TIDSGRANS_SEKUNDER) as svar:
             innehall = svar.read()
     except urllib.error.HTTPError as fel:
-        print(f"Ingen driftsatt sitemap (HTTP {fel.code}): alla adresser räknas som nya.")
+        _rapportera_http_fel_vid_hamtning(fel)
         return
-    except OSError as fel:
-        _varna(f"Den driftsatta sitemapen gick inte att hämta ({fel}): alla adresser skickas.")
+    except NATFEL as fel:
+        _varna(f"Den driftsatta sitemapen gick inte att hämta ({fel!r}): alla adresser skickas.")
         return
     fil.parent.mkdir(parents=True, exist_ok=True)
     fil.write_bytes(innehall)
+
+
+def _rapportera_http_fel_vid_hamtning(fel: urllib.error.HTTPError) -> None:
+    """404 betyder att sitemapen saknas, som vid den första driftsättningen. Andra koder är fel."""
+    if fel.code == 404:
+        print("Ingen driftsatt sitemap (HTTP 404): alla adresser räknas som nya.")
+        return
+    _varna(f"Den driftsatta sitemapen gav HTTP {fel.code}: alla adresser skickas.")
 
 
 def _las_om_den_finns(fil: Path) -> str | None:
     return fil.read_text(encoding="utf-8") if fil.is_file() else None
 
 
+def _gar_att_tolka(sitemap: str) -> bool:
+    try:
+        ET.fromstring(sitemap)
+    except ET.ParseError:
+        return False
+    return True
+
+
+def _las_driftsatt(fil: Path) -> str | None:
+    """Den driftsatta sitemapen. Går den inte att tolka räknas den som saknad, med en varning."""
+    innehall = _las_om_den_finns(fil)
+    if innehall is None or _gar_att_tolka(innehall):
+        return innehall
+    _varna("Den driftsatta sitemapen gick inte att tolka: alla adresser skickas.")
+    return None
+
+
 def skicka(ny: Path, driftsatt: Path) -> None:
     """Skickar de ändrade adresserna till IndexNow och skriver svaret i loggen."""
-    adresser = andrade_adresser(ny.read_text(encoding="utf-8"), _las_om_den_finns(driftsatt))
+    try:
+        adresser = andrade_adresser(ny.read_text(encoding="utf-8"), _las_driftsatt(driftsatt))
+    except ET.ParseError as fel:
+        _varna(f"Den nya sitemapen gick inte att tolka ({fel}): IndexNow får inget anrop.")
+        return
     if not adresser:
         print("Inga ändrade adresser: IndexNow får inget anrop.")
         return
+    _anmal(adresser)
+
+
+def _anmal(adresser: list[str]) -> None:
+    """Anropar IndexNow och skriver svaret, eller felet som en varning, i loggen."""
     try:
         with urllib.request.urlopen(
             anmalan(adresser, las_nyckel()), timeout=TIDSGRANS_SEKUNDER
@@ -108,8 +147,8 @@ def skicka(ny: Path, driftsatt: Path) -> None:
     except urllib.error.HTTPError as fel:
         _varna(f"IndexNow svarade HTTP {fel.code} för {len(adresser)} adresser.")
         return
-    except OSError as fel:
-        _varna(f"IndexNow gick inte att nå ({fel}).")
+    except NATFEL as fel:
+        _varna(f"IndexNow gick inte att nå ({fel!r}).")
         return
     for adress in adresser:
         print(f"  {adress}")
