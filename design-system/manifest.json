@@ -137,7 +137,7 @@
         },
         {
           "path": "assets/DJ Piggvar/DJ_Piggvar_Ikon.svg",
-          "id": "b6ddd0559936f77bdfcd60415f2ac2d2"
+          "id": "fdf3780b5a2a7001236e297adcc452a4"
         }
       ]
     },
@@ -174,7 +174,7 @@
     "files": {
       "assets/DJ Piggvar/DJ_Piggvar_Ikon.svg": {
         "store": "blob",
-        "id": "b6ddd0559936f77bdfcd60415f2ac2d2",
+        "id": "fdf3780b5a2a7001236e297adcc452a4",
         "bytes": 917,
         "type": "image/svg+xml"
       },
