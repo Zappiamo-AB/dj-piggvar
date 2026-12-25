@@ -380,8 +380,10 @@ Prövat igen 2026-12-24 på T350 i #190, med fem starter på samma gren (T358):
 
 - *Starten*: frågan om Touch ID i 1Password fick timeout i två av fem starter, och då
   startade sessionen inte alls. Säg till ägaren före varje start att frågan kommer, och läs
-  utskriftens första rad direkt efter starten. Står det ingen sessionsrad där har starten
-  misslyckats, och huvudagenten säger det till ägaren i stället för att vänta.
+  utskriften direkt efter starten. Står det ingen rad som börjar med `start: session` har
+  starten misslyckats, och huvudagenten säger det till ägaren i stället för att vänta.
+  `agent/start.sh` kan skriva andra rader före den. Steget läggs in i skillen
+  `autonom-session` i T360.
 - *PR:en*: hooken för betrodd text nekade receptet med `gh api` i `docs/autonomt.md`,
   eftersom den delade kommandot vid `(` i titeln `fix(001): …`. Huvudagenten öppnade
   utkastet åt sessionen och rättade orsaken i T353. Orsaken till ett nekande hittas i
