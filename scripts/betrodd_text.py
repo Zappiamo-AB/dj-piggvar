@@ -384,9 +384,12 @@ API_FLAGGOR_MED_VARDE = frozenset(
         *("-t", "--template", "--input", "--hostname", "--cache", "-p", "--preview"),
     }
 )
-# Ett kommando delas vid ;, &, |, radbrytningar, parenteser, backticks och $( ).
+# Ett kommando som inte går att läsa delas vid ;, &, |, radbrytningar, parenteser, backticks
+# och $( ), också inom citattecken.
 SKILJETECKEN = re.compile(r"\$\(|[;&|\n()`]")
-# Skiljetecknen som `shlex` lämnar som egna ord, när strängen till ett skal letas upp.
+# Början på en kommandosubstitution, som skalet kör också inom dubbla citattecken.
+KOMMANDOSUBSTITUTION = re.compile(r"\$\(|`")
+# Skiljetecknen som `shlex` lämnar som egna ord, när kommandot delas i delkommandon.
 # Radbrytningen och backticken delar också, men inte inuti citattecken.
 SKALETS_SKILJETECKEN = "();<>|&\n`"
 # Blanksteg som `shlex` delar orden vid. Radbrytningen är ett skiljetecken i stället.
@@ -530,8 +533,8 @@ def _ar_skiljetecken(ordet: str) -> bool:
 
 def _ordgrupperna(kommando: str) -> list[list[str]]:
     """Orden i varje delkommando, delat vid ;, &, |, < , >, parenteser, radbrytningar och
-    backticks utanför citattecken. Går kommandot inte att läsa delas det som i
-    `_nagot_direkt`."""
+    backticks utanför citattecken. Går kommandot inte att läsa, till exempel för att ett
+    citattecken står öppet, delas det vid skiljetecknen också inom citattecken."""
     lasaren = shlex.shlex(kommando, posix=True, punctuation_chars=SKALETS_SKILJETECKEN)
     lasaren.whitespace = SKALETS_BLANKSTEG
     lasaren.whitespace_split = True
@@ -539,7 +542,7 @@ def _ordgrupperna(kommando: str) -> list[list[str]]:
     try:
         orden = list(lasaren)
     except ValueError:
-        return [_orden(delkommando) for delkommando in SKILJETECKEN.split(kommando)]
+        return _delkommandona(kommando)
     grupperna: list[list[str]] = [[]]
     for ordet in orden:
         if _ar_skiljetecken(ordet):
@@ -589,22 +592,51 @@ def _strangarna_i_kommandot(kommando: str) -> list[str]:
     return strangarna
 
 
-def _nagot_direkt(kommando: str, villkoret: Callable[[list[str]], bool]) -> bool:
-    """Sant när något `gh`-kommando som står direkt i kedjan uppfyller villkoret."""
-    for delkommando in SKILJETECKEN.split(kommando):
-        argumenten = _gh_argumenten(_orden(delkommando))
+def _delkommandona(kommando: str) -> list[list[str]]:
+    """Orden i varje delkommando, delat vid skiljetecknen också inom citattecken. Skalet
+    läser citattecken på ett annat sätt än `shlex` i ANSI-C-citat och i kommentarer, så en
+    läsning prövas med den här delningen (förgranskningen av PR #190)."""
+    return [_orden(delkommando) for delkommando in SKILJETECKEN.split(kommando)]
+
+
+def _texten_efter_varje_substitution(kommando: str) -> list[str]:
+    """Texten efter varje `$(` och backtick, också inom citattecken. Skalet kör
+    kommandosubstitutionen inom dubbla citattecken, men `shlex` ser den som en del av ett
+    ord. Texten börjar med kommandot som substitutionen kör (T353)."""
+    return [kommando[traffen.end() :] for traffen in KOMMANDOSUBSTITUTION.finditer(kommando)]
+
+
+def _ordgrupperna_med_substitutionerna(kommando: str) -> list[list[str]]:
+    """Ordgrupperna i kommandot och i varje kommandosubstitution. En skrivning prövas med
+    den här delningen, så att `--jq` och `--silent` hör till `gh api` också när en titel har
+    skiljetecken inom citattecken (T353)."""
+    grupperna = _ordgrupperna(kommando)
+    for texten in _texten_efter_varje_substitution(kommando):
+        grupperna.extend(_ordgrupperna(texten))
+    return grupperna
+
+
+def _nagot_direkt(grupperna: list[list[str]], villkoret: Callable[[list[str]], bool]) -> bool:
+    """Sant när något `gh`-kommando bland ordgrupperna uppfyller villkoret."""
+    for orden in grupperna:
+        argumenten = _gh_argumenten(orden)
         if argumenten is not None and villkoret(argumenten):
             return True
     return False
 
 
-def _nagot_gh_kommando(kommando: str, villkoret: Callable[[list[str]], bool]) -> bool:
+def _nagot_gh_kommando(
+    kommando: str,
+    villkoret: Callable[[list[str]], bool],
+    delningen: Callable[[str], list[list[str]]],
+) -> bool:
     """Sant när något `gh`-kommando i kedjan uppfyller villkoret för sina argument, också
-    när det står i strängen till ett skal eller `eval`, som prövas som ett eget kommando."""
-    if _nagot_direkt(kommando, villkoret):
+    när det står i strängen till ett skal eller `eval`, som prövas som ett eget kommando.
+    `delningen` delar kommandot i ordgrupper."""
+    if _nagot_direkt(delningen(kommando), villkoret):
         return True
     strangarna = _strangarna_i_kommandot(kommando)
-    return any(_nagot_gh_kommando(strangen, villkoret) for strangen in strangarna)
+    return any(_nagot_gh_kommando(strangen, villkoret, delningen) for strangen in strangarna)
 
 
 def _adressen_har_text(adress: str) -> bool:
@@ -619,9 +651,11 @@ def skal_att_neka(anrop: dict[str, Any]) -> str | None:
     indata = anrop.get("tool_input") or {}
     verktyget = anrop.get("tool_name")
     kommandot = str(indata.get("command", "")) if verktyget == "Bash" else ""
-    if _nagot_gh_kommando(kommandot, _gh_laser_text):
+    if _nagot_gh_kommando(kommandot, _gh_laser_text, _delkommandona):
         return HANVISNINGEN
-    if _nagot_gh_kommando(kommandot, _gh_visar_svaret_pa_en_skrivning):
+    if _nagot_gh_kommando(
+        kommandot, _gh_visar_svaret_pa_en_skrivning, _ordgrupperna_med_substitutionerna
+    ):
         return SKALET_VID_SKRIVNING
     if verktyget == "WebFetch" and _adressen_har_text(str(indata.get("url", ""))):
         return HANVISNINGEN

@@ -368,6 +368,98 @@ def test_lasande_gh_api_med_jq_nekas_fortfarande(kommando: str) -> None:
     assert _ar_nekat_med_hanvisning(skript.skal_att_neka(_bash(kommando)))
 
 
+# --- Skiljetecken inom citattecken (T353) ---------------------------------------------------
+# `(`, `)`, `;`, `&&` och `|` inom citattecken delar inte kommandot. En titel enligt
+# Conventional Commits, som `fix(001): x`, får inte skilja `--jq` eller `--silent` från
+# `gh api`, så receptet i `docs/autonomt.md` för att öppna en PR tillåts. Ett skiljetecken
+# utanför citattecken delar som förut, och `$( )` och backticks inom dubbla citattecken körs
+# av skalet och prövas därför fortfarande.
+
+TITLAR_MED_SKILJETECKEN = [
+    pytest.param('title="fix(001): x"', id="parentes-dubbla"),
+    pytest.param('title="fix: x (T350)"', id="parentes-sist"),
+    pytest.param("'title=fix(001): x'", id="parentes-enkla"),
+    pytest.param('title="a; b"', id="semikolon"),
+    pytest.param('title="a && b"', id="och"),
+    pytest.param('title="a | b"', id="pipe"),
+]
+
+TYSTA_SVAR = ["--jq .number", "--silent"]
+
+
+def _oppna_pr(titeln: str, svaret: str = "") -> str:
+    return f"gh api -X POST {REPOT}/pulls -f {titeln} {svaret}".strip()
+
+
+@pytest.mark.parametrize("svaret", TYSTA_SVAR)
+@pytest.mark.parametrize("titeln", TITLAR_MED_SKILJETECKEN)
+def test_skrivande_gh_api_med_skiljetecken_inom_citattecken_och_tyst_svar_tillats(
+    titeln: str, svaret: str
+) -> None:
+    assert skript.skal_att_neka(_bash(_oppna_pr(titeln, svaret))) is None
+
+
+@pytest.mark.parametrize("titeln", TITLAR_MED_SKILJETECKEN)
+def test_skrivande_gh_api_med_skiljetecken_inom_citattecken_utan_tyst_svar_nekas(
+    titeln: str,
+) -> None:
+    assert skript.skal_att_neka(_bash(_oppna_pr(titeln))) is not None
+
+
+def test_receptet_for_att_oppna_en_pr_tillats_med_en_titel_enligt_conventional_commits() -> None:
+    kommando = (
+        f"R={REPOT}\n"
+        'gh api -X POST $R/pulls -f title="fix(001): x" -f head=agent/t350 -f base=main'
+        ' -F draft=true -f body="Klara uppgifter: T350 (PR #190)" --jq .number'
+    )
+
+    assert skript.skal_att_neka(_bash(kommando)) is None
+
+
+NEKADE_EFTER_SKILJETECKEN_UTANFOR_CITATTECKEN = [
+    pytest.param('echo "a"; gh pr view 5', id="semikolon"),
+    pytest.param('echo "a (b)" && gh pr view 5', id="och-efter-parentes-i-citat"),
+    pytest.param("echo 'a; b' | gh issue view 5", id="pipe-efter-semikolon-i-citat"),
+    pytest.param('(echo "a)"; gh pr view 5 --comments)', id="parentes-i-citat-i-subskal"),
+    pytest.param('echo "a" & gh issue view 5', id="bakgrund"),
+    pytest.param('echo "a"\ngh pr view 5', id="radbrytning"),
+]
+
+
+@pytest.mark.parametrize("kommando", NEKADE_EFTER_SKILJETECKEN_UTANFOR_CITATTECKEN)
+def test_lasande_gh_efter_skiljetecken_utanfor_citattecken_nekas(kommando: str) -> None:
+    assert _ar_nekat_med_hanvisning(skript.skal_att_neka(_bash(kommando)))
+
+
+# Skalet läser citattecken på ett annat sätt än `shlex` i två fall: ANSI-C-citat (`$'\''` är
+# ett `'`) och citattecken i en kommentar (`#"` eller `# don't`). Skalet kör då ett `gh` som
+# `shlex` ser som en del av en sträng, så en läsning prövas utan hänsyn till citattecken
+# (förgranskningen av PR #190).
+NEKADE_DAR_SKALET_LASER_CITATTECKEN_ANNORLUNDA = [
+    pytest.param("echo $'\\'' ; gh pr view 5 #'", id="ansi-c-citat"),
+    pytest.param('echo x #"\ngh pr view 5\n: #"', id="dubbelt-citattecken-i-kommentar"),
+    pytest.param("echo x # don't\ngh pr view 5\n: # don't", id="apostrof-i-kommentar"),
+]
+
+
+@pytest.mark.parametrize("kommando", NEKADE_DAR_SKALET_LASER_CITATTECKEN_ANNORLUNDA)
+def test_lasande_gh_som_skalet_kor_men_shlex_ser_som_strang_nekas(kommando: str) -> None:
+    assert _ar_nekat_med_hanvisning(skript.skal_att_neka(_bash(kommando)))
+
+
+NEKADE_INOM_DUBBLA_CITATTECKEN = [
+    pytest.param('echo "$(gh pr view 5)"', id="dollarparentes"),
+    pytest.param('echo "`gh pr view 5`"', id="backticks"),
+    pytest.param(_oppna_pr('title="$(gh pr view 5 --comments)"', "--jq .number"), id="i-titeln"),
+    pytest.param(_oppna_pr('title="x `gh issue view 5`"', "--silent"), id="backticks-i-titeln"),
+]
+
+
+@pytest.mark.parametrize("kommando", NEKADE_INOM_DUBBLA_CITATTECKEN)
+def test_lasande_gh_i_kommandosubstitution_inom_dubbla_citattecken_nekas(kommando: str) -> None:
+    assert _ar_nekat_med_hanvisning(skript.skal_att_neka(_bash(kommando)))
+
+
 def test_webfetch_av_annat_an_issues_och_pr_er_tillats() -> None:
     assert skript.skal_att_neka(_webfetch("https://docs.github.com/en/rest")) is None
 

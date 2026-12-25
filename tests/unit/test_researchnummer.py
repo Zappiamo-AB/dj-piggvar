@@ -55,8 +55,10 @@ def _skriv(katalog: Path, fil: str, text: str = "# Beslut\n") -> None:
 
 
 def _miljo_utan_git() -> dict[str, str]:
-    """Miljön utan GIT_-variabler, så att en hook som kör testerna inte pekar ut ett annat repo."""
-    return {namn: varde for namn, varde in os.environ.items() if not namn.startswith("GIT_")}
+    """Miljön utan GIT_-variabler, så att en hook som kör testerna inte pekar ut ett annat repo,
+    och utan globala git-inställningar, som i sandlådan inte går att läsa (T354)."""
+    miljo = {namn: varde for namn, varde in os.environ.items() if not namn.startswith("GIT_")}
+    return miljo | {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
 
 
 def _git_repo(katalog: Path) -> Path:
