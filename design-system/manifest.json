@@ -115,7 +115,8 @@
         "DJ_Piggvar_Logotyp_Ljus.svg",
         "DJ_Piggvar_Logotyp_Mork.svg",
         "DJ_Piggvar_Logotyp_Ljus.png",
-        "DJ_Piggvar_Logotyp_Mork.png"
+        "DJ_Piggvar_Logotyp_Mork.png",
+        "DJ_Piggvar_Ikon.svg"
       ],
       "files": [
         {
@@ -133,6 +134,10 @@
         {
           "path": "assets/DJ Piggvar/DJ_Piggvar_Logotyp_Mork.png",
           "id": "1cd04476bda033a91cc780a3cd15bf26"
+        },
+        {
+          "path": "assets/DJ Piggvar/DJ_Piggvar_Ikon.svg",
+          "id": "f10cb1e0de93abef1c254afb1ef4e9e8"
         }
       ]
     },
@@ -167,6 +172,12 @@
   ],
   "storage": {
     "files": {
+      "assets/DJ Piggvar/DJ_Piggvar_Ikon.svg": {
+        "store": "blob",
+        "id": "f10cb1e0de93abef1c254afb1ef4e9e8",
+        "bytes": 479,
+        "type": "image/svg+xml"
+      },
       "assets/DJ Piggvar/DJ_Piggvar_Logotyp_Ljus.png": {
         "store": "blob",
         "id": "29162d9989fbd4452a85e78bde771fae",
@@ -216,6 +227,6 @@
         "type": "image/svg+xml"
       }
     },
-    "blobBytesUsed": 521273
+    "blobBytesUsed": 521752
   }
 }

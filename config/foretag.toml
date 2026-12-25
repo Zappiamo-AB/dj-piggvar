@@ -7,7 +7,7 @@ epost = "djpiggvar@zappiamo.se"
 f_skatt = true
 organisationsnummer = "556933-1803"
 momsregistreringsnummer = "SE556933180301"
-faktura_epost = "faktura@zappiamo.se"  # Delad mejlkorg skapas i T141
+faktura_epost = "ekonomi@zappiamo.se"  # Delad mejlkorg: Google-gruppen ekonomi i Google Workspace
 
 # Ingen [fakturaadress]: samma som postadressen.
 [postadress]
