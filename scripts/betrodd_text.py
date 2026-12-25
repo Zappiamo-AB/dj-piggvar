@@ -586,9 +586,12 @@ def _citatet(kommando: str, plats: int) -> tuple[str, int]:
 
 def _nasta_del(kommando: str, plats: int, i_borjan_av_ett_ord: bool) -> tuple[str, int]:
     """Delen av kommandot som börjar vid `plats`, som skalet läser den, och platsen efter.
-    Ett # är en kommentar bara i början av ett ord."""
+    Ett # är en kommentar bara i början av ett ord. Skalet tar bort en fortsättningsrad
+    (bakstreck och radbrytning) innan det läser raden, så den blir en tom del."""
     if kommando[plats] in "'\"" or kommando.startswith("$'", plats):
         return _citatet(kommando, plats)
+    if kommando.startswith("\\\n", plats):
+        return "", plats + 2
     if kommando[plats] == "\\":
         return kommando[plats : plats + 2], plats + 2
     if i_borjan_av_ett_ord and kommando[plats] == "#":
@@ -599,14 +602,16 @@ def _nasta_del(kommando: str, plats: int, i_borjan_av_ett_ord: bool) -> tuple[st
 
 def _som_skalet_laser(kommando: str) -> str:
     """Kommandot utan kommentarer och med ANSI-C-citaten ($'…') som vanliga citat. Där läser
-    skalet citattecken på ett annat sätt än `shlex` (T363, issue #194)."""
+    skalet citattecken på ett annat sätt än `shlex` (T363, issue #194). En tom del, som en
+    borttagen fortsättningsrad, ändrar inte om nästa tecken står i början av ett ord."""
     delarna = []
     plats = 0
     i_borjan_av_ett_ord = True
     while plats < len(kommando):
         delen, plats = _nasta_del(kommando, plats, i_borjan_av_ett_ord)
         delarna.append(delen)
-        i_borjan_av_ett_ord = _avslutar_ett_ord(delen)
+        if delen:
+            i_borjan_av_ett_ord = _avslutar_ett_ord(delen)
     return "".join(delarna)
 
 
