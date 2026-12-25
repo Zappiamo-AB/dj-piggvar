@@ -376,6 +376,28 @@ Hur huvudagenten gör steg för steg står i skillen `.claude/skills/autonom-ses
 - Skillen behöver inte ändras. Det enda nya är att sessionen kan ta över huvudagentens egen
   gren, och det följer redan av steg 1.
 
+Prövat igen 2026-12-24 på T350 i #190, med fem starter på samma gren (T358):
+
+- *Starten*: frågan om Touch ID i 1Password fick timeout i två av fem starter, och då
+  startade sessionen inte alls. Säg till ägaren före varje start att frågan kommer, och läs
+  utskriften direkt efter starten. Står det ingen rad som börjar med `start: session` har
+  starten misslyckats, och huvudagenten säger det till ägaren i stället för att vänta.
+  `agent/start.sh` kan skriva andra rader före den. Steget läggs in i skillen
+  `autonom-session` i T360.
+- *PR:en*: hooken för betrodd text nekade receptet med `gh api` i `docs/autonomt.md`,
+  eftersom den delade kommandot vid `(` i titeln `fix(001): …`. Huvudagenten öppnade
+  utkastet åt sessionen och rättade orsaken i T353. Orsaken till ett nekande hittas i
+  revisionsspåret och i sessionens transkript under `hem/<session>/claude/projects/`, inte i
+  utskriften. När hooken i huvudagentens egen session nekar en provkörning av hooken läggs
+  provfallen i en fil, som körs i stället för att skrivas på kommandoraden.
+- *Ägarens godkännande*: när huvudagenten öppnar PR:en står ägaren som författare, och
+  appen har pushat. Då kräver `scripts/agarens_godkannande.py` ägarens godkännande, men
+  GitHub låter inte författaren godkänna sin egen PR. Ägaren mergade #190 med ett tillfälligt
+  undantag för administratörer i rulesetet `main`. Det ska inte behövas igen nu när
+  sessionen själv kan öppna PR:en (T359).
+- *Ombasering*: `main` ändrades två gånger medan PR:en väntade. Huvudagenten löste
+  konflikterna i `tasks.md` och körde `make check` före varje push, som steg 3 säger.
+
 **Alternativ som övervägdes**: ett maskinkonto i stället för en GitHub App (enklare, med en fast
 token, men ett konto till att sköta, en token som gäller tills den dras in, och kontot
 `hangvar-zab` har redan flaggats av GitHub), betald plan för organisationen (GitHub Team ger
