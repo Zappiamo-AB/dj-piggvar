@@ -535,6 +535,14 @@ NEKADE_SKRIVNINGAR_DAR_SKALET_LASER_CITATTECKEN_ANNORLUNDA = [
         f"{ANROP_MED_TYST_SVAR} # don't\n{ANROP_UTAN_TYST_SVAR}\n: # don't",
         id="apostrof-i-kommentar",
     ),
+    pytest.param(
+        f"echo a\\ #; {ANROP_UTAN_TYST_SVAR}",
+        id="bradgard-efter-skyddat-blanksteg",
+    ),
+    pytest.param(
+        f"echo a\\\n#x; {ANROP_UTAN_TYST_SVAR}",
+        id="bradgard-efter-fortsattningsrad",
+    ),
 ]
 
 
