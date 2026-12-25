@@ -32,6 +32,10 @@ skillen säger i vilken ordning du gör saker. Den upprepar inte reglerna.
 - Förvalet är Touch ID i 1Password. Säg till ägaren att frågan kommer. Start utan
   1Password (`--tjanstekonto-ur-miljon`, `docs/autonomt.md`, *Utan Touch ID*) bara när en
   människa uttryckligen har bett om det, och bara för den starten.
+- Läs utskriften direkt efter starten. Frågan om Touch ID kan få timeout, och då startar
+  ingen session. Står det ingen rad som börjar med `start: session` har starten misslyckats:
+  säg det till ägaren i stället för att vänta. `agent/start.sh` kan skriva andra rader före
+  den (research R34, *Huvudagenten som motpart*, prövat 2026-12-24).
 - Starta aldrig två sessioner samtidigt. Starten tar ett lås i klonen.
 
 ## 3. Bevakningen
