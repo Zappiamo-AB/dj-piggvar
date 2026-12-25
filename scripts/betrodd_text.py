@@ -564,9 +564,10 @@ def _ansi_c_citatet(innehallet: str) -> str:
     return shlex.quote(ANSI_C_BAKSTRECK.sub(_ansi_c_tecknet, innehallet))
 
 
-def _borjar_en_kommentar(kommando: str, plats: int) -> bool:
-    """Sant när tecknet vid `plats` är ett # i början av ett ord."""
-    return kommando[plats] == "#" and (plats == 0 or kommando[plats - 1] in ORDETS_SLUT)
+def _avslutar_ett_ord(delen: str) -> bool:
+    """Sant när delen är ett blanksteg eller skiljetecken som skalet läser som slutet på ett
+    ord. Ett citat eller en del som börjar med bakstreck avslutar aldrig ett ord (T363)."""
+    return len(delen) == 1 and delen in ORDETS_SLUT
 
 
 def _citatet(kommando: str, plats: int) -> tuple[str, int]:
@@ -583,13 +584,14 @@ def _citatet(kommando: str, plats: int) -> tuple[str, int]:
     return kommando[plats:slut], slut
 
 
-def _nasta_del(kommando: str, plats: int) -> tuple[str, int]:
-    """Delen av kommandot som börjar vid `plats`, som skalet läser den, och platsen efter."""
+def _nasta_del(kommando: str, plats: int, i_borjan_av_ett_ord: bool) -> tuple[str, int]:
+    """Delen av kommandot som börjar vid `plats`, som skalet läser den, och platsen efter.
+    Ett # är en kommentar bara i början av ett ord."""
     if kommando[plats] in "'\"" or kommando.startswith("$'", plats):
         return _citatet(kommando, plats)
     if kommando[plats] == "\\":
         return kommando[plats : plats + 2], plats + 2
-    if _borjar_en_kommentar(kommando, plats):
+    if i_borjan_av_ett_ord and kommando[plats] == "#":
         radslut = kommando.find("\n", plats)
         return "", len(kommando) if radslut == -1 else radslut
     return kommando[plats], plats + 1
@@ -600,9 +602,11 @@ def _som_skalet_laser(kommando: str) -> str:
     skalet citattecken på ett annat sätt än `shlex` (T363, issue #194)."""
     delarna = []
     plats = 0
+    i_borjan_av_ett_ord = True
     while plats < len(kommando):
-        delen, plats = _nasta_del(kommando, plats)
+        delen, plats = _nasta_del(kommando, plats, i_borjan_av_ett_ord)
         delarna.append(delen)
+        i_borjan_av_ett_ord = _avslutar_ett_ord(delen)
     return "".join(delarna)
 
 
