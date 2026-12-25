@@ -909,6 +909,15 @@ def skal_att_neka(anrop: dict[str, Any]) -> str | None:
 # --- Kommandona ----------------------------------------------------------------------
 
 
+def _provningens_skal(anrop: dict[str, Any]) -> str | None:
+    """Skälet att neka. Fallerar prövningen nekas anropet, eftersom Claude Code annars
+    tillåter det (T367), till exempel när kommandot når Pythons gräns för rekursion."""
+    try:
+        return skal_att_neka(anrop)
+    except Exception as felet:  # alla fel ska neka, inte bara de vi känner till
+        return f"betrodd_text.py: prövningen fallerade ({type(felet).__name__}), så anropet nekas."
+
+
 def _kor_hook() -> int:
     """Claude Code skickar anropet som JSON. 0 tillåter, 2 nekar med skälet på standard fel."""
     try:
@@ -916,7 +925,7 @@ def _kor_hook() -> int:
     except ValueError:
         print("betrodd_text.py: anropet är inte JSON, så det nekas.", file=sys.stderr)
         return NEKA
-    skalet = skal_att_neka(anrop) if isinstance(anrop, dict) else None
+    skalet = _provningens_skal(anrop) if isinstance(anrop, dict) else None
     if skalet is None:
         return TILLAT
     print(skalet, file=sys.stderr)
