@@ -1,0 +1,4 @@
+# IndexNow-nyckeln (FR-053, research R26 och R57 punkt 2). Nyckeln är offentlig: bygget lägger
+# den i dist/<nyckel>.txt, där sökmotorn hämtar den, och scripts/indexnow.py skickar den med
+# de ändrade adresserna vid varje driftsättning. 8–128 tecken: a–z, A–Z, 0–9 och bindestreck.
+nyckel = "015dd9a85a72b556282f10aff033d52c"

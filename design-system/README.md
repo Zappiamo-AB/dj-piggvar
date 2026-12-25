@@ -50,6 +50,7 @@ besvaras manuellt. Därför gäller detta i version 1:
 ## Typografi
 
 - Space Grotesk (`--font-display`) för rubriker, priser och ordmärket. IBM Plex Sans (`--font-sans`) för all löptext och formulär. IBM Plex Mono (`--font-mono`) för etiketter, taggar, datum och bokningsnummer.
+- Medan webbtypsnitten laddas visas reservtypsnitten `Space Grotesk reserv` och `IBM Plex Sans reserv`: Arial, eller Liberation Sans med samma mått, skalad med `size-adjust` så att raderna bryts som i webbtypsnitten och sidan inte hoppar när de kommer. De står i sajtens `static/fonts.css`, efter webbtypsnitten. Ändras ett webbtypsnitt, eller hero-rubrikens storlek, mäts skalningen om.
 - Hero-rubriken i `display-xl`, versaler, avslutad med en grön punkt. Sidrubriker i `display` eller `h1`. Hero-rubriken avstavas inte. Under 720 px använder den hela bredden, och `12ch` begränsar den bara på bredare skärmar. `overflow-wrap: anywhere` bryter ett ord som ändå inte ryms. Håll rubrikens längsta ord till tio versaler (som DANSGOLVET) så att den ryms på 320 px.
 - Etiketter (`label`) alltid i versaler med spärrning 0.08em.
 - Siffror i priser och kalendrar: `font-variant-numeric: tabular-nums`.

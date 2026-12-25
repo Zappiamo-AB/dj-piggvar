@@ -78,5 +78,12 @@ jobs:
           npx --no-install cdk deploy DjPiggvarApi DjPiggvarSite
           --exclusively --require-approval never --app "uv run python app.py"
           --outputs-file ../build/cdk-produktion.json
+      # IndexNow får besked om de sidor som är nya eller har ett annat <lastmod> än i den
+      # driftsatta sitemapen, som därför hämtas före synken (FR-053, research R57 punkt 1).
+      # Ett fel från IndexNow blir en varning och stoppar inte driftsättningen.
+      - name: Hämta den driftsatta sitemapen
+        run: uv run python scripts/indexnow.py hamta build/driftsatt-sitemap.xml
       - name: Synka produktionen
         run: scripts/synka_sajt.sh build/cdk-produktion.json DjPiggvarSite
+      - name: Ge sökmotorerna besked med IndexNow
+        run: uv run python scripts/indexnow.py skicka dist/sitemap.xml build/driftsatt-sitemap.xml

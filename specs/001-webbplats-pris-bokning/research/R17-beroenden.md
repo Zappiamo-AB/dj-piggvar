@@ -13,7 +13,7 @@ Del av [research för 001-webbplats-pris-bokning](../research.md).
 | ruff, mypy | utveckling | Constitution III |
 | boto3-stubs (`dynamodb`, `sesv2`) | utveckling | Typerna för boto3, så att `mypy --strict` prövar anropen till DynamoDB och SES. `sesv2` för mejlutskicket med SES v2 (ägarens beslut 2026-12-15, #109). `ses` togs bort i T245, eftersom ingen kod som mypy granskar använder SES v1 (bara integrationstesterna mot moto). Bara typfiler, inget i Lambdan |
 | typescript, @biomejs/biome | utveckling (Node) | Kalkylatorns skript, lint och format |
-| @lhci/cli | CI (via npx) | Lighthouse-grinden |
+| @lhci/cli | utveckling (Node), låst sedan R57 punkt 4 | Lighthouse-grinden, körs med `npx --no-install lhci` |
 | axe-core | utveckling (Node) | Kontrollerna av WCAG 2.1 AA i Playwright (T133). Lighthouse använder samma regler men bara på ett urval av sidor och utan att testet kan klicka. Bara en fil som läses in i sidan i testerna, inga egna beroenden |
 | uv | verktyg | Snabb och låst Python-miljö, paketerar Lambdan |
 | import-linter | utveckling | Arkitekturkontrollen i constitution VIII: lager och kontextgränser (R27) |

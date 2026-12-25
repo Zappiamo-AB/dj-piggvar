@@ -12,10 +12,13 @@ TACKNINGSDATA = $(CURDIR)/.tackning
 MED_TACKNING = --cov --cov-context=test --cov-report=
 MAKE_TEST_NIVAER = unit integration arkitektur infra innehall
 
-# Biome, tsc och CDK-klienten hämtas aldrig från registret (T228, T313), till skillnad från
-# lhci: utan node_modules stannar målet med ett tydligt fel, i stället för att npm hämtar ett
-# paket med samma namn från registret.
+# Biome, tsc, CDK-klienten och Lighthouse CI hämtas aldrig från registret (T228, T313, research
+# R57 punkt 4): utan node_modules stannar målet med ett tydligt fel, i stället för att npm hämtar
+# ett paket med samma namn från registret.
 KRAV_NODE_MODULES = @test -d node_modules || { echo 'node_modules saknas: kör npm ci' >&2; exit 1; }
+
+# Lighthouse mäter i Playwrights Chromium, samma webbläsare som i CI (T097).
+PLAYWRIGHTS_CHROMIUM = uv run python -c 'from playwright.sync_api import sync_playwright; p = sync_playwright().start(); print(p.chromium.executable_path); p.stop()'
 
 help:  ## Visa kommandona
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -123,8 +126,9 @@ e2e: build  ## End-to-end-tester i Chromium och Firefox (mobilen i Chromium och 
 	@mkdir -p $(TACKNINGSDATA)
 	COVERAGE_FILE=$(TACKNINGSDATA)/e2e.coverage uv run pytest tests/e2e $(MED_TACKNING) $(if $(E2E_URVAL),-k "$(E2E_URVAL)")
 
-lighthouse: build  ## Lighthouse CI på dist/
-	npx --yes @lhci/cli@0.14.0 autorun
+lighthouse: build  ## Lighthouse CI på alla sidor i dist/ i mobilprofilen, minst 95 i varje kategori
+	$(KRAV_NODE_MODULES)
+	CHROME_PATH="$$($(PLAYWRIGHTS_CHROMIUM))" npx --no-install lhci autorun
 
 synth:  ## cdk synth för alla stackar
 	$(KRAV_NODE_MODULES)
