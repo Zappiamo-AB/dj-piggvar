@@ -557,6 +557,127 @@ def test_skrivande_gh_api_som_skalet_kor_utan_tyst_svar_men_shlex_inte_ser_nekas
     assert skript.skal_att_neka(_bash(kommando)) is not None
 
 
+# ANSI-C-följder med oktala tal och `\uHHHH` (T364, issue #200): skalet gör om dem till
+# tecken i `$'…'`, så en adress till `gh api` som skrivs med dem är samma adress. `\151` och
+# `\u0069` är `i`, `\57` och `\u002f` är `/`.
+
+ADRESSER_MED_ANSI_C_FOLJDER = [
+    pytest.param(f"$'{REPOT}/\\151ssues/5'", id="oktalt-tal-med-tre-siffror"),
+    pytest.param(f"$'{REPOT}\\57issues/5'", id="oktalt-tal-med-tva-siffror"),
+    pytest.param(f"$'{REPOT}/\\u0069ssues/5'", id="u-och-fyra-hexsiffror"),
+    pytest.param(f"$'{REPOT}\\u002fpulls/5'", id="u-och-snedstreck"),
+]
+
+
+@pytest.mark.parametrize("adressen", ADRESSER_MED_ANSI_C_FOLJDER)
+def test_lasande_gh_api_med_adressen_i_ansi_c_foljder_nekas(adressen: str) -> None:
+    assert _ar_nekat_med_hanvisning(skript.skal_att_neka(_bash(f"gh api {adressen}")))
+
+
+@pytest.mark.parametrize("adressen", ADRESSER_MED_ANSI_C_FOLJDER)
+def test_skrivande_gh_api_med_adressen_i_ansi_c_foljder_utan_tyst_svar_nekas(
+    adressen: str,
+) -> None:
+    kommando = f"gh api -X PATCH {adressen} -f title=x"
+
+    assert skript.skal_att_neka(_bash(kommando)) is not None
+
+
+@pytest.mark.parametrize("adressen", ADRESSER_MED_ANSI_C_FOLJDER)
+def test_skrivande_gh_api_med_adressen_i_ansi_c_foljder_och_tyst_svar_tillats(
+    adressen: str,
+) -> None:
+    kommando = f"gh api -X PATCH {adressen} -f title=x --jq .number"
+
+    assert skript.skal_att_neka(_bash(kommando)) is None
+
+
+# Ett `"` inuti en kommandosubstitution inom dubbla citattecken (T365, issue #201): skalet
+# börjar ett nytt citat inuti `"$( )"`, medan `shlex` läser `"` där som slutet på det yttre
+# citatet. Med ett `'` inom det inre citatet ser `shlex` kommandot mellan två sådana
+# substitutioner som en sträng, och det sista `#'"` är en kommentar för skalet.
+
+SUBSTITUTION_MED_CITAT = 'echo "$(echo "\'")"'
+
+NEKADE_EFTER_CITAT_I_SUBSTITUTION = [
+    pytest.param(
+        f"{SUBSTITUTION_MED_CITAT} ; {ANROP_UTAN_TYST_SVAR} ; {SUBSTITUTION_MED_CITAT} #'\"",
+        id="skrivning-utan-tyst-svar",
+    ),
+    pytest.param(
+        f'{SUBSTITUTION_MED_CITAT} ; bash -c "{NEKAT_GH}" ; {SUBSTITUTION_MED_CITAT} #\'"',
+        id="lasning-i-strangen-till-ett-skal",
+    ),
+]
+
+
+@pytest.mark.parametrize("kommando", NEKADE_EFTER_CITAT_I_SUBSTITUTION)
+def test_gh_mellan_substitutioner_med_citat_inom_dubbla_citattecken_nekas(kommando: str) -> None:
+    assert skript.skal_att_neka(_bash(kommando)) is not None
+
+
+def test_tillatet_gh_mellan_substitutioner_med_citat_inom_dubbla_citattecken_tillats() -> None:
+    kommando = f"{SUBSTITUTION_MED_CITAT} ; {ANROP_MED_TYST_SVAR} ; {SUBSTITUTION_MED_CITAT} #'\""
+
+    assert skript.skal_att_neka(_bash(kommando)) is None
+
+
+# Raderna i ett här-dokument är data (T366, issue #202): ett citattecken i två här-dokument
+# får inte gömma ett kommando som skalet kör mellan dem. Ett nekat `gh` på egen rad i ett
+# här-dokument nekas fortfarande, eftersom de falska träffarna behålls (research R48 punkt 2).
+
+
+def _mellan_tva_har_dokument(kommandot: str, citattecknet: str, avgransaren: str = "E") -> str:
+    har_dokumentet = f"cat <<{avgransaren}\n{citattecknet}\nE\n"
+    return f"{har_dokumentet}{kommandot}\n{har_dokumentet}"
+
+
+NEKADE_MELLAN_HAR_DOKUMENT = [
+    pytest.param(_mellan_tva_har_dokument(ANROP_UTAN_TYST_SVAR, "'"), id="skrivning-apostrof"),
+    pytest.param(_mellan_tva_har_dokument(ANROP_UTAN_TYST_SVAR, '"'), id="skrivning-citattecken"),
+    pytest.param(
+        _mellan_tva_har_dokument(ANROP_UTAN_TYST_SVAR, "'", "'E'"),
+        id="skrivning-citerad-avgransare",
+    ),
+    pytest.param(
+        _mellan_tva_har_dokument(f"bash -c '{NEKAT_GH}'", '"'),
+        id="lasning-i-strangen-till-ett-skal",
+    ),
+]
+
+
+@pytest.mark.parametrize("kommando", NEKADE_MELLAN_HAR_DOKUMENT)
+def test_gh_mellan_tva_har_dokument_med_citattecken_nekas(kommando: str) -> None:
+    assert skript.skal_att_neka(_bash(kommando)) is not None
+
+
+NEKADE_I_HAR_DOKUMENT = [
+    pytest.param(f"bash <<E\n{NEKAT_GH}\nE", id="har-dokument-in-i-ett-skal"),
+    pytest.param(f"cat <<E\n$({NEKAT_GH})\nE", id="kommandosubstitution-i-har-dokumentet"),
+]
+
+
+@pytest.mark.parametrize("kommando", NEKADE_I_HAR_DOKUMENT)
+def test_nekat_gh_i_ett_har_dokument_nekas_fortfarande(kommando: str) -> None:
+    assert _ar_nekat_med_hanvisning(skript.skal_att_neka(_bash(kommando)))
+
+
+TILLATNA_MED_HAR_DOKUMENT = [
+    pytest.param(
+        f"gh api -X POST {REPOT}/issues/5/comments -F body=@- --silent <<E\nPiggvar's\nE",
+        id="skrivning-med-silent-och-apostrof-i-texten",
+    ),
+    pytest.param(
+        _mellan_tva_har_dokument(ANROP_MED_TYST_SVAR, "'"), id="skrivning-med-jq-mellan-dokumenten"
+    ),
+]
+
+
+@pytest.mark.parametrize("kommando", TILLATNA_MED_HAR_DOKUMENT)
+def test_tillaten_skrivning_med_har_dokument_tillats(kommando: str) -> None:
+    assert skript.skal_att_neka(_bash(kommando)) is None
+
+
 def test_webfetch_av_annat_an_issues_och_pr_er_tillats() -> None:
     assert skript.skal_att_neka(_webfetch("https://docs.github.com/en/rest")) is None
 
