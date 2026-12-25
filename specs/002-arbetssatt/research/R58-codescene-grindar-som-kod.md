@@ -52,9 +52,10 @@ hotspots, och inga mål för teknisk skuld. Repot har ingen CODEOWNERS.
    ändring av grindarna är ägarens beslut, och agentgranskningen ska se efter om filen har
    ändrats (förgranskningen av #197). Regeln står i `.claude/skills/granska-pr/SKILL.md`
    (agentgranskningen av #197).
-5. **Öppen punkt**: hur kontrollen beter sig på en PR som bara ändrar `specs/`, `docs/` och
-   `CLAUDE.md` är inte prövat. Det skrivs här när den första sådana PR:en har gått igenom efter
-   bytet.
+5. **En PR utan kod får en grön kontroll** (prövat 2026-12-25 med #203, den första PR:en efter
+   bytet, som bara ändrar `docs/` och `specs/`): CodeScene rapporterar *CodeScene Code Health
+   Review (main)* som lyckad, som före bytet (#196). Kravet i rulesetet `main` hindrar alltså
+   inte en PR som bara ändrar dokumentation, och inget undantag behövs.
 
 **Motivering**: Grindarna går att granska i en PR, följer grenen och kan inte ändras i
 webbgränssnittet utan att det syns. CI-grinden fångar det som den lokala grinden missar när en

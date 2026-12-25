@@ -126,9 +126,9 @@ Teststeget: HTTP API `8493e275m6`, tabell `djpiggvar-test`, CloudFront `E3C2Z1SA
       - Sedan T361 (research R58) står grindarna som kod i `.codescene/custom-quality-gates.json`,
         med samma nivå som *Clean Code Collective*. CodeScene läser filen från PR:ens gren, så en
         PR som skapades före ändringen får grindarna först efter en ombasering på `main`.
-- [ ] Byt projektet *dj-piggvar* i CodeScene till egna grindar (*Configuration as code*) när
+- [x] Byt projektet *dj-piggvar* i CodeScene till egna grindar (*Configuration as code*) när
       T361 är mergad, inte före: utan filen på `main` stänger bytet alla grindar (research R58
-      punkt 3). Skriv datumet här när bytet är gjort.
+      punkt 3). Bytt av ägaren 2026-12-25, efter mergen av #197.
 - [x] Agentgranskning (research R32, T164, 2026-12-12): lägg in hemligheten
       `CLAUDE_CODE_OAUTH_TOKEN` (Settings → Secrets and variables → Actions → Secrets) med en
       token från `claude setup-token` på ägarens Claude-abonnemang. Utan hemligheten hoppar
