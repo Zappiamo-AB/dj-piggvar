@@ -94,6 +94,13 @@ def test_tackningens_baslinje_och_mattens_historik_ar_skrivskyddade(fil: str) ->
     assert f'(deny file-write* (literal "{WORKTREE}/{fil}"))' in _regler()
 
 
+def test_codescenes_grindfil_ar_skrivskyddad() -> None:
+    """En autonom session får inte stänga av CodeScenes grindar i sin egen PR
+    (T361, research R58 punkt 4)."""
+    grindfilen = ".codescene/custom-quality-gates.json"
+    assert f'(deny file-write* (literal "{WORKTREE}/{grindfilen}"))' in _regler()
+
+
 GIT = "/Users/agare/repon/dj-piggvar/\\.git"  # huvudrepots .git som mönster
 
 
