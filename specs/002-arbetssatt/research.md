@@ -28,3 +28,4 @@ Historiken före flytten finns i `git log -- specs/001-webbplats-pris-bokning/re
 - [R48. Text från betrodda avsändare och CI-jobb utan skrivrätter (beslut 2026-12-21)](./research/R48-betrodd-text.md)
 - [R49. Skärmbilder bara när de skiljer sig från main (beslut 2026-12-21)](./research/R49-andrade-skarmbilder.md)
 - [R56. Tröskeln för en ändrad sida i antal pixlar (beslut 2026-12-23)](./research/R56-troskel-i-pixlar.md)
+- [R58. CodeScenes grindar som kod (beslut 2026-12-25)](./research/R58-codescene-grindar-som-kod.md)
