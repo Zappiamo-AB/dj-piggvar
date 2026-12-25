@@ -323,6 +323,8 @@ SKYDDADE = [
     "frontend/tsconfig.json",
     "package.json",
     "Makefile",
+    # CodeScenes grindar, som CodeScene läser från PR:ens gren (T361, research R58 punkt 4).
+    ".codescene/custom-quality-gates.json",
 ]
 
 

@@ -25,7 +25,7 @@ GRINDARNA = {
     "critical_health_rules": True,
     "new_code_health": True,
     "hotspot_decline": True,
-    "advisory_health_rules": False,
+    "advisory_health_rules": True,
     "refactoring_goals": False,
     "supervise_goals": False,
     "codeowners_for_critical_code": False,
