@@ -30,7 +30,7 @@ import shlex
 import subprocess
 import sys
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -396,10 +396,37 @@ SKALETS_SKILJETECKEN = "();<>|&\n`"
 SKALETS_BLANKSTEG = " \t\r"
 # Tecknen som avslutar ett ord, så att ett # efter dem börjar en kommentar i skalet.
 ORDETS_SLUT = SKALETS_BLANKSTEG + SKALETS_SKILJETECKEN
-# Ett bakstreck i ett ANSI-C-citat ($'…') och tecknet eller \xHH efter det.
-ANSI_C_BAKSTRECK = re.compile(r"\\(x[0-9A-Fa-f]{1,2}|.)", re.DOTALL)
+# Ett bakstreck i ett ANSI-C-citat ($'…') och tecknet, \xHH, \uHHHH eller ett oktalt tal
+# med en till tre siffror efter det (T364).
+ANSI_C_BAKSTRECK = re.compile(r"\\(x[0-9A-Fa-f]{1,2}|u[0-9A-Fa-f]{1,4}|[0-7]{1,3}|.)", re.DOTALL)
 # Det som bakstrecket ger i ett ANSI-C-citat. Andra tecken efter bakstrecket lämnas som de är.
-ANSI_C_TECKEN = {"'": "'", '"': '"', "\\": "\\", "n": "\n", "t": "\t", "r": "\r"}
+ANSI_C_TECKEN = {
+    "'": "'",
+    '"': '"',
+    "\\": "\\",
+    "n": "\n",
+    "t": "\t",
+    "r": "\r",
+    "a": "\a",
+    "b": "\b",
+    "f": "\f",
+    "v": "\v",
+    "e": "\x1b",
+    "E": "\x1b",
+}
+# Ett bakstreck inom dubbla citattecken gömmer de här tecknen. Framför en radbrytning tas
+# både bakstrecket och radbrytningen bort.
+DUBBLA_CITATETS_BAKSTRECK = re.compile(r'\\([$`"\\\n])')
+# Parenteserna som öppnar och stänger en nivå i en kommandosubstitution.
+PARENTESERNA = {"(": 1, ")": -1}
+# Ett här-dokument (<<) eller en här-sträng (<<<), som läses som en del.
+OMDIRIGERING_FRAN_TEXT = re.compile(r"<<<?")
+# Avgränsaren efter << i ett här-dokument, med - före när tabbarna först på raderna tas bort.
+HAR_DOKUMENTETS_AVGRANSARE = re.compile(r"(-?)[ \t]*([^ \t\r\n;&|<>()`]+)")
+# Citattecken och bakstreck i avgränsaren, som skalet tar bort.
+AVGRANSARENS_CITAT = re.compile(r"[\"'\\]")
+# Ett oktalt tal i ett ANSI-C-citat ger en byte, så skalet behåller bara de åtta lägsta bitarna.
+EN_BYTE = 0xFF
 # Skalen vars sträng efter `-c` prövas som ett eget kommando (T321).
 SKALEN = frozenset({"bash", "sh", "zsh"})
 # `-c`, eller en kort flagga med c som `-lc`.
@@ -540,22 +567,67 @@ def _ar_skiljetecken(ordet: str) -> bool:
 def _slutet_pa_citatet(kommando: str, start: int, citattecknet: str) -> int | None:
     """Platsen efter citattecknet som stänger citatet som börjar vid `start`, eller `None`
     när citatet står öppet. Ett bakstreck gömmer tecknet efter sig, utom i enkla citat."""
-    plats = start
+    plats: int | None = start
     gommer = citattecknet != "'" or kommando[start - 2 : start] == "$'"
-    while plats < len(kommando):
-        if gommer and kommando[plats] == "\\":
-            plats += 2
-        elif kommando[plats] == citattecknet:
+    while plats is not None and plats < len(kommando):
+        if kommando[plats] == citattecknet:
             return plats + 1
-        else:
-            plats += 1
+        plats = _efter_tecknet_i_citatet(kommando, plats, citattecknet, gommer)
     return None
 
 
+def _efter_tecknet_i_citatet(
+    kommando: str, plats: int, citattecknet: str, gommer: bool
+) -> int | None:
+    """Platsen efter tecknet vid `plats` i ett citat. Inom dubbla citattecken hoppar den över
+    en hel kommandosubstitution, där skalet börjar nya citat (T365)."""
+    if gommer and kommando[plats] == "\\":
+        return plats + 2
+    if citattecknet == '"' and KOMMANDOSUBSTITUTION.match(kommando, plats):
+        return _slutet_pa_substitutionen(kommando, plats)
+    return plats + 1
+
+
+def _slutet_pa_substitutionen(kommando: str, plats: int) -> int | None:
+    """Platsen efter backticken eller parentesen som stänger kommandosubstitutionen som
+    börjar vid `plats`, eller `None` när den står öppen."""
+    if kommando[plats] == "`":
+        return _slutet_pa_citatet(kommando, plats + 1, "`")
+    return _slutet_pa_parentesen(kommando, plats + 2)
+
+
+def _slutet_pa_parentesen(kommando: str, start: int) -> int | None:
+    """Platsen efter parentesen som stänger `$(` före `start`, eller `None`. Parenteser i
+    citat och efter ett bakstreck räknas inte."""
+    djup = 1
+    plats: int | None = start
+    while plats is not None and plats < len(kommando):
+        djup += PARENTESERNA.get(kommando[plats], 0)
+        if djup == 0:
+            return plats + 1
+        plats = _efter_tecknet_i_substitutionen(kommando, plats)
+    return None
+
+
+def _efter_tecknet_i_substitutionen(kommando: str, plats: int) -> int | None:
+    """Platsen efter tecknet vid `plats` i en kommandosubstitution, efter hela citatet när ett
+    citat börjar där."""
+    tecknet = kommando[plats]
+    if tecknet in "'\"`":
+        return _slutet_pa_citatet(kommando, plats + 1, tecknet)
+    if tecknet == "\\":
+        return plats + 2
+    return plats + 1
+
+
 def _ansi_c_tecknet(traffen: re.Match[str]) -> str:
+    """Tecknet som skalet gör av bakstrecket och det som följer: `\\xHH` och `\\uHHHH`
+    är hexadecimala, `\\151` är oktalt (T364)."""
     koden = traffen.group(1)
-    if koden.startswith("x") and len(koden) > 1:
+    if koden[0] in "xu" and len(koden) > 1:
         return chr(int(koden[1:], 16))
+    if koden[0] in "01234567":
+        return chr(int(koden, 8) & EN_BYTE)
     return ANSI_C_TECKEN.get(koden, traffen.group(0))
 
 
@@ -564,10 +636,22 @@ def _ansi_c_citatet(innehallet: str) -> str:
     return shlex.quote(ANSI_C_BAKSTRECK.sub(_ansi_c_tecknet, innehallet))
 
 
+def _utan_bakstreck(traffen: re.Match[str]) -> str:
+    tecknet = traffen.group(1)
+    return "" if tecknet == "\n" else tecknet
+
+
+def _dubbla_citatet(innehallet: str) -> str:
+    """Innehållet i ett citat inom dubbla citattecken som ett enkelt citat, som `shlex` läser
+    som skalet också när en kommandosubstitution i citatet har egna citattecken (T365).
+    Kommandosubstitutionerna prövas för sig (T353)."""
+    return shlex.quote(DUBBLA_CITATETS_BAKSTRECK.sub(_utan_bakstreck, innehallet))
+
+
 def _avslutar_ett_ord(delen: str) -> bool:
-    """Sant när delen är ett blanksteg eller skiljetecken som skalet läser som slutet på ett
-    ord. Ett citat eller en del som börjar med bakstreck avslutar aldrig ett ord (T363)."""
-    return len(delen) == 1 and delen in ORDETS_SLUT
+    """Sant när delen är blanksteg eller skiljetecken som skalet läser som slutet på ett ord,
+    som `<<`. Ett citat eller en del som börjar med bakstreck avslutar aldrig ett ord (T363)."""
+    return delen != "" and all(tecknet in ORDETS_SLUT for tecknet in delen)
 
 
 def _citatet(kommando: str, plats: int) -> tuple[str, int]:
@@ -581,6 +665,8 @@ def _citatet(kommando: str, plats: int) -> tuple[str, int]:
         return kommando[plats:], len(kommando)
     if ansi_c:
         return _ansi_c_citatet(kommando[start : slut - 1]), slut
+    if kommando[plats] == '"':
+        return _dubbla_citatet(kommando[start : slut - 1]), slut
     return kommando[plats:slut], slut
 
 
@@ -592,6 +678,9 @@ def _nasta_del(kommando: str, plats: int, i_borjan_av_ett_ord: bool) -> tuple[st
         return _citatet(kommando, plats)
     if kommando.startswith("\\\n", plats):
         return "", plats + 2
+    omdirigeringen = OMDIRIGERING_FRAN_TEXT.match(kommando, plats)
+    if omdirigeringen:
+        return omdirigeringen.group(0), omdirigeringen.end()
     if kommando[plats] == "\\":
         return kommando[plats : plats + 2], plats + 2
     if i_borjan_av_ett_ord and kommando[plats] == "#":
@@ -600,19 +689,80 @@ def _nasta_del(kommando: str, plats: int, i_borjan_av_ett_ord: bool) -> tuple[st
     return kommando[plats], plats + 1
 
 
-def _som_skalet_laser(kommando: str) -> str:
-    """Kommandot utan kommentarer och med ANSI-C-citaten ($'…') som vanliga citat. Där läser
-    skalet citattecken på ett annat sätt än `shlex` (T363, issue #194). En tom del, som en
-    borttagen fortsättningsrad, ändrar inte om nästa tecken står i början av ett ord."""
-    delarna = []
-    plats = 0
-    i_borjan_av_ett_ord = True
-    while plats < len(kommando):
-        delen, plats = _nasta_del(kommando, plats, i_borjan_av_ett_ord)
-        delarna.append(delen)
+@dataclass(frozen=True)
+class Avgransare:
+    """Avgränsaren för ett här-dokument (`cat <<E`). Med `<<-` tar skalet bort tabbarna först
+    på raderna, också på raden med avgränsaren."""
+
+    ordet: str
+    utan_tabbar: bool
+
+    def slutet(self, kommando: str, plats: int) -> int | None:
+        """Platsen efter raden med avgränsaren, när här-dokumentets rader börjar vid `plats`,
+        eller `None` när den raden saknas."""
+        tabbar = "\t*" if self.utan_tabbar else ""
+        raden = re.compile(f"^{tabbar}{re.escape(self.ordet)}$", re.MULTILINE)
+        traffen = raden.search(kommando, plats)
+        if traffen is None:
+            return None
+        return min(traffen.end() + 1, len(kommando))
+
+
+def _avgransaren(kommando: str, plats: int) -> Avgransare | None:
+    """Avgränsaren efter `<<` som slutar före `plats`, utan citattecken och bakstreck."""
+    traffen = HAR_DOKUMENTETS_AVGRANSARE.match(kommando, plats)
+    if traffen is None:
+        return None
+    ordet = AVGRANSARENS_CITAT.sub("", traffen.group(2))
+    return Avgransare(ordet, utan_tabbar=traffen.group(1) == "-")
+
+
+@dataclass
+class Lasningen:
+    """Läsningen av ett kommando som skalet läser det, en del i taget."""
+
+    kommando: str
+    plats: int = 0
+    i_borjan_av_ett_ord: bool = True
+    delarna: list[str] = field(default_factory=list)
+    avgransarna: list[Avgransare] = field(default_factory=list)
+
+    def las_nasta_del(self) -> None:
+        """En tom del, som en borttagen fortsättningsrad, ändrar inte om nästa tecken står i
+        början av ett ord."""
+        delen, self.plats = _nasta_del(self.kommando, self.plats, self.i_borjan_av_ett_ord)
+        self.delarna.append(delen)
         if delen:
-            i_borjan_av_ett_ord = _avslutar_ett_ord(delen)
-    return "".join(delarna)
+            self.i_borjan_av_ett_ord = _avslutar_ett_ord(delen)
+        if delen == "<<":
+            self._las_avgransaren()
+        if delen == "\n":
+            self._hoppa_over_har_dokumenten()
+
+    def _las_avgransaren(self) -> None:
+        avgransaren = _avgransaren(self.kommando, self.plats)
+        if avgransaren is not None:
+            self.avgransarna.append(avgransaren)
+
+    def _hoppa_over_har_dokumenten(self) -> None:
+        """Raderna i här-dokumenten som börjar på raden efter `<<` är data, inte kod (T366).
+        Saknas raden med avgränsaren läses resten som kod."""
+        for avgransaren in self.avgransarna:
+            slutet = avgransaren.slutet(self.kommando, self.plats)
+            if slutet is None:
+                break
+            self.plats = slutet
+        self.avgransarna = []
+
+
+def _som_skalet_laser(kommando: str) -> str:
+    """Kommandot utan kommentarer och här-dokumentens rader, med ANSI-C-citaten ($'…') och
+    citaten inom dubbla citattecken som enkla citat. Där läser skalet citattecken på ett annat
+    sätt än `shlex` (T363, T365, T366, issue #194)."""
+    lasningen = Lasningen(kommando)
+    while lasningen.plats < len(kommando):
+        lasningen.las_nasta_del()
+    return "".join(lasningen.delarna)
 
 
 def _ordgrupperna(kommando: str) -> list[list[str]]:
@@ -704,6 +854,12 @@ def _ordgrupperna_med_substitutionerna(kommando: str) -> list[list[str]]:
     return grupperna
 
 
+def _alla_ordgrupperna(kommando: str) -> list[list[str]]:
+    """Ordgrupperna både delade vid skiljetecknen och som skalet läser kommandot. En läsning
+    prövas med båda, så att en adress i ett ANSI-C-citat känns igen (T364)."""
+    return _delkommandona(kommando) + _ordgrupperna_med_substitutionerna(kommando)
+
+
 def _nagot_direkt(grupperna: list[list[str]], villkoret: Callable[[list[str]], bool]) -> bool:
     """Sant när något `gh`-kommando bland ordgrupperna uppfyller villkoret."""
     for orden in grupperna:
@@ -739,7 +895,7 @@ def skal_att_neka(anrop: dict[str, Any]) -> str | None:
     indata = anrop.get("tool_input") or {}
     verktyget = anrop.get("tool_name")
     kommandot = str(indata.get("command", "")) if verktyget == "Bash" else ""
-    if _nagot_gh_kommando(kommandot, _gh_laser_text, _delkommandona):
+    if _nagot_gh_kommando(kommandot, _gh_laser_text, _alla_ordgrupperna):
         return HANVISNINGEN
     if _nagot_gh_kommando(
         kommandot, _gh_visar_svaret_pa_en_skrivning, _ordgrupperna_med_substitutionerna
