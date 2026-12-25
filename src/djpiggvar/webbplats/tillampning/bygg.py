@@ -174,6 +174,7 @@ def _kopiera_tillgangar(kallor: Kallor, utkatalog: Path) -> None:
         ("DJ Piggvar/DJ_Piggvar_Logotyp_Ljus.svg", "dj-piggvar-ljus.svg"),
         ("DJ Piggvar/DJ_Piggvar_Logotyp_Mork.svg", "dj-piggvar-mork.svg"),
         ("DJ Piggvar/DJ_Piggvar_Logotyp_Ljus.png", "dj-piggvar-logotyp.png"),
+        ("DJ Piggvar/DJ_Piggvar_Ikon.svg", "dj-piggvar-ikon.svg"),
         ("Logotyper/Zappiamo_Logotyp_Invers.svg", "zappiamo-invers.svg"),
         ("Logotyper/Zappiamo_Logotyp_Primar.svg", "zappiamo-primar.svg"),
     ):

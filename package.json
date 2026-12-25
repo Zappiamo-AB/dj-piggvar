@@ -3,6 +3,9 @@
   "private": true,
   "description": "Skript för kalkylatorn och formuläret, och verktyg för lint och typkontroll",
   "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
   "scripts": {
     "build": "tsc -p frontend/tsconfig.json",
     "typecheck": "tsc -p frontend/tsconfig.json --noEmit",
@@ -13,7 +16,7 @@
     "@fontsource/ibm-plex-mono": "5.3.2",
     "@fontsource/ibm-plex-sans": "5.3.1",
     "@fontsource/space-grotesk": "5.3.1",
-    "@lhci/cli": "0.15.1",
+    "@lhci/cli": "0.18.0",
     "aws-cdk": "2.1151.0",
     "axe-core": "4.14.1",
     "jscpd": "5.4.4",

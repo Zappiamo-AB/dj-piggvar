@@ -38,6 +38,12 @@ områdessidorna) i US3 (issue #18). Besluten är ägarens (2026-12-24) och kompl
      beroendena för produktionen, `npm audit --omit=dev`). Uppgraderingen är T357.
    - Rapporterna sparas i `.lighthouseci/`, inte i Lighthouse CI:s publika lagring, så att
      inget skickas till en annan värd.
+   - *Efterskrift 2026-12-25 (T356, T357):* sajten har en favicon ur designsystemet
+     (`DJ_Piggvar_Ikon.svg`), och `@lhci/cli` är 0.18.0 sedan ägaren uppgraderade Node lokalt
+     till 22.24. CI använder `node-version: 22`, som ger senaste 22.x. `npm audit` hittar inga
+     sårbarheter. Alla 16 sidor i sitemapen har 100 i Performance, Accessibility, Best
+     Practices och SEO, och 100 i den nya kategorin *Agentic Browsing*, som grinden inte
+     kräver.
    - Länktexterna i sidfoten står i `content/sv/ui.toml` och inte i områdenas rubriker, eftersom
      sidfoten också renderas utanför bygget, där områdena inte finns (T351).
    - Varje sida mäts en gång. Den första körningen i CI gav 89 och 91 i Performance på
