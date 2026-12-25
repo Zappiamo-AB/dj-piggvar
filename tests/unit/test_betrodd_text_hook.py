@@ -652,6 +652,33 @@ def test_gh_mellan_tva_har_dokument_med_citattecken_nekas(kommando: str) -> None
     assert skript.skal_att_neka(_bash(kommando)) is not None
 
 
+# Hooken får inte hoppa över fler rader än bash (agentgranskningen av a72fbd8 i #199). Ett `<<`
+# som inte är ett här-dokument, eller ett här-dokument som bash avslutar tidigare än hooken,
+# får inte gömma skrivningen efter sig. Bash kör skrivningen i alla fallen.
+NEKADE_SKRIVNINGAR_EFTER_RADER_SOM_INTE_AR_HAR_DOKUMENT = [
+    pytest.param(f"((x=1<<true))\n{ANROP_UTAN_TYST_SVAR}\ntrue", id="bitforskjutning-i-aritmetik"),
+    pytest.param(
+        f"echo $((1<<true))\n{ANROP_UTAN_TYST_SVAR}\ntrue",
+        id="bitforskjutning-i-aritmetisk-expansion",
+    ),
+    pytest.param(
+        f"a=b\necho ${{a/<<true/x}}\n{ANROP_UTAN_TYST_SVAR}\ntrue",
+        id="monster-i-parameterexpansion",
+    ),
+    # Bash läser avgränsaren `$'E'` som `E`, så här-dokumentet slutar före skrivningen.
+    pytest.param(
+        f"cat <<$'E'\nPiggvar\nE\n{ANROP_UTAN_TYST_SVAR}\n$E", id="avgransare-med-ansi-c-citat"
+    ),
+]
+
+
+@pytest.mark.parametrize("kommando", NEKADE_SKRIVNINGAR_EFTER_RADER_SOM_INTE_AR_HAR_DOKUMENT)
+def test_skrivande_gh_api_utan_tyst_svar_efter_rader_som_inte_ar_har_dokument_nekas(
+    kommando: str,
+) -> None:
+    assert skript.skal_att_neka(_bash(kommando)) is not None
+
+
 NEKADE_I_HAR_DOKUMENT = [
     pytest.param(f"bash <<E\n{NEKAT_GH}\nE", id="har-dokument-in-i-ett-skal"),
     pytest.param(f"cat <<E\n$({NEKAT_GH})\nE", id="kommandosubstitution-i-har-dokumentet"),
