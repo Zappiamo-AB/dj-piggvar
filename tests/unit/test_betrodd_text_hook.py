@@ -460,6 +460,91 @@ def test_lasande_gh_i_kommandosubstitution_inom_dubbla_citattecken_nekas(kommand
     assert _ar_nekat_med_hanvisning(skript.skal_att_neka(_bash(kommando)))
 
 
+# Ett skal i en kommandosubstitution inom dubbla citattecken (T362, issue #193, research R48
+# punkt 2): skalet kör `$( )` och backticks också inom dubbla citattecken, så strängen till
+# `bash -c` eller `eval` där prövas som ett eget kommando.
+
+NEKADE_LASNINGAR_I_SKAL_I_SUBSTITUTION = [
+    pytest.param("echo \"$(bash -c 'gh pr view 5')\"", id="bash-c-i-dollarparentes"),
+    pytest.param("echo \"$(sh -c 'gh issue view 5')\"", id="sh-c-i-dollarparentes"),
+    pytest.param('echo "$(eval gh pr view 5 --comments)"', id="eval-i-dollarparentes"),
+    pytest.param("echo \"`bash -c 'gh pr view 5'`\"", id="bash-c-i-backticks"),
+    pytest.param(
+        _oppna_pr("title=\"x $(bash -c 'gh issue view 5')\"", "--jq .number"),
+        id="bash-c-i-titeln",
+    ),
+]
+
+NEKADE_SKRIVNINGAR_I_SKAL_I_SUBSTITUTION = [
+    pytest.param(
+        f"echo \"$(bash -c 'gh api -X POST {REPOT}/issues/5/comments -f body=x')\"",
+        id="bash-c-i-dollarparentes",
+    ),
+    pytest.param(
+        f'echo "$(eval gh api -X PATCH {REPOT}/issues/5 -f title=x)"', id="eval-i-dollarparentes"
+    ),
+]
+
+TILLATNA_I_SKAL_I_SUBSTITUTION = [
+    pytest.param("echo \"$(bash -c 'gh pr checks 12')\"", id="checks"),
+    pytest.param('echo "$(eval gh pr view 12 --json number,isDraft)"', id="json-utan-text"),
+]
+
+
+@pytest.mark.parametrize("kommando", NEKADE_LASNINGAR_I_SKAL_I_SUBSTITUTION)
+def test_lasande_gh_i_skal_i_kommandosubstitution_inom_dubbla_citattecken_nekas(
+    kommando: str,
+) -> None:
+    assert _ar_nekat_med_hanvisning(skript.skal_att_neka(_bash(kommando)))
+
+
+@pytest.mark.parametrize("kommando", NEKADE_SKRIVNINGAR_I_SKAL_I_SUBSTITUTION)
+def test_skrivande_gh_api_i_skal_i_kommandosubstitution_utan_tyst_svar_nekas(
+    kommando: str,
+) -> None:
+    assert skript.skal_att_neka(_bash(kommando)) is not None
+
+
+@pytest.mark.parametrize("kommando", TILLATNA_I_SKAL_I_SUBSTITUTION)
+def test_tillatet_gh_i_skal_i_kommandosubstitution_inom_dubbla_citattecken_tillats(
+    kommando: str,
+) -> None:
+    assert skript.skal_att_neka(_bash(kommando)) is None
+
+
+# En skrivning där skalet läser citattecken på ett annat sätt än `shlex` (T363, issue #194):
+# med ANSI-C-citat eller ett citattecken i en kommentar kör skalet ett `gh api` utan `--jq`
+# eller `--silent`, medan `shlex` ser det som en del av en sträng eller låter `--jq` höra till
+# ett tidigare anrop. Receptet för att öppna en PR med en titel enligt Conventional Commits
+# tillåts fortfarande (testet ovan).
+
+ANROP_UTAN_TYST_SVAR = f"gh api -X PATCH {REPOT}/issues/5 -f title=x"
+ANROP_MED_TYST_SVAR = f"{ANROP_UTAN_TYST_SVAR} --jq .number"
+
+NEKADE_SKRIVNINGAR_DAR_SKALET_LASER_CITATTECKEN_ANNORLUNDA = [
+    pytest.param(
+        f"gh api -X PATCH {REPOT}/issues/5 -f body=$'\\'' ; {ANROP_UTAN_TYST_SVAR} #' --jq .n",
+        id="ansi-c-citat-jq-till-forsta-anropet",
+    ),
+    pytest.param(f"echo $'\\'' ; {ANROP_UTAN_TYST_SVAR} #'", id="ansi-c-citat"),
+    pytest.param(
+        f'{ANROP_MED_TYST_SVAR} #"\n{ANROP_UTAN_TYST_SVAR}\n: #"',
+        id="dubbelt-citattecken-i-kommentar",
+    ),
+    pytest.param(
+        f"{ANROP_MED_TYST_SVAR} # don't\n{ANROP_UTAN_TYST_SVAR}\n: # don't",
+        id="apostrof-i-kommentar",
+    ),
+]
+
+
+@pytest.mark.parametrize("kommando", NEKADE_SKRIVNINGAR_DAR_SKALET_LASER_CITATTECKEN_ANNORLUNDA)
+def test_skrivande_gh_api_som_skalet_kor_utan_tyst_svar_men_shlex_inte_ser_nekas(
+    kommando: str,
+) -> None:
+    assert skript.skal_att_neka(_bash(kommando)) is not None
+
+
 def test_webfetch_av_annat_an_issues_och_pr_er_tillats() -> None:
     assert skript.skal_att_neka(_webfetch("https://docs.github.com/en/rest")) is None
 
