@@ -726,6 +726,7 @@ class Lasningen:
     i_borjan_av_ett_ord: bool = True
     delarna: list[str] = field(default_factory=list)
     avgransarna: list[Avgransare] = field(default_factory=list)
+    hoppar_over_har_dokumenten: bool = True
 
     def las_nasta_del(self) -> None:
         """En tom del, som en borttagen fortsättningsrad, ändrar inte om nästa tecken står i
@@ -736,7 +737,7 @@ class Lasningen:
             self.i_borjan_av_ett_ord = _avslutar_ett_ord(delen)
         if delen == "<<":
             self._las_avgransaren()
-        if delen == "\n":
+        if delen == "\n" and self.hoppar_over_har_dokumenten:
             self._hoppa_over_har_dokumenten()
 
     def _las_avgransaren(self) -> None:
@@ -755,24 +756,40 @@ class Lasningen:
         self.avgransarna = []
 
 
-def _som_skalet_laser(kommando: str) -> str:
-    """Kommandot utan kommentarer och här-dokumentens rader, med ANSI-C-citaten ($'…') och
-    citaten inom dubbla citattecken som enkla citat. Där läser skalet citattecken på ett annat
-    sätt än `shlex` (T363, T365, T366, issue #194)."""
-    lasningen = Lasningen(kommando)
+def _som_skalet_laser(kommando: str, utan_har_dokumenten: bool) -> str:
+    """Kommandot utan kommentarer, med ANSI-C-citaten ($'…') och citaten inom dubbla
+    citattecken som enkla citat. Där läser skalet citattecken på ett annat sätt än `shlex`
+    (T363, T365, T366, issue #194). Med `utan_har_dokumenten` tas här-dokumentens rader bort."""
+    lasningen = Lasningen(kommando, hoppar_over_har_dokumenten=utan_har_dokumenten)
     while lasningen.plats < len(kommando):
         lasningen.las_nasta_del()
     return "".join(lasningen.delarna)
 
 
+def _lasningarna(kommando: str) -> list[str]:
+    """Skalets läsning av kommandot både utan och med här-dokumentens rader. Hooken kan läsa
+    `<<` som ett här-dokument där skalet inte gör det, som i `((1<<2))`, så båda läsningarna
+    prövas. Då kan borttagningen av raderna bara ge fler nekanden (agentgranskningen av #199)."""
+    lasningarna = [
+        _som_skalet_laser(kommando, utan_har_dokumenten=True),
+        _som_skalet_laser(kommando, utan_har_dokumenten=False),
+    ]
+    return list(dict.fromkeys(lasningarna))
+
+
 def _ordgrupperna(kommando: str) -> list[list[str]]:
+    """Orden i varje delkommando, i båda läsningarna av kommandot."""
+    grupperna: list[list[str]] = []
+    for lasningen in _lasningarna(kommando):
+        grupperna.extend(_ordgrupperna_i_lasningen(lasningen, kommando))
+    return grupperna
+
+
+def _ordgrupperna_i_lasningen(lasningen: str, kommando: str) -> list[list[str]]:
     """Orden i varje delkommando, delat vid ;, &, |, < , >, parenteser, radbrytningar och
-    backticks utanför citattecken. Kommentarer och ANSI-C-citat läses som i skalet. Går
-    kommandot inte att läsa, till exempel för att ett citattecken står öppet, delas det vid
-    skiljetecknen också inom citattecken."""
-    lasaren = shlex.shlex(
-        _som_skalet_laser(kommando), posix=True, punctuation_chars=SKALETS_SKILJETECKEN
-    )
+    backticks utanför citattecken. Går läsningen inte att läsa, till exempel för att ett
+    citattecken står öppet, delas kommandot vid skiljetecknen också inom citattecken."""
+    lasaren = shlex.shlex(lasningen, posix=True, punctuation_chars=SKALETS_SKILJETECKEN)
     lasaren.whitespace = SKALETS_BLANKSTEG
     lasaren.whitespace_split = True
     lasaren.commenters = ""  # kommentarerna är redan borttagna
@@ -827,7 +844,7 @@ def _strangarna_i_kommandot(kommando: str) -> list[str]:
     strangarna: list[str] = []
     for orden in _ordgrupperna_med_substitutionerna(kommando):
         strangarna.extend(_strangarna_till_skalen(orden))
-    return strangarna
+    return list(dict.fromkeys(strangarna))  # samma sträng i båda läsningarna prövas en gång
 
 
 def _delkommandona(kommando: str) -> list[list[str]]:
