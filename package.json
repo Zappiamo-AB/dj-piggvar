@@ -3,6 +3,9 @@
   "private": true,
   "description": "Skript för kalkylatorn och formuläret, och verktyg för lint och typkontroll",
   "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
   "scripts": {
     "build": "tsc -p frontend/tsconfig.json",
     "typecheck": "tsc -p frontend/tsconfig.json --noEmit",
