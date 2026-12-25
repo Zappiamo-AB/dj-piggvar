@@ -464,6 +464,36 @@ Så gick felsökningen, som stöd för nästa gång:
 4. Kön för misslyckade utskick tömdes och de tre testförfrågningarna raderades ur tabellen
    2026-12-18.
 
+## 8. Ekonomikorgen (T141)
+
+Adressen för fakturor och annat som rör ekonomin är `faktura_epost` i `config/foretag.toml`.
+Kontaktsidan visar den.
+
+- [x] Google-gruppen *Ekonomi* skapad i Google Workspace (admin.google.com → Directory →
+      Groups), 2026-12-25. Gruppens adress är `ekonomi@zappiamo.com`. `zappiamo.se` är ett
+      domänalias i Workspace, så `ekonomi@zappiamo.se` når gruppen utan alias. Ägaren valde
+      namnet *ekonomi* i stället för *faktura*, så att gruppen täcker mer än fakturor.
+- [x] Åtkomsten är *Custom* med *Anyone can post content*, så att externa avsändare når gruppen.
+      Ägaren är medlem och får varje mejl.
+- [x] Ett testmejl till `ekonomi@zappiamo.se` kom fram, 2026-12-25.
+- Ett gruppalias `faktura` gav `faktura@zappiamo.com`, men inte `faktura@zappiamo.se`. Ett alias
+  på `zappiamo.se` går inte att lägga till när domänen är ett domänalias. Sajten visar därför
+  `ekonomi@zappiamo.se`. Aliaset `faktura@zappiamo.com` får finnas kvar.
+
+## 9. Sökmotorer (T100, FR-053)
+
+- [x] Google Search Console: domänegenskapen `zappiamo.se` var redan verifierad med TXT-posten
+      `google-site-verification` på `@` hos GoDaddy, så ingen ny post behövdes. Egenskapen
+      omfattar `djpiggvar.zappiamo.se`. En TXT-post på `djpiggvar` går inte, eftersom namnet är
+      en CNAME till CloudFront.
+- [x] Webbplatskartan `https://djpiggvar.zappiamo.se/sitemap.xml` inskickad i Search Console
+      (Sitemaps), 2026-12-25.
+- [x] Bing Webmaster Tools: sajten importerad från Google Search Console, med webbplatskartan,
+      2026-12-25. Bing verifierar inte med TXT, och importen ersätter verifieringen.
+- Search Console → Settings → *Search generative AI* står på *Include*, så Googles AI-svar får
+  använda sidorna.
+- Bing får dessutom ändrade sidor via IndexNow vid varje driftsättning (T099).
+
 ## Logg
 
 | Datum | Steg | Vem | Anteckning |
@@ -507,3 +537,5 @@ Så gick felsökningen, som stöd för nästa gång:
 | 2026-12-22 | CDKToolkit med exekveringspolicyn | Ägaren | T310, steg 3 i §1, i konsolen efter två misslyckade försök med `cdk bootstrap` och AWS-verktyget (tillbakarullade). Exekveringsrollen har bara `djpiggvar-cdk-exekvering`, stacken ingen tjänsteroll |
 | 2026-12-22 | Driftsättning med exekveringspolicyn | Claude | T310, steg 4 i §1. Körning 51039063777 (`workflow_dispatch`) grön i teststeget och produktionen, Lambdafunktionerna uppdaterade |
 | 2026-12-22 | Prenumerationen på `djpiggvar-larm` | Claude och Jonas | T271. Skapad för hand med `Subscribe`, bekräftad i Google-gruppens moderering. Provmeddelandet kom fram direkt, se §4 och §7 |
+| 2026-12-25 | Google-gruppen *Ekonomi* | Jonas | T141. `ekonomi@zappiamo.se` via domänaliaset, testmejl framme. Alias `faktura@zappiamo.se` gick inte, se §8 |
+| 2026-12-25 | Search Console och Bing Webmaster Tools | Jonas | T100. Domänegenskapen `zappiamo.se` fanns redan, webbplatskartan inskickad, Bing importerad från Search Console, se §9 |
