@@ -395,6 +395,8 @@ Prövat igen 2026-12-24 på T350 i #190, med fem starter på samma gren (T358):
   GitHub låter inte författaren godkänna sin egen PR. Ägaren mergade #190 med ett tillfälligt
   undantag för administratörer i rulesetet `main`. Det ska inte behövas igen nu när
   sessionen själv kan öppna PR:en (T359).
+- *Ombasering*: `main` ändrades två gånger medan PR:en väntade. Huvudagenten löste
+  konflikterna i `tasks.md` och körde `make check` före varje push, som steg 3 säger.
 
 **Ägaren som författare** (ägarens beslut 2026-12-25, T359): baklåset löses utan att grinden
 släpper igenom något nytt.
@@ -411,8 +413,6 @@ släpper igenom något nytt.
    den granskningen för författaren. Avböjdes, eftersom huvudagenten kör `gh` med ägarens
    inloggning och kan skriva en sådan granskning. Ett tillfälligt undantag i rulesetet, som
    för #190, avböjdes också, eftersom det tar bort grinden för alla PR:er medan det gäller.
-- *Ombasering*: `main` ändrades två gånger medan PR:en väntade. Huvudagenten löste
-  konflikterna i `tasks.md` och körde `make check` före varje push, som steg 3 säger.
 
 **Alternativ som övervägdes**: ett maskinkonto i stället för en GitHub App (enklare, med en fast
 token, men ett konto till att sköta, en token som gäller tills den dras in, och kontot
