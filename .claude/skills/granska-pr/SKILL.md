@@ -95,6 +95,12 @@ Gå igenom listan. Hoppa över punkter som inte berör PR:en.
   `make tackningsbaslinje` respektive `make kravmatrisbaslinje`. En sänkt täckning eller en ny
   lucka i baslinjen utan motivering är *Blockerande*. Raden `Bättre:` från
   `make tackningsgrind` utan uppdaterad baslinje är ett *Förslag*.
+- CodeScenes grindar står i `.codescene/custom-quality-gates.json` (research R58), och CodeScene
+  läser filen från PR:ens gren, så en PR kan ändra sina egna grindar. En ändrad eller borttagen
+  grindfil ska vara motiverad med ägarens beslut i PR-beskrivningen, och R58 punkt 1 och
+  `tests/unit/test_codescene_grindar.py` ska ändras i samma PR. En grind som stängs av, ett
+  regelverk som inte gäller alla sökvägar eller en borttagen fil utan ägarens beslut är
+  *Blockerande*.
 - Svenska domänbegrepp enligt ordlistan, kodnamn utan å, ä och ö. Nya begrepp finns i ordlistan.
 - Nya beroenden är motiverade i planen eller research.
 - Inga hemligheter, personuppgifter eller riktiga företagsuppgifter i testdata.

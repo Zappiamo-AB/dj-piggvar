@@ -50,7 +50,8 @@ hotspots, och inga mål för teknisk skuld. Repot har ingen CODEOWNERS.
    CodeScene läser filen från PR:ens gren, så en PR kan ändra sina egna grindar: en session som
    inte får sin kod till 10,0 skulle kunna stänga av en grind och ändra testet i samma PR. En
    ändring av grindarna är ägarens beslut, och agentgranskningen ska se efter om filen har
-   ändrats (förgranskningen av #197).
+   ändrats (förgranskningen av #197). Regeln står i `.claude/skills/granska-pr/SKILL.md`
+   (agentgranskningen av #197).
 5. **Öppen punkt**: hur kontrollen beter sig på en PR som bara ändrar `specs/`, `docs/` och
    `CLAUDE.md` är inte prövat. Det skrivs här när den första sådana PR:en har gått igenom efter
    bytet.
