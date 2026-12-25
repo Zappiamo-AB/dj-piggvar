@@ -11,6 +11,7 @@ kommentarer, granskningar eller commit-meddelanden nekas, också i en kedja, och
 mot en issue eller PR. Kommandon som inte läser andras text tillåts.
 """
 
+import io
 import json
 import os
 import subprocess
@@ -726,6 +727,40 @@ def _kor_hooken_med_datorns_python(anrop: dict[str, Any]) -> subprocess.Complete
 UTAN_DATORNS_PYTHON = pytest.mark.skipif(
     not DATORNS_PYTHON.exists(), reason="datorn saknar /usr/bin/python3"
 )
+
+
+# --- Hooken som själv fallerar (T367) ------------------------------------------------------
+# Ett fel i hooken avslutar den med en annan kod än 2, och då tillåter Claude Code anropet.
+# Hooken ska i stället neka. Kommandot nedan är tillåtet i sig (scenario 5), så det är bara
+# felet som kan neka det.
+
+NASTLINGAR_OVER_GRANSEN = 1000
+
+
+def _manga_nastlade_substitutioner(kommandot: str) -> str:
+    """`echo "$("$(… kommandot …)")"`, djupare än Pythons gräns för rekursion."""
+    return "echo " + '"$(' * NASTLINGAR_OVER_GRANSEN + kommandot + ')"' * NASTLINGAR_OVER_GRANSEN
+
+
+def test_hooken_nekar_nar_kommandot_nar_grans_for_rekursion() -> None:
+    anrop = _bash(_manga_nastlade_substitutioner("gh pr checks 12"))
+
+    resultat = _kor_hooken(anrop)
+
+    assert resultat.returncode == NEKA, resultat.stderr[-500:]
+
+
+def _fallerar(anrop: dict[str, Any]) -> str | None:
+    raise KeyError(anrop.get("tool_name"))
+
+
+def test_hooken_nekar_nar_provningen_kastar_ett_undantag(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(skript, "skal_att_neka", _fallerar)
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(_bash("gh pr checks 12"))))
+
+    assert skript.main(["hook"]) == NEKA
 
 
 @UTAN_DATORNS_PYTHON
