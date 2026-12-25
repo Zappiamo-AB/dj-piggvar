@@ -394,6 +394,12 @@ KOMMANDOSUBSTITUTION = re.compile(r"\$\(|`")
 SKALETS_SKILJETECKEN = "();<>|&\n`"
 # Blanksteg som `shlex` delar orden vid. Radbrytningen är ett skiljetecken i stället.
 SKALETS_BLANKSTEG = " \t\r"
+# Tecknen som avslutar ett ord, så att ett # efter dem börjar en kommentar i skalet.
+ORDETS_SLUT = SKALETS_BLANKSTEG + SKALETS_SKILJETECKEN
+# Ett bakstreck i ett ANSI-C-citat ($'…') och tecknet eller \xHH efter det.
+ANSI_C_BAKSTRECK = re.compile(r"\\(x[0-9A-Fa-f]{1,2}|.)", re.DOTALL)
+# Det som bakstrecket ger i ett ANSI-C-citat. Andra tecken efter bakstrecket lämnas som de är.
+ANSI_C_TECKEN = {"'": "'", '"': '"', "\\": "\\", "n": "\n", "t": "\t", "r": "\r"}
 # Skalen vars sträng efter `-c` prövas som ett eget kommando (T321).
 SKALEN = frozenset({"bash", "sh", "zsh"})
 # `-c`, eller en kort flagga med c som `-lc`.
@@ -531,14 +537,86 @@ def _ar_skiljetecken(ordet: str) -> bool:
     return all(tecknet in SKALETS_SKILJETECKEN for tecknet in ordet)
 
 
+def _slutet_pa_citatet(kommando: str, start: int, citattecknet: str) -> int | None:
+    """Platsen efter citattecknet som stänger citatet som börjar vid `start`, eller `None`
+    när citatet står öppet. Ett bakstreck gömmer tecknet efter sig, utom i enkla citat."""
+    plats = start
+    gommer = citattecknet != "'" or kommando[start - 2 : start] == "$'"
+    while plats < len(kommando):
+        if gommer and kommando[plats] == "\\":
+            plats += 2
+        elif kommando[plats] == citattecknet:
+            return plats + 1
+        else:
+            plats += 1
+    return None
+
+
+def _ansi_c_tecknet(traffen: re.Match[str]) -> str:
+    koden = traffen.group(1)
+    if koden.startswith("x") and len(koden) > 1:
+        return chr(int(koden[1:], 16))
+    return ANSI_C_TECKEN.get(koden, traffen.group(0))
+
+
+def _ansi_c_citatet(innehallet: str) -> str:
+    """Innehållet i ett ANSI-C-citat ($'…') som ett vanligt citat, som `shlex` läser."""
+    return shlex.quote(ANSI_C_BAKSTRECK.sub(_ansi_c_tecknet, innehallet))
+
+
+def _borjar_en_kommentar(kommando: str, plats: int) -> bool:
+    """Sant när tecknet vid `plats` är ett # i början av ett ord."""
+    return kommando[plats] == "#" and (plats == 0 or kommando[plats - 1] in ORDETS_SLUT)
+
+
+def _citatet(kommando: str, plats: int) -> tuple[str, int]:
+    """Citatet som börjar vid `plats`, och platsen efter. Ett ANSI-C-citat skrivs om till ett
+    vanligt citat. Står citatet öppet blir resten av kommandot kvar som det är, så att
+    `shlex` inte kan läsa det."""
+    ansi_c = kommando.startswith("$'", plats)
+    start = plats + 2 if ansi_c else plats + 1
+    slut = _slutet_pa_citatet(kommando, start, kommando[start - 1])
+    if slut is None:
+        return kommando[plats:], len(kommando)
+    if ansi_c:
+        return _ansi_c_citatet(kommando[start : slut - 1]), slut
+    return kommando[plats:slut], slut
+
+
+def _nasta_del(kommando: str, plats: int) -> tuple[str, int]:
+    """Delen av kommandot som börjar vid `plats`, som skalet läser den, och platsen efter."""
+    if kommando[plats] in "'\"" or kommando.startswith("$'", plats):
+        return _citatet(kommando, plats)
+    if kommando[plats] == "\\":
+        return kommando[plats : plats + 2], plats + 2
+    if _borjar_en_kommentar(kommando, plats):
+        radslut = kommando.find("\n", plats)
+        return "", len(kommando) if radslut == -1 else radslut
+    return kommando[plats], plats + 1
+
+
+def _som_skalet_laser(kommando: str) -> str:
+    """Kommandot utan kommentarer och med ANSI-C-citaten ($'…') som vanliga citat. Där läser
+    skalet citattecken på ett annat sätt än `shlex` (T363, issue #194)."""
+    delarna = []
+    plats = 0
+    while plats < len(kommando):
+        delen, plats = _nasta_del(kommando, plats)
+        delarna.append(delen)
+    return "".join(delarna)
+
+
 def _ordgrupperna(kommando: str) -> list[list[str]]:
     """Orden i varje delkommando, delat vid ;, &, |, < , >, parenteser, radbrytningar och
-    backticks utanför citattecken. Går kommandot inte att läsa, till exempel för att ett
-    citattecken står öppet, delas det vid skiljetecknen också inom citattecken."""
-    lasaren = shlex.shlex(kommando, posix=True, punctuation_chars=SKALETS_SKILJETECKEN)
+    backticks utanför citattecken. Kommentarer och ANSI-C-citat läses som i skalet. Går
+    kommandot inte att läsa, till exempel för att ett citattecken står öppet, delas det vid
+    skiljetecknen också inom citattecken."""
+    lasaren = shlex.shlex(
+        _som_skalet_laser(kommando), posix=True, punctuation_chars=SKALETS_SKILJETECKEN
+    )
     lasaren.whitespace = SKALETS_BLANKSTEG
     lasaren.whitespace_split = True
-    lasaren.commenters = ""  # ett # får inte gömma resten av kommandot
+    lasaren.commenters = ""  # kommentarerna är redan borttagna
     try:
         orden = list(lasaren)
     except ValueError:
@@ -585,9 +663,10 @@ def _strangarna_till_skalen(orden: list[str]) -> list[str]:
 
 
 def _strangarna_i_kommandot(kommando: str) -> list[str]:
-    """Strängarna till alla skal och alla `eval` i kommandot, grupp för grupp."""
+    """Strängarna till alla skal och alla `eval` i kommandot, grupp för grupp, också i
+    kommandosubstitutionerna inom dubbla citattecken (T362)."""
     strangarna: list[str] = []
-    for orden in _ordgrupperna(kommando):
+    for orden in _ordgrupperna_med_substitutionerna(kommando):
         strangarna.extend(_strangarna_till_skalen(orden))
     return strangarna
 
