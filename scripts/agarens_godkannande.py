@@ -7,6 +7,10 @@ pusha grenar, och med den går det också att merga. Skriptet sätter därför s
 - Grön direkt när en ägare har skapat PR:en och bara ägare har pushat till grenen.
 - Annars röd tills en ägare har godkänt PR:en. Godkännandet gäller bara den senaste commiten,
   så en ny push kräver ett nytt godkännande.
+- Har en ägare skapat PR:en och någon annan, som appen, pushat till grenen, är statusen röd med
+  ett eget besked (research R34, *Ägaren som författare*). GitHub låter inte författaren
+  godkänna sin egen PR, så PR:en ska stängas och appen öppnar en ny från samma gren. En annan
+  ägares godkännande av den senaste commiten gör den ändå grön.
 
 Ägare är de inblandade som har rollen administratör i repot. Körs av
 `.github/workflows/agarens-godkannande.yml`, som alltid tar skriptet från `main`, så att en PR
@@ -29,6 +33,10 @@ ROD = "failure"
 GODKAND = "APPROVED"
 # En kommentar ändrar inte ett tidigare godkännande. De här lägena gör det.
 AVGORANDE_LAGEN = frozenset({GODKAND, "CHANGES_REQUESTED", "DISMISSED"})
+# Författaren kan inte godkänna sin egen PR (research R34, *Ägaren som författare*).
+STANG_OCH_OPPNA_NY = (
+    "Appen har pushat till ägarens PR: stäng den, appen öppnar en ny från samma gren"
+)
 
 
 @dataclass(frozen=True)
@@ -60,6 +68,11 @@ def bara_agare_har_andrat(pr: Pr, agare: frozenset[str]) -> bool:
     return pr.forfattare in agare and pr.pushare <= agare
 
 
+def agarens_pr_som_andra_har_pushat_till(pr: Pr, agare: frozenset[str]) -> bool:
+    """Sant när en ägare skapade PR:en och någon annan än ägarna har pushat till grenen."""
+    return pr.fran_repot and pr.forfattare in agare and not pr.pushare <= agare
+
+
 def senaste_per_granskare(granskningar: tuple[Granskning, ...]) -> dict[str, Granskning]:
     senaste = {}
     for granskning in granskningar:
@@ -83,6 +96,8 @@ def bedom(pr: Pr, agare: frozenset[str]) -> Beslut:
         return Beslut(GRON, "Ägarens egen PR, inget godkännande behövs")
     if godkand_av_agare(pr, agare):
         return Beslut(GRON, "Ägaren har godkänt den senaste commiten")
+    if agarens_pr_som_andra_har_pushat_till(pr, agare):
+        return Beslut(ROD, STANG_OCH_OPPNA_NY)
     return Beslut(ROD, "Kräver ägarens godkännande av den senaste commiten")
 
 

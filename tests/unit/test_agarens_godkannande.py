@@ -60,6 +60,54 @@ def test_agarens_pr_som_agenten_pushat_till_blir_gron_efter_godkannande() -> Non
     assert skript.bedom(pr, AGARE).lage == skript.GRON
 
 
+# Ägaren som författare (T359, research R34, *Ägaren som författare*): GitHub låter inte
+# författaren godkänna sin egen PR. Har appen pushat till ägarens PR förblir statusen röd, men
+# beskrivningen säger att PR:en ska stängas och att appen öppnar en ny från samma gren.
+
+ANDRA_AGAREN = "annan-agare"
+
+
+def _agarens_pr_som_appen_har_pushat_till(
+    granskningar: tuple[skript.Granskning, ...] = (),
+) -> skript.Pr:
+    return _pr(pushare=("hangvar", AGENT), granskningar=granskningar)
+
+
+def test_agarens_pr_som_appen_har_pushat_till_ar_rod_med_eget_besked() -> None:
+    beslut = skript.bedom(_agarens_pr_som_appen_har_pushat_till(), AGARE)
+
+    vanligt_rott = skript.bedom(_pr(AGENT, (AGENT,)), AGARE)
+    assert beslut.lage == skript.ROD
+    assert beslut.beskrivning != vanligt_rott.beskrivning
+
+
+def test_beskedet_sager_att_pr_en_ska_stangas_och_appen_oppnar_en_ny_fran_samma_gren() -> None:
+    beskrivning = skript.bedom(_agarens_pr_som_appen_har_pushat_till(), AGARE).beskrivning
+
+    assert "stäng" in beskrivning.lower()
+    assert "samma gren" in beskrivning
+
+
+def test_agentens_egen_pr_far_inte_beskedet_om_att_stanga() -> None:
+    beskrivning = skript.bedom(_pr(AGENT, (AGENT,)), AGARE).beskrivning
+
+    assert "stäng" not in beskrivning.lower()
+
+
+def test_agarens_pr_som_appen_pushat_till_blir_gron_med_en_annan_agares_godkannande() -> None:
+    pr = _agarens_pr_som_appen_har_pushat_till((_granskning(ANDRA_AGAREN, "APPROVED"),))
+
+    assert skript.bedom(pr, AGARE | {ANDRA_AGAREN}).lage == skript.GRON
+
+
+def test_agarens_pr_som_appen_pushat_till_ar_rod_nar_godkannandet_galler_en_aldre_commit() -> None:
+    pr = _agarens_pr_som_appen_har_pushat_till(
+        (_granskning(ANDRA_AGAREN, "APPROVED", commit="gammal"),)
+    )
+
+    assert skript.bedom(pr, AGARE | {ANDRA_AGAREN}).lage == skript.ROD
+
+
 def test_godkannande_fran_nagon_annan_an_agaren_raknas_inte() -> None:
     granskningar = (
         _granskning("codescene-access[bot]", "APPROVED"),
@@ -125,5 +173,11 @@ def test_inblandade_ar_forfattare_pushare_och_granskare() -> None:
 
 
 def test_beskrivningen_ryms_i_githubs_status() -> None:
-    for pr in (_pr(), _pr(AGENT, (AGENT,)), _pr(fran_repot=False), _pr(pushare=())):
+    for pr in (
+        _pr(),
+        _pr(AGENT, (AGENT,)),
+        _pr(fran_repot=False),
+        _pr(pushare=()),
+        _agarens_pr_som_appen_har_pushat_till(),
+    ):
         assert len(skript.bedom(pr, AGARE).beskrivning) <= 140

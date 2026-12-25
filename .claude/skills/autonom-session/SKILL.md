@@ -32,6 +32,10 @@ skillen säger i vilken ordning du gör saker. Den upprepar inte reglerna.
 - Förvalet är Touch ID i 1Password. Säg till ägaren att frågan kommer. Start utan
   1Password (`--tjanstekonto-ur-miljon`, `docs/autonomt.md`, *Utan Touch ID*) bara när en
   människa uttryckligen har bett om det, och bara för den starten.
+- Läs utskriften direkt efter starten. Frågan om Touch ID kan få timeout, och då startar
+  ingen session. Står det ingen rad som börjar med `start: session` har starten misslyckats:
+  säg det till ägaren i stället för att vänta. `agent/start.sh` kan skriva andra rader före
+  den (research R34, *Huvudagenten som motpart*, prövat 2026-12-24).
 - Starta aldrig två sessioner samtidigt. Starten tar ett lås i klonen.
 
 ## 3. Bevakningen
@@ -65,8 +69,14 @@ PR-beskrivningen får avsnittet *Dialog med den autonoma sessionen*, med en punk
 frågan ordagrant, vem som svarade (huvudagenten eller ägaren), svaret och skälet. Skriv det
 efter varje svar, inte i efterhand.
 
-## 6. Förgranskning och klar
+## 6. PR:en, förgranskning och klar
 
+- Sessionen öppnar själv utkastet till PR, med receptet i `docs/autonomt.md`. Öppna det inte
+  åt sessionen: står ägaren som författare och appen har pushat kan ingen godkänna PR:en
+  (research R34, *Ägaren som författare*). Har sessionen inte öppnat PR:en, ge en ny start på
+  samma gren med uppdraget att öppna den.
+- Står ägaren ändå som författare, till exempel när sessionen har tagit över din gren med en
+  öppen PR, stäng PR:en och ge en ny start som öppnar en ny från samma gren.
 - När sessionen har slutat grön och utkastets kontroller i CI är klara startar du
   `forgranskare` med bara PR-numret, utan att fråga ägaren först.
 - Fynd i kod och tester rättas i en ny autonom session med fynden ordagrant i uppdraget.

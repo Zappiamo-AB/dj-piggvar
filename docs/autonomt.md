@@ -288,7 +288,9 @@ frågan och svaret i uppgiften. Dialogen står i PR:ens avsnitt *Dialog med den 
 sessionen*.
 
 **För agenten**: ställ frågan på samma sätt vem som än svarar. Öppna alltid PR:en som
-utkast, också när `make check` är grön. Förgranskningen görs efter att du har slutat, och
+utkast, också när `make check` är grön. Öppna den själv, också i en start vars enda uppdrag
+är att öppna den: då står appen som författare, och ägaren kan godkänna PR:en (research R34,
+*Ägaren som författare*). Förgranskningen görs efter att du har slutat, och
 sedan markeras PR:en som klar utanför sandlådan.
 
 ## För agenten: GitHub i en autonom session

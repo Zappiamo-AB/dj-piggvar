@@ -398,6 +398,22 @@ Prövat igen 2026-12-24 på T350 i #190, med fem starter på samma gren (T358):
 - *Ombasering*: `main` ändrades två gånger medan PR:en väntade. Huvudagenten löste
   konflikterna i `tasks.md` och körde `make check` före varje push, som steg 3 säger.
 
+**Ägaren som författare** (ägarens beslut 2026-12-25, T359): baklåset löses utan att grinden
+släpper igenom något nytt.
+
+1. När en autonom session har pushat öppnar appen PR:en, alltså sessionen själv med
+   receptet i `docs/autonomt.md`. Huvudagenten öppnar inte PR:en åt sessionen. Har sessionen
+   inte öppnat den ger huvudagenten en ny start på samma gren med uppdraget att öppna den.
+2. Står ägaren ändå som författare och har appen pushat, till exempel när sessionen har
+   tagit över huvudagentens gren med en öppen PR, stängs PR:en, och appen öppnar en ny från
+   samma gren i en ny start. Skriptet ger ett eget rött besked för det fallet, så att det
+   syns i listan över kontroller vad som ska göras.
+3. *Alternativ som övervägdes*: att en granskning av typen *Comment* från ägaren som
+   författare, med en text som börjar med "Godkänt", räknas som godkännande. GitHub tillåter
+   den granskningen för författaren. Avböjdes, eftersom huvudagenten kör `gh` med ägarens
+   inloggning och kan skriva en sådan granskning. Ett tillfälligt undantag i rulesetet, som
+   för #190, avböjdes också, eftersom det tar bort grinden för alla PR:er medan det gäller.
+
 **Alternativ som övervägdes**: ett maskinkonto i stället för en GitHub App (enklare, med en fast
 token, men ett konto till att sköta, en token som gäller tills den dras in, och kontot
 `hangvar-zab` har redan flaggats av GitHub), betald plan för organisationen (GitHub Team ger
