@@ -77,7 +77,7 @@ besvaras manuellt. Därför gäller detta i version 1:
 - Använd `DJ_Piggvar_Logotyp_Ljus` (vit) på `bg` i Klubb och `DJ_Piggvar_Logotyp_Mork` (Grafitbas) i Dag. Inga andra färger, ingen grön logga.
 - Logotypen är systemets enda handritade element. Låt den stå mot den geometriska typografin: sätt aldrig rubriker i ett handskrivet typsnitt för att matcha den.
 - Minsta höjd 40 px på skärm. Frizon minst höjden på "DJ" runt om. Sträck, luta, skugga eller beskär den aldrig, och lägg den inte på foton utan `overlay`.
-- `DJ_Piggvar_Ikon.svg` är en förenklad, kvadratisk variant för favicon och andra ytor under minsta höjden: bara piggvarsskelettet, i `ink` på en rundad kvadrat i `bg` (temat Klubbs färger i båda temana). Ritas inte om, och används inte i stället för logotypen där den får plats.
+- `DJ_Piggvar_Ikon.svg` är en förenklad, kvadratisk variant för favicon och andra ytor under minsta höjden: piggvarsskelettet med handritade kurvor och en glad mun, som hoppar med huvudet 30 grader uppåt, i `ink` på en rundad kvadrat i `bg` (temat Klubbs färger i båda temana). Ägaren valde den bland fem förslag 2026-12-25 (T356). Ritas inte om utan ägarens beslut, och används inte i stället för logotypen där den får plats. Ikonen är det enda stället där fisken lutar: logotypen själv lutas aldrig.
 - Zappiamos logotyp (gruppen Logotyper) visas i sidfoten med texten "En del av Zappiamo": invers i Klubb, primär i Dag.
 
 ## Tillägg utöver Zappiamos palett

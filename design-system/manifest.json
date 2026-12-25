@@ -137,7 +137,7 @@
         },
         {
           "path": "assets/DJ Piggvar/DJ_Piggvar_Ikon.svg",
-          "id": "f10cb1e0de93abef1c254afb1ef4e9e8"
+          "id": "b6ddd0559936f77bdfcd60415f2ac2d2"
         }
       ]
     },
@@ -174,8 +174,8 @@
     "files": {
       "assets/DJ Piggvar/DJ_Piggvar_Ikon.svg": {
         "store": "blob",
-        "id": "f10cb1e0de93abef1c254afb1ef4e9e8",
-        "bytes": 479,
+        "id": "b6ddd0559936f77bdfcd60415f2ac2d2",
+        "bytes": 917,
         "type": "image/svg+xml"
       },
       "assets/DJ Piggvar/DJ_Piggvar_Logotyp_Ljus.png": {
@@ -227,6 +227,6 @@
         "type": "image/svg+xml"
       }
     },
-    "blobBytesUsed": 521752
+    "blobBytesUsed": 522190
   }
 }
