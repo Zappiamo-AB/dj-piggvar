@@ -115,8 +115,10 @@ gav T316. Spec 002 user story 6.
      till `eval` prövas. Ett kommando som skrivs till en fil och körs i ett senare anrop,
      eller går till ett skal på standard in, prövas inte, till exempel
      `echo "gh issue view 5" | bash` och `bash <<< "gh issue view 5"`. En heredoc in i ett
-     skal med `gh` på egen rad nekas, men bara genom de falska träffarna. När `shlex` inte kan läsa kommandot, till exempel efter
-     en heredoc med en apostrof, delas det vid skiljetecknen utan hänsyn till citattecken,
+     skal med `gh` på egen rad nekas, men bara genom de falska träffarna. Sedan T366 tar skalets läsning bort raderna i en
+     heredoc innan `shlex` läser kommandot. Delningen vid skiljetecknen läser dem fortfarande,
+     så de falska träffarna behålls. När `shlex` inte kan läsa kommandot, till exempel med ett
+     citat som inte stängs, delas det vid skiljetecknen utan hänsyn till citattecken,
      och citattecknen tas bort ur orden, så att ett `gh` först i strängen till ett skal ändå
      nekas (agentgranskningen av #176). Bara det första `eval` i en grupp prövas, eftersom
      resten av gruppen ingår i dess sträng, så att en kedja av `eval` inte tar exponentiell
