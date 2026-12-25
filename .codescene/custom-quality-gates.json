@@ -8,12 +8,12 @@
         "critical_health_rules": true,
         "new_code_health": true,
         "hotspot_decline": true,
-        "advisory_health_rules": false,
+        "advisory_health_rules": true,
         "refactoring_goals": false,
         "supervise_goals": false,
         "codeowners_for_critical_code": false
       },
-      "quality_gates_doc": "Grindarna och skälen står i tabellen i R58 punkt 1 (specs/002-arbetssatt/research/R58-codescene-grindar-som-kod.md)."
+      "quality_gates_doc": "Grindarna och skälen står i tabellen i R58 punkt 1 (specs/002-arbetssatt/research/R58-codescene-grindar-som-kod.md). De är minst lika stränga som profilen Clean Code Collective, och filen är skyddad för autonoma sessioner (R58 punkt 4)."
     }
   ]
 }

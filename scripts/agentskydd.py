@@ -109,6 +109,7 @@ SKYDDADE_FILER = (
     "config/tackning-baslinje.json",  # spärrhaken för täckningen (research R43 punkt 4)
     "config/kravmatris-baslinje.json",  # kända luckor i kravmatrisen (research R43 punkt 18)
     "docs/matt/historik.json",  # måttens trend efter varje merge (research R43 punkt 14)
+    ".codescene/custom-quality-gates.json",  # CodeScenes grindar (research R58 punkt 4)
     "docs/doman/ordlista.md",
     "scripts/agentskydd.py",
     "scripts/agentbetrodda.py",
