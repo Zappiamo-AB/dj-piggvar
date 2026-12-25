@@ -543,6 +543,10 @@ NEKADE_SKRIVNINGAR_DAR_SKALET_LASER_CITATTECKEN_ANNORLUNDA = [
         f"echo a\\\n#x; {ANROP_UTAN_TYST_SVAR}",
         id="bradgard-efter-fortsattningsrad",
     ),
+    pytest.param(
+        f"echo \\\n#'\n{ANROP_UTAN_TYST_SVAR}\necho \\\n#' --jq .n",
+        id="bradgard-forst-i-ordet-efter-fortsattningsrad",
+    ),
 ]
 
 
