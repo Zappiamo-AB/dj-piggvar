@@ -140,6 +140,16 @@ def test_utan_foregaende_sitemap_tas_en_aterpublicerad_omdirigering_bort(filer: 
     assert andring == {"Puts": [], "Deletes": [{"Key": TURE}]}
 
 
+def test_en_foregaende_sitemap_som_inte_gar_att_tolka_raknas_som_saknad(
+    filer: Filer, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Som i `scripts/indexnow.py`: ingen omdirigering läggs till, och loggen får en varning."""
+    andring = _kor(filer, foregaende="<urlset", ny=_sitemap("/", TURE), befintliga=_nycklar(TURE))
+
+    assert andring == {"Puts": [], "Deletes": [{"Key": TURE}]}
+    assert "::warning::" in capsys.readouterr().out
+
+
 def test_flera_forsvunna_dj_sidor_ger_en_put_var_i_ordning(filer: Filer) -> None:
     """Ordningen är sorterad, så att samma indata alltid ger samma fil."""
     andring = _kor(
