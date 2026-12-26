@@ -340,6 +340,7 @@ minuter, ett utkast syns inte, och ett innehållsfel stoppar driftsättningen (q
 - [X] T369 [US4] Byt undantaget i arkitekturgrinden (`historik.undantag` i `config/arkitektur-baslinje.json`, research R42 punkt 16) från US3 till US4 för kontexterna `innehall` och `webbplats`, eftersom US3 inte har några uppgifter kvar och DJ-profilen ändrar innehållsporten och bygget i samma commit. Egen PR före PR A, så att `main` går att driftsätta. *(Ägarens beslut 2026-12-26, issue #19.)*
 - [ ] T370 [US4] En DJ-profils `kort_presentation` får vara 1–160 tecken (`contracts/innehallsmodell.md`), men DJ-sidans meta-beskrivning får vara högst 155 (`tests/sajt/test_grund.py:73`). Bestäm en gräns i kontraktet, så att en giltig profil aldrig ger en för lång meta-beskrivning, och pröva den i `DjProfil`. *(Implementerarens anmärkning i PR A för issue #19.)*
 - [ ] T371 [US4] Bygget kopierar hela `static/bilder` till `dist/` (`src/djpiggvar/webbplats/tillampning/bygg.py`), så `static/bilder/arkiv/` och `README.md` publiceras utan att användas. Hoppa över dem i bygget, eller flytta arkivet utanför `static/`. *(PR A för issue #19.)*
+- [ ] T372 [US4] När ingen DJ är publicerad får `llms.txt` rubriken `## DJ:ar` utan rader (`src/djpiggvar/webbplats/tillampning/llms.py`) och Om oss `"mainEntity": []` i JSON-LD (`om_oss.py`). Utelämna rubriken och `mainEntity` när listan är tom, som mallen för Om oss redan gör. *(Agentgranskningen av PR #209, förslag 1.)*
 
 **Checkpoint**: Innehållet redigeras i Sanity, och US1–US3 fungerar som tidigare.
 
