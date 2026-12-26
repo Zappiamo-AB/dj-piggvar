@@ -78,6 +78,9 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | IndexNow-nyckel | `indexnow_nyckel` | Webbplats | Värde | Den offentliga nyckeln som visar för IndexNow att anmälan kommer från sajten. Står i `config/indexnow.toml` och publiceras som `/<nyckel>.txt` (FR-053, research R57 punkt 2) |
 | Ändrade adresser | `andrade_adresser` | Webbplats | Begrepp | Sidorna som är nya eller har ett annat `<lastmod>` än i den driftsatta sitemapen. De skickas till IndexNow efter driftsättningen (FR-053, research R57 punkt 1) |
 | DJ-profil | `DjProfil` | Innehåll | Värdeobjekt | En DJ:s presentation. Kan inte bokas för sig |
+| DJ-sida | `dj` | Webbplats | Sida | Sidan för en DJ, `/dj/<slug>/`, med DJ-profilen som `ProfilePage` och `Person`. Saknar pris och boka-knapp (FR-034, FR-035) |
+| Slug | `slug` | Innehåll | Värde | Den del av adressen som pekar ut en DJ-sida, skapad från namnet med bara `a-z`, `0-9` och `-`. Ska inte ändras efter publicering (research R21) |
+| Omdirigering | `omdirigeringar` | Webbplats | Begrepp | En adress till en DJ-sida som har försvunnit sedan föregående driftsättning leds till Om oss med 301. Omdirigeringarna ligger i en CloudFront KeyValueStore och läggs bara till (US4-7, research R21) |
 | Mix | `Mix` | Innehåll | Värdeobjekt | En mix eller spellista hos en musiktjänst |
 | Omdöme | `Omdome` | Innehåll | Värdeobjekt | Ett verkligt omdöme med källa, datum och kundens godkännande |
 | Fråga | `Fraga` | Innehåll | Värdeobjekt | En vanlig fråga med svar och ämne |
