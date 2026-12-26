@@ -88,6 +88,17 @@ class DriftStack(Stack):
                 resources=[self._distributionens_arn(sajt) for sajt in sajter],
             )
         )
+        self.driftsattningsroll.add_to_policy(
+            iam.PolicyStatement(
+                sid="Omdirigeringar",
+                actions=[
+                    "cloudfront-keyvaluestore:DescribeKeyValueStore",
+                    "cloudfront-keyvaluestore:ListKeys",
+                    "cloudfront-keyvaluestore:UpdateKeys",
+                ],
+                resources=[sajt.omdirigeringar.key_value_store_arn for sajt in sajter],
+            )
+        )
 
     def _larma_om_ses_ryktet(self) -> None:
         """Larm när andelen studsar eller klagomål når tröskeln (T329)."""

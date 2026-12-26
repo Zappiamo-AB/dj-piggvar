@@ -24,11 +24,32 @@ INNEHALLSPOLICY = (
     "base-uri 'self'; object-src 'none'"
 )
 
-# Skriver om /sida/ till /sida/index.html och /sida till /sida/index.html.
+# Skriver om /sida/ till /sida/index.html och /sida till /sida/index.html. En DJ-sida som har
+# försvunnit och finns som nyckel i KeyValueStore besvaras med 301 till Om oss (US4-7, R21).
+# KVS_ID byts mot storens id när stacken byggs.
 OMSKRIVNING = """
-function handler(event) {
+import cf from 'cloudfront';
+
+const omdirigeringar = cf.kvs('KVS_ID');
+
+async function forsvunnenDjSida(uri) {
+  if (!uri.startsWith('/dj/')) {
+    return false;
+  }
+  var nyckel = uri.endsWith('/') ? uri : uri + '/';
+  return await omdirigeringar.exists(nyckel);
+}
+
+async function handler(event) {
   var request = event.request;
   var uri = request.uri;
+  if (await forsvunnenDjSida(uri)) {
+    return {
+      statusCode: 301,
+      statusDescription: 'Moved Permanently',
+      headers: { location: { value: '/om-oss/' } }
+    };
+  }
   if (uri.endsWith('/')) {
     request.uri = uri + 'index.html';
   } else if (!uri.includes('.')) {
@@ -68,6 +89,11 @@ class SiteStack(Stack):
             enforce_ssl=True,
             removal_policy=RemovalPolicy.RETAIN,
         )
+        self.omdirigeringar = cloudfront.KeyValueStore(
+            self,
+            "Omdirigeringar",
+            comment="DJ-sidor som har försvunnit, med 301 till /om-oss/ (research R21)",
+        )
         sakerhetshuvuden = self._sakerhetshuvuden(steg.testmiljo)
         sajt_origin = origins.S3BucketOrigin.with_origin_access_control(self.bucket)
 
@@ -96,16 +122,19 @@ class SiteStack(Stack):
         CfnOutput(self, "SajtBucketNamn", value=self.bucket.bucket_name)
         CfnOutput(self, "DistributionId", value=self.distribution.distribution_id)
         CfnOutput(self, "DistributionDoman", value=self.distribution.distribution_domain_name)
+        CfnOutput(self, "OmdirigeringarArn", value=self.omdirigeringar.key_value_store_arn)
 
     def _sidornas_beteende(
         self, sajt_origin: cloudfront.IOrigin, sakerhetshuvuden: cloudfront.IResponseHeadersPolicy
     ) -> cloudfront.BehaviorOptions:
-        """Sidorna från bucketen, med cache och omskrivning av /sida/ till /sida/index.html."""
+        """Sidorna från bucketen, med cache, omskrivning och omdirigeringarna för DJ-sidor."""
+        kod = OMSKRIVNING.replace("KVS_ID", self.omdirigeringar.key_value_store_id)
         omskrivning = cloudfront.Function(
             self,
             "Omskrivning",
-            code=cloudfront.FunctionCode.from_inline(OMSKRIVNING),
+            code=cloudfront.FunctionCode.from_inline(kod),
             runtime=cloudfront.FunctionRuntime.JS_2_0,
+            key_value_store=self.omdirigeringar,
         )
         return cloudfront.BehaviorOptions(
             origin=sajt_origin,
