@@ -79,6 +79,11 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | Senast uppdaterad | `senast_uppdaterad` | Webbplats | Värdeobjekt | Datumet en sida senast ändrades: det senaste av dokumentets datum och prisreglernas senaste commit. Samma datum står i `dateModified` och i sitemapens `<lastmod>` (FR-052, research R54) |
 | IndexNow-nyckel | `indexnow_nyckel` | Webbplats | Värde | Den offentliga nyckeln som visar för IndexNow att anmälan kommer från sajten. Står i `config/indexnow.toml` och publiceras som `/<nyckel>.txt` (FR-053, research R57 punkt 2) |
 | Ändrade adresser | `andrade_adresser` | Webbplats | Begrepp | Sidorna som är nya eller har ett annat `<lastmod>` än i den driftsatta sitemapen. De skickas till IndexNow efter driftsättningen (FR-053, research R57 punkt 1) |
+| Ögonblicksbild | `Ogonblicksbild` | Innehåll | Adapter | Innehållet som JSON-filer i repot, en innehållskälla som bygget läser utan CMS:et. I dag sajtens källa och testernas testdata (`INNEHALL=ogonblicksbild`) |
+| Sanity-källa | `SanityKalla` | Innehåll | Adapter | Innehållskällan som hämtar publicerade dokument från Sanity med GROQ (`INNEHALL=sanity`). Ett skyddslager: svaret görs om till domänens värdeobjekt, och fel ger byggfel med dokumentets namn och fältets etikett (FR-029) |
+| Redigerare | – | Innehåll | Roll | En person som loggar in i Sanity Studio och ändrar innehållet, till exempel ägaren eller en DJ (US4) |
+| Utkast | – | Innehåll | Begrepp | Ett sparat men opublicerat dokument i Sanity (id med prefixet `drafts.`). Bygget hämtar aldrig utkast (US4-2) |
+| Testprojekt | – | Innehåll | Begrepp | Sanity-projektet `djpiggvar-test`, med samma schema som produktionen och påhittat innehåll, som testerna och testmiljön använder (research R31) |
 | DJ-profil | `DjProfil` | Innehåll | Värdeobjekt | En DJ:s presentation. Kan inte bokas för sig |
 | DJ-sida | `dj` | Webbplats | Sida | Sidan för en DJ, `/dj/<slug>/`, med DJ-profilen som `ProfilePage` och `Person`. Saknar pris och boka-knapp (FR-034, FR-035) |
 | Slug | `slug` | Innehåll | Värde | Den del av adressen som pekar ut en DJ-sida, skapad från namnet med bara `a-z`, `0-9` och `-`. Ska inte ändras efter publicering (research R21) |
