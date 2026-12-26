@@ -1,38 +1,47 @@
 [
   {
     "tillval_id": "grundpaket",
+    "uppdaterad": "2026-12-21",
     "beskrivning": {"sv": "DJ och DJ-bänk med {pris:timmar} timmars spelning. Musiken lägger vi upp efter era önskemål, och fler timmar, ljud och ljus väljer ni till i prisräknaren."}
   },
   {
     "tillval_id": "toppar",
+    "uppdaterad": "2026-12-21",
     "beskrivning": {"sv": "Toppar, högtalarna som ger ljudet i lokalen."}
   },
   {
     "tillval_id": "baslada",
+    "uppdaterad": "2026-12-21",
     "beskrivning": {"sv": "Baslåda."}
   },
   {
     "tillval_id": "discoljus",
+    "uppdaterad": "2026-12-21",
     "beskrivning": {"sv": "Discoljus."}
   },
   {
     "tillval_id": "stroboskop",
+    "uppdaterad": "2026-12-21",
     "beskrivning": {"sv": "Stroboskop."}
   },
   {
     "tillval_id": "mikrofon",
+    "uppdaterad": "2026-12-21",
     "beskrivning": {"sv": "Trådlös mikrofon och mygga (ett paket)."}
   },
   {
     "tillval_id": "mixer",
+    "uppdaterad": "2026-12-21",
     "beskrivning": {"sv": "Fyrkanalsmixer."}
   },
   {
     "tillval_id": "silent_disco",
+    "uppdaterad": "2026-12-21",
     "beskrivning": {"sv": "Silent disco. Priset anges i DJ Piggvars svar."}
   },
   {
     "tillval_id": "rokmaskin",
+    "uppdaterad": "2026-12-21",
     "beskrivning": {"sv": "Rökmaskin. Den hyrs in och bekräftas i DJ Piggvars svar."}
   }
 ]
