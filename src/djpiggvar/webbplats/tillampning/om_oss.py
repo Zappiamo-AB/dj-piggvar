@@ -7,6 +7,7 @@ from dataclasses import replace
 from djpiggvar.innehall import DjProfil, Fakta, Sida
 from djpiggvar.webbplats.tillampning.dj_sidor import djns_person
 from djpiggvar.webbplats.tillampning.sidram import ByggdSida, Sidbyggare, sidans_ram
+from djpiggvar.webbplats.tillampning.strukturerad_data import Objekt
 
 SID_ID = "om-oss"
 SOKVAG = f"/{SID_ID}/"
@@ -15,9 +16,13 @@ SOKVAG = f"/{SID_ID}/"
 def rendera(
     byggare: Sidbyggare, sida: Sida, fakta: Fakta | None, djar: Sequence[DjProfil]
 ) -> ByggdSida:
-    """`fakta` är `None` när avsnittet inte ska visas (research R55)."""
-    personer = [djns_person(byggare, dj) for dj in djar]
-    ram = replace(
-        sidans_ram(sida, SOKVAG), sidtyp="AboutPage", sidans_falt={"mainEntity": personer}
-    )
+    """`fakta` är `None` när avsnittet inte ska visas (research R55). Utan DJ:ar får sidan
+    ingen `mainEntity`, på samma sätt som mallen utelämnar avsnittet (T372)."""
+    ram = replace(sidans_ram(sida, SOKVAG), sidtyp="AboutPage", sidans_falt=_djarna(byggare, djar))
     return byggare.rendera("sidor/om-oss.html.j2", ram, sida=sida, fakta=fakta, djar=djar)
+
+
+def _djarna(byggare: Sidbyggare, djar: Sequence[DjProfil]) -> dict[str, list[Objekt]]:
+    if not djar:
+        return {}
+    return {"mainEntity": [djns_person(byggare, dj) for dj in djar]}

@@ -39,6 +39,8 @@ from djpiggvar.webbplats.tillampning.sitemap import robots_txt, sitemap_xml
 
 PUBLICERADE_SPRAK = ("sv",)
 GOOGLE_FONTS_IMPORT = '@import url("https://fonts.googleapis.com'
+# Bildarkivet och dess README ligger i static/bilder men används inte av sidorna (T368, T371).
+OPUBLICERADE_BILDER = shutil.ignore_patterns("arkiv", "README.md")
 
 
 @dataclass(frozen=True)
@@ -188,7 +190,9 @@ def _kopiera_tillgangar(kallor: Kallor, utkatalog: Path) -> None:
     shutil.copytree(kallor.statiskt / "fonts", utkatalog / "fonts", dirs_exist_ok=True)
 
     bilder = utkatalog / "bilder"
-    shutil.copytree(kallor.statiskt / "bilder", bilder, dirs_exist_ok=True)
+    shutil.copytree(
+        kallor.statiskt / "bilder", bilder, ignore=OPUBLICERADE_BILDER, dirs_exist_ok=True
+    )
     logotyper = kallor.designsystem / "assets"
     for kalla, mal in (
         ("DJ Piggvar/DJ_Piggvar_Logotyp_Ljus.svg", "dj-piggvar-ljus.svg"),

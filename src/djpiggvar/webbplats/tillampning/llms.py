@@ -4,6 +4,7 @@ Filen byggs vid varje bygge från samma språkfil och prisregler som sidorna, i 
 llmstxt.org: rubrik, sammanfattning, priserna inklusive moms, serviceområdet med resorna och en
 länk till varje sida i sitemap. Meningarna om priserna är prismodellens på Pris och boka, så att
 de står på ett ställe. DJ-sidorna står i ett eget avsnitt med kort presentation och genrer.
+Avsnittet utelämnas när ingen DJ är publicerad (T372).
 """
 
 from collections.abc import Sequence
@@ -39,8 +40,9 @@ def llms_txt(underlag: Llmsunderlag) -> str:
         _avsnitt(prisrubrik, _priser(underlag, modell)),
         _avsnitt(text("llms.serviceomrade"), _serviceomradet(modell)),
         _avsnitt(text("llms.sidor"), sidor),
-        _avsnitt(text("llms.djar"), [_djn(underlag, dj) for dj in underlag.djar]),
     ]
+    if underlag.djar:
+        avsnitt.append(_avsnitt(text("llms.djar"), [_djn(underlag, dj) for dj in underlag.djar]))
     return "\n\n".join(avsnitt) + "\n"
 
 
