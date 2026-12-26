@@ -500,6 +500,25 @@ Kontaktsidan visar den.
   använda sidorna.
 - Bing får dessutom ändrade sidor via IndexNow vid varje driftsättning (T099).
 
+## 10. Sanity (T104, T154)
+
+- [x] Testprojektet `djpiggvar-test` på gratisplanen (2026-12-26), projekt-id `7r3tatui`, datasetet
+      `production` publikt (research R31). Gratisplanen tillät ett andra projekt.
+- [x] Robot-token `github-ci` med rollen Editor, bara för testprojektet, som hemligheten
+      `SANITY_TEST_TOKEN` i GitHub-miljön `sanity-test`. Projekt-id:t är variabeln
+      `SANITY_PROJEKT_ID` i samma miljö (2026-12-26). Tokenen finns också i 1Password.
+- [x] `sanity documents validate --file` kräver inloggning. Reglerna prövas med `cms/validera.ts`
+      i stället (R31, *Utfall 2026-12-27*).
+- [ ] Driftsätt schemat till testprojektet (`npx sanity schema deploy` i `cms/` med
+      `SANITY_STUDIO_PROJEKT_ID=7r3tatui`, kräver `npx sanity login`). Testerna behöver det inte,
+      eftersom Sanity inte kräver ett schema för att lagra dokument.
+- [ ] Webhooken mot `publicera.yml` med miljön `test` (PR C).
+- [ ] Produktionsprojektet `djpiggvar` (T104).
+
+Testinnehållet laddas upp med `SANITY_PROJEKT_ID=7r3tatui SANITY_TEST_TOKEN=... uv run python
+scripts/ladda_testinnehall.py`. Gamla testdokument tas bort med
+`uv run python tests/sanity/klient.py stada`.
+
 ## Logg
 
 | Datum | Steg | Vem | Anteckning |

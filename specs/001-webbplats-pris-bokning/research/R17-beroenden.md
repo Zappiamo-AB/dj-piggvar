@@ -20,7 +20,13 @@ Del av [research för 001-webbplats-pris-bokning](../research.md).
 | Pillow | utveckling | Jämför skärmbilder före och efter i den visuella granskningen (R30) |
 | pytest-timeout | utveckling | En tidsgräns per test, så att ett test som hänger fäller sig självt med namn och stackspår i stället för att låsa hela körningen (R39 punkt 5, ägarens beslut 2026-12-17). Playwrights egna gränser gäller inte `page.evaluate` eller att starta och stänga webbläsaren |
 | sanity (Sanity Studio, React) | `cms/` (Node, revision 2) | Redigeringsverktyget och innehållsmodellen som kod (R18). Körs inte på sajten |
-| @sanity/cli | CI (via npx) | Driftsätta Studio och exportera dataset (R24) |
+| @sanity/cli | `cms/` (Node) | Driftsätta Studio och exportera dataset (R24). Låst i `cms/package-lock.json` (8.43.1 i PR B) |
+| react, react-dom, styled-components | `cms/` (Node) | Peer-beroenden som `sanity` kräver för att Studio ska gå att köra. Körs inte på sajten (PR B: 19.3.1, 19.3.1, 6.7.0) |
+| @sanity/validation | `cms/` (utveckling) | `validateDocument` för `npm --prefix cms run validera` (T155), eftersom `sanity documents validate` kräver inloggning även med `--file` (R31). Fanns redan som beroende till `sanity` i samma version (7.1.0) |
+| @types/node | `cms/` (utveckling) | Typerna för `node:fs` och `process` i `cms/validera.ts` och konfigurationen under `tsc --strict`. Bara typfiler |
+
+`sanity` är 7.1.0 i PR B och kräver Node ≥ 22.21. `cms/` har ett eget `package.json` och en egen
+lockfil, så Studios beroenden blandas inte med rotens. Versionerna står i lockfilen.
 
 Hämtningen från Sanity görs med `urllib` i standardbiblioteket, och bildstorlekar tas fram
 med Sanitys bild-API vid bygget. Inga nya Python-beroenden behövs för CMS:et.
