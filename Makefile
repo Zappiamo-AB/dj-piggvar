@@ -1,5 +1,5 @@
 # DJ Piggvar – vanliga kommandon (quickstart.md). Kör `make help` för en lista.
-.PHONY: help install check check-dok lint typecheck arkitektur arkitekturmatt arkitekturbaslinje arkitekturgrind spar test sajttest tackning tackningsgrind tackningsbaslinje kravmatris kravmatrisgrind kravmatrisbaslinje build dev e2e lighthouse synth validera
+.PHONY: help install check check-dok lint typecheck arkitektur arkitekturmatt arkitekturbaslinje arkitekturgrind spar test test-sanity sajttest tackning tackningsgrind tackningsbaslinje kravmatris kravmatrisgrind kravmatrisbaslinje build dev e2e lighthouse synth validera
 
 INNEHALL ?= ogonblicksbild
 
@@ -84,6 +84,12 @@ test:  ## Enhets-, integrations- och arkitekturtester med grentäckning
 	uv run coverage combine --keep --data-file=.coverage $(foreach niva,$(MAKE_TEST_NIVAER),$(TACKNINGSDATA)/$(niva).coverage)
 	uv run coverage report --data-file=.coverage
 	uv run coverage report --data-file=.coverage --include='src/djpiggvar/prissattning/doman/*' --fail-under=100  # T165
+
+# Testerna mot testprojektet i Sanity (research R31, T157) ingår inte i `make test` eller
+# `make check`, eftersom de går mot nätet. Utan SANITY_PROJEKT_ID och SANITY_TEST_TOKEN hoppar
+# de över sig själva.
+test-sanity:  ## Tester mot testprojektet i Sanity (kräver SANITY_PROJEKT_ID och SANITY_TEST_TOKEN)
+	uv run pytest tests/sanity
 
 build:  ## Bygg dist/ (INNEHALL=ogonblicksbild|sanity)
 	uv run python -m djpiggvar.ingangar.bygg --innehall $(INNEHALL)

@@ -1,6 +1,7 @@
 """Kommandot som bygger sajten: python -m djpiggvar.ingangar.bygg --innehall ogonblicksbild.
 
-Kompositionsrot: väljer innehållskälla och företagsuppgifter, läser prisreglernas datum ur
+Kompositionsrot: väljer innehållskälla (ögonblicksbilden, eller Sanity-projektet i miljövariabeln
+SANITY_PROJEKT_ID med `--innehall sanity`) och företagsuppgifter, läser prisreglernas datum ur
 gitloggen och IndexNow-nyckeln ur config/indexnow.toml, och kompilerar TypeScript.
 Företagsuppgifterna kan pekas om med miljövariabeln DJPIGGVAR_FORETAG (används av CI med
 testdata tills config/foretag.toml är ifylld).
@@ -20,7 +21,7 @@ from djpiggvar.foretaget import las_foretagsuppgifter
 from djpiggvar.forfragningar import FALTREGLER
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
 from djpiggvar.ingangar.sokvagar import BAS_URL, projektrot
-from djpiggvar.innehall import las_ogonblicksbild
+from djpiggvar.innehall import InnehallsKalla, SanityKalla, las_ogonblicksbild
 from djpiggvar.prissattning import las_prisregler
 from djpiggvar.webbplats.tillampning.bygg import Kallor, bygg_sajt
 
@@ -48,13 +49,29 @@ def kor_bygget(
     foretag_fil: Path,
     skripten: Skripten = Skripten(),
 ) -> list[Path]:
-    """Bygger sajten till utkatalogen. Förvalet för skripten kompilerar TypeScript utan
-    source maps, som den driftsatta sajten byggs."""
+    """Bygger sajten från ögonblicksbilden i `innehall_katalog` till utkatalogen. Förvalet för
+    skripten kompilerar TypeScript utan source maps, som den driftsatta sajten byggs."""
+    return bygg_fran_kallan(
+        utkatalog=utkatalog,
+        innehall=las_ogonblicksbild(innehall_katalog),
+        foretag_fil=foretag_fil,
+        skripten=skripten,
+    )
+
+
+def bygg_fran_kallan(
+    *,
+    utkatalog: Path,
+    innehall: InnehallsKalla,
+    foretag_fil: Path,
+    skripten: Skripten = Skripten(),
+) -> list[Path]:
+    """Bygger sajten från innehållskällan till utkatalogen."""
     rot = projektrot()
     if utkatalog.exists():
         shutil.rmtree(utkatalog)
     kallor = Kallor(
-        innehall=las_ogonblicksbild(innehall_katalog),
+        innehall=innehall,
         foretag=las_foretagsuppgifter(foretag_fil),
         prisregler=las_prisregler(rot / PRISREGLERNA),
         prisreglernas_datum=prisreglernas_datum(rot),
@@ -104,18 +121,26 @@ def _kompilera_typescript(rot: Path, utkatalog: Path, *, source_maps: bool) -> N
     subprocess.run(kommando, cwd=rot, check=True)
 
 
+def _innehallskallan(val: str, rot: Path) -> InnehallsKalla:
+    """Ögonblicksbilden i tests/data/innehall, eller Sanity-projektet i SANITY_PROJEKT_ID."""
+    if val != "sanity":
+        return las_ogonblicksbild(rot / "tests" / "data" / "innehall")
+    projekt_id = os.environ.get("SANITY_PROJEKT_ID")
+    if not projekt_id:
+        raise SystemExit("--innehall sanity kräver miljövariabeln SANITY_PROJEKT_ID.")
+    return SanityKalla(projekt_id=projekt_id)
+
+
 def main() -> None:
     rot = projektrot()
     tolk = argparse.ArgumentParser(description="Bygg DJ Piggvars statiska sajt till dist/.")
     tolk.add_argument("--innehall", choices=["ogonblicksbild", "sanity"], default="ogonblicksbild")
     tolk.add_argument("--ut", type=Path, default=rot / "dist")
     argument = tolk.parse_args()
-    if argument.innehall == "sanity":
-        raise SystemExit("Sanity som innehållskälla kommer i US4 (T110).")
     foretag = Path(os.environ.get("DJPIGGVAR_FORETAG", rot / "config" / "foretag.toml"))
-    sidor = kor_bygget(
+    sidor = bygg_fran_kallan(
         utkatalog=argument.ut,
-        innehall_katalog=rot / "tests" / "data" / "innehall",
+        innehall=_innehallskallan(argument.innehall, rot),
         foretag_fil=foretag,
     )
     print(f"Byggde {len(sidor)} sidor till {argument.ut}")

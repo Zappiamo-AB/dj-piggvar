@@ -1,7 +1,7 @@
 """Startsidan (contracts/sajt.md), med `WebSite` och utan brödsmulor (research R12). Den har
 prisavsnittet (FR-022) och fakta när det finns (FR-051), och länkar till eventtypsidorna och
 till områdessidorna. Prisavsnittet kommer från prisreglerna, så sidan dateras också med
-prisreglernas datum (research R26, FR-052)."""
+prisreglernas datum (research R26, FR-052), och med faktans datum när sidan visar faktan (T355)."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
@@ -14,6 +14,7 @@ from djpiggvar.webbplats.tillampning.sidram import (
     STARTSIDAN,
     ByggdSida,
     Sidbyggare,
+    faktans_datum,
     senast_andrad,
     sidans_ram,
 )
@@ -36,7 +37,9 @@ def rendera(byggare: Sidbyggare, sida: Sida, delar: Startsidansdelar) -> ByggdSi
     webbplats = webbplatsen(byggare.sprak.text("webbplats.namn"), byggare.url(STARTSIDAN))
     ram = replace(
         sidans_ram(sida, STARTSIDAN),
-        uppdaterad=senast_andrad(sida.uppdaterad, delar.prisreglernas_datum),
+        uppdaterad=senast_andrad(
+            sida.uppdaterad, delar.prisreglernas_datum, *faktans_datum(delar.fakta)
+        ),
         objekt=(webbplats,),
     )
     return byggare.rendera(

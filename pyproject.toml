@@ -101,6 +101,7 @@ filterwarnings = [
 markers = [
     "e2e: end-to-end-tester i webbläsare mot den lokala servern",
     "sajt: tester av den byggda katalogen dist/",
+    "sanity: tester mot testprojektet i Sanity, som kräver SANITY_PROJEKT_ID och SANITY_TEST_TOKEN (research R31)",
     "scenario(spec, id): testet hör till acceptansscenariot id i specen, till exempel (\"002\", \"us4_s1\") (research R43 punkt 5)",
 ]
 
