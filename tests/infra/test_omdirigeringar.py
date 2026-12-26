@@ -22,6 +22,7 @@ KVS_ATGARDER = {
     "cloudfront-keyvaluestore:UpdateKeys",
 }
 CI_ROLLEN = "djpiggvar-github-driftsattning"
+STACKARNAS_NAMN = {"site": "DjPiggvarSite", "test_site": "DjPiggvarTestSite"}
 
 
 def _resurser(mall: Template, typ: str) -> dict[str, dict[str, Any]]:
@@ -62,6 +63,10 @@ def _kvs_policyn(mall: Template) -> dict[str, Any]:
     policyer = _resurser(mall, "AWS::IAM::Policy").values()
     (policy,) = [policy for policy in policyer if _kvs_satser(policy)]
     return policy
+
+
+def _policynamnet(mall: Template) -> Any:
+    return _kvs_policyn(mall)["Properties"]["PolicyName"]
 
 
 def _atgarderna(satser: list[dict[str, Any]]) -> set[str]:
@@ -129,6 +134,21 @@ def test_ratten_i_keyvaluestore_ar_kopplad_till_ci_rollen(
     roller = _kvs_policyn(mallar[sajt])["Properties"]["Roles"]
 
     assert roller == [CI_ROLLEN]
+
+
+def test_policyn_for_omdirigeringarna_har_olika_namn_i_sajtstackarna(
+    mallar: dict[str, Template],
+) -> None:
+    """T373: samma namn i båda stegen fick driftsättningen av produktionen att avbrytas."""
+    assert _policynamnet(mallar["site"]) != _policynamnet(mallar["test_site"])
+
+
+@pytest.mark.parametrize("sajt", SAJTER)
+def test_policyn_for_omdirigeringarna_har_stackens_namn(
+    mallar: dict[str, Template], sajt: str
+) -> None:
+    """T373: CI-rollen har policyn från båda sajtstackarna, så namnet säger vilken stack."""
+    assert STACKARNAS_NAMN[sajt] in _policynamnet(mallar[sajt])
 
 
 def test_driften_ger_ingen_ratt_i_keyvaluestore(mallar: dict[str, Template]) -> None:
