@@ -71,3 +71,7 @@ Kontrollen körs med import-linter i CI (research R27):
 3. En kontext importerar bara en annan kontext via dess publicerade modul (`<kontext>/__init__.py`), aldrig dess interna lager.
 4. `prissattning` importerar ingen annan kontext.
 5. Bara `ingangar` får importera adaptrar från flera kontexter.
+6. Lambdorna (`ingangar.lambda_api` och `ingangar.lambda_utskick`) importerar aldrig `innehall`,
+   inte heller indirekt, så att kalkylatorn och bokningsförfrågan fungerar när CMS:et inte går
+   att nå (FR-031, US4-8). Sidan Pris och boka, som API:t också renderar, har därför egna värden
+   för tillvalens texter och foton (`Tillvalsbeskrivning` och `Foto`), som bygget fyller i.

@@ -9,9 +9,10 @@ from dataclasses import dataclass, replace
 from datetime import date
 
 from djpiggvar.gemensamt.adaptrar.mallar import kronor
-from djpiggvar.innehall import Bild, Sida
+from djpiggvar.innehall import Sida
 from djpiggvar.prissattning import Tillval
 from djpiggvar.webbplats.tillampning.pris_och_boka import (
+    Foto,
     Sidunderlag,
     grundpaketets_pris,
     tillvalens_priser,
@@ -40,7 +41,7 @@ class Utrustningskort:
     pris: str
     inkl_moms: bool
     beskrivning: str | None
-    foto: Bild | None
+    foto: Foto | None
     kraver_text: str | None = None
 
 
@@ -66,7 +67,7 @@ def _grundpaketet(underlag: Sidunderlag) -> Utrustningskort:
         namn=underlag.sprak.text("utrustning.grundpaket"),
         pris=kronor(regler.inkl_moms(regler.grundpaket.pris)),
         inkl_moms=True,
-        beskrivning=text.beskrivning.sv,
+        beskrivning=text.text,
         foto=text.foto,
     )
 

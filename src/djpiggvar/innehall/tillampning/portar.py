@@ -5,6 +5,7 @@ from typing import Protocol
 
 from djpiggvar.innehall.doman.modeller import (
     Bokningsvillkor,
+    DjProfil,
     Eventtyp,
     Fakta,
     Fraga,
@@ -28,6 +29,10 @@ class InnehallsKalla(Protocol):
 
     def omraden(self) -> Mapping[str, Omrade]:
         """Innehållet för varje områdessida, med områdets id som nyckel."""
+        ...
+
+    def djar(self) -> tuple[DjProfil, ...]:
+        """De publicerade DJ:arna, sorterade efter `ordning` (Om oss, contracts/sajt.md)."""
         ...
 
     def installningar(self) -> Installningar: ...

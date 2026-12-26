@@ -1,11 +1,16 @@
 """Redaktionellt innehåll som värdeobjekt (contracts/innehallsmodell.md, data-model §7).
 
-Fler dokumenttyper (dj, omdome …) läggs till i sina user stories.
+Fler dokumenttyper (omdome …) läggs till i sina user stories.
 """
 
 import re
 from dataclasses import dataclass, field
 from datetime import date
+
+SLUG = re.compile(r"[a-z0-9-]+")
+"""En slug har bara `a-z`, `0-9` och `-` (contracts/innehallsmodell.md, `dj`)."""
+FORSTA_ARET = 1970
+"""Det tidigaste årtalet för `spelar_sedan` (contracts/innehallsmodell.md, `dj`)."""
 
 PLATSHALLARE = re.compile(r"\{[a-z_]+:[^{}]*\}")
 """Formen `{<sort>:<namn>}` för en platshållare (contracts/innehallsmodell.md). Vilka sorter
@@ -202,6 +207,57 @@ class Fakta:
 class SocialLank:
     tjanst: str
     url: str
+
+
+@dataclass(frozen=True)
+class DjProfil:
+    """En DJ:s presentation (FR-034). Den har inga fält för pris, tillgänglighet eller bokning,
+    eftersom kunden bokar DJ Piggvar och inte en enskild DJ (FR-035). `eventtyper` är
+    eventtypernas id och `spelar_sedan` årtalet för "DJ sedan", eller `None` när det saknas."""
+
+    namn: str
+    slug: str
+    uppdaterad: date
+    kort_presentation: Text
+    presentation: Text
+    foto: Bild | None
+    eventtyper: tuple[str, ...]
+    genrer: tuple[str, ...]
+    spelar_sedan: int | None
+    sociala_lankar: tuple[SocialLank, ...]
+    ordning: int
+
+    def __post_init__(self) -> None:
+        dokument = f"DJ:n '{self.namn}'"
+        _prova_langden(dokument, _Grans("Namn", 1, 60), Text(self.namn))
+        if not SLUG.fullmatch(self.slug):
+            raise FelIInnehall(f"{dokument}: Slug får bara ha a–z, 0–9 och -, är '{self.slug}'.")
+        _prova_langden(dokument, _Grans("Kort presentation", 1, 160), self.kort_presentation)
+        if not self.presentation.sv.strip():
+            raise FelIInnehall(f"{dokument}: Presentation saknas.")
+        _prova_genrerna(dokument, self.genrer)
+        _prova_artalet(dokument, self.spelar_sedan, self.uppdaterad)
+        if self.foto is not None:
+            _alternativtext(dokument, self.foto)
+
+
+def _prova_genrerna(dokument: str, genrer: tuple[str, ...]) -> None:
+    """Högst 10 genrer med högst 30 tecken var (contracts/innehallsmodell.md, `dj`)."""
+    if len(genrer) > 10:
+        raise FelIInnehall(f"{dokument}: Genrer får vara högst 10, är {len(genrer)}.")
+    for genre in genrer:
+        _prova_langden(dokument, _Grans("Genrer", 1, 30), Text(genre))
+
+
+def _prova_artalet(dokument: str, spelar_sedan: int | None, uppdaterad: date) -> None:
+    """Årtalet ligger mellan 1970 och året då dokumentet senast ändrades, så att domänen
+    inte behöver läsa klockan."""
+    if spelar_sedan is None:
+        return
+    if not FORSTA_ARET <= spelar_sedan <= uppdaterad.year:
+        raise FelIInnehall(
+            f"{dokument}: Spelar sedan ska vara {FORSTA_ARET}–{uppdaterad.year}, är {spelar_sedan}."
+        )
 
 
 @dataclass(frozen=True)

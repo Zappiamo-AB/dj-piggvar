@@ -11,6 +11,7 @@ from djpiggvar.innehall.doman.modeller import (
     BOKNINGSVILLKOREN,
     Bild,
     Bokningsvillkor,
+    DjProfil,
     Eventtyp,
     Fakta,
     FelIInnehall,
@@ -139,6 +140,33 @@ def _fraga(data: dict[str, Any]) -> Fraga:
     )
 
 
+def _dj(data: dict[str, Any]) -> DjProfil:
+    namn = data["namn"]
+    dokument = f"DJ:n '{namn}'"
+    return DjProfil(
+        namn=namn,
+        slug=data["slug"],
+        uppdaterad=date.fromisoformat(data["uppdaterad"]),
+        kort_presentation=_kravd_text(data.get("kort_presentation"), dokument, "Kort presentation"),
+        presentation=_kravd_text(data.get("presentation"), dokument, "Presentation"),
+        foto=_bild(data.get("foto"), dokument),
+        eventtyper=tuple(data.get("eventtyper", [])),
+        genrer=tuple(data.get("genrer", [])),
+        spelar_sedan=data.get("spelar_sedan"),
+        sociala_lankar=tuple(SocialLank(**lank) for lank in data.get("sociala_lankar", [])),
+        ordning=data["ordning"],
+    )
+
+
+def _unika_slugar(djar: list[DjProfil]) -> None:
+    """Två DJ:ar med samma slug skulle få samma adress (research R21)."""
+    sedda: set[str] = set()
+    for dj in djar:
+        if dj.slug in sedda:
+            raise FelIInnehall(f"DJ:n '{dj.namn}': Slug '{dj.slug}' finns redan hos en annan DJ.")
+        sedda.add(dj.slug)
+
+
 @dataclass(frozen=True)
 class Ogonblicksbild:
     katalog: Path
@@ -178,6 +206,11 @@ class Ogonblicksbild:
 
     def fragor(self) -> tuple[Fraga, ...]:
         return tuple(sorted(map(_fraga, self._las("fraga")), key=lambda fraga: fraga.ordning))
+
+    def djar(self) -> tuple[DjProfil, ...]:
+        djar = [_dj(data) for data in self._las("dj")]
+        _unika_slugar(djar)
+        return tuple(sorted(djar, key=lambda dj: dj.ordning))
 
     def installningar(self) -> Installningar:
         data = self._las("installningar")

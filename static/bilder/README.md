@@ -22,11 +22,27 @@ uv run --with "pillow>=11.3" python scripts/bildvarianter.py /tmp/start-hero.png
   static/bilder/start-hero --format 16:9
 ```
 
+## dj-stig
+
+- Källa: `arkiv/img-1477.jpg` (1104×736), en hand på jogghjulet. Fotograf: Stig. Ägarens beslut
+  2026-12-26: "Använd [bilden static/bilder/arkiv/img-1477.jpg]."
+- DJ Stigs foto på DJ-sidan och i DJ-listan på Om oss. Beskuren till 4:3 i mitten, som ramen i
+  designsystemets DJProfile och DJCard. Inget suddas, eftersom inga ansikten eller gäster syns.
+- Originalet är för litet för fler bredder utan uppskalning: utsnittet i 4:3 är 981 px brett,
+  så bara 640 px finns.
+- Framtagen med:
+
+```
+uv run --with "pillow>=11.3" python scripts/bildvarianter.py static/bilder/arkiv/img-1477.jpg \
+  static/bilder/dj-stig --format 4:3
+```
+
 ## arkiv
 
 Elva foton av DJ-utrustningen, tagna av Stig för hans UF-företag. Ägarens beslut: "Fotografen
-är Stig, han tog bilderna till sitt UF-företag." Bygget använder dem inte än. Alla visar
+är Stig, han tog bilderna till sitt UF-företag." Bygget använder dem inte direkt. Alla visar
 utrustning i mörker. På fyra av dem syns en hand, men inga ansikten och inga gäster.
+`img-1477.jpg` används som DJ Stigs foto (`dj-stig` ovan).
 
 En JPEG per foto, längsta sidan högst 2 400 px utan uppskalning, ingen beskärning eller annan
 bearbetning. Filnamnet följer originalets (`IMG_5789.JPEG` blir `img-5789.jpg`).

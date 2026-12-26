@@ -5,7 +5,7 @@ sidas JSON-LD (research R12). Sidorna med priser från prisreglerna, Pris och bo
 frågor, Utrustning och områdessidorna, dateras också med prisreglernas datum (research R26).
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 
@@ -15,7 +15,9 @@ from djpiggvar.foretaget import Foretagsuppgifter
 from djpiggvar.gemensamt.adaptrar.mallar import kronor
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
 from djpiggvar.innehall import (
+    Bild,
     Bokningsvillkor,
+    DjProfil,
     Eventtyp,
     Fakta,
     Fraga,
@@ -26,6 +28,7 @@ from djpiggvar.innehall import (
 from djpiggvar.prissattning import Prisregler
 from djpiggvar.webbplats.tillampning import (
     bokningsvillkor,
+    dj_sidor,
     eventtypssidor,
     integritet,
     kontakt,
@@ -61,7 +64,8 @@ class Sidkallor:
 class IfylltInnehall:
     """Sidorna, eventtyperna, områdena, frågorna, tillvalstexterna och bokningsvillkoren med
     platshållarna ifyllda, så att mallen, meta-taggarna och JSON-LD får samma text
-    (contracts/innehallsmodell.md). `fakta` är `None` när avsnittet inte ska visas (FR-051)."""
+    (contracts/innehallsmodell.md). `fakta` är `None` när avsnittet inte ska visas (FR-051).
+    DJ-profilerna har inga platshållare."""
 
     sidor: Mapping[str, Sida]
     eventtyper: list[Eventtyp]
@@ -70,6 +74,7 @@ class IfylltInnehall:
     tillvalstexter: Mapping[str, Tillvalstext]
     bokningsvillkor: Bokningsvillkor
     fakta: Fakta | None
+    djar: Sequence[DjProfil]
 
 
 def alla_sidor(kallor: Sidkallor, innehall: IfylltInnehall, miljo: Environment) -> list[ByggdSida]:
@@ -82,7 +87,7 @@ def alla_sidor(kallor: Sidkallor, innehall: IfylltInnehall, miljo: Environment) 
         *(eventtypssidor.rendera(byggare, eventtyp) for eventtyp in innehall.eventtyper),
         _pris_och_boka(kallor, innehall, byggare),
         _utrustning(kallor, innehall, byggare),
-        om_oss.rendera(byggare, sidor[om_oss.SID_ID], innehall.fakta),
+        om_oss.rendera(byggare, sidor[om_oss.SID_ID], innehall.fakta, innehall.djar),
         vanliga_fragor.rendera(
             byggare, sidor[vanliga_fragor.SID_ID], fragor, kallor.prisreglernas_datum
         ),
@@ -90,6 +95,7 @@ def alla_sidor(kallor: Sidkallor, innehall: IfylltInnehall, miljo: Environment) 
         integritet.rendera(byggare, sidor[integritet.SID_ID]),
         bokningsvillkor.rendera(byggare, innehall.bokningsvillkor),
         *(omradessidor.rendera(byggare, o, prisunderlag, fragor) for o in innehall.omraden),
+        *(dj_sidor.rendera(byggare, dj) for dj in innehall.djar),
     ]
 
 
@@ -122,8 +128,24 @@ def _startsidan(kallor: Sidkallor, innehall: IfylltInnehall, byggare: Sidbyggare
     return startsida.rendera(byggare, innehall.sidor["start"], delar)
 
 
+def _tillvalsunderlag(kallor: Sidkallor, innehall: IfylltInnehall) -> pris_och_boka.Sidunderlag:
+    """Underlaget för Pris och boka och Utrustning, med tillvalstexterna som sidans egna värden
+    (FR-050, FR-031)."""
+    beskrivningar = {
+        tillval_id: pris_och_boka.Tillvalsbeskrivning(text.beskrivning.sv, _foto(text.foto))
+        for tillval_id, text in innehall.tillvalstexter.items()
+    }
+    return pris_och_boka.Sidunderlag(kallor.prisregler, kallor.sprak, beskrivningar)
+
+
+def _foto(bild: Bild | None) -> pris_och_boka.Foto | None:
+    if bild is None:
+        return None
+    return pris_och_boka.Foto(bild.fil, bild.alt.sv)
+
+
 def _utrustning(kallor: Sidkallor, innehall: IfylltInnehall, byggare: Sidbyggare) -> ByggdSida:
-    underlag = pris_och_boka.Sidunderlag(kallor.prisregler, kallor.sprak, innehall.tillvalstexter)
+    underlag = _tillvalsunderlag(kallor, innehall)
     sida = innehall.sidor[utrustning.SID_ID]
     return utrustning.rendera(byggare, sida, underlag, kallor.prisreglernas_datum)
 
@@ -148,6 +170,6 @@ def _pris_och_boka(kallor: Sidkallor, innehall: IfylltInnehall, byggare: Sidbygg
         uppdaterad=senast_andrad(dokument.uppdaterad, kallor.prisreglernas_datum),
         objekt=(tjanst(tjansten, kallor.bas_url),),
     )
-    underlag = pris_och_boka.Sidunderlag(regler, sprak, innehall.tillvalstexter)
+    underlag = _tillvalsunderlag(kallor, innehall)
     varden = pris_och_boka.sidans_varden(underlag, pris_och_boka.Kalkylatorlage())
     return byggare.rendera(pris_och_boka.MALL, ram, **varden)

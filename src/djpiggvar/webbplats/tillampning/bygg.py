@@ -1,8 +1,8 @@
 """Bygger den statiska sajten i dist/ (research R2, R13, contracts/sajt.md).
 
 Sidregistret växer med varje user story: startsidan, Pris och boka (US1), eventtypsidorna,
-Utrustning, Om oss, Vanliga frågor, Kontakt, Integritet, Bokningsvillkor och områdessidorna (US3)
-och 404.
+Utrustning, Om oss, Vanliga frågor, Kontakt, Integritet, Bokningsvillkor och områdessidorna (US3),
+DJ-sidorna (US4) och 404.
 Varje publicerad sida finns i `sitemap.xml` och `llms.txt` med samma datum som sidan visar.
 """
 
@@ -17,7 +17,7 @@ from jinja2 import Environment
 
 from djpiggvar.foretaget import Foretagsuppgifter
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
-from djpiggvar.innehall import Bokningsvillkor, InnehallsKalla
+from djpiggvar.innehall import Bokningsvillkor, DjProfil, InnehallsKalla
 from djpiggvar.prissattning import Prisregler
 from djpiggvar.webbplats.tillampning.bilder import bildkallor
 from djpiggvar.webbplats.tillampning.kontroll import (
@@ -33,7 +33,7 @@ from djpiggvar.webbplats.tillampning.platshallare import Ifyllning
 from djpiggvar.webbplats.tillampning.platshallare import Kallor as Platshallarkallor
 from djpiggvar.webbplats.tillampning.rik_text import som_html
 from djpiggvar.webbplats.tillampning.sidmiljo import Sidunderlag, skapa_sidmiljo
-from djpiggvar.webbplats.tillampning.sidram import Sidram
+from djpiggvar.webbplats.tillampning.sidram import ByggdSida, Sidram
 from djpiggvar.webbplats.tillampning.sidregister import IfylltInnehall, Sidkallor, alla_sidor
 from djpiggvar.webbplats.tillampning.sitemap import robots_txt, sitemap_xml
 
@@ -71,9 +71,10 @@ def bygg_sajt(kallor: Kallor, utkatalog: Path) -> list[Path]:
     sidkallor = Sidkallor(
         kallor.foretag, kallor.prisregler, kallor.prisreglernas_datum, kallor.sprak, kallor.bas_url
     )
-    sidor = alla_sidor(sidkallor, _ifyllt_innehall(kallor, villkor), miljo)
+    innehall = _ifyllt_innehall(kallor, villkor)
+    sidor = alla_sidor(sidkallor, innehall, miljo)
     filer = [_rendera(sida.html, _filen(utkatalog, sida.ram.sokvag)) for sida in sidor]
-    _skriv_sokmotorernas_filer(kallor, [sida.ram for sida in sidor], utkatalog)
+    _skriv_sokmotorernas_filer(kallor, Sokmotorsunderlag(sidor, innehall.djar), utkatalog)
     return [*filer, _rendera(_sidan_finns_inte(kallor, miljo), utkatalog / "404.html")]
 
 
@@ -81,7 +82,9 @@ def _sidmiljo(kallor: Kallor) -> Environment:
     miljo = skapa_sidmiljo(
         Sidunderlag(kallor.mallar, kallor.sprak, kallor.foretag, kallor.bas_url, kallor.faltregler)
     )
-    miljo.globals["bildkallor"] = lambda fil: bildkallor(kallor.statiskt / "bilder", fil)
+    miljo.globals["bildkallor"] = lambda fil, bildformat=(16, 9): bildkallor(
+        kallor.statiskt / "bilder", fil, bildformat
+    )
     miljo.filters["rik_text"] = som_html
     return miljo
 
@@ -107,6 +110,7 @@ def _ifyllt_innehall(kallor: Kallor, villkor: Bokningsvillkor) -> IfylltInnehall
         },
         bokningsvillkor=ifyllning.bokningsvillkor(villkor),
         fakta=fakta_att_visa(innehall.fakta()),
+        djar=innehall.djar(),
     )
 
 
@@ -118,12 +122,28 @@ def _skriv_villkorsdatum(villkor: Bokningsvillkor, utkatalog: Path) -> None:
     )
 
 
-def _skriv_sokmotorernas_filer(kallor: Kallor, sidor: Sequence[Sidram], utkatalog: Path) -> None:
+@dataclass(frozen=True)
+class Sokmotorsunderlag:
+    """De byggda sidorna och DJ:arna, som `llms.txt` har ett eget avsnitt för."""
+
+    sidor: Sequence[ByggdSida]
+    djar: Sequence[DjProfil]
+
+    @property
+    def ramar(self) -> list[Sidram]:
+        return [sida.ram for sida in self.sidor]
+
+
+def _skriv_sokmotorernas_filer(
+    kallor: Kallor, underlag: Sokmotorsunderlag, utkatalog: Path
+) -> None:
     """`sitemap.xml`, `robots.txt`, `llms.txt` (contracts/sajt.md) och nyckelfilen för
     IndexNow (research R57 punkt 2)."""
-    llms = Llmsunderlag(kallor.prisregler, kallor.sprak, kallor.bas_url, sidor)
+    llms = Llmsunderlag(
+        kallor.prisregler, kallor.sprak, kallor.bas_url, underlag.ramar, underlag.djar
+    )
     filer = {
-        "sitemap.xml": sitemap_xml(kallor.bas_url, sidor),
+        "sitemap.xml": sitemap_xml(kallor.bas_url, underlag.ramar),
         "robots.txt": robots_txt(kallor.bas_url),
         "llms.txt": llms_txt(llms),
         f"{kallor.indexnow_nyckel}.txt": kallor.indexnow_nyckel + "\n",
