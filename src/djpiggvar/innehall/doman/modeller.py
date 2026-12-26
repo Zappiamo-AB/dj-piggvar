@@ -6,6 +6,7 @@ Fler dokumenttyper (omdome …) läggs till i sina user stories.
 import re
 from dataclasses import dataclass, field
 from datetime import date
+from urllib.parse import urlsplit
 
 SLUG = re.compile(r"[a-z0-9-]+")
 """En slug har bara `a-z`, `0-9` och `-` (contracts/innehallsmodell.md, `dj`)."""
@@ -203,10 +204,54 @@ class Fakta:
         return bool(self.siffror or self.kunder)
 
 
+TJANSTERNAS_DOMANER: dict[str, tuple[str, ...]] = {
+    "instagram": ("instagram.com",),
+    "facebook": ("facebook.com",),
+    "tiktok": ("tiktok.com",),
+    "youtube": ("youtube.com", "youtu.be"),
+    "soundcloud": ("soundcloud.com",),
+    "mixcloud": ("mixcloud.com",),
+    "spotify": ("spotify.com",),
+    "annan": (),
+}
+"""Tjänsterna för en social länk och deras domäner (contracts/innehallsmodell.md, *Social
+länk*). `annan` har ingen domän, och dess adress behöver bara `https` och ett värdnamn."""
+
+
 @dataclass(frozen=True)
 class SocialLank:
+    """En länk till en tjänst. Adressen är `https`, och värdnamnet är tjänstens domän eller en
+    underdomän till den, utom för `annan` (contracts/innehallsmodell.md, *Social länk*)."""
+
     tjanst: str
     url: str
+
+    def __post_init__(self) -> None:
+        dokument = f"Social länk '{self.url}'"
+        if self.tjanst not in TJANSTERNAS_DOMANER:
+            tjansterna = ", ".join(TJANSTERNAS_DOMANER)
+            raise FelIInnehall(
+                f"{dokument}: Tjänst ska vara en av {tjansterna}, är '{self.tjanst}'."
+            )
+        vardnamn = _https_vardnamn(dokument, self.url)
+        if not _matchar_tjansten(vardnamn, TJANSTERNAS_DOMANER[self.tjanst]):
+            raise FelIInnehall(f"{dokument}: Adressen hör inte till tjänsten '{self.tjanst}'.")
+
+
+def _https_vardnamn(dokument: str, url: str) -> str:
+    """Adressens värdnamn. En adress utan `https` eller utan värdnamn är fel."""
+    adress = urlsplit(url)
+    if adress.scheme != "https" or not adress.hostname:
+        raise FelIInnehall(f"{dokument}: Adressen ska börja med https:// och ha ett värdnamn.")
+    return adress.hostname
+
+
+def _matchar_tjansten(vardnamn: str, domaner: tuple[str, ...]) -> bool:
+    """Sant när värdnamnet är en av domänerna eller en underdomän till den. Utan domäner
+    (`annan`) matchar alla värdnamn."""
+    if not domaner:
+        return True
+    return any(vardnamn == doman or vardnamn.endswith(f".{doman}") for doman in domaner)
 
 
 @dataclass(frozen=True)

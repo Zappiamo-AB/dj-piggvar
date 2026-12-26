@@ -153,9 +153,18 @@ def _dj(data: dict[str, Any]) -> DjProfil:
         eventtyper=tuple(data.get("eventtyper", [])),
         genrer=tuple(data.get("genrer", [])),
         spelar_sedan=data.get("spelar_sedan"),
-        sociala_lankar=tuple(SocialLank(**lank) for lank in data.get("sociala_lankar", [])),
+        sociala_lankar=_sociala_lankar(data.get("sociala_lankar", []), dokument),
         ordning=data["ordning"],
     )
+
+
+def _sociala_lankar(lankar: list[dict[str, str]], dokument: str) -> tuple[SocialLank, ...]:
+    """Länkarna i dokumentet. Ett fel i en länk får dokumentets namn först, så att
+    redigeraren hittar den (FR-029)."""
+    try:
+        return tuple(SocialLank(**lank) for lank in lankar)
+    except FelIInnehall as fel:
+        raise FelIInnehall(f"{dokument}: {fel}") from fel
 
 
 def _unika_slugar(djar: list[DjProfil]) -> None:
@@ -215,7 +224,7 @@ class Ogonblicksbild:
     def installningar(self) -> Installningar:
         data = self._las("installningar")
         return Installningar(
-            sociala_lankar=tuple(SocialLank(**lank) for lank in data["sociala_lankar"])
+            sociala_lankar=_sociala_lankar(data["sociala_lankar"], "Inställningarna")
         )
 
     def bokningsvillkor(self) -> Bokningsvillkor:
