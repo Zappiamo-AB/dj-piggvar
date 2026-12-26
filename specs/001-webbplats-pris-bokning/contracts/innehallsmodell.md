@@ -119,7 +119,7 @@ ger det **fel**, så att ingen platshållare publiceras som rå text (T340).
 | `namn` | text | 1–60 (**fel**) |
 | `slug` | slug från namnet | Unik, `[a-z0-9-]`. **Varning** om den ändras efter publicering (R21) |
 | `foto` | bild | Valfritt. Utan foto visas vinylplatshållaren |
-| `kort_presentation` | språkfält | 1–160 (**fel**). Används på Om oss och som meta-beskrivning |
+| `kort_presentation` | språkfält | 1–155 (**fel**). Används på Om oss och som meta-beskrivning, som har högst 155 tecken (`contracts/sajt.md`, T370) |
 | `presentation` | språkfält, begränsad rik text | Obligatoriskt (**fel**). CV: erfarenhet, typer av event |
 | `eventtyper` | lista av referenser till `eventtyp` | Valfritt |
 | `genrer` | lista av text | Högst 10, högst 30 tecken var |
