@@ -122,7 +122,7 @@ def test_utan_djar_ar_listan_tom(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("andring", "etikett"),
     [
-        pytest.param({"kort_presentation": {"sv": "x" * 161}}, "Kort presentation", id="lang"),
+        pytest.param({"kort_presentation": {"sv": "x" * 156}}, "Kort presentation", id="lang"),
         pytest.param({"kort_presentation": {"sv": " "}}, "Kort presentation", id="tom"),
         pytest.param({"presentation": {"sv": " "}}, "Presentation", id="presentation"),
         pytest.param({"slug": "DJ_Stig"}, "Slug", id="slug"),
@@ -138,6 +138,14 @@ def test_fel_i_djns_falt_ger_fel_med_namnet_och_etiketten(
 ) -> None:
     with pytest.raises(FelIInnehall, match=f"{STIG}.*{etikett}"):
         _las_en(tmp_path, **andring)
+
+
+def test_kort_presentation_pa_155_tecken_ar_tillaten(tmp_path: Path) -> None:
+    """Gränsen är meta-beskrivningens, högst 155 tecken (contracts/innehallsmodell.md, T370).
+    156 tecken ger fel, fallet `lang` ovan."""
+    dj = _las_en(tmp_path, kort_presentation={"sv": "x" * 155})
+
+    assert len(dj.kort_presentation.sv) == 155
 
 
 @pytest.mark.parametrize("namn", ["", "x" * 61], ids=["tomt", "for_langt"])
