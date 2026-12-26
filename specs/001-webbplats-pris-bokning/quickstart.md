@@ -125,10 +125,10 @@ automatiskt med `uv run pytest tests/innehall/test_studioregler.py` (research R3
 | Skriv "5 000 kr" i en sidtext | Varning om att priser inte skrivs i fri text (FR-032) |
 | Ändra samma DJ i två webbläsare samtidigt | Båda ser varandras ändringar, inget försvinner |
 
-**Tester mot Sanity** (research R31). Kräver en token till testprojektet:
+**Tester mot Sanity** (research R31). Kräver en token till testprojektet och dess projekt-id (`SANITY_PROJEKT_ID`, i CI från GitHub-miljön `sanity-test`):
 
 ```bash
-SANITY_TEST_TOKEN=... make test-sanity       # US4-2 och US4-4 mot testprojektet
+SANITY_PROJEKT_ID=7r3tatui SANITY_TEST_TOKEN=... make test-sanity  # US4-2 och US4-4 mot testprojektet
 gh workflow run sanity.yml                   # Även US4-1, US4-5 och US4-7 mot testmiljön
 ```
 
