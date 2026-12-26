@@ -30,6 +30,12 @@ Adressen matchar tjänsten när värdnamnet är tjänstens domän eller en under
 innehållet läses in, oavsett källa (Sanity eller ögonblicksbilden). Längden prövas på texten utan
 dem, och det är den texten som publiceras (T374).
 
+**Begränsad rik text.** Lagras i Sanity som Portable Text per språk, `{sv: [block], en: [block]}`,
+med stycken, fetstil (`strong`), länkar (`link` med `href`) och punktlistor. En sektion i `sektioner`
+har formen `{_key, _type: "sektion", rubrik, text: {sv: [block]}, bild?}`. Bygget gör om blocken till
+HTML (`p`, `strong`, `a`, `ul`, `li`). Slug är `{_type: "slug", current}`, en referens `{_ref}` och en
+bild `{asset: {_ref}, alt}`.
+
 **Enskilda dokument.** `installningar`, `bokningsvillkor` och `fakta` finns i ett exemplar, med
 typens namn som id. Dokument med fasta id står under respektive typ.
 
