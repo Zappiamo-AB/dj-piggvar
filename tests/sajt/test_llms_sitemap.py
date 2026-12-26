@@ -39,7 +39,7 @@ ALLA_ADRESSER = [
     "/vanliga-fragor/",
     "/kontakt/",
     "/integritet/",
-    "/dj/stig-hangvar/",
+    "/dj/stig/",
 ]
 """Sidorna i contracts/sajt.md (research R54 punkt 1) och DJ-sidan för DJ:n i ögonblicksbilden
 (US4-4, FR-021, FR-052)."""

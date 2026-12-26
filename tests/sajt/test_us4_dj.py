@@ -6,8 +6,10 @@ R12). FR-035: DJ-sidan visar inget pris, ingen tillgänglighet och ingen boka-kn
 bara en allmän länk till Pris och boka (contracts/sajt.md).
 US4-7 prövas i test_us4_omdirigering.py.
 
-Ögonblicksbilden har en DJ, Stig, utan foto, så sidan och kortet visar vinylplatshållaren
-`dp-vinyl` från designsystemets DJProfile och DJCard.
+Ögonblicksbilden har en DJ, DJ Stig, med fotot `dj-stig` (ägarens beslut 2026-12-26:
+`static/bilder/arkiv/img-1477.jpg`), så sidan och kortet visar fotot i stället för
+vinylplatshållaren `dp-vinyl` från designsystemets DJProfile och DJCard. Varianterna
+`static/bilder/dj-stig-<bredd>.<format>` tas fram med scripts/bildvarianter.py (US4-3).
 """
 
 import html
@@ -26,11 +28,16 @@ UI = tomllib.loads((ROT / "content" / "sv" / "ui.toml").read_text(encoding="utf-
 (STIG,) = json.loads((ROT / "tests" / "data" / "innehall" / "dj.json").read_text(encoding="utf-8"))
 
 BAS_URL = "https://djpiggvar.zappiamo.se"
-DJ_SIDAN = "dj/stig-hangvar/index.html"
-DJ_ADRESS = "/dj/stig-hangvar/"
+DJ_SIDAN = "dj/stig/index.html"
+DJ_ADRESS = "/dj/stig/"
 OM_OSS = "om-oss/index.html"
 SITEMAP = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
 JSON_LD = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.DOTALL)
+TITEL = "DJ Stig | DJ Piggvar"
+"""Ägarens beslut 2026-12-26: namnet är "DJ Stig", så titeln säger inte "DJ" två gånger."""
+FOTO = STIG["foto"]
+BILDFORMAT = ("avif", "webp")
+"""Formaten som ska finnas utöver JPEG, så att fotot visas snabbt (US4-3)."""
 BELOPP = re.compile(r"\d[\d\s\u00a0]* kr\b")
 TILLGANGLIGHET = ("dp-cal", "dp-badge")
 """Designsystemets kalender och statusbricka (ledig, få kvar, bokad), som DJ-sidan inte har."""
@@ -56,6 +63,28 @@ def _huvudinnehallet(html_sidor: dict[str, str], fil: str) -> str:
 
 def _lankar(markup: str) -> list[str]:
     return re.findall(r'<a\b[^>]*\bhref="([^"]*)"', markup)
+
+
+def _bilder(markup: str) -> list[dict[str, str]]:
+    """Attributen för varje `<img>` i markupen."""
+    taggar = re.findall(r"<img\b[^>]*>", markup)
+    return [dict(re.findall(r'([\w-]+)="([^"]*)"', tagg)) for tagg in taggar]
+
+
+def _stigs_foto(markup: str) -> dict[str, str]:
+    """Bilden med alternativtexten för Stigs foto i ögonblicksbilden."""
+    fotona = [bild for bild in _bilder(markup) if bild.get("alt") == FOTO["alt"]["sv"]]
+    assert len(fotona) == 1, f"hittade {len(fotona)} bilder med alternativtexten för fotot"
+    return fotona[0]
+
+
+def _forsta_stycket(markup: str) -> str:
+    """Texten i det första stycket i den första `sajt-sektion`, alltså presentationen."""
+    sektion = re.search(r'<section class="sajt-sektion">(.*?)</section>', markup, re.DOTALL)
+    assert sektion, "sidan har ingen sajt-sektion"
+    stycke = re.search(r"<p\b[^>]*>(.*?)</p>", sektion.group(1), re.DOTALL)
+    assert stycke, "presentationen har inget stycke"
+    return _text(stycke.group(1))
 
 
 def _meta_beskrivning(markup: str) -> str:
@@ -141,8 +170,41 @@ def test_us4_s4_dj_sidan_visar_eventtypen(eventtyp: str, html_sidor: dict[str, s
 
 
 @pytest.mark.scenario("001", "us4_s4")
-def test_us4_s4_dj_sidan_utan_foto_visar_vinylplatshallaren(html_sidor: dict[str, str]) -> None:
-    assert 'class="dp-vinyl"' in _huvudinnehallet(html_sidor, DJ_SIDAN)
+def test_us4_s4_dj_sidans_titel_har_namnet_en_gang(html_sidor: dict[str, str]) -> None:
+    assert f"<title>{TITEL}</title>" in _sida(html_sidor, DJ_SIDAN)
+
+
+@pytest.mark.scenario("001", "us4_s4")
+def test_us4_s4_presentationen_upprepar_inte_ingressen(html_sidor: dict[str, str]) -> None:
+    """Ägarens beslut 2026-12-26: brödtextens första stycke är inte ingressen en gång till."""
+    forsta_stycket = _forsta_stycket(_huvudinnehallet(html_sidor, DJ_SIDAN))
+
+    assert STIG["kort_presentation"]["sv"] not in forsta_stycket
+
+
+@pytest.mark.scenario("001", "us4_s4")
+def test_us4_s4_dj_sidan_visar_fotot_med_alternativtexten(html_sidor: dict[str, str]) -> None:
+    foto = _stigs_foto(_huvudinnehallet(html_sidor, DJ_SIDAN))
+
+    assert foto["src"].startswith(f"/bilder/{FOTO['fil']}-")
+    assert foto["src"].endswith(".jpg")
+
+
+@pytest.mark.scenario("001", "us4_s4")
+@pytest.mark.parametrize("bildformat", BILDFORMAT)
+def test_us4_s4_dj_sidans_foto_finns_i_formatet(
+    bildformat: str, html_sidor: dict[str, str]
+) -> None:
+    kalla = f'<source type="image/{bildformat}" srcset="/bilder/{FOTO["fil"]}-'
+
+    assert kalla in _huvudinnehallet(html_sidor, DJ_SIDAN)
+
+
+@pytest.mark.scenario("001", "us4_s4")
+def test_us4_s4_dj_sidan_med_foto_visar_inte_vinylplatshallaren(
+    html_sidor: dict[str, str],
+) -> None:
+    assert "dp-vinyl" not in _huvudinnehallet(html_sidor, DJ_SIDAN)
 
 
 @pytest.mark.scenario("001", "us4_s4")
@@ -211,10 +273,17 @@ def test_us4_s4_om_oss_har_ett_kort_for_djn(text: str, html_sidor: dict[str, str
 
 
 @pytest.mark.scenario("001", "us4_s4")
-def test_us4_s4_om_oss_visar_vinylplatshallaren_for_dj_utan_foto(
+def test_us4_s4_om_oss_visar_djns_foto(html_sidor: dict[str, str]) -> None:
+    foto = _stigs_foto(_huvudinnehallet(html_sidor, OM_OSS))
+
+    assert foto["src"].startswith(f"/bilder/{FOTO['fil']}-")
+
+
+@pytest.mark.scenario("001", "us4_s4")
+def test_us4_s4_om_oss_visar_inte_vinylplatshallaren_for_dj_med_foto(
     html_sidor: dict[str, str],
 ) -> None:
-    assert 'class="dp-vinyl"' in _huvudinnehallet(html_sidor, OM_OSS)
+    assert "dp-vinyl" not in _huvudinnehallet(html_sidor, OM_OSS)
 
 
 # --- US4-4: sitemap och llms.txt ---------------------------------------------------------------

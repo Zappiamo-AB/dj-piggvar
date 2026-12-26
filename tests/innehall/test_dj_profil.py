@@ -14,7 +14,7 @@ import pytest
 from djpiggvar.innehall import DjProfil, FelIInnehall, las_ogonblicksbild
 
 DATA = Path(__file__).resolve().parents[1] / "data" / "innehall"
-STIG = "Stig Hangvar"
+STIG = "DJ Stig"
 
 
 def _stig() -> DjProfil:
@@ -43,10 +43,10 @@ def test_us4_s4_djns_profil_lases_ur_ogonblicksbilden() -> None:
     dj = _stig()
 
     assert dj.namn == STIG
-    assert dj.slug == "stig-hangvar"
+    assert dj.slug == "stig"
     assert dj.uppdaterad == date(2026, 12, 26)
     assert dj.kort_presentation.sv.startswith("Göteborgsbaserad DJ")
-    assert dj.presentation.sv.startswith("<p>Stig Hangvar är en Göteborgsbaserad DJ")
+    assert dj.presentation.sv.startswith("<p>Stig har bakgrund inom både livemusik")
 
 
 @pytest.mark.scenario("001", "us4_s4")
@@ -57,11 +57,20 @@ def test_us4_s4_eventtyper_och_genrer_lases_i_ordning() -> None:
     assert dj.genrer == ("Open format", "Klassisk house", "Pop", "Partydängor")
 
 
-def test_stig_har_inget_foto_inget_artal_och_inga_sociala_lankar() -> None:
-    """Utan foto visas vinylplatshållaren, och utan årtal visas inte "DJ sedan"."""
+def test_stigs_foto_ar_jogghjulet_med_en_alternativtext_om_motivet() -> None:
+    """Ägarens beslut 2026-12-26: fotot är `static/bilder/arkiv/img-1477.jpg`, varianterna
+    heter `dj-stig-<bredd>.<format>`. Alternativtexten beskriver motivet (US4-3)."""
     dj = _stig()
 
-    assert dj.foto is None
+    assert dj.foto is not None
+    assert dj.foto.fil == "dj-stig"
+    assert dj.foto.alt.sv.startswith("En hand på jogghjulet")
+
+
+def test_stig_har_inget_artal_och_inga_sociala_lankar() -> None:
+    """Utan årtal visas inte "DJ sedan"."""
+    dj = _stig()
+
     assert dj.spelar_sedan is None
     assert dj.sociala_lankar == ()
 
@@ -69,7 +78,7 @@ def test_stig_har_inget_foto_inget_artal_och_inga_sociala_lankar() -> None:
 def test_foto_spelar_sedan_och_sociala_lankar_lases(tmp_path: Path) -> None:
     dj = _las_en(
         tmp_path,
-        foto={"fil": "stig", "alt": {"sv": "Stig Hangvar bakom DJ-bordet"}},
+        foto={"fil": "stig", "alt": {"sv": "DJ Stig bakom DJ-bordet"}},
         spelar_sedan=2020,
         sociala_lankar=[{"tjanst": "soundcloud", "url": "https://soundcloud.com/exempel"}],
     )
@@ -90,7 +99,7 @@ def test_djarna_sorteras_efter_ordning(tmp_path: Path) -> None:
 
     assert [dj.slug for dj in las_ogonblicksbild(katalog).djar()] == [
         "ture-exempel",
-        "stig-hangvar",
+        "stig",
     ]
 
 
@@ -104,7 +113,7 @@ def test_utan_djar_ar_listan_tom(tmp_path: Path) -> None:
         pytest.param({"kort_presentation": {"sv": "x" * 161}}, "Kort presentation", id="lang"),
         pytest.param({"kort_presentation": {"sv": " "}}, "Kort presentation", id="tom"),
         pytest.param({"presentation": {"sv": " "}}, "Presentation", id="presentation"),
-        pytest.param({"slug": "Stig_Hangvar"}, "Slug", id="slug"),
+        pytest.param({"slug": "DJ_Stig"}, "Slug", id="slug"),
         pytest.param({"genrer": [f"Genre {n}" for n in range(11)]}, "Genrer", id="elva"),
         pytest.param({"genrer": ["x" * 31]}, "Genrer", id="lang_genre"),
         pytest.param(
@@ -128,7 +137,7 @@ def test_namnet_ska_vara_1_till_60_tecken(tmp_path: Path, namn: str) -> None:
 def test_tva_djar_far_inte_ha_samma_slug(tmp_path: Path) -> None:
     katalog = _skriv_djar(tmp_path, [_dokument(), _dokument(namn="Ture Exempel", ordning=2)])
 
-    with pytest.raises(FelIInnehall, match="stig-hangvar"):
+    with pytest.raises(FelIInnehall, match="stig"):
         las_ogonblicksbild(katalog).djar()
 
 

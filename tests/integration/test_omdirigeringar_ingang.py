@@ -29,7 +29,7 @@ from djpiggvar.ingangar import omdirigeringar
 
 BAS_URL = "https://djpiggvar.zappiamo.se"
 OM_OSS = "/om-oss/"
-STIG = "/dj/stig-hangvar/"
+STIG = "/dj/stig/"
 TURE = "/dj/ture-exempel/"
 
 

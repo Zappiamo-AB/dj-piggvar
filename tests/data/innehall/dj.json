@@ -1,13 +1,19 @@
 [
   {
-    "namn": "Stig Hangvar",
-    "slug": "stig-hangvar",
+    "namn": "DJ Stig",
+    "slug": "stig",
     "uppdaterad": "2026-12-26",
+    "foto": {
+      "fil": "dj-stig",
+      "alt": {
+        "sv": "En hand på jogghjulet till en DJ-kontroller, vars mitt lyser som en vit ring i mörkret"
+      }
+    },
     "kort_presentation": {
       "sv": "Göteborgsbaserad DJ med fokus på hög energi, fullt dansgolv och en träffsäker blandning av klassisk house, pop och de största partydängorna."
     },
     "presentation": {
-      "sv": "<p>Stig Hangvar är en Göteborgsbaserad DJ med fokus på hög energi, fullt dansgolv och en träffsäker blandning av klassisk house, pop och de största partydängorna. Med bakgrund inom både livemusik, scenproduktion och ljud- och ljusteknik har han en stark musikalisk fingertoppskänsla och vet hur man bygger stämning och anpassar musiken efter publiken i rummet.</p><p><strong>Erfarenhet.</strong> Stig drev DJ Piggvar som UF-företag i ett år, med helhetsansvar för bokningar, kunddialog, skräddarsydd musikprofil och genomförande av spelningar för både klubbar och privata sällskap. 2023 spelade han i bandet Two Stairs Down på ett flertal scener runt om i Östergötland och ansvarade för logistik av utrustning och riggning, och för att leverera bästa möjliga ljudbild och musikupplevelse för arrangör och publik. 2017–2020 arbetade han som ljud- och ljustekniker i Musikproducentgruppen, med ljud- och ljusproduktion vid musikskolans konserter och scenarrangemang.</p><p><strong>Spelstil.</strong> Open format: klassisk house med igenkännbar pop och partydängor, med sömlösa övergångar.</p><p><strong>Utrustning.</strong> Stig har god vana av PA-system, scenrigg och ljussättning. Han spelar på Pioneer FLX-10 med Serato och har erfarenhet av Pioneer RX-3 och Rekordbox.</p><p><strong>Spelningar i urval.</strong></p><ul><li>CAPS (studentklubb), Karlstad: gäst-DJ</li><li>Student- och muckfester, Göteborg och Linköping: flera bokningar, bland annat tre studentfester, en muckfest och en klassfest</li><li>Skoldiscon, Linköping</li></ul>"
+      "sv": "<p>Stig har bakgrund inom både livemusik, scenproduktion och ljud- och ljusteknik. Det har gett honom en stark musikalisk fingertoppskänsla: han vet hur man bygger stämning och anpassar musiken efter publiken i rummet.</p><p><strong>Erfarenhet.</strong> Stig drev DJ Piggvar som UF-företag i ett år, med helhetsansvar för bokningar, kunddialog, skräddarsydd musikprofil och genomförande av spelningar för både klubbar och privata sällskap. 2023 spelade han i bandet Two Stairs Down på ett flertal scener runt om i Östergötland och ansvarade för logistik av utrustning och riggning, och för att leverera bästa möjliga ljudbild och musikupplevelse för arrangör och publik. 2017–2020 arbetade han som ljud- och ljustekniker i Musikproducentgruppen, med ljud- och ljusproduktion vid musikskolans konserter och scenarrangemang.</p><p><strong>Spelstil.</strong> Open format: klassisk house med igenkännbar pop och partydängor, med sömlösa övergångar.</p><p><strong>Utrustning.</strong> Stig har god vana av PA-system, scenrigg och ljussättning. Han spelar på Pioneer FLX-10 med Serato och har erfarenhet av Pioneer RX-3 och Rekordbox.</p><p><strong>Spelningar i urval.</strong></p><ul><li>CAPS (studentklubb), Karlstad: gäst-DJ</li><li>Student- och muckfester, Göteborg och Linköping: flera bokningar, bland annat tre studentfester, en muckfest och en klassfest</li><li>Skoldiscon, Linköping</li></ul>"
     },
     "eventtyper": ["student", "klubb", "privatfest"],
     "genrer": ["Open format", "Klassisk house", "Pop", "Partydängor"],

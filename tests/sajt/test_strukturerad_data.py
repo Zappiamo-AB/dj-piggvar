@@ -48,7 +48,7 @@ PRIS_OCH_BOKA = "/pris-och-boka/"
 KONTAKT = "/kontakt/"
 UTRUSTNING = "/utrustning/"
 """Sidan Utrustning (spec revision 16, research R55)."""
-DJ_SIDAN = "/dj/stig-hangvar/"
+DJ_SIDAN = "/dj/stig/"
 """DJ-sidan för DJ:n i ögonblicksbilden (US4-4, FR-021: varje sida, även sidor som skapas i
 redigeringsverktyget, har relevant strukturerad data)."""
 UTOM_START = [

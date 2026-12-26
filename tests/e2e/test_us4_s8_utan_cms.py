@@ -22,8 +22,8 @@ SANITY = re.compile(r"^https?://([a-z0-9-]+\.)*sanity\.io(/.*)?$")
 """Sanitys API, CDN och Studio (`*.sanity.io`)."""
 SIDAN_FINNS_INTE = "/finns-inte/"
 """Adressen som fixturen `sidor` använder för 404-sidan."""
-DJ_SIDAN = "/dj/stig-hangvar/"
-DJ_NAMN = "Stig Hangvar"
+DJ_SIDAN = "/dj/stig/"
+DJ_NAMN = "DJ Stig"
 """DJ:n i ögonblicksbilden (tests/data/innehall/dj.json)."""
 DATUM = (date.today() + timedelta(days=60)).isoformat()
 GRUNDPAKETET = "4 000 kr"  # US1-1
