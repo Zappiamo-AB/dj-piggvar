@@ -277,7 +277,7 @@ class DjProfil:
         _prova_langden(dokument, _Grans("Namn", 1, 60), Text(self.namn))
         if not SLUG.fullmatch(self.slug):
             raise FelIInnehall(f"{dokument}: Slug får bara ha a–z, 0–9 och -, är '{self.slug}'.")
-        _prova_langden(dokument, _Grans("Kort presentation", 1, 160), self.kort_presentation)
+        _prova_langden(dokument, _Grans("Kort presentation", 1, 155), self.kort_presentation)
         if not self.presentation.sv.strip():
             raise FelIInnehall(f"{dokument}: Presentation saknas.")
         _prova_genrerna(dokument, self.genrer)

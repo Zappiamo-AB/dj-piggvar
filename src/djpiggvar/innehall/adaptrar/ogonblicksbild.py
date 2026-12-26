@@ -41,6 +41,13 @@ def _kravd_text(varde: dict[str, Any] | None, dokument: str, etikett: str) -> Te
     return text
 
 
+def _utan_blanksteg_runt(text: Text) -> Text:
+    """Texten utan blanksteg och radbrytningar först och sist. `DjProfil` prövar längden på
+    kort presentation utan dem, så texten publiceras också utan dem (T370)."""
+    en = text.en.strip() if text.en is not None else None
+    return Text(sv=text.sv.strip(), en=en)
+
+
 def _bild(data: dict[str, Any] | None, dokument: str) -> Bild | None:
     if data is None:
         return None
@@ -147,7 +154,9 @@ def _dj(data: dict[str, Any]) -> DjProfil:
         namn=namn,
         slug=data["slug"],
         uppdaterad=date.fromisoformat(data["uppdaterad"]),
-        kort_presentation=_kravd_text(data.get("kort_presentation"), dokument, "Kort presentation"),
+        kort_presentation=_utan_blanksteg_runt(
+            _kravd_text(data.get("kort_presentation"), dokument, "Kort presentation")
+        ),
         presentation=_kravd_text(data.get("presentation"), dokument, "Presentation"),
         foto=_bild(data.get("foto"), dokument),
         eventtyper=tuple(data.get("eventtyper", [])),
