@@ -132,6 +132,19 @@ def test_faktans_datum_lases(tmp_path: Path) -> None:
     assert lasta.uppdaterad == date(2026, 12, 24)
 
 
+@pytest.mark.parametrize(
+    ("typ", "dokumentets_namn"),
+    [("installningar", "Inställningarna"), ("bokningsvillkor", "Bokningsvillkoren")],
+)
+def test_ett_enskilt_dokument_som_saknas_ger_fel_med_dokumentets_namn(
+    tmp_path: Path, typ: str, dokumentets_namn: str
+) -> None:
+    """`installningar` och `bokningsvillkor` finns i ett exemplar (contracts/innehallsmodell.md,
+    *Enskilda dokument*), och bygget stoppas när ett av dem saknas."""
+    with pytest.raises(FelIInnehall, match=dokumentets_namn):
+        getattr(las_ogonblicksbild(tmp_path), typ)()
+
+
 def test_ett_tillval_far_bara_en_text(tmp_path: Path) -> None:
     katalog = _skriv_tillvalstexter(tmp_path, [_text("mixer"), _text("mixer")])
     with pytest.raises(FelIInnehall, match=r"mixer.*flera"):

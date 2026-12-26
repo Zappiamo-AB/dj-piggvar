@@ -302,6 +302,68 @@ def test_us4_s3_djns_foto_med_alternativtext_lases(natet: LatsadSanity) -> None:
     assert dj.foto.alt.sv == ALT
 
 
+def _startsidans_bild(kalla: InnehallsKalla) -> object:
+    return kalla.sidor()["start"].bild
+
+
+def _stigs_foto(kalla: InnehallsKalla) -> object:
+    (dj,) = kalla.djar()
+    return dj.foto
+
+
+BILD_UTAN_TILLGANG = [
+    pytest.param("start", "bild", _startsidans_bild, id="sidans_bild"),
+    pytest.param("dj-stig", "foto", _stigs_foto, id="djns_foto"),
+]
+
+
+@pytest.mark.parametrize(("id_", "falt", "bilden"), BILD_UTAN_TILLGANG)
+def test_en_bild_utan_tillgang_ar_ingen_bild(
+    natet: LatsadSanity, id_: str, falt: str, bilden: Any
+) -> None:
+    """En bild är `{asset: {_ref}, alt}`. Bilden och fotot är valfria, och en bild där
+    redigeraren har tagit bort filen men lämnat alternativtexten är ingen bild."""
+    _andra(natet, id_, falt, {"_type": "image", "alt": {"sv": ALT}})
+
+    assert bilden(_kalla()) is None
+
+
+def test_faktans_kunder_lases(natet: LatsadSanity) -> None:
+    """`kunder` är en lista av `{namn, logotyp, tillstand}` (contracts/innehallsmodell.md)."""
+    kund = {
+        "_key": "k1",
+        "namn": "Linköpings bryggeri",
+        "logotyp": {**BILD_UTAN_ALT, "alt": {"sv": "Linköpings bryggeris logotyp"}},
+        "tillstand": True,
+    }
+    natet.dokument.append(
+        {"_id": "fakta", "_type": "fakta", "_updatedAt": UPPDATERAD, "kunder": [kund]}
+    )
+
+    fakta = _kalla().fakta()
+
+    assert fakta is not None
+    assert [(k.namn, k.logotyp.alt.sv, k.tillstand) for k in fakta.kunder] == [
+        ("Linköpings bryggeri", "Linköpings bryggeris logotyp", True)
+    ]
+
+
+ENSKILDA_SOM_SAKNAS = [
+    pytest.param("installningar", "Inställningarna", id="installningar"),
+    pytest.param("bokningsvillkor", "Bokningsvillkoren", id="bokningsvillkor"),
+]
+
+
+@pytest.mark.parametrize(("id_", "dokumentets_namn"), ENSKILDA_SOM_SAKNAS)
+def test_ett_enskilt_dokument_som_saknas_ger_fel_med_dokumentets_namn(
+    natet: LatsadSanity, id_: str, dokumentets_namn: str
+) -> None:
+    natet.dokument.remove(_dokumentet(natet, id_))
+
+    with pytest.raises(FelIInnehall, match=dokumentets_namn):
+        _las_allt(_kalla())
+
+
 # --- Fel i innehållet (FR-029) ---------------------------------------------------------------
 
 

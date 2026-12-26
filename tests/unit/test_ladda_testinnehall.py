@@ -279,3 +279,32 @@ def test_ett_fel_fran_sanity_ger_en_annan_slutstatus_an_noll(
     assert skript.main([]) != 0
 
     assert "403" in capsys.readouterr().err
+
+
+@pytest.mark.usefixtures("miljo")
+def test_nar_sanity_inte_gar_att_na_avbryts_skriptet_och_namner_orsaken(
+    nat: LatsatNat, capsys: pytest.CaptureFixture[str]
+) -> None:
+    nat.fel = urllib.error.URLError("nodename nor servname provided")
+
+    assert skript.main([]) != 0
+
+    assert "nodename nor servname provided" in capsys.readouterr().err
+
+
+# --- Rik text som block (contracts/innehallsmodell.md, *Begränsad rik text*) ----------------
+
+
+def _blockens_text(block: list[dict[str, Any]]) -> list[str]:
+    return ["".join(spann["text"] for spann in blocket["children"]) for blocket in block]
+
+
+@pytest.mark.parametrize(
+    ("html", "stycken"),
+    [
+        pytest.param("<p>Första.</p>\n  <p>Andra.</p>\n", ["Första.", "Andra."], id="stycken"),
+        pytest.param("<ul>\n  <li>Ett</li>\n  <li>Två</li>\n</ul>", ["Ett", "Två"], id="lista"),
+    ],
+)
+def test_blanksteg_mellan_blocken_blir_inga_egna_block(html: str, stycken: list[str]) -> None:
+    assert _blockens_text(skript.block_ur_html(html)) == stycken
