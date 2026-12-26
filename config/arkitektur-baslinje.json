@@ -10,23 +10,30 @@
     "min_commits_testfil": 20,
     "par": [
       {
-        "antal_commits": 5,
+        "antal_commits": 8,
         "filer": [
           "src/djpiggvar/innehall/__init__.py",
           "src/djpiggvar/webbplats/tillampning/bygg.py"
         ]
       },
       {
-        "antal_commits": 5,
+        "antal_commits": 8,
         "filer": [
           "src/djpiggvar/innehall/adaptrar/ogonblicksbild.py",
           "src/djpiggvar/webbplats/tillampning/bygg.py"
         ]
       },
       {
-        "antal_commits": 5,
+        "antal_commits": 9,
         "filer": [
           "src/djpiggvar/innehall/doman/modeller.py",
+          "src/djpiggvar/webbplats/tillampning/bygg.py"
+        ]
+      },
+      {
+        "antal_commits": 7,
+        "filer": [
+          "src/djpiggvar/innehall/tillampning/portar.py",
           "src/djpiggvar/webbplats/tillampning/bygg.py"
         ]
       }
