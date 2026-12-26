@@ -16,6 +16,9 @@ MAKE_TEST_NIVAER = unit integration arkitektur infra innehall
 # R57 punkt 4): utan node_modules stannar målet med ett tydligt fel, i stället för att npm hämtar
 # ett paket med samma namn från registret.
 KRAV_NODE_MODULES = @test -d node_modules || { echo 'node_modules saknas: kör npm ci' >&2; exit 1; }
+# Sanity Studio i cms/ har egna npm-paket med egen lockfil (research R17). tsc behöver dem för
+# att pröva typerna i cms/, och tests/innehall kör kommandot validera där.
+KRAV_CMS_NODE_MODULES = @test -d cms/node_modules || { echo 'cms/node_modules saknas: kör npm ci --prefix cms' >&2; exit 1; }
 
 # Lighthouse mäter i Playwrights Chromium, samma webbläsare som i CI (T097).
 PLAYWRIGHTS_CHROMIUM = uv run python -c 'from playwright.sync_api import sync_playwright; p = sync_playwright().start(); print(p.chromium.executable_path); p.stop()'
@@ -23,21 +26,24 @@ PLAYWRIGHTS_CHROMIUM = uv run python -c 'from playwright.sync_api import sync_pl
 help:  ## Visa kommandona
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
 
-install:  ## Installera Python- och Node-beroenden och Chromium, Firefox och WebKit för Playwright
+install:  ## Installera Python- och Node-beroenden (också Studio i cms/) och Chromium, Firefox och WebKit för Playwright
 	uv sync
 	npm ci
+	npm ci --prefix cms
 	uv run playwright install chromium firefox webkit
 
 lint:  ## ruff och Biome
 	uv run ruff check .
 	uv run ruff format --check .
 	$(KRAV_NODE_MODULES)
-	npx --no-install biome check frontend/src
+	npx --no-install biome check frontend/src cms
 
 typecheck:  ## mypy --strict och tsc
 	uv run mypy
 	$(KRAV_NODE_MODULES)
 	npx --no-install tsc -p frontend/tsconfig.json --noEmit
+	$(KRAV_CMS_NODE_MODULES)
+	npx --no-install tsc -p cms/tsconfig.json --noEmit
 
 arkitektur:  ## Arkitekturkontrollen (constitution VIII)
 	uv run lint-imports

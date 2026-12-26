@@ -1,0 +1,25 @@
+{
+  "name": "djpiggvar-cms",
+  "private": true,
+  "description": "Sanity Studio för DJ Piggvar: innehållsmodellen som kod och redigeringsverktyget (research R18)",
+  "type": "module",
+  "engines": {
+    "node": ">=22.21"
+  },
+  "scripts": {
+    "dev": "sanity dev",
+    "build": "sanity build",
+    "validera": "node validera.ts"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sanity": "7.1.0",
+    "styled-components": "6.7.0"
+  },
+  "devDependencies": {
+    "@sanity/cli": "8.43.1",
+    "@sanity/validation": "7.1.0",
+    "@types/node": "22.20.8"
+  }
+}
