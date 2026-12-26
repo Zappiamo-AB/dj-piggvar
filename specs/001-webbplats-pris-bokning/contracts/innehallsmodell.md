@@ -125,6 +125,7 @@ ger det **fel**, så att ingen platshållare publiceras som rå text (T340).
 | `sociala_lankar` | lista av social länk | Valfritt |
 | `mixar` | lista av mix | Högst 6 |
 | `ordning` | heltal | Ordning på Om oss |
+| `uppdaterad` | datum | `_updatedAt` i Sanity, `uppdaterad` i ögonblicksbilden. DJ-sidans "Senast uppdaterad", `dateModified` och `<lastmod>` (FR-052) |
 
 Fält för pris, tillgänglighet eller bokning av en enskild DJ finns inte (FR-035).
 
