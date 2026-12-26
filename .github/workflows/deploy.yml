@@ -65,8 +65,37 @@ jobs:
           npx --no-install cdk deploy DjPiggvarTestApi DjPiggvarTestSite DjPiggvarDrift
           --exclusively --require-approval never --app "uv run python app.py"
           --outputs-file ../build/cdk-test.json
+      # Teststegets egen sitemap, som omdirigeringarna jämförs med (research R21 punkt 1).
+      - name: Hämta teststegets driftsatta sitemap
+        run: >-
+          uv run python scripts/indexnow.py hamta build/driftsatt-sitemap-test.xml
+          --bas "https://$(jq -r '.DjPiggvarTestSite.DistributionDoman' build/cdk-test.json)"
       - name: Synka teststeget
         run: scripts/synka_sajt.sh build/cdk-test.json DjPiggvarTestSite
+      # Omdirigeringarna för DJ-sidor som har försvunnit sedan föregående driftsättning
+      # (US4-7, research R21). De läggs bara till, och tas bort när sidan publiceras igen.
+      - name: Läs teststegets omdirigeringar
+        run: >-
+          aws cloudfront-keyvaluestore list-keys
+          --kvs-arn "$(jq -r '.DjPiggvarTestSite.OmdirigeringarArn' build/cdk-test.json)"
+          --output json > build/kvs-nycklar-test.json
+      - name: Räkna ut teststegets omdirigeringar
+        run: >-
+          uv run python -m djpiggvar.ingangar.omdirigeringar
+          build/driftsatt-sitemap-test.xml dist/sitemap.xml
+          build/kvs-nycklar-test.json build/kvs-andring-test.json
+      - name: Skriv teststegets omdirigeringar
+        run: |
+          ANDRINGAR=$(jq '(.Puts | length) + (.Deletes | length)' build/kvs-andring-test.json)
+          if [ "$ANDRINGAR" -eq 0 ]; then
+            echo "Inga ändrade omdirigeringar för DjPiggvarTestSite"
+            exit 0
+          fi
+          STORE=$(jq -r '.DjPiggvarTestSite.OmdirigeringarArn' build/cdk-test.json)
+          ETAG=$(aws cloudfront-keyvaluestore describe-key-value-store --kvs-arn "$STORE" \
+            --query ETag --output text)
+          aws cloudfront-keyvaluestore update-keys --kvs-arn "$STORE" --if-match "$ETAG" \
+            --cli-input-json file://build/kvs-andring-test.json
       - name: Röktester mot teststeget
         run: |
           ADRESS=$(jq -r '.DjPiggvarTestSite.DistributionDoman' build/cdk-test.json)
@@ -85,5 +114,29 @@ jobs:
         run: uv run python scripts/indexnow.py hamta build/driftsatt-sitemap.xml
       - name: Synka produktionen
         run: scripts/synka_sajt.sh build/cdk-produktion.json DjPiggvarSite
+      # Omdirigeringarna för DJ-sidor som har försvunnit sedan föregående driftsättning
+      # (US4-7, research R21). De läggs bara till, och tas bort när sidan publiceras igen.
+      - name: Läs produktionens omdirigeringar
+        run: >-
+          aws cloudfront-keyvaluestore list-keys
+          --kvs-arn "$(jq -r '.DjPiggvarSite.OmdirigeringarArn' build/cdk-produktion.json)"
+          --output json > build/kvs-nycklar.json
+      - name: Räkna ut produktionens omdirigeringar
+        run: >-
+          uv run python -m djpiggvar.ingangar.omdirigeringar
+          build/driftsatt-sitemap.xml dist/sitemap.xml
+          build/kvs-nycklar.json build/kvs-andring.json
+      - name: Skriv produktionens omdirigeringar
+        run: |
+          ANDRINGAR=$(jq '(.Puts | length) + (.Deletes | length)' build/kvs-andring.json)
+          if [ "$ANDRINGAR" -eq 0 ]; then
+            echo "Inga ändrade omdirigeringar för DjPiggvarSite"
+            exit 0
+          fi
+          STORE=$(jq -r '.DjPiggvarSite.OmdirigeringarArn' build/cdk-produktion.json)
+          ETAG=$(aws cloudfront-keyvaluestore describe-key-value-store --kvs-arn "$STORE" \
+            --query ETag --output text)
+          aws cloudfront-keyvaluestore update-keys --kvs-arn "$STORE" --if-match "$ETAG" \
+            --cli-input-json file://build/kvs-andring.json
       - name: Ge sökmotorerna besked med IndexNow
         run: uv run python scripts/indexnow.py skicka dist/sitemap.xml build/driftsatt-sitemap.xml
