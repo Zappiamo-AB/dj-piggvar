@@ -70,7 +70,7 @@ def _las_sitemap(fil: Path) -> str:
 def _las_foregaende(fil: Path) -> str | None:
     """Den föregående sitemapen, eller `None` när den saknas eller inte går att tolka."""
     if not fil.is_file():
-        print("Ingen föregående sitemap: ingen omdirigering läggs till.")
+        print(f"::warning::{fil} saknas: ingen omdirigering läggs till.")
         return None
     sitemap = _las_text(fil)
     if _gar_att_tolka(sitemap):
