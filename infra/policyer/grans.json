@@ -15,7 +15,10 @@
         "cloudwatch:PutMetricData",
         "lambda:InvokeFunction",
         "cloudfront:CreateInvalidation",
-        "cloudfront:GetInvalidation"
+        "cloudfront:GetInvalidation",
+        "cloudfront-keyvaluestore:DescribeKeyValueStore",
+        "cloudfront-keyvaluestore:ListKeys",
+        "cloudfront-keyvaluestore:UpdateKeys"
       ],
       "Resource": "*"
     },

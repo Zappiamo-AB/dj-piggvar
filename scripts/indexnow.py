@@ -5,7 +5,9 @@ Körs av `.github/workflows/deploy.yml` i två steg:
     uv run python scripts/indexnow.py hamta build/driftsatt-sitemap.xml   # före synken
     uv run python scripts/indexnow.py skicka dist/sitemap.xml build/driftsatt-sitemap.xml
 
-`hamta` sparar den driftsatta `/sitemap.xml`. Finns den inte skrivs ingen fil. `skicka`
+`hamta` sparar den driftsatta `/sitemap.xml`. Finns den inte skrivs ingen fil. Med `--bas`
+hämtas sitemapen från en annan adress, som teststeget använder för testmiljön (research R21,
+ändringen 2026-12-26 punkt 1). `skicka`
 jämför den nya sitemapen med den driftsatta och skickar adresserna som är nya eller har ett
 annat `<lastmod>` (research R57 punkt 1). Saknas den driftsatta filen räknas alla adresser som
 nya. Nyckeln står i `config/indexnow.toml` (research R57 punkt 2).
@@ -82,10 +84,11 @@ def _varna(text: str) -> None:
     print(f"::warning::{text}")
 
 
-def hamta(fil: Path) -> None:
-    """Sparar den driftsatta sitemapen i filen, eller ingenting om den inte går att hämta."""
+def hamta(fil: Path, bas: str = BAS_URL) -> None:
+    """Sparar den driftsatta sitemapen på `bas` i filen, eller ingenting om den inte går att
+    hämta."""
     try:
-        with urllib.request.urlopen(f"{BAS_URL}/sitemap.xml", timeout=TIDSGRANS_SEKUNDER) as svar:
+        with urllib.request.urlopen(f"{bas}/sitemap.xml", timeout=TIDSGRANS_SEKUNDER) as svar:
             innehall = svar.read()
     except urllib.error.HTTPError as fel:
         _rapportera_http_fel_vid_hamtning(fel)
@@ -159,7 +162,9 @@ def _anmal(adresser: list[str]) -> None:
 def _tolk() -> argparse.ArgumentParser:
     tolk = argparse.ArgumentParser(description="Ge IndexNow besked om ändrade sidor.")
     steg = tolk.add_subparsers(dest="steg", required=True)
-    steg.add_parser("hamta", help="spara den driftsatta sitemapen").add_argument("fil", type=Path)
+    hamta_steget = steg.add_parser("hamta", help="spara den driftsatta sitemapen")
+    hamta_steget.add_argument("fil", type=Path)
+    hamta_steget.add_argument("--bas", default=BAS_URL, help="sajtens adress, utan / sist")
     skicka_steget = steg.add_parser("skicka", help="skicka de ändrade adresserna")
     skicka_steget.add_argument("ny", type=Path)
     skicka_steget.add_argument("driftsatt", type=Path)
@@ -169,7 +174,7 @@ def _tolk() -> argparse.ArgumentParser:
 def main(argument: list[str] | None = None) -> int:
     tolkat = _tolk().parse_args(argument)
     if tolkat.steg == "hamta":
-        hamta(tolkat.fil)
+        hamta(tolkat.fil, tolkat.bas)
     else:
         skicka(tolkat.ny, tolkat.driftsatt)
     return 0

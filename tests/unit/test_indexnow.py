@@ -267,6 +267,33 @@ def test_us3_s8_hamta_utan_driftsatt_sitemap_skriver_ingen_fil(
     assert not fil.exists()
 
 
+TESTMILJON = "https://d111111abcdef8.cloudfront.net"
+"""En adress till testmiljöns distribution, som teststeget i `deploy.yml` hämtar sin egen
+sitemap från (T113, research R21, ändringen 2026-12-26 punkt 1)."""
+
+
+def test_hamta_med_bas_adress_hamtar_sitemapen_fran_den(tmp_path: Path, nat: LatsatNat) -> None:
+    fil = tmp_path / "driftsatt-sitemap.xml"
+    nat.svar = Svar(innehall=_sitemap(DRIFTSATT).encode())
+
+    assert skript.main(["hamta", str(fil), "--bas", TESTMILJON]) == 0
+
+    assert [anrop.full_url for anrop in nat.anrop] == [f"{TESTMILJON}/sitemap.xml"]
+    assert fil.read_text(encoding="utf-8") == _sitemap(DRIFTSATT)
+
+
+def test_hamta_med_bas_adress_utan_sitemap_skriver_ingen_fil(
+    tmp_path: Path, nat: LatsatNat
+) -> None:
+    fil = tmp_path / "driftsatt-sitemap.xml"
+    nat.fel = _http_fel(404)
+
+    assert skript.main(["hamta", str(fil), "--bas", TESTMILJON]) == 0
+
+    assert [anrop.full_url for anrop in nat.anrop] == [f"{TESTMILJON}/sitemap.xml"]
+    assert not fil.exists()
+
+
 FEL_FRAN_HTTP_CLIENT = [
     http.client.BadStatusLine("HTTP/9 ???"),
     http.client.IncompleteRead(b"<urlset", 100),

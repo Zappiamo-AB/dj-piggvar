@@ -3,7 +3,7 @@
 .sajt-sektion { margin-top: var(--space-8); max-width: 68ch; overflow-wrap: break-word; }
 /* Långa svenska ord i rubrikerna, som Personuppgiftsbiträden, avstavas i smala fönster. */
 .sajt-sektion h2 { hyphens: auto; }
-.sajt-sektion p { color: var(--ink-muted); }
+.sajt-sektion p, .sajt-sektion li { color: var(--ink-muted); }
 .sajt-sidrubrik { margin-top: var(--space-8); max-width: 68ch; }
 .sajt-sidrubrik .lead { color: var(--ink-muted); }
 /* Kalkylatorn på Pris och boka (designsystemets Calculator). */
@@ -51,3 +51,7 @@
 /* Utrustning (US3-13): korten från designsystemets Equipment i hela innehållets bredd. */
 .sajt-utrustning { margin-top: var(--space-8); }
 .sajt-utrustning .dp-equip { margin-top: var(--space-5); }
+/* DJ-sidan (designsystemets DJProfile) och DJ-listan på Om oss (DJCard i ett rutnät). */
+.sajt-profil { margin-top: var(--space-8); }
+.sajt-djar { margin-top: var(--space-8); }
+.sajt-djar__kort { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-5); }

@@ -212,6 +212,14 @@ forbidden_modules = [
 ]
 allow_indirect_imports = true
 
+# Kalkylatorn och bokningsförfrågan fungerar när CMS:et inte går att nå (FR-031, US4-8, T156).
+# Kontraktet förbjuder också indirekta importer, till exempel via webbplatsens sidor.
+[[tool.importlinter.contracts]]
+name = "Lambdorna importerar aldrig Innehåll"
+type = "forbidden"
+source_modules = ["djpiggvar.ingangar.lambda_api", "djpiggvar.ingangar.lambda_utskick"]
+forbidden_modules = ["djpiggvar.innehall"]
+
 [[tool.importlinter.contracts]]
 name = "Innehåll och Företaget är fristående"
 type = "forbidden"

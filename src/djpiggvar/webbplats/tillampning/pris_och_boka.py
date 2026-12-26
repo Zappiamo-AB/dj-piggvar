@@ -11,7 +11,6 @@ from jinja2 import Environment
 
 from djpiggvar.gemensamt.adaptrar.mallar import kronor
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
-from djpiggvar.innehall import Bild, Tillvalstext
 from djpiggvar.prissattning import Eventtypregler, Prisregler, Tillval
 from djpiggvar.webbplats.tillampning.meta import Meta
 from djpiggvar.webbplats.tillampning.prisvisning import Prisvisning
@@ -40,6 +39,26 @@ class Kalkylatorlage:
 
 
 @dataclass(frozen=True)
+class Foto:
+    """Ett foto färdigt att visa: bildens namn utan storlek och ändelse, och alternativtexten."""
+
+    fil: str
+    alt: str
+
+
+@dataclass(frozen=True)
+class Tillvalsbeskrivning:
+    """Texten och det valfria fotot för ett tillval från redigeringsverktyget (FR-050).
+
+    Sidan har egna värden i stället för Innehållets `Tillvalstext`, eftersom API:t renderar
+    samma sida och aldrig importerar Innehåll, så att kalkylatorn fungerar utan CMS:et (FR-031,
+    T156). Bygget gör om tillvalstexterna till de här värdena."""
+
+    text: str
+    foto: Foto | None = None
+
+
+@dataclass(frozen=True)
 class Tillvalsrad:
     id: str
     text: str
@@ -49,7 +68,7 @@ class Tillvalsrad:
     markningsnamn: str | None
     """Namnet i märkningen "exklusive <tillval>" när tillvalet saknar pris, för skriptet."""
     beskrivning: str | None = None
-    foto: Bild | None = None
+    foto: Foto | None = None
     """Texten och fotot från redigeringsverktyget (FR-050). Saknas fotot visas bara texten."""
 
 
@@ -71,7 +90,7 @@ class Sidunderlag:
 
     regler: Prisregler
     sprak: Sprakfil
-    tillvalstexter: Mapping[str, Tillvalstext] = field(default_factory=dict)
+    tillvalstexter: Mapping[str, Tillvalsbeskrivning] = field(default_factory=dict)
 
 
 def meta(sprak: Sprakfil) -> Meta:
@@ -130,7 +149,7 @@ def tillvalens_priser(regler: Prisregler, sprak: Sprakfil) -> list[Pris]:
 
 
 def tillvalsrad(
-    tillval: Tillval, regler: Prisregler, sprak: Sprakfil, text: Tillvalstext | None
+    tillval: Tillval, regler: Prisregler, sprak: Sprakfil, text: Tillvalsbeskrivning | None
 ) -> Tillvalsrad:
     """Tillvalet med namn, pris, beroenden och texten från redigeringsverktyget, som i
     kalkylatorn. Används också av sidan Utrustning (FR-050)."""
@@ -147,7 +166,7 @@ def tillvalsrad(
         kraver=" ".join(tillval.kraver),
         kraver_text=sprak.text(tillval.kraver_text_id) if tillval.kraver else None,
         markningsnamn=markningsnamn,
-        beskrivning=text.beskrivning.sv if text else None,
+        beskrivning=text.text if text else None,
         foto=text.foto if text else None,
     )
 

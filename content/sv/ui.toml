@@ -207,6 +207,31 @@ grundpaket = "Grundpaket"
 rubrik = "DJ Piggvar i siffror"
 kunder = "Kunder"
 
+# DJ-listan på Om oss (designsystemets DJCard, contracts/sajt.md).
+[om_oss]
+djar_rubrik = "Våra DJ:ar"
+las_mer = "Läs mer om {namn}"
+
+# DJ-sidorna (designsystemets DJProfile, FR-034, FR-035). Ingen boka-knapp för en enskild DJ.
+[dj]
+titel = "{namn} | DJ Piggvar"
+sedan = "DJ sedan {ar}"
+genrer = "Genrer"
+eventtyper = "Event"
+sociala_lankar = "{namn} på sociala medier"
+pris_och_boka = "Priset är detsamma oavsett DJ. Räkna ut priset för din fest och skicka en förfrågan."
+
+# Tjänsternas namn i länkarna till sociala medier (contracts/innehallsmodell.md, Social länk).
+[tjanster]
+instagram = "Instagram"
+facebook = "Facebook"
+tiktok = "TikTok"
+youtube = "YouTube"
+soundcloud = "SoundCloud"
+mixcloud = "Mixcloud"
+spotify = "Spotify"
+annan = "Webbplats"
+
 # Eventtyperna på startsidan, med länk till respektive sida (US3-4).
 [start]
 eventtyper_rubrik = "Vad ska du fira?"
@@ -394,3 +419,5 @@ priser = "Priser (inkl. {procent} % moms)"
 serviceomrade = "Serviceområde och resa"
 sidor = "Sidor"
 tillval = "Tillval {namn}: {pris}"
+djar = "DJ:ar"
+genrer = "Genrer: {genrer}."

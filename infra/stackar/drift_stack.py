@@ -26,7 +26,7 @@ from aws_cdk import aws_sns_subscriptions as prenumerationer
 from constructs import Construct
 
 from stackar.site_stack import SiteStack
-from stackar.steg_installningar import LARMAMNE
+from stackar.steg_installningar import DRIFTSATTNINGSROLL, LARMAMNE
 
 GITHUB_OIDC = "token.actions.githubusercontent.com"
 # Mätvärdet i SES och tröskeln för larm (research R51 punkt 5).
@@ -59,7 +59,7 @@ class DriftStack(Stack):
         self.driftsattningsroll = iam.Role(
             self,
             "GithubDriftsattning",
-            role_name="djpiggvar-github-driftsattning",
+            role_name=DRIFTSATTNINGSROLL,
             assumed_by=iam.WebIdentityPrincipal(
                 leverantor.open_id_connect_provider_arn,
                 conditions={

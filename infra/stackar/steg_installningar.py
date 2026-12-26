@@ -10,6 +10,9 @@ from dataclasses import dataclass
 
 # Larmämnet i DriftStack har ett fast namn, så att stegens stackar kan bygga ARN:et (T077).
 LARMAMNE = "djpiggvar-larm"
+# OIDC-rollen i DriftStack har ett fast namn, så att varje sajtstack kan ge den rätten i sin
+# egen KeyValueStore utan att DriftStack importerar något från sajtstackarna (research R21).
+DRIFTSATTNINGSROLL = "djpiggvar-github-driftsattning"
 SES_SIMULATORN = "*@simulator.amazonses.com"
 # Teststegets DJ-mejl går till simulatorn, inte till DJ Piggvars grupp (T268, research R29).
 DJ_MOTTAGARE_I_TEST = "success@simulator.amazonses.com"

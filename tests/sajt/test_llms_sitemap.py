@@ -39,8 +39,10 @@ ALLA_ADRESSER = [
     "/vanliga-fragor/",
     "/kontakt/",
     "/integritet/",
+    "/dj/stig/",
 ]
-"""Sidorna i contracts/sajt.md utom DJ-sidorna, som hör till US4 (research R54 punkt 1)."""
+"""Sidorna i contracts/sajt.md (research R54 punkt 1) och DJ-sidan för DJ:n i ögonblicksbilden
+(US4-4, FR-021, FR-052)."""
 AVSNITT = ["## Priser (inkl. 25 % moms)", "## Serviceområde och resa", "## Sidor"]
 """Rubrikerna i formatet i contracts/sajt.md. DJ:arna hör till US4."""
 SERVICEOMRADET = ["Linköping", "Östergötland", "Göteborgsregionen"]

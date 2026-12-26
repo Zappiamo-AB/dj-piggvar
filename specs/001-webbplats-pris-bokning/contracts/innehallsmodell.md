@@ -24,6 +24,8 @@ Bilden måste vara minst 1 200 px bred, annars ges en **varning**.
 | `tjanst` | lista | `instagram`, `facebook`, `tiktok`, `youtube`, `soundcloud`, `mixcloud`, `spotify`, `annan` |
 | `url` | URL | `https`. Värden ska matcha tjänsten utom för `annan` (**fel**) |
 
+Adressen matchar tjänsten när värdnamnet är tjänstens domän eller en underdomän till den: `instagram.com`, `facebook.com`, `tiktok.com`, `youtube.com` eller `youtu.be`, `soundcloud.com`, `mixcloud.com` och `spotify.com` (till exempel `open.spotify.com`). För `annan` räcker `https` och ett värdnamn. En okänd tjänst är fel. Kontrollen gäller också verksamhetens länkar i `installningar` (PR #209, agentgranskningen).
+
 Begränsningar för texterna nedan anges i tecken.
 
 ## Dokumenttyper
@@ -125,6 +127,7 @@ ger det **fel**, så att ingen platshållare publiceras som rå text (T340).
 | `sociala_lankar` | lista av social länk | Valfritt |
 | `mixar` | lista av mix | Högst 6 |
 | `ordning` | heltal | Ordning på Om oss |
+| `uppdaterad` | datum | `_updatedAt` i Sanity, `uppdaterad` i ögonblicksbilden. DJ-sidans "Senast uppdaterad", `dateModified` och `<lastmod>` (FR-052) |
 
 Fält för pris, tillgänglighet eller bokning av en enskild DJ finns inte (FR-035).
 

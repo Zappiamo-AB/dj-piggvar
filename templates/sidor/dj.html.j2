@@ -1,0 +1,42 @@
+{% extends "bas.html.j2" %}
+{% block innehall %}
+{#- En DJ-sida (designsystemets DJProfile, contracts/sajt.md). Ingen tillgänglighet, inget pris
+    och ingen boka-knapp för DJ:n (FR-035), bara den allmänna länken till Pris och boka. -#}
+<section class="dp-profile sajt-profil">
+  <div class="dp-profile__media">
+    {% set storlek = "(max-width: 45rem) 100vw, 40vw" %}
+    {% include "delar/dj_foto.html.j2" %}
+  </div>
+  <div class="dp-profile__body">
+    {% if dj.spelar_sedan %}<span class="dp-profile__since">{{ t("dj.sedan", ar=dj.spelar_sedan) }}</span>{% endif %}
+    <h1 class="dp-profile__name">{{ dj.namn }}</h1>
+    <p class="dp-profile__lead">{{ dj.kort_presentation.sv }}</p>
+    {% if dj.genrer or dj.eventtyper %}
+    <dl class="dp-profile__facts">
+      {% if dj.genrer %}
+      <dt>{{ t("dj.genrer") }}</dt>
+      <dd>{% for genre in dj.genrer %}<span class="dp-tag">{{ genre }}</span>{% endfor %}</dd>
+      {% endif %}
+      {% if dj.eventtyper %}
+      <dt>{{ t("dj.eventtyper") }}</dt>
+      <dd>{% for eventtyp in dj.eventtyper %}<span class="dp-tag">{{ t("eventtyper." ~ eventtyp) }}</span>{% endfor %}</dd>
+      {% endif %}
+    </dl>
+    {% endif %}
+    {% if dj.sociala_lankar %}
+    <ul class="dp-links" aria-label="{{ t('dj.sociala_lankar', namn=dj.namn) }}">
+      {% for lank in dj.sociala_lankar %}<li><a href="{{ lank.url }}">{{ t("tjanster." ~ lank.tjanst) }}</a></li>{% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+</section>
+
+<section class="sajt-sektion">
+  {{ dj.presentation.sv | rik_text | safe }}
+</section>
+
+<section class="sajt-sektion">
+  <p>{{ t("dj.pris_och_boka") }}</p>
+  <a class="dp-btn dp-btn--primary" href="/pris-och-boka/">{{ t("navigation.knapp") }}</a>
+</section>
+{% endblock %}

@@ -1,0 +1,13 @@
+{#- DJ:ns foto i 4:3, eller vinylplatshållaren när foto saknas (designsystemets DJCard och
+    DJProfile). `dj` är en DjProfil och `storlek` bildens bredd i layouten (sizes). -#}
+{% if dj.foto %}
+{% set kallor = bildkallor(dj.foto.fil, (4, 3)) %}
+<picture>
+  {% for typ in ("avif", "webp") if typ in kallor.srcset %}
+  <source type="image/{{ typ }}" srcset="{{ kallor.srcset[typ] }}" sizes="{{ storlek }}">
+  {% endfor %}
+  <img src="{{ kallor.src }}" srcset="{{ kallor.srcset['jpg'] }}" sizes="{{ storlek }}" alt="{{ dj.foto.alt.sv }}" width="{{ kallor.bredd }}" height="{{ kallor.hojd }}" loading="lazy" decoding="async">
+</picture>
+{% else %}
+<div class="dp-vinyl"><span></span></div>
+{% endif %}

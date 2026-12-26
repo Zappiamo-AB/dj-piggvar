@@ -79,6 +79,18 @@ class Tjanst:
 
 
 @dataclass(frozen=True)
+class Person:
+    """En DJ som `Person` (research R12): på DJ-sidan i `ProfilePage` och på Om oss i
+    `AboutPage`. `image` kommer med bildhanteringen för CMS:et (T111)."""
+
+    namn: str
+    beskrivning: str
+    url: str
+    genrer: tuple[str, ...] = ()
+    sociala_lankar: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class FragaOchSvar:
     """En vanlig fråga med svaret färdigt att visa, med priserna ifyllda."""
 
@@ -143,6 +155,22 @@ def tjanst(uppgifter: Tjanst, bas_url: str) -> Objekt:
         objekt["areaServed"] = _omrade(uppgifter.omrade)
     if uppgifter.priser:
         objekt["offers"] = [_erbjudande(pris) for pris in uppgifter.priser]
+    return objekt
+
+
+def person(uppgifter: Person, bas_url: str) -> Objekt:
+    """`Person` med genrerna som `knowsAbout`, de sociala länkarna som `sameAs` och
+    verksamheten som `worksFor` (research R12)."""
+    objekt: Objekt = {
+        "@type": "Person",
+        "name": uppgifter.namn,
+        "description": uppgifter.beskrivning,
+        "url": uppgifter.url,
+        "knowsAbout": list(uppgifter.genrer),
+        "worksFor": {"@id": bas_url + VERKSAMHETENS_ID},
+    }
+    if uppgifter.sociala_lankar:
+        objekt["sameAs"] = list(uppgifter.sociala_lankar)
     return objekt
 
 

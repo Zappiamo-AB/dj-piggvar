@@ -8,6 +8,19 @@ bort lägger bygget in `/dj/<slug>/ → /om-oss/` (301) i en **CloudFront KeyVal
 CloudFront Function som redan skriver om URL:er läser den. Bygget jämför med föregående
 driftsättnings sitemap (sparad i S3) för att hitta borttagna sidor.
 
+**Ändring 2026-12-26 (ägarens beslut, PR A för US4, T113)**:
+
+1. **Föregående sitemap hämtas över HTTP**, inte ur S3. `deploy.yml` hämtar redan den driftsatta
+   sitemapen till `build/driftsatt-sitemap.xml` före synken, för IndexNow (R57 punkt 1).
+   Omdirigeringarna jämförs mot samma fil, och hämtningen görs också för teststeget. Det blir
+   ingen egen adapter för S3.
+2. **Omdirigeringar läggs bara till.** Jämförelsen hittar bara slugar som försvann sedan
+   föregående driftsättning, så en omdirigering i KeyValueStore tas inte bort vid nästa
+   driftsättning. Den tas bara bort när en DJ publiceras igen med samma slug, eftersom sidan då
+   finns igen.
+3. **CI-rollen får rätten att skriva i KeyValueStore** redan i T113, begränsad till sajtens
+   store. Resten av T116 är kvar i sin uppgift.
+
 **Motivering**: US4-7. KeyValueStore kan ändras utan att funktionen driftsätts om, och läsningar
 ingår i funktionens pris.
 

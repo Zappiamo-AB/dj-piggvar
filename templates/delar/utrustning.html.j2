@@ -13,7 +13,7 @@
           {% for typ in ("avif", "webp") if typ in kallor.srcset %}
           <source type="image/{{ typ }}" srcset="{{ kallor.srcset[typ] }}" sizes="20rem">
           {% endfor %}
-          <img src="{{ kallor.src }}" srcset="{{ kallor.srcset['jpg'] }}" sizes="20rem" alt="{{ kort.foto.alt.sv }}" width="{{ kallor.bredd }}" height="{{ kallor.hojd }}" loading="lazy" decoding="async">
+          <img src="{{ kallor.src }}" srcset="{{ kallor.srcset['jpg'] }}" sizes="20rem" alt="{{ kort.foto.alt }}" width="{{ kallor.bredd }}" height="{{ kallor.hojd }}" loading="lazy" decoding="async">
         </picture>
         {% else %}
         <div class="dp-vinyl"><span></span></div>

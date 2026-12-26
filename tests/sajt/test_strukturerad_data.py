@@ -48,6 +48,9 @@ PRIS_OCH_BOKA = "/pris-och-boka/"
 KONTAKT = "/kontakt/"
 UTRUSTNING = "/utrustning/"
 """Sidan Utrustning (spec revision 16, research R55)."""
+DJ_SIDAN = "/dj/stig/"
+"""DJ-sidan för DJ:n i ögonblicksbilden (US4-4, FR-021: varje sida, även sidor som skapas i
+redigeringsverktyget, har relevant strukturerad data)."""
 UTOM_START = [
     PRIS_OCH_BOKA,
     *EVENTTYPSIDOR.values(),
@@ -58,9 +61,10 @@ UTOM_START = [
     "/vanliga-fragor/",
     KONTAKT,
     "/integritet/",
+    DJ_SIDAN,
 ]
 ALLA_ADRESSER = [START, *UTOM_START]
-"""Sidorna i contracts/sajt.md utom DJ-sidorna, som hör till US4 (research R54 punkt 1)."""
+"""Sidorna i contracts/sajt.md (research R54 punkt 1), med DJ-sidan för DJ:n i ögonblicksbilden."""
 
 KRAVDA_EGENSKAPER = {
     "EntertainmentBusiness": (

@@ -4,5 +4,29 @@
 
 {% include "delar/sektioner.html.j2" %}
 
+{#- Ett DJCard per DJ i den ordning redigerarna har valt, med länk till DJ-sidan
+    (contracts/sajt.md). Version 1 av kortet: ingen statusbricka, inget pris och ingen boka-knapp. -#}
+{% if djar %}
+<section class="sajt-djar" aria-labelledby="djar">
+  <h2 class="h2" id="djar">{{ t("om_oss.djar_rubrik") }}</h2>
+  <div class="sajt-djar__kort">
+    {% for dj in djar %}
+    <article class="dp-card dp-dj">
+      <div class="dp-dj__media">
+        {% set storlek = "(max-width: 45rem) 100vw, 20rem" %}
+        {% include "delar/dj_foto.html.j2" %}
+      </div>
+      <div class="dp-dj__body">
+        <h3 class="dp-dj__name">{{ dj.namn }}</h3>
+        <p class="dp-dj__bio">{{ dj.kort_presentation.sv }}</p>
+        {% if dj.genrer %}<div class="dp-dj__tags">{% for genre in dj.genrer[:3] %}<span class="dp-tag">{{ genre }}</span>{% endfor %}</div>{% endif %}
+        <div class="dp-dj__foot"><a class="dp-btn dp-btn--secondary" href="/dj/{{ dj.slug }}/">{{ t("om_oss.las_mer", namn=dj.namn) }}</a></div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
 {% include "delar/fakta.html.j2" %}
 {% endblock %}

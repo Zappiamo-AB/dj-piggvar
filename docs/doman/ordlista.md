@@ -13,6 +13,8 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | Extra timme | `extra_timmar` | Prissättning | Begrepp | Varje timme utöver de som ingår i grundpaketet |
 | Tillval | `Tillval` | Prissättning | Värdeobjekt | Utrustning som kunden kan välja till, med eller utan fast pris |
 | Tillvalstext | `Tillvalstext` | Innehåll | Värdeobjekt | Beskrivning och valfritt foto för ett tillval, redigeras i CMS:et (`tillval_text`, FR-050). Priset finns aldrig där |
+| Tillvalsbeskrivning | `Tillvalsbeskrivning` | Webbplats | Värdeobjekt | Webbplatsens kopia av en tillvalstext: texten och det valfria fotot, färdiga att visa i kalkylatorn. Finns så att API:t, som renderar samma sida, aldrig importerar Innehåll (FR-031) |
+| Foto | `Foto` | Webbplats | Värdeobjekt | Ett foto färdigt att visa: bildens namn utan storlek och ändelse, och alternativtexten |
 | Kräver | `kraver` | Prissättning | Regel | Att ett tillval bara kan väljas tillsammans med ett annat (baslåda kräver toppar) |
 | Utlöser frakt | `utloser_frakt` | Prissättning | Regel | Att ett tillval räknas som utrustning som ger fraktkostnad till Göteborgsregionen |
 | Resezon | `Zon` | Prissättning | Värdeobjekt | Ett område med samma resekostnad: Linköping, Östergötland, Göteborgsregionen, Övriga Sverige. En eventtyp med egna regler har egna zoner, för klubb också Göteborg och Mölndal (FR-060). Heter "Prisområde" i DJ-mejlet, som kunden läser (US2-14) |
@@ -78,6 +80,9 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | IndexNow-nyckel | `indexnow_nyckel` | Webbplats | Värde | Den offentliga nyckeln som visar för IndexNow att anmälan kommer från sajten. Står i `config/indexnow.toml` och publiceras som `/<nyckel>.txt` (FR-053, research R57 punkt 2) |
 | Ändrade adresser | `andrade_adresser` | Webbplats | Begrepp | Sidorna som är nya eller har ett annat `<lastmod>` än i den driftsatta sitemapen. De skickas till IndexNow efter driftsättningen (FR-053, research R57 punkt 1) |
 | DJ-profil | `DjProfil` | Innehåll | Värdeobjekt | En DJ:s presentation. Kan inte bokas för sig |
+| DJ-sida | `dj` | Webbplats | Sida | Sidan för en DJ, `/dj/<slug>/`, med DJ-profilen som `ProfilePage` och `Person`. Saknar pris och boka-knapp (FR-034, FR-035) |
+| Slug | `slug` | Innehåll | Värde | Den del av adressen som pekar ut en DJ-sida, skapad från namnet med bara `a-z`, `0-9` och `-`. Ska inte ändras efter publicering (research R21) |
+| Omdirigering | `omdirigeringar` | Webbplats | Begrepp | En adress till en DJ-sida som har försvunnit sedan föregående driftsättning leds till Om oss med 301. Omdirigeringarna ligger i en CloudFront KeyValueStore och läggs bara till (US4-7, research R21) |
 | Mix | `Mix` | Innehåll | Värdeobjekt | En mix eller spellista hos en musiktjänst |
 | Omdöme | `Omdome` | Innehåll | Värdeobjekt | Ett verkligt omdöme med källa, datum och kundens godkännande |
 | Fråga | `Fraga` | Innehåll | Värdeobjekt | En vanlig fråga med svar och ämne |
