@@ -2,6 +2,11 @@
 
 Fälten och gränserna står i contracts/innehallsmodell.md, avsnittet `dj`. Mixarna hör till US5
 och prövas inte här. Ett fel nämner DJ:ns namn och fältets svenska etikett (FR-029).
+
+Social länk (contracts/innehallsmodell.md, *Gemensamt*): `tjanst` är en av åtta tjänster och
+`url` är `https` och matchar tjänsten utom för `annan`, annars **fel**. Adressen matchar
+tjänsten när värdnamnet är tjänstens domän eller en underdomän till den, till exempel
+`instagram.com` och `www.instagram.com` för `instagram` och `open.spotify.com` för `spotify`.
 """
 
 import json
@@ -11,7 +16,7 @@ from typing import Any
 
 import pytest
 
-from djpiggvar.innehall import DjProfil, FelIInnehall, las_ogonblicksbild
+from djpiggvar.innehall import DjProfil, FelIInnehall, SocialLank, las_ogonblicksbild
 
 DATA = Path(__file__).resolve().parents[1] / "data" / "innehall"
 STIG = "DJ Stig"
@@ -151,3 +156,61 @@ def test_tva_djar_far_inte_ha_samma_slug(tmp_path: Path) -> None:
 @pytest.mark.parametrize("genrer", [[f"Genre {n}" for n in range(10)], ["x" * 30]])
 def test_tio_genrer_med_30_tecken_ar_tillatet(tmp_path: Path, genrer: list[str]) -> None:
     assert len(_las_en(tmp_path, genrer=genrer).genrer) == len(genrer)
+
+
+# --- Social länk (contracts/innehallsmodell.md, *Gemensamt*) -----------------------------------
+
+GILTIGA_LANKAR = [
+    ("instagram", "https://www.instagram.com/djpiggvar"),
+    ("instagram", "https://instagram.com/djpiggvar"),
+    ("facebook", "https://www.facebook.com/djpiggvar"),
+    ("tiktok", "https://www.tiktok.com/@djpiggvar"),
+    ("youtube", "https://www.youtube.com/@djpiggvar"),
+    ("youtube", "https://youtu.be/abc123"),
+    ("soundcloud", "https://soundcloud.com/djpiggvar"),
+    ("mixcloud", "https://www.mixcloud.com/djpiggvar/"),
+    ("spotify", "https://open.spotify.com/user/djpiggvar"),
+    ("annan", "https://example.com/x"),
+    ("annan", "https://djpiggvar.zappiamo.se/om-oss/"),
+]
+"""Värdnamnet är tjänstens domän eller en underdomän till den. YouTube har också `youtu.be`."""
+
+FELAKTIGA_LANKAR = [
+    pytest.param("instagram", "javascript:alert(1)", id="javascript"),
+    pytest.param("annan", "javascript:alert(1)", id="annan_javascript"),
+    pytest.param("soundcloud", "http://soundcloud.com/djpiggvar", id="http"),
+    pytest.param("annan", "http://example.com/x", id="annan_http"),
+    pytest.param("myspace", "https://myspace.com/djpiggvar", id="okand_tjanst"),
+    pytest.param("instagram", "https://example.com/x", id="fel_tjanst"),
+    pytest.param("spotify", "https://soundcloud.com/djpiggvar", id="annan_tjansts_adress"),
+    pytest.param("instagram", "https://instagram.com.example.com/x", id="domanen_som_prefix"),
+    pytest.param("instagram", "https://fakeinstagram.com/x", id="domanen_som_suffix"),
+    pytest.param("annan", "https://", id="utan_vardnamn"),
+]
+
+
+@pytest.mark.parametrize(("tjanst", "url"), GILTIGA_LANKAR)
+def test_social_lank_som_matchar_tjansten_ar_tillaten(tjanst: str, url: str) -> None:
+    assert SocialLank(tjanst=tjanst, url=url).url == url
+
+
+@pytest.mark.parametrize(("tjanst", "url"), FELAKTIGA_LANKAR)
+def test_felaktig_social_lank_ar_fel(tjanst: str, url: str) -> None:
+    with pytest.raises(FelIInnehall):
+        SocialLank(tjanst=tjanst, url=url)
+
+
+@pytest.mark.parametrize(("tjanst", "url"), FELAKTIGA_LANKAR)
+def test_djns_felaktiga_sociala_lank_ger_fel_med_namnet_eller_faltet(
+    tmp_path: Path, tjanst: str, url: str
+) -> None:
+    """Felet nämner DJ:n eller fältet, så att redigeraren hittar det (FR-029)."""
+    with pytest.raises(FelIInnehall, match=f"{STIG}|[Ss]ocial"):
+        _las_en(tmp_path, sociala_lankar=[{"tjanst": tjanst, "url": url}])
+
+
+@pytest.mark.parametrize(("tjanst", "url"), GILTIGA_LANKAR)
+def test_djns_giltiga_sociala_lank_lases(tmp_path: Path, tjanst: str, url: str) -> None:
+    dj = _las_en(tmp_path, sociala_lankar=[{"tjanst": tjanst, "url": url}])
+
+    assert [(lank.tjanst, lank.url) for lank in dj.sociala_lankar] == [(tjanst, url)]
