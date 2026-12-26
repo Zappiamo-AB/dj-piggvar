@@ -132,11 +132,13 @@ class SiteStack(Stack):
         """OIDC-rollen får läsa och skriva i den här stegets store, och bara i den (R21 punkt 3).
 
         Policyn ligger här och inte i DriftStack, så att DriftStack inte importerar storens ARN
-        från en sajtstack som driftsätts först efter den.
+        från en sajtstack som driftsätts först efter den. Namnet har stackens namn, eftersom
+        teststegets och produktionens policyer sitter på samma roll (T373).
         """
         iam.Policy(
             self,
             "DriftsattningensOmdirigeringar",
+            policy_name=f"{self.stack_name}-omdirigeringar",
             roles=[iam.Role.from_role_name(self, "Driftsattningsroll", DRIFTSATTNINGSROLL)],
             statements=[
                 iam.PolicyStatement(
