@@ -134,6 +134,16 @@ def test_utan_foregaende_sitemap_laggs_ingen_omdirigering_till(filer: Filer) -> 
     assert andring == {"Puts": [], "Deletes": []}
 
 
+def test_utan_foregaende_sitemap_skrivs_en_varning(
+    filer: Filer, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """En omdirigering som missas nu missas för gott, så loggen får en varning som när den
+    föregående sitemapen inte går att tolka."""
+    _kor(filer, foregaende=None, ny=_sitemap("/", STIG), befintliga=_nycklar())
+
+    assert "::warning::" in capsys.readouterr().out
+
+
 def test_utan_foregaende_sitemap_tas_en_aterpublicerad_omdirigering_bort(filer: Filer) -> None:
     andring = _kor(filer, foregaende=None, ny=_sitemap("/", TURE), befintliga=_nycklar(TURE))
 

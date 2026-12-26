@@ -1,19 +1,27 @@
 """Omdirigeringarna i CloudFront för DJ-sidor som har försvunnit (T113, US4-7, research R21).
 
 Varje steg har en CloudFront KeyValueStore som funktionen "Omskrivning" läser. En adress som
-finns som nyckel i storen besvaras med 301 till `/om-oss/`. OIDC-rollen får skriva i stegens
-store och inget annat i KeyValueStore (research R21, ändringen 2026-12-26 punkt 3).
+finns som nyckel i storen besvaras med 301 till `/om-oss/`. Varje sajtstack ger själv CI-rollen
+rätten att läsa och skriva i sin egen store och inget annat i KeyValueStore (research R21,
+ändringen 2026-12-26 punkt 3). Driftstacken nämner inte storen, eftersom den driftsätts före
+sajtstackarna och en export från dem då inte finns vid den första driftsättningen.
 """
 
 import json
+import re
 from typing import Any
 
 import pytest
 from aws_cdk.assertions import Template
 
 SAJTER = ["site", "test_site"]
-STACKARNA = ["DjPiggvarSite", "DjPiggvarTestSite"]
 KVS_ATGARD = "cloudfront-keyvaluestore:"
+KVS_ATGARDER = {
+    "cloudfront-keyvaluestore:DescribeKeyValueStore",
+    "cloudfront-keyvaluestore:ListKeys",
+    "cloudfront-keyvaluestore:UpdateKeys",
+}
+CI_ROLLEN = "djpiggvar-github-driftsattning"
 
 
 def _resurser(mall: Template, typ: str) -> dict[str, dict[str, Any]]:
@@ -40,23 +48,33 @@ def _som_lista(varde: Any) -> list[Any]:
     return varde if isinstance(varde, list) else [varde]
 
 
-def _rollens_kvs_satser(mall: Template) -> list[dict[str, Any]]:
-    """Satserna i driftstackens policyer med åtgärder i KeyValueStore."""
-    satser = [
-        sats
-        for policy in _resurser(mall, "AWS::IAM::Policy").values()
-        for sats in policy["Properties"]["PolicyDocument"]["Statement"]
-    ]
-    return [s for s in satser if any(a.startswith(KVS_ATGARD) for a in _som_lista(s["Action"]))]
+def _ar_kvs_sats(sats: dict[str, Any]) -> bool:
+    return any(atgard.startswith(KVS_ATGARD) for atgard in _som_lista(sats["Action"]))
 
 
-def _importerar_fran(resurs: Any, stack: str) -> bool:
-    """Resursen bygger på ett värde som exporteras från stacken, till exempel storens ARN."""
-    return f'"Fn::ImportValue": "{stack}:' in json.dumps(resurs)
+def _kvs_satser(policy: dict[str, Any]) -> list[dict[str, Any]]:
+    """Satserna i policyn med åtgärder i KeyValueStore."""
+    return [s for s in policy["Properties"]["PolicyDocument"]["Statement"] if _ar_kvs_sats(s)]
 
 
-def _fran_ett_steg(resurs: Any) -> bool:
-    return any(_importerar_fran(resurs, stack) for stack in STACKARNA)
+def _kvs_policyn(mall: Template) -> dict[str, Any]:
+    """Den enda policyn i sajtstacken med åtgärder i KeyValueStore."""
+    policyer = _resurser(mall, "AWS::IAM::Policy").values()
+    (policy,) = [policy for policy in policyer if _kvs_satser(policy)]
+    return policy
+
+
+def _atgarderna(satser: list[dict[str, Any]]) -> set[str]:
+    return {atgard for sats in satser for atgard in _som_lista(sats["Action"])}
+
+
+def _resurserna(satser: list[dict[str, Any]]) -> list[Any]:
+    return [resurs for sats in satser for resurs in _som_lista(sats["Resource"])]
+
+
+def _importer_om_omdirigeringar(mall: Template) -> list[str]:
+    """Värdena som mallen importerar från en annan stack och som rör omdirigeringarna."""
+    return re.findall(r'"Fn::ImportValue": "[^"]*Omdirigeringar[^"]*"', json.dumps(mall.to_json()))
 
 
 @pytest.mark.parametrize("sajt", SAJTER)
@@ -84,22 +102,39 @@ def test_us4_s7_omskrivningen_svarar_301_till_om_oss(
     assert "/om-oss/" in kod
 
 
-@pytest.mark.parametrize("stack", STACKARNA)
-def test_oidc_rollen_far_skriva_i_stegets_keyvaluestore(
-    mallar: dict[str, Template], stack: str
+@pytest.mark.parametrize("sajt", SAJTER)
+def test_ci_rollen_far_lasa_och_skriva_i_stegets_keyvaluestore(
+    mallar: dict[str, Template], sajt: str
 ) -> None:
-    satser = _rollens_kvs_satser(mallar["drift"])
-    resurser = [resurs for sats in satser for resurs in _som_lista(sats["Resource"])]
+    satser = _kvs_satser(_kvs_policyn(mallar[sajt]))
 
-    assert [resurs for resurs in resurser if _importerar_fran(resurs, stack)] != []
+    assert _atgarderna(satser) == KVS_ATGARDER
 
 
-def test_oidc_rollen_far_bara_skriva_i_stegens_keyvaluestore(
-    mallar: dict[str, Template],
+@pytest.mark.parametrize("sajt", SAJTER)
+def test_ci_rollen_far_bara_skriva_i_stegets_egen_keyvaluestore(
+    mallar: dict[str, Template], sajt: str
 ) -> None:
-    """Ingen sats med åtgärder i KeyValueStore gäller alla resurser (`*`)."""
-    satser = _rollens_kvs_satser(mallar["drift"])
-    resurser = [resurs for sats in satser for resurs in _som_lista(sats["Resource"])]
+    """Research R21, ändringen 2026-12-26 punkt 3: rätten gäller bara stegets store."""
+    mall = mallar[sajt]
+    satser = _kvs_satser(_kvs_policyn(mall))
 
-    assert satser != [], "OIDC-rollen har ingen rätt i KeyValueStore"
-    assert [resurs for resurs in resurser if not _fran_ett_steg(resurs)] == []
+    assert _resurserna(satser) == [{"Fn::GetAtt": [_storens_id(mall), "Arn"]}]
+
+
+@pytest.mark.parametrize("sajt", SAJTER)
+def test_ratten_i_keyvaluestore_ar_kopplad_till_ci_rollen(
+    mallar: dict[str, Template], sajt: str
+) -> None:
+    roller = _kvs_policyn(mallar[sajt])["Properties"]["Roles"]
+
+    assert roller == [CI_ROLLEN]
+
+
+def test_driften_ger_ingen_ratt_i_keyvaluestore(mallar: dict[str, Template]) -> None:
+    """Sajtstacken ger själv rätten, så att driften inte beror på att sajten finns först."""
+    assert KVS_ATGARD not in json.dumps(mallar["drift"].to_json())
+
+
+def test_driften_importerar_inget_om_omdirigeringarna(mallar: dict[str, Template]) -> None:
+    assert _importer_om_omdirigeringar(mallar["drift"]) == []
