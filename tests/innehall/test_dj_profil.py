@@ -53,7 +53,14 @@ def test_us4_s4_djns_profil_lases_ur_ogonblicksbilden() -> None:
 def test_us4_s4_eventtyper_och_genrer_lases_i_ordning() -> None:
     dj = _stig()
 
-    assert dj.eventtyper == ("student", "klubb", "privatfest")
+    assert dj.eventtyper == (
+        "brollop",
+        "foretagsfest",
+        "fodelsedag",
+        "student",
+        "klubb",
+        "privatfest",
+    )
     assert dj.genrer == ("Open format", "Klassisk house", "Pop", "Partydängor")
 
 
