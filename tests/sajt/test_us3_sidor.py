@@ -4,6 +4,7 @@ FR-022 och FR-052, contracts/sajt.md)."""
 
 import html
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -14,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from sajtkatalog import las_foretaget
 
 from djpiggvar.gemensamt.adaptrar.mallar import datum
 from djpiggvar.ingangar.bygg import Skripten, kor_bygget
@@ -40,8 +42,12 @@ PLATSHALLARE = re.compile(r"\{(?:pris|kontakt|foretag):[^}]*\}")
 LIKNAR_PLATSHALLARE = re.compile(r"\{\s*(?:pris|kontakt|foretag)\s*[:.]", re.IGNORECASE)
 SVARSTID = "oftast inom 1–3 dagar"
 """FR-049, med `{kontakt:svarstid}` ifylld från `kontakt.svarstid` i content/sv/ui.toml."""
-F_SKATT = "DJ Piggvar drivs av Exempelbolaget AB, som är godkänt för F-skatt."
-"""`{foretag:f_skatt}` ifylld med varumärket och bolagsnamnet i tests/data/foretag.toml
+FORETAGET = las_foretaget(os.environ)
+"""Företagsuppgifterna i filen som sajten byggdes med (`sajtkatalog.py`, ägarens beslut
+2026-12-27)."""
+DRIVS_AV = f"{FORETAGET['varumarke']} drivs av {FORETAGET['bolagsnamn']}"
+F_SKATT = f"{DRIVS_AV}, som är godkänt för F-skatt."
+"""`{foretag:f_skatt}` ifylld med varumärket och bolagsnamnet i företagsuppgifterna
 (contracts/innehallsmodell.md, ägarens beslut 2026-12-22)."""
 
 
@@ -370,44 +376,45 @@ ALLA_ADRESSER = [
 ]
 """Sidorna i contracts/sajt.md utom DJ-sidorna, som hör till US4 (research R54 punkt 1)."""
 
-BOLAGET = "Exempelbolaget AB"
-ORGANISATIONSNUMMER = "556677-8899"
-EPOST = "djpiggvar@exempel.se"
+BOLAGET = FORETAGET["bolagsnamn"]
+ORGANISATIONSNUMMER = FORETAGET["organisationsnummer"]
+EPOST = FORETAGET["epost"]
+TELEFON = [FORETAGET["telefon"]] if "telefon" in FORETAGET else []
 FORETAGSUPPGIFTER = [
     "Företagsuppgifter",
     BOLAGET,
-    "DJ Piggvar är ett varumärke hos Exempelbolaget AB",
+    f"{FORETAGET['varumarke']} är ett varumärke hos {BOLAGET}",
     ORGANISATIONSNUMMER,
-    "SE556677889901",
+    FORETAGET["momsregistreringsnummer"],
     "godkänt för F-skatt",
-    "Exempelgatan 1",
-    "582 22",
+    FORETAGET["postadress"]["gata"],
+    FORETAGET["postadress"]["postnummer"],
     EPOST,
-    "013-00 00 00",
-    "faktura@exempel.se",
+    *TELEFON,
+    FORETAGET["faktura_epost"],
 ]
-"""Kontakts avsnitt "Företagsuppgifter" med uppgifterna i FR-042 ur tests/data/foretag.toml.
+"""Kontakts avsnitt "Företagsuppgifter" med uppgifterna i FR-042 ur företagsuppgifterna.
 Varumärket med meningen `mejl.sidfot_varumarke` i content/sv/ui.toml, eftersom uppgifterna
-visas likadant överallt (FR-044). Telefonen visas eftersom testdatan har ett nummer
-(contracts/sajt.md: "telefon (om det finns)"). Ingen fakturaadress, eftersom testdatan
-inte har någon som skiljer sig från postadressen."""
+visas likadant överallt (FR-044). Telefonen visas bara när filen har ett nummer
+(contracts/sajt.md: "telefon (om det finns)"). Ingen fakturaadress, eftersom varken testdatan
+eller config/foretag.toml har någon som skiljer sig från postadressen."""
+PERSONUPPGIFTSBITRADEN = [
+    uppgift
+    for bitrade in FORETAGET["personuppgiftsbitraden"]
+    for uppgift in (bitrade["namn"], bitrade["syfte"], bitrade["land"])
+]
 UPPGIFTER_PA_INTEGRITET = [
     "personuppgiftsansvarig",
     BOLAGET,
     EPOST,
     "rättslig grund",
-    "Amazon Web Services",
-    "Drift av sajten, lagring av förfrågningar och utskick av mejl",
-    "Sverige (eu-north-1)",
-    "Sanity",
-    "Redigeringsverktyg för DJ:arnas presentationer och omdömen",
-    "Belgien (EU)",
+    *PERSONUPPGIFTSBITRADEN,
     "12 månader",
     "raderas automatiskt inom några dagar",
     "Integritetsskyddsmyndigheten",
 ]
 """FR-043 och contracts/sajt.md (*Kontakt och Integritet*): den personuppgiftsansvarige med
-kontaktuppgifter, den rättsliga grunden, personuppgiftsbiträdena i tests/data/foretag.toml,
+kontaktuppgifter, den rättsliga grunden, personuppgiftsbiträdena i företagsuppgifterna,
 lagringstiderna (förfrågningar 12 månader efter eventet, IP-hashar raderas automatiskt inom
 några dagar) och rätten att klaga hos IMY."""
 AMNEN_I_FR048 = ["bindande", "betalning", "avbokning", "ångerrätt", "ansvar"]
@@ -541,7 +548,7 @@ def test_us3_s5_sidfoten_namner_bolaget_och_lankar_till_kontakt(
     """FR-041, med texterna `sidfot.drivs_av` och `sidfot.organisationsnummer` i ui.toml."""
     sidfot = _sidfot(html_sidor[_fil(adress)])
 
-    assert "DJ Piggvar drivs av Exempelbolaget AB" in _lasbar_text(sidfot)
+    assert DRIVS_AV in _lasbar_text(sidfot)
     assert f"Org.nr {ORGANISATIONSNUMMER}" in _lasbar_text(sidfot)
     assert f'href="{KONTAKT}"' in sidfot
 

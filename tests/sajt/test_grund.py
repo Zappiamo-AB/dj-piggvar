@@ -1,10 +1,15 @@
 """Grundkrav på varje byggd sida (contracts/sajt.md, FR-021, FR-023, FR-040)."""
 
+import os
 import re
 from html.parser import HTMLParser
 from pathlib import Path
 
+from sajtkatalog import las_foretaget
+
 ROT = Path(__file__).resolve().parents[2]
+FORETAGET = las_foretaget(os.environ)
+"""Företagsuppgifterna i filen som sajten byggdes med (`sajtkatalog.py`)."""
 BAS_URL = "https://djpiggvar.zappiamo.se"
 
 
@@ -106,8 +111,8 @@ def test_mallarna_har_inga_hardkodade_stilvarden_fr023() -> None:
 
 def test_sidfoten_visar_bolaget_och_organisationsnumret_fr041(html_sidor: dict[str, str]) -> None:
     for namn, html in html_sidor.items():
-        assert "DJ Piggvar drivs av Exempelbolaget AB" in html, namn
-        assert "556677-8899" in html, namn
+        assert f"{FORETAGET['varumarke']} drivs av {FORETAGET['bolagsnamn']}" in html, namn
+        assert FORETAGET["organisationsnummer"] in html, namn
 
 
 def test_designsystemets_stilar_och_typsnitt_kopieras(dist: Path) -> None:

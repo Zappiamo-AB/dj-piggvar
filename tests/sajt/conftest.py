@@ -21,7 +21,7 @@ from djpiggvar.prissattning import (
 ROT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from sajtkatalog import byggd_katalog  # noqa: E402
+from sajtkatalog import byggd_katalog, foretagets_fil  # noqa: E402
 
 OMRADENAS_POSTNUMMER = {
     "linkoping-och-ostergotland": "59130",
@@ -47,7 +47,7 @@ def dist(tmp_path_factory: pytest.TempPathFactory) -> Path:
     kor_bygget(
         utkatalog=utkatalog,
         innehall_katalog=ROT / "tests" / "data" / "innehall",
-        foretag_fil=ROT / "tests" / "data" / "foretag.toml",
+        foretag_fil=foretagets_fil(os.environ),
         skripten=Skripten(kompilera_js=False),
     )
     return utkatalog
