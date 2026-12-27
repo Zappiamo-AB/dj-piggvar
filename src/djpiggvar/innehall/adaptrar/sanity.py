@@ -9,7 +9,8 @@ så att båda källorna har samma felregler. Bara `urllib` i standardbiblioteket
 Det som skiljer Sanitys form från ögonblicksbildens:
 
 - `_id` är sidans id, och `_updatedAt` blir `uppdaterad`, datumet i Sverige.
-- Rik text är block (Portable Text), som blir HTML. Sektionernas text blir ett stycke per block.
+- Rik text är block (Portable Text), som blir HTML. Sektionernas text blir ett stycke med hela
+  textens HTML, som de andra rika texterna.
 - En slug är `{current}`, en referens `{_ref}` och en bild `{asset: {_ref}, alt}`. Bildens
   `fil` är tills vidare tillgångens id, eftersom bilderna från Sanity kommer med T111.
 - Poster i listor har `_key`, som inte hör till innehållet.
@@ -25,7 +26,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from djpiggvar.innehall.adaptrar.dokumentkalla import Dokument, Dokumentkalla
-from djpiggvar.innehall.adaptrar.portabel_text import som_html, som_text
+from djpiggvar.innehall.adaptrar.portabel_text import som_html
 
 API_VERSION = "v2025-02-19"
 DATASET = "production"
@@ -47,15 +48,18 @@ def _rik_text(varde: dict[str, Any]) -> dict[str, str]:
 
 
 def _sektioner(sektioner: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Sektionerna med ett stycke per block i den svenska texten. Engelska visas inte än
-    (FR-024), och styckena har ingen engelsk text."""
+    """Sektionerna med den svenska texten som HTML i ett stycke. Engelska visas inte än
+    (FR-024), och stycket har ingen engelsk text."""
     return [
-        {
-            "rubrik": sektion.get("rubrik"),
-            "stycken": [{"sv": som_text(b)} for b in sektion.get("text", {}).get("sv", [])],
-        }
+        {"rubrik": sektion.get("rubrik"), "stycken": _sektionens_stycken(sektion)}
         for sektion in sektioner
     ]
+
+
+def _sektionens_stycken(sektion: dict[str, Any]) -> list[dict[str, str]]:
+    """Ett stycke med textens HTML, eller inga stycken när texten saknas."""
+    block = sektion.get("text", {}).get("sv", [])
+    return [{"sv": som_html(block)}] if block else []
 
 
 def _bild(bild: dict[str, Any]) -> dict[str, Any] | None:

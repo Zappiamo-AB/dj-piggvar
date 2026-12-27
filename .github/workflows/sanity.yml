@@ -5,6 +5,11 @@
 # Arbetsflödet är inte ett krav i grenskyddet, eftersom det har sökvägsfilter och hemligheter
 # (research R31 punkt 4). Ett fel syns i PR:en och i den nattliga körningen. Hemligheterna finns
 # i GitHub-miljön sanity-test, och en PR från en fork får dem inte.
+#
+# Jobbet med tokenen kör testkod från grenen, så det hoppar över körningar som
+# dj-piggvar-agent[bot] har startat (spec 002 research R34, Tillägg 2026-12-27). Appens ändringar
+# prövas i nattkörningen på main. Fallerar en natt- eller manuell körning öppnar jobbet larm en
+# issue med etiketten sanity-natt, eller kommenterar den som redan är öppen.
 name: Sanity
 
 on:
@@ -13,7 +18,10 @@ on:
       - "cms/**"
       - "src/djpiggvar/innehall/**"
       - "src/djpiggvar/webbplats/**"
+      - "src/djpiggvar/ingangar/**"
       - "templates/**"
+      - "scripts/ladda_testinnehall.py"
+      - "tests/data/innehall/**"
       - "tests/sanity/**"
       - ".github/workflows/sanity.yml"
   schedule:
@@ -31,6 +39,7 @@ concurrency:
 jobs:
   integration:
     name: Integrationstester mot testprojektet i Sanity
+    if: github.triggering_actor != 'dj-piggvar-agent[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 20  # yttre gräns om pytest hänger (T255)
     environment: sanity-test
@@ -65,3 +74,28 @@ jobs:
       # bygger sajten med --innehall sanity.
       - name: Integrationstester (T158)
         run: uv run pytest tests/sanity
+
+  # Larmet har bara GITHUB_TOKEN och kör ingen kod från grenen. issues: write ges här och inte
+  # i jobbet med tokenen till Sanity.
+  larm:
+    name: Larma om natt- eller manuell körning fallerar
+    needs: integration
+    if: failure() && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      KORNINGEN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Öppna eller kommentera issuen med etiketten sanity-natt
+        run: |
+          meddelande="Testerna mot testprojektet i Sanity fallerade: $KORNINGEN"
+          oppen=$(gh issue list --label sanity-natt --state open --limit 1 --json number --jq '.[0].number // empty')
+          if [ -n "$oppen" ]; then
+            gh issue comment "$oppen" --body "$meddelande"
+          else
+            gh issue create --label sanity-natt --title "Testerna mot Sanity fallerar" --body "$meddelande"
+          fi

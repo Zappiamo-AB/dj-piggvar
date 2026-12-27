@@ -13,7 +13,8 @@ inget datum. Bilderna laddas inte upp, eftersom bilderna från Sanity kommer med
 
 Rik text, som är HTML i ögonblicksbilden, blir block (Portable Text): ett block per stycke
 och per punkt i en punktlista, med fetstil och länkar som markeringar. Sektionernas stycken
-är vanlig text och blir ett block var. Bara standardbiblioteket (research R17).
+är också begränsad rik text, och blocken från alla stycken blir sektionens text. Bara
+standardbiblioteket (research R17).
 """
 
 import argparse
@@ -48,8 +49,9 @@ class _Blocktolk(HTMLParser):
     """Gör om begränsad rik text som HTML till block. Text utanför `<p>` och `<li>` blir ett
     eget stycke, som när webbplatsen visar en text utan stycken."""
 
-    def __init__(self) -> None:
+    def __init__(self, forsta_nyckel: int = 0) -> None:
         super().__init__(convert_charrefs=True)
+        self.forsta_nyckel = forsta_nyckel
         self.block: list[Dokument] = []
         self._blocket: Dokument | None = None
         self._markeringar: list[str] = []
@@ -78,7 +80,7 @@ class _Blocktolk(HTMLParser):
         spann.append({"_type": "span", "_key": nyckel, "text": data, "marks": markeringar})
 
     def _borja_block(self, *, listpunkt: bool) -> Dokument:
-        blocket = _block(f"b{len(self.block)}")
+        blocket = _block(f"b{self.forsta_nyckel + len(self.block)}")
         if listpunkt:
             blocket |= {"listItem": "bullet", "level": 1}
         self.block.append(blocket)
@@ -93,14 +95,14 @@ class _Blocktolk(HTMLParser):
         return nyckel
 
 
-def _block(nyckel: str, text: str | None = None) -> Dokument:
-    """Ett tomt stycke, eller ett stycke med texten som enda spann."""
-    spann = [] if text is None else [{"_type": "span", "_key": f"{nyckel}s0", "text": text}]
-    return {"_type": "block", "_key": nyckel, "style": "normal", "markDefs": [], "children": spann}
+def _block(nyckel: str) -> Dokument:
+    """Ett tomt stycke, som spannen läggs till i."""
+    return {"_type": "block", "_key": nyckel, "style": "normal", "markDefs": [], "children": []}
 
 
-def block_ur_html(html: str) -> list[Dokument]:
-    tolk = _Blocktolk()
+def block_ur_html(html: str, forsta_nyckel: int = 0) -> list[Dokument]:
+    """HTML:en som block, med nycklarna `b<forsta_nyckel>`, `b<forsta_nyckel + 1>` och så vidare."""
+    tolk = _Blocktolk(forsta_nyckel)
     tolk.feed(html)
     tolk.close()
     return tolk.block
@@ -116,10 +118,19 @@ def _sektioner(sektioner: list[Dokument]) -> list[Dokument]:
             "_type": "sektion",
             "_key": f"s{index}",
             "rubrik": sektion["rubrik"],
-            "text": {"sv": [_block(f"b{i}", s["sv"]) for i, s in enumerate(sektion["stycken"])]},
+            "text": {"sv": _sektionens_block(sektion["stycken"])},
         }
         for index, sektion in enumerate(sektioner)
     ]
+
+
+def _sektionens_block(stycken: list[dict[str, str]]) -> list[Dokument]:
+    """Blocken från alla stycken i följd. Varje stycke tolkas för sig, så att ett stycke med
+    ren text blir ett eget block, och nycklarna fortsätter där förra stycket slutade."""
+    block: list[Dokument] = []
+    for stycke in stycken:
+        block += block_ur_html(stycke["sv"], forsta_nyckel=len(block))
+    return block
 
 
 def _referenser(id_: list[str]) -> list[Dokument]:

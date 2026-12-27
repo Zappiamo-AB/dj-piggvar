@@ -26,11 +26,6 @@ def som_html(block: list[Block]) -> str:
     return "".join(delar)
 
 
-def som_text(blocket: Block) -> str:
-    """Blockets text utan markeringar."""
-    return "".join(spannet.get("text", "") for spannet in blocket.get("children", []))
-
-
 def _ar_listpunkt(blocket: Block) -> bool:
     return bool(blocket.get("listItem"))
 

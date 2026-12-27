@@ -1,7 +1,7 @@
-{#- Sidans sektioner ur CMS:et: rubrik och stycken. -#}
+{#- Sidans sektioner ur CMS:et: rubrik och stycken. Styckena är begränsad rik text, som rik_text har gjort säker. -#}
 {% for sektion in sida.sektioner %}
 <section class="sajt-sektion">
   <h2 class="h2">{{ sektion.rubrik.sv }}</h2>
-  {% for stycke in sektion.stycken %}<p>{{ stycke.sv }}</p>{% endfor %}
+  {% for stycke in sektion.stycken %}{{ stycke.sv | rik_text | safe }}{% endfor %}
 </section>
 {% endfor %}

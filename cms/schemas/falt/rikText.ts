@@ -2,7 +2,24 @@
 // *Begränsad rik text*): stycken, fetstil, länkar och punktlistor. Inga rubriker och inga
 // inbäddningar.
 import { type PortableTextBlock, defineArrayMember, defineField } from "sanity";
-import { utanBelopp } from "./regler.ts";
+import { type Svar, utanBelopp } from "./regler.ts";
+
+// Länkarna i texten, med samma regel som bygget (src/djpiggvar/webbplats/tillampning/rik_text.py):
+// till sajten (`/`, men inte `//värd`), till `https://` och till `mailto:`. Ett omvänt
+// snedstreck, blanksteg eller styrtecken stoppas, eftersom en webbläsare kan läsa adressen som
+// en annan värd.
+const TILLATNA_LANKAR = ["/", "https://", "mailto:"];
+const ANNAN_VARD = "//";
+const TECKEN_SOM_WEBBLASAREN_TOLKAR = /[\\\s\p{C}]/u;
+
+function tillatenLank(adress: string | undefined): Svar {
+  const mal = adress ?? "";
+  const tillaten =
+    !mal.startsWith(ANNAN_VARD) &&
+    !TECKEN_SOM_WEBBLASAREN_TOLKAR.test(mal) &&
+    TILLATNA_LANKAR.some((borjan) => mal.startsWith(borjan));
+  return tillaten ? true : "Länken får bara gå till sajten (/…), till https:// eller till mailto:.";
+}
 
 const block = defineArrayMember({
   type: "block",
@@ -21,7 +38,10 @@ const block = defineArrayMember({
             title: "Adress",
             type: "url",
             validation: (regel) =>
-              regel.required().uri({ scheme: ["https", "mailto", "tel"], allowRelative: true }),
+              regel
+                .required()
+                .uri({ scheme: ["https", "mailto"], allowRelative: true })
+                .custom<string>(tillatenLank),
           }),
         ],
       },
