@@ -521,7 +521,7 @@ Kontaktsidan visar den.
       meddelande), `PUBLICERING_MOTTAGARE` (felmejlets mottagare, åtskilda med kommatecken) och
       `PUBLICERING_MOTTAGARE_TEST` = `success@simulator.amazonses.com`. Satta 2026-12-27 utom
       `SANITY_PROJEKT_ID_PRODUKTION`, och `PUBLICERING_MOTTAGARE` = `djpiggvar@zappiamo.se` (R19).
-- [ ] Webhooken mot `publicera.yml` med miljön `test` (T154, T159, research R19 punkt 2).
+- [x] Webhooken mot `publicera.yml` med miljön `test` (T154, T159, research R19 punkt 2).
       Krävs för att T159 ska kunna bli grön efter merge av PR C:
       1. GitHub → Settings → Developer settings → Fine-grained tokens → *Generate new token*:
          namn `sanity-webhook-test`, ägare Zappiamo-AB, bara repot `dj-piggvar`, behörigheten
@@ -590,3 +590,4 @@ scripts/ladda_testinnehall.py`. Gamla testdokument tas bort med
 | 2026-12-25 | Search Console och Bing Webmaster Tools | Jonas | T100. Domänegenskapen `zappiamo.se` fanns redan, webbplatskartan inskickad, Bing importerad från Search Console, se §9 |
 | 2026-12-27 | Boundaryn `djpiggvar-cdk-grans` version v3 | Claude | T116, ägarens ja. `cloudformation:DescribeStacks` tillagd ur `infra/policyer/grans.json`, så att publiceringen kan läsa sajtstackarnas utdata. Exekveringspolicyn oförändrad, ingen ny bootstrap |
 | 2026-12-27 | Repo-variablerna för publiceringen | Claude | T114, T115, ägarens ja. `SANITY_PROJEKT_ID_TEST`, `PUBLICERING_MOTTAGARE_TEST` och `PUBLICERING_MOTTAGARE` med `gh variable set` |
+| 2026-12-27 | Webhooken *Publicera testmiljön* i `djpiggvar-test` | Jonas | T154, T159. Finkornig token `sanity-webhook-test` med bara *Actions: Read and write*, i 1Password. Svaret 204 prövas efter merge av #216 |
