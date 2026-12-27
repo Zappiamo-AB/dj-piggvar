@@ -347,6 +347,7 @@ minuter, ett utkast syns inte, och ett innehållsfel stoppar driftsättningen (q
 - [ ] T376 [US4] Lägg till `npx --no-install sanity schema validate` i `cms/` i CI (`.github/workflows/ci.yml`, jobbet `kvalitet`). Det fungerar utan inloggning och fångar fel i schemat som `tsc` inte ser *(Tillagd 2026-12-27, implementerarens förslag i PR B.)*
 - [ ] T377 [US4] Bygget kör `npx tsc` utan `--no-install` (`src/djpiggvar/ingangar/bygg.py`), så det kan hämta `tsc` från registret om `node_modules` saknas. Använd `--no-install`, som T228 gör för andra verktyg. Test först *(Tillagd 2026-12-27, implementerarens anmärkning i PR B.)*
 - [ ] T378 [US4] Lägg till `cms/**`, `tests/sanity/**` och `.github/workflows/sanity.yml` i `paths-ignore` i `.github/workflows/granskning.yml`, så att en PR som bara ändrar Studio inte bygger sajten och kör end-to-end i onödan *(Tillagd 2026-12-27, implementerarens förslag i PR B.)*
+- [ ] T379 [US4] Felet när ett obligatoriskt fält saknas börjar alltid med `Sidan '…'`, också för andra dokument än sidor, till exempel `Sidan 'DJ:n 'DJ Stig'': Presentation saknas.` (`_kravd_text` i `src/djpiggvar/innehall/adaptrar/dokumentkalla.py`). Låt felet börja med dokumentets namn, som de andra felen i FR-029. Test först *(Tillagd 2026-12-27, implementerarens anmärkning efter agentgranskningen av #213.)*
 
 **Checkpoint**: Innehållet redigeras i Sanity, och US1–US3 fungerar som tidigare.
 
