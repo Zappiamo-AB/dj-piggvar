@@ -3,7 +3,8 @@
 Budgeten skapas med scripts/skapa_budget.sh.
 
 OIDC-rollen får bara driftsätta via CDK:s bootstrap-roller, synka sajternas buckets och
-invalidera distributionerna i båda stegen (research R29, T151), och bara från main i repot.
+invalidera distributionerna i båda stegen (research R29, T151), läsa sajtstackarnas utdata för
+publiceringen (T116), och bara från main i repot.
 GitHub anger repot med organisationens och repots id-nummer (`Organisation@id/repo@id`), som
 inte går att återanvända om repot döps om eller tas bort. `github_oidc_repo` i cdk.json har
 det formatet.
@@ -94,6 +95,13 @@ class DriftStack(Stack):
                 resources=[self._distributionens_arn(sajt) for sajt in sajter],
             )
         )
+        self.driftsattningsroll.add_to_policy(
+            iam.PolicyStatement(
+                sid="SajtstackarnasUtdata",
+                actions=["cloudformation:DescribeStacks"],
+                resources=[self._stackens_arn(sajt) for sajt in sajter],
+            )
+        )
 
     def _larma_om_ses_ryktet(self) -> None:
         """Larm när andelen studsar eller klagomål når tröskeln (T329)."""
@@ -113,6 +121,12 @@ class DriftStack(Stack):
                 treat_missing_data=cloudwatch.TreatMissingData.NOT_BREACHING,
             )
             larm.add_alarm_action(cloudwatch_atgarder.SnsAction(self.larm))
+
+    def _stackens_arn(self, sajt: SiteStack) -> str:
+        """Publiceringen läser sajtstackens utdata med describe-stacks (T116, ägarens beslut)."""
+        return self.format_arn(
+            service="cloudformation", resource="stack", resource_name=f"{sajt.stack_name}/*"
+        )
 
     def _distributionens_arn(self, sajt: SiteStack) -> str:
         distribution_id = sajt.distribution.distribution_id
