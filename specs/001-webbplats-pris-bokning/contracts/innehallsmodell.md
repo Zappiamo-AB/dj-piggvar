@@ -33,7 +33,11 @@ dem, och det är den texten som publiceras (T374).
 **Begränsad rik text.** Lagras i Sanity som Portable Text per språk, `{sv: [block], en: [block]}`,
 med stycken, fetstil (`strong`), länkar (`link` med `href`) och punktlistor. En sektion i `sektioner`
 har formen `{_key, _type: "sektion", rubrik, text: {sv: [block]}, bild?}`. Bygget gör om blocken till
-HTML (`p`, `strong`, `a`, `ul`, `li`). Slug är `{_type: "slug", current}`, en referens `{_ref}` och en
+HTML (`p`, `strong`, `a`, `ul`, `li`). Länkar får gå till sajten (adresser som börjar med `/`, men inte `//`), till `https://`
+och till `mailto:`. Studio och bygget följer samma regel (**fel**). Sektionernas text är också
+begränsad rik text och visas med fetstil, länkar och punktlistor (ägarens beslut 2026-12-27). I
+ögonblicksbilden är en sektions text `stycken: [{sv: <html>}]`, som de andra rika texterna.
+Sektionens bild visas först med bildhanteringen (T111). Slug är `{_type: "slug", current}`, en referens `{_ref}` och en
 bild `{asset: {_ref}, alt}`.
 
 **Enskilda dokument.** `installningar`, `bokningsvillkor` och `fakta` finns i ett exemplar, med
