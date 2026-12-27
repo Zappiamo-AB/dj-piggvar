@@ -11,10 +11,12 @@
 # föregående version ligger kvar, och scripts/publiceringsfel.py skickar ett felmejl till
 # PUBLICERING_MOTTAGARE (eller PUBLICERING_MOTTAGARE_TEST för test) med vad som är fel.
 #
-# Egen concurrency-grupp, skild från deploy.yml. Överlapp med deploy.yml i testmiljön
-# accepteras tills T382 (ägarens beslut 2026-12-27). Inga GitHub-miljöer, eftersom de ändrar
-# OIDC-claimet sub som driftsättningsrollen litar på (bara main).
+# Egna concurrency-grupper per miljö, skilda från deploy.yml. Överlapp med deploy.yml i
+# testmiljön accepteras tills T382 (ägarens beslut 2026-12-27). Inga GitHub-miljöer, eftersom
+# de ändrar OIDC-claimet sub som driftsättningsrollen litar på (bara main).
 name: Publicering
+# Miljön i körningens namn, så att körningarna för test och produktion skiljer sig åt.
+run-name: Publicering till ${{ inputs.miljo || 'produktion' }}
 
 on:
   workflow_dispatch:
@@ -31,10 +33,12 @@ permissions:
   contents: read
   id-token: write
 
-# En publicering åt gången, och bara den senaste väntande behålls. Den hämtar det senaste
-# innehållet, så ingen publicering försvinner (research R19 punkt 4).
+# En publicering åt gången per miljö, och bara den senaste väntande behålls. Den hämtar det
+# senaste innehållet, så ingen publicering försvinner. Grupperna är skilda per miljö, så att
+# testprojektets webhook inte ersätter en väntande publicering i produktionen (research R19
+# punkt 4, Ändring 2026-12-27). Nattkörningen räknas som produktion.
 concurrency:
-  group: publicera
+  group: publicera-${{ inputs.miljo || 'produktion' }}
   cancel-in-progress: false
 
 env:
@@ -172,9 +176,11 @@ jobs:
       - name: Skicka felmejlet
         if: failure()
         env:
+          # Testmiljöns felmejl går aldrig till produktionens mottagare, inte heller när
+          # PUBLICERING_MOTTAGARE_TEST saknas.
           PUBLICERING_MOTTAGARE: >-
             ${{ env.MILJO == 'test' && vars.PUBLICERING_MOTTAGARE_TEST
-            || vars.PUBLICERING_MOTTAGARE }}
+            || env.MILJO != 'test' && vars.PUBLICERING_MOTTAGARE || '' }}
           STEGET: >-
             ${{ steps.bygget.outcome == 'failure' && 'Bygget från Sanity'
             || steps.sajttester.outcome == 'failure' && 'Sajttester'
