@@ -6,7 +6,11 @@ har ett fel per dokument. Valideringen körs med kommandot `validera` i `cms/`
 (`npm --prefix cms run --silent validera -- <fil>`), som prövar dokumenten mot schemat i `cms/`
 utan inloggning och skriver resultatet som `sanity documents validate --format ndjson`: en rad
 per dokument med fel, med `documentId` och `markers`, där varje markering har `path` och
-`level`. Kommandot avslutas med status 0 när inget dokument har fel.
+`level`. Kommandot avslutas med status 0 när inget dokument har fel. Kommandot kräver
+Studios paket, som installeras med `npm ci --prefix cms`.
+
+Länkarna i begränsad rik text får gå till sajten (börja med `/`), till `https` och till
+`mailto`, samma regel som bygget har (`src/djpiggvar/webbplats/tillampning/rik_text.py`).
 """
 
 import json
@@ -49,6 +53,7 @@ def _validera(filnamn: str) -> Resultat:
     npm = shutil.which("npm")
     assert npm is not None, "npm saknas"
     assert (CMS / "package.json").exists(), "cms/ saknas, och med den kommandot validera"
+    assert (CMS / "node_modules").is_dir(), "cms/node_modules saknas: kör npm ci --prefix cms"
     kommando = [npm, "--prefix", str(CMS), "run", "--silent", "validera", "--"]
     korning = subprocess.run(
         [*kommando, str(DOKUMENTEN / filnamn)], capture_output=True, text=True, check=False
@@ -97,3 +102,24 @@ def test_fr037_mix_fran_en_otillaten_vard_underkanns(ogiltiga: Resultat) -> None
     sokvagar = ogiltiga.sokvagar("dj-mix-fran-otillaten-vard")
 
     assert [s for s in sokvagar if s[:1] == ["mixar"] and s[-1:] == ["url"]], sokvagar
+
+
+@pytest.mark.parametrize(
+    "dokument",
+    [
+        pytest.param("dj-lank-med-tel", id="tel"),
+        pytest.param("dj-relativ-lank-utan-snedstreck", id="relativ_utan_snedstreck"),
+        pytest.param("dj-lank-till-annan-vard", id="annan_vard"),
+    ],
+)
+def test_en_lank_som_bygget_inte_godkanner_underkanns(ogiltiga: Resultat, dokument: str) -> None:
+    """Bygget godkänner bara länkar till sajten, `https` och `mailto`, så Studio ska inte
+    godkänna `tel:`, en relativ adress som inte börjar med `/` eller `//värd`, som går till en
+    annan värd."""
+    sokvagar = ogiltiga.sokvagar(dokument)
+
+    assert [s for s in sokvagar if s[:1] == ["presentation"] and s[-1:] == ["href"]], sokvagar
+
+
+def test_en_lank_till_sajten_godkanns(giltiga: Resultat) -> None:
+    assert giltiga.sokvagar("dj-lank-pa-sajten") == []

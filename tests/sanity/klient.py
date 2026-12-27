@@ -1,8 +1,10 @@
 """Testhjälpen mot testprojektet i Sanity (T157, research R31).
 
 Skapar utkast, publicerar och avpublicerar via Actions API, tar bort dokument och frågar med
-ett perspektiv. Testdokument får id med prefixet `test-<körning>-` och tas bort av testernas
-fixturer. Städsteget tar bort rester äldre än ett dygn:
+ett perspektiv. Testdokument får id med prefixet `test-<körning>-<försök>-` och tas bort av
+testernas fixturer. Städsteget tar bort rester äldre än ett dygn, och avbryts med ett meddelande
+om en miljövariabel saknas eller är tom, som hemligheterna är i en körning från en fork eller av
+Dependabot:
 
     SANITY_PROJEKT_ID=... SANITY_TEST_TOKEN=... uv run python tests/sanity/klient.py stada
 
@@ -27,12 +29,25 @@ PREFIX = "test-"
 UTKAST = "drafts."
 ETT_DYGN = timedelta(days=1)
 TIDSGRANS_SEKUNDER = 30
+MILJOVARIABLER = ("SANITY_PROJEKT_ID", "SANITY_TEST_TOKEN")
+
+
+def saknade_variabler() -> list[str]:
+    """Miljövariablerna som saknas eller är tomma."""
+    return [variabel for variabel in MILJOVARIABLER if not os.environ.get(variabel)]
+
+
+def _korningens_id() -> str:
+    """Körningens id och försök i GitHub Actions, eller ett slumpat id lokalt. Ett omförsök
+    har samma `GITHUB_RUN_ID` och ett nytt `GITHUB_RUN_ATTEMPT`."""
+    korning = os.environ.get("GITHUB_RUN_ID") or uuid.uuid4().hex[:10]
+    forsok = os.environ.get("GITHUB_RUN_ATTEMPT")
+    return f"{korning}-{forsok}" if forsok else korning
 
 
 def korningens_prefix() -> str:
-    """`test-<körning>-`, med körningens id i GitHub Actions eller ett slumpat id lokalt."""
-    korning = os.environ.get("GITHUB_RUN_ID") or uuid.uuid4().hex[:10]
-    return f"{PREFIX}{korning.lower()}-"
+    """`test-<körning>-<försök>-` i GitHub Actions, och `test-<slumpat id>-` lokalt."""
+    return f"{PREFIX}{_korningens_id().lower()}-"
 
 
 def ar_testdokument(id_: str) -> bool:
@@ -160,6 +175,10 @@ def main(argument: list[str]) -> int:
     if argument != ["stada"]:
         print("Användning: klient.py stada", file=sys.stderr)
         return 2
+    saknade = saknade_variabler()
+    if saknade:
+        print(f"Miljövariabler saknas: {', '.join(saknade)}", file=sys.stderr)
+        return 1
     for id_ in klient_ur_miljon().stada():
         print(f"Tog bort {id_}")
     return 0

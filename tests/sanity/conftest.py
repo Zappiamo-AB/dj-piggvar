@@ -5,24 +5,20 @@ att `pytest` utan hemligheterna inte går mot nätet. Körs med `make test-sanit
 `sanity.yml`.
 """
 
-import os
 import sys
 from pathlib import Path
 
 import pytest
 
 KATALOG = Path(__file__).resolve().parent
-MILJOVARIABLER = ("SANITY_PROJEKT_ID", "SANITY_TEST_TOKEN")
 
 sys.path.insert(0, str(KATALOG))
 
-
-def _saknade_variabler() -> list[str]:
-    return [variabel for variabel in MILJOVARIABLER if not os.environ.get(variabel)]
+from klient import saknade_variabler  # noqa: E402
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
-    saknade = _saknade_variabler()
+    saknade = saknade_variabler()
     if not saknade:
         return
     hoppa_over = pytest.mark.skip(reason=f"Testerna mot Sanity kräver {', '.join(saknade)}")

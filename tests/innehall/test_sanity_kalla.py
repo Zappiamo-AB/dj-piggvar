@@ -417,6 +417,73 @@ def test_fraga_utan_svar_ger_fel_med_etiketten(natet: LatsadSanity) -> None:
         _las_allt(_kalla())
 
 
+# --- Rik text i sektionerna (contracts/innehallsmodell.md, *Begränsad rik text*) ------------
+# Sektionens text är begränsad rik text, och fetstil, länkar och punktlistor ska komma med till
+# sajten, i samma HTML som de andra rika texterna.
+
+
+def _spann(nyckel: str, text: str, markeringar: list[str] | None = None) -> dict[str, Any]:
+    return {"_type": "span", "_key": nyckel, "text": text, "marks": markeringar or []}
+
+
+def _listpunkt(nyckel: str, text: str) -> dict[str, Any]:
+    return {
+        "_type": "block",
+        "_key": nyckel,
+        "style": "normal",
+        "listItem": "bullet",
+        "level": 1,
+        "markDefs": [],
+        "children": [_spann(f"{nyckel}s", text)],
+    }
+
+
+STYCKE_MED_FETSTIL_OCH_LANK = {
+    "_type": "block",
+    "_key": "b1",
+    "style": "normal",
+    "markDefs": [{"_type": "link", "_key": "l1", "href": "/pris-och-boka/"}],
+    "children": [
+        _spann("s1", "Vi spelar "),
+        _spann("s2", "hela kvällen", ["strong"]),
+        _spann("s3", ". Se priset på "),
+        _spann("s4", "Pris och boka", ["l1"]),
+        _spann("s5", "."),
+    ],
+}
+SEKTION_MED_RIK_TEXT = {
+    "_key": "k1",
+    "_type": "sektion",
+    "rubrik": {"sv": "Så spelar vi"},
+    "text": {
+        "sv": [
+            STYCKE_MED_FETSTIL_OCH_LANK,
+            _listpunkt("b2", "Bröllop"),
+            _listpunkt("b3", "Företagsfest"),
+        ]
+    },
+}
+MARKERINGAR_I_SEKTIONEN = [
+    pytest.param("<strong>hela kvällen</strong>", id="fetstil"),
+    pytest.param('<a href="/pris-och-boka/">Pris och boka</a>', id="lank"),
+    pytest.param("<ul><li>Bröllop</li><li>Företagsfest</li></ul>", id="punktlista"),
+]
+
+
+def _sektionens_html(kalla: InnehallsKalla) -> str:
+    (sektion,) = kalla.sidor()["start"].sektioner
+    return "".join(stycke.sv for stycke in sektion.stycken)
+
+
+@pytest.mark.parametrize("markering", MARKERINGAR_I_SEKTIONEN)
+def test_fetstil_lankar_och_punktlistor_i_en_sektion_kommer_med(
+    natet: LatsadSanity, markering: str
+) -> None:
+    _andra(natet, "start", "sektioner", [SEKTION_MED_RIK_TEXT])
+
+    assert markering in _sektionens_html(_kalla())
+
+
 # --- Blanksteg runt texten (T374, contracts/innehallsmodell.md, *Gemensamt*) ----------------
 
 
