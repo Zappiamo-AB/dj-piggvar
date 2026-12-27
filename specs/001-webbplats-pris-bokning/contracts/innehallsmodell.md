@@ -26,6 +26,23 @@ Bilden måste vara minst 1 200 px bred, annars ges en **varning**.
 
 Adressen matchar tjänsten när värdnamnet är tjänstens domän eller en underdomän till den: `instagram.com`, `facebook.com`, `tiktok.com`, `youtube.com` eller `youtu.be`, `soundcloud.com`, `mixcloud.com` och `spotify.com` (till exempel `open.spotify.com`). För `annan` räcker `https` och ett värdnamn. En okänd tjänst är fel. Kontrollen gäller också verksamhetens länkar i `installningar` (PR #209, agentgranskningen).
 
+**Blanksteg runt texten.** Blanksteg och radbrytningar först och sist i ett textfält tas bort när
+innehållet läses in, oavsett källa (Sanity eller ögonblicksbilden). Längden prövas på texten utan
+dem, och det är den texten som publiceras (T374).
+
+**Begränsad rik text.** Lagras i Sanity som Portable Text per språk, `{sv: [block], en: [block]}`,
+med stycken, fetstil (`strong`), länkar (`link` med `href`) och punktlistor. En sektion i `sektioner`
+har formen `{_key, _type: "sektion", rubrik, text: {sv: [block]}, bild?}`. Bygget gör om blocken till
+HTML (`p`, `strong`, `a`, `ul`, `li`). Länkar får gå till sajten (adresser som börjar med `/`, men inte `//`), till `https://`
+och till `mailto:`. Studio och bygget följer samma regel (**fel**). Sektionernas text är också
+begränsad rik text och visas med fetstil, länkar och punktlistor (ägarens beslut 2026-12-27). I
+ögonblicksbilden är en sektions text `stycken: [{sv: <html>}]`, som de andra rika texterna.
+Sektionens bild visas först med bildhanteringen (T111). Slug är `{_type: "slug", current}`, en referens `{_ref}` och en
+bild `{asset: {_ref}, alt}`.
+
+**Enskilda dokument.** `installningar`, `bokningsvillkor` och `fakta` finns i ett exemplar, med
+typens namn som id. Dokument med fasta id står under respektive typ.
+
 Begränsningar för texterna nedan anges i tecken.
 
 ## Dokumenttyper
@@ -169,6 +186,7 @@ exempel tar upp lokaler där DJ Piggvar har spelat. Bygget kräver minst 250 ord
 | `tillval_id` | lista, id från prisreglerna | Unikt (**fel**). Bygget stoppas om ett tillval i prisreglerna saknar text. Grundpaketet har id:t `grundpaket` |
 | `beskrivning` | språkfält | 1–300 (**fel**) |
 | `foto` | bild | Valfritt |
+| `uppdaterad` | datum | `_updatedAt` i Sanity, `uppdaterad` i ögonblicksbilden. Utrustning och Pris och boka dateras också efter tillvalstexterna de visar: "Senast uppdaterad", `dateModified` och `<lastmod>` (FR-052, T355) |
 
 Priset skrivs aldrig som belopp här. Platshållarna under `fraga` får stå i `beskrivning`.
 
@@ -185,6 +203,7 @@ Priset skrivs aldrig som belopp här. Platshållarna under `fraga` får stå i `
 |------|-----|-------|
 | `siffror` | lista av `{varde, etikett}` | Till exempel `{varde: "120", etikett: "bröllop sedan 2015"}`. Högst 4 |
 | `kunder` | lista av `{namn, logotyp, tillstand}` | `tillstand` måste vara sant (**fel**): "Kunden har godkänt att logotypen visas" |
+| `uppdaterad` | datum | `_updatedAt` i Sanity, `uppdaterad` i ögonblicksbilden. Start och Om oss dateras också efter faktan när de visar den (FR-052, T355) |
 
 Studio visar texten "Ange bara verkliga uppgifter" vid fälten.
 

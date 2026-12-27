@@ -2,7 +2,8 @@
 foto och pris inklusive moms, i kalkylatorns ordning (designsystemets Equipment).
 
 Sidan har en `Service` med priserna (research R12). Priserna kommer från prisreglerna, så sidan
-dateras också med prisreglernas datum (research R26).
+dateras också med prisreglernas datum (research R26), och med datumen för tillvalstexterna den
+visar (FR-052, T355).
 """
 
 from dataclasses import dataclass, replace
@@ -15,8 +16,10 @@ from djpiggvar.webbplats.tillampning.pris_och_boka import (
     Foto,
     Sidunderlag,
     grundpaketets_pris,
+    kalkylatorns_datum,
     tillvalens_priser,
     tillvalsrad,
+    tillvalstexternas_datum,
 )
 from djpiggvar.webbplats.tillampning.sidram import (
     ByggdSida,
@@ -50,10 +53,15 @@ def rendera(
 ) -> ByggdSida:
     ram = replace(
         sidans_ram(sida, SOKVAG),
-        uppdaterad=senast_andrad(sida.uppdaterad, prisreglernas_datum),
+        uppdaterad=senast_andrad(sida.uppdaterad, prisreglernas_datum, *_texternas_datum(underlag)),
         objekt=(_tjansten(byggare, sida, underlag),),
     )
     return byggare.rendera(MALL, ram, sida=sida, utrustning=utrustningskort(underlag))
+
+
+def _texternas_datum(underlag: Sidunderlag) -> list[date]:
+    """Datumen för grundpaketets text och tillvalstexterna, som sidan visar."""
+    return [*tillvalstexternas_datum(underlag, [GRUNDPAKETET]), *kalkylatorns_datum(underlag)]
 
 
 def utrustningskort(underlag: Sidunderlag) -> list[Utrustningskort]:

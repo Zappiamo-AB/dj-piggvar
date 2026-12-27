@@ -659,7 +659,8 @@ def _med_tillvalstext_utan_beskrivning(tillval_id: str) -> Andring:
     """Tillvalstexten för tillvalet, utan fältet beskrivning."""
 
     def andra(dokument: list[dict]) -> list[dict]:
-        return [*_utan_tillvalstext(tillval_id)(dokument), {"tillval_id": tillval_id}]
+        utan_beskrivning = {"tillval_id": tillval_id, "uppdaterad": "2026-12-21"}
+        return [*_utan_tillvalstext(tillval_id)(dokument), utan_beskrivning]
 
     return andra
 
@@ -689,10 +690,12 @@ KUND = "Exempelkunden AB"
 LOGOTYPENS_ALT = "Exempelkundens logotyp"
 SIFFRANS_ETIKETT = "bröllop sedan 2015"
 SIDOR_MED_FAKTA = [Path("index.html"), Path("om-oss") / "index.html"]
+FAKTA_UTAN_INNEHALL = {"uppdaterad": "2026-12-21", "siffror": [], "kunder": []}
 
 
 def _fakta(tillstand: bool) -> dict:
     return {
+        "uppdaterad": "2026-12-21",
         "siffror": [{"varde": "120", "etikett": {"sv": SIFFRANS_ETIKETT}}],
         "kunder": [
             {
@@ -736,7 +739,7 @@ def test_fr_051_sidan_visar_inte_fakta_utan_fakta_dokument(sida: Path, tmp_path:
 
 @pytest.mark.parametrize("sida", SIDOR_MED_FAKTA, ids=str)
 def test_fr_051_sidan_visar_inte_fakta_med_tomma_listor(sida: Path, tmp_path: Path) -> None:
-    text = _html(_bygg_med_fakta(tmp_path, {"siffror": [], "kunder": []}) / sida)
+    text = _html(_bygg_med_fakta(tmp_path, FAKTA_UTAN_INNEHALL) / sida)
 
     assert "dp-facts" not in text
     assert "dp-logos" not in text

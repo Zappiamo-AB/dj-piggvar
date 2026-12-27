@@ -1,0 +1,127 @@
+"""Studios valideringsregler på påhittade dokument (T155, research R31,
+contracts/innehallsmodell.md).
+
+Dokumenten ligger i `tests/data/sanity/`: `giltiga.ndjson` ska godkännas och `ogiltiga.ndjson`
+har ett fel per dokument. Valideringen körs med kommandot `validera` i `cms/`
+(`npm --prefix cms run --silent validera -- <fil>`), som prövar dokumenten mot schemat i `cms/`
+utan inloggning och skriver resultatet som `sanity documents validate --format ndjson`: en rad
+per dokument med fel, med `documentId` och `markers`, där varje markering har `path` och
+`level`. Kommandot avslutas med status 0 när inget dokument har fel. Kommandot kräver
+Studios paket, som installeras med `npm ci --prefix cms`.
+
+Länkarna i begränsad rik text får gå till sajten (börja med `/`, men inte `//`), till
+`https://` och till `mailto:`. Studio och bygget följer samma regel (contracts/innehallsmodell.md,
+*Begränsad rik text*).
+"""
+
+import json
+import shutil
+import subprocess
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+ROT = Path(__file__).resolve().parents[2]
+CMS = ROT / "cms"
+DOKUMENTEN = ROT / "tests" / "data" / "sanity"
+
+
+@dataclass(frozen=True)
+class Resultat:
+    """Valideringens slutstatus och felmarkeringarna per dokument."""
+
+    status: int
+    fel: dict[str, list[list[Any]]]
+
+    def sokvagar(self, dokument: str) -> list[list[Any]]:
+        """Sökvägarna till fälten med fel i dokumentet."""
+        return self.fel.get(dokument, [])
+
+
+def _felens_sokvagar(rad: dict[str, Any]) -> list[list[Any]]:
+    return [list(m["path"]) for m in rad.get("markers", []) if m.get("level") == "error"]
+
+
+def _fel_per_dokument(utdata: str) -> dict[str, list[list[Any]]]:
+    rader = [json.loads(rad) for rad in utdata.splitlines() if rad.startswith("{")]
+    fel = {rad["documentId"]: _felens_sokvagar(rad) for rad in rader}
+    return {dokument: sokvagar for dokument, sokvagar in fel.items() if sokvagar}
+
+
+def _validera(filnamn: str) -> Resultat:
+    npm = shutil.which("npm")
+    assert npm is not None, "npm saknas"
+    assert (CMS / "package.json").exists(), "cms/ saknas, och med den kommandot validera"
+    assert (CMS / "node_modules").is_dir(), "cms/node_modules saknas: kör npm ci --prefix cms"
+    kommando = [npm, "--prefix", str(CMS), "run", "--silent", "validera", "--"]
+    korning = subprocess.run(
+        [*kommando, str(DOKUMENTEN / filnamn)], capture_output=True, text=True, check=False
+    )
+    return Resultat(korning.returncode, _fel_per_dokument(korning.stdout))
+
+
+@pytest.fixture(scope="module")
+def giltiga() -> Resultat:
+    return _validera("giltiga.ndjson")
+
+
+@pytest.fixture(scope="module")
+def ogiltiga() -> Resultat:
+    resultat = _validera("ogiltiga.ndjson")
+    assert resultat.fel, "valideringen gav inga fel för ogiltiga.ndjson"
+    return resultat
+
+
+def _har_fel_i(resultat: Resultat, dokument: str, falt: str) -> bool:
+    """Sant när dokumentet har ett fel i fältet eller i något under det."""
+    return any(sokvag[:1] == [falt] for sokvag in resultat.sokvagar(dokument))
+
+
+def test_giltiga_dokument_godkanns(giltiga: Resultat) -> None:
+    assert giltiga.fel == {}
+    assert giltiga.status == 0
+
+
+@pytest.mark.scenario("001", "us4_s3")
+def test_us4_s3_alternativtext_kravs(ogiltiga: Resultat) -> None:
+    sokvagar = ogiltiga.sokvagar("dj-utan-alternativtext")
+
+    assert [s for s in sokvagar if s[:1] == ["foto"] and "alt" in s], sokvagar
+
+
+@pytest.mark.scenario("001", "us5_s4")
+@pytest.mark.parametrize(
+    ("dokument", "falt"), [("omdome-utan-kalla", "kalla"), ("omdome-utan-datum", "datum")]
+)
+def test_us5_s4_omdome_kraver_kalla_och_datum(ogiltiga: Resultat, dokument: str, falt: str) -> None:
+    assert _har_fel_i(ogiltiga, dokument, falt), ogiltiga.sokvagar(dokument)
+
+
+def test_fr037_mix_fran_en_otillaten_vard_underkanns(ogiltiga: Resultat) -> None:
+    sokvagar = ogiltiga.sokvagar("dj-mix-fran-otillaten-vard")
+
+    assert [s for s in sokvagar if s[:1] == ["mixar"] and s[-1:] == ["url"]], sokvagar
+
+
+@pytest.mark.parametrize(
+    "dokument",
+    [
+        pytest.param("dj-lank-med-tel", id="tel"),
+        pytest.param("dj-relativ-lank-utan-snedstreck", id="relativ_utan_snedstreck"),
+        pytest.param("dj-relativ-lank-med-punkt", id="relativ_med_punkt"),
+        pytest.param("dj-lank-till-annan-vard", id="annan_vard"),
+    ],
+)
+def test_en_lank_som_bygget_inte_godkanner_underkanns(ogiltiga: Resultat, dokument: str) -> None:
+    """Bygget godkänner bara länkar till sajten, `https` och `mailto`, så Studio ska inte
+    godkänna `tel:`, en relativ adress som inte börjar med `/` eller `//värd`, som går till en
+    annan värd."""
+    sokvagar = ogiltiga.sokvagar(dokument)
+
+    assert [s for s in sokvagar if s[:1] == ["presentation"] and s[-1:] == ["href"]], sokvagar
+
+
+def test_en_lank_till_sajten_godkanns(giltiga: Resultat) -> None:
+    assert giltiga.sokvagar("dj-lank-pa-sajten") == []

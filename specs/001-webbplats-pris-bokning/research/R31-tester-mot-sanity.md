@@ -48,6 +48,20 @@ projekt, vilka roller en robot-token kan få, och att `sanity documents validate
 utan inloggning. Fungerar det inte valideras reglerna med enhetstester i Vitest i `cms/`, med
 motivering i R17.
 
+*Utfall 2026-12-27 (PR B):* gratisplanen tillät ett andra projekt (`djpiggvar-test`, id
+`7r3tatui`), och robot-token har rollen Editor. `sanity documents validate` kräver inloggning även
+med `--file` (`@sanity/cli` 8.43.1 anropar klienten med `requireUser: true`). I stället för Vitest
+prövar `cms/validera.ts` filerna med samma funktion som CLI:t använder, `validateDocument` ur
+`@sanity/validation`, utan inloggning och utan nät, och pytest kör den (`tests/innehall/test_studioregler.py`),
+så att testerna behåller sin scenariomärkning. Referenser räknas som befintliga när dokumentet finns
+i filen, och unikhet mot datasetet prövas inte där, bara i Studio.
+
+*Tillägg 2026-12-27 (förgranskningen av PR B, ägarens beslut):* `sanity.yml` kör testkod från grenen
+med en token som kan skriva i testprojektet. Körningar som `dj-piggvar-agent[bot]` har startat hoppas
+över (spec 002, R34, *En hemlighet nås av text från grenen*). Nattkörningen på `main` är det som
+säkert prövar allt, också det appen har skrivit: fallerar den öppnar eller kommenterar arbetsflödet
+en issue med länk till körningen.
+
 **Alternativ som övervägdes**: datasetet `test` i produktionsprojektet (enklare, men CI:s token
 skulle kunna skriva i `production`), bara uppspelade API-svar (prövar inte publicering,
 perspektiv och webhook), och manuella kontroller (bryter mot constitution II).

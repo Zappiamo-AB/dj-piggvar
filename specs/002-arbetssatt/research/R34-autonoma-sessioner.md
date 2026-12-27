@@ -78,6 +78,18 @@ En worktree har sina git-data i huvudrepots `.git`, som delas med alla andra ses
      git-kommando får skriva till gits konfiguration. T205 prövar dem och härdar granskningen,
      **innan någon autonom session öppnar en PR**. De lokala proven och härdningen står under
      *Härdning av agentgranskningen*.
+
+     *Tillägg 2026-12-27 (PR B för US4, ägarens beslut):* `sanity.yml` (spec 001, R31) har
+     hemligheten `SANITY_TEST_TOKEN`, med skrivrätt till testprojektet i Sanity, och kör testkod
+     från grenen. Jobbet hoppar därför över körningar som appen har startat
+     (`github.triggering_actor`), så att ingen kod som en autonom session har skrivit når
+     tokenen. Jobbet hoppar också över PR:er som appen har öppnat, även när ägaren eller
+     huvudagenten pushar till grenen eller öppnar PR:en igen (agentgranskningen av #213). Appens
+     PR:er prövas mot Sanity i nattkörningen på `main` efter merge, eller när ägaren har läst
+     koden och startar arbetsflödet för hand på grenen (`workflow_dispatch`). Fallerar
+     nattkörningen öppnar arbetsflödet en issue, eller kommenterar den som redan är öppen, så
+     att felet inte bara syns i Actions. Det görs med `GITHUB_TOKEN` och rättigheten
+     `issues: write`, utan någon annan hemlighet.
 2. **Sandlådan är gränsen på datorn.** Varje autonom session startas med `nono` och en profil
    som versioneras i repot. Sandlådan gäller allt som sessionen startar: Bash, skript som agenten
    själv skriver och lokala MCP-servrar.

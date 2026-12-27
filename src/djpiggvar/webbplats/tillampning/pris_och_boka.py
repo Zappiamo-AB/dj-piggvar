@@ -4,8 +4,9 @@ Bygget renderar sidan tom. API:t renderar den med besökarens val och prisförsl
 när formuläret skickas utan JavaScript.
 """
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
+from datetime import date
 
 from jinja2 import Environment
 
@@ -52,9 +53,11 @@ class Tillvalsbeskrivning:
 
     Sidan har egna värden i stället för Innehållets `Tillvalstext`, eftersom API:t renderar
     samma sida och aldrig importerar Innehåll, så att kalkylatorn fungerar utan CMS:et (FR-031,
-    T156). Bygget gör om tillvalstexterna till de här värdena."""
+    T156). Bygget gör om tillvalstexterna till de här värdena. `uppdaterad` är datumet texten
+    senast ändrades, som sidorna som visar texten också dateras efter (FR-052, T355)."""
 
     text: str
+    uppdaterad: date
     foto: Foto | None = None
 
 
@@ -91,6 +94,17 @@ class Sidunderlag:
     regler: Prisregler
     sprak: Sprakfil
     tillvalstexter: Mapping[str, Tillvalsbeskrivning] = field(default_factory=dict)
+
+
+def tillvalstexternas_datum(underlag: Sidunderlag, tillval_id: Iterable[str]) -> list[date]:
+    """Datumen för texterna till tillvalen, för de tillval som har en text (FR-052, T355)."""
+    texter = underlag.tillvalstexter
+    return [texter[id_].uppdaterad for id_ in tillval_id if id_ in texter]
+
+
+def kalkylatorns_datum(underlag: Sidunderlag) -> list[date]:
+    """Datumen för tillvalstexterna som kalkylatorn visar, en per tillval i prisreglerna."""
+    return tillvalstexternas_datum(underlag, (tillval.id for tillval in underlag.regler.tillval))
 
 
 def meta(sprak: Sprakfil) -> Meta:

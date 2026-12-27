@@ -101,10 +101,12 @@ class Omrade(Sida):
 @dataclass(frozen=True)
 class Tillvalstext:
     """Beskrivningen och det valfria fotot för ett tillval i prisreglerna (FR-050).
-    Priset finns aldrig här, det kommer från prisreglerna."""
+    Priset finns aldrig här, det kommer från prisreglerna. `uppdaterad` är datumet texten
+    senast ändrades, som sidorna som visar texten också dateras efter (FR-052, T355)."""
 
     tillval_id: str
     beskrivning: Text
+    uppdaterad: date
     foto: Bild | None = None
 
     def __post_init__(self) -> None:
@@ -195,10 +197,12 @@ class Kund:
 @dataclass(frozen=True)
 class Fakta:
     """Verifierbara uppgifter om verksamheten (FR-051). Bara verkliga uppgifter, och utan
-    innehåll visas avsnittet inte (research R55)."""
+    innehåll visas avsnittet inte (research R55). `uppdaterad` är datumet uppgifterna senast
+    ändrades, som sidorna som visar dem också dateras efter (FR-052, T355)."""
 
     siffror: tuple[Siffra, ...]
     kunder: tuple[Kund, ...]
+    uppdaterad: date
 
     def har_innehall(self) -> bool:
         return bool(self.siffror or self.kunder)

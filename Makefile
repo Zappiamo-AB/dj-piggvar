@@ -1,5 +1,5 @@
 # DJ Piggvar – vanliga kommandon (quickstart.md). Kör `make help` för en lista.
-.PHONY: help install check check-dok lint typecheck arkitektur arkitekturmatt arkitekturbaslinje arkitekturgrind spar test sajttest tackning tackningsgrind tackningsbaslinje kravmatris kravmatrisgrind kravmatrisbaslinje build dev e2e lighthouse synth validera
+.PHONY: help install check check-dok lint typecheck arkitektur arkitekturmatt arkitekturbaslinje arkitekturgrind spar test test-sanity sajttest tackning tackningsgrind tackningsbaslinje kravmatris kravmatrisgrind kravmatrisbaslinje build dev e2e lighthouse synth validera
 
 INNEHALL ?= ogonblicksbild
 
@@ -16,6 +16,9 @@ MAKE_TEST_NIVAER = unit integration arkitektur infra innehall
 # R57 punkt 4): utan node_modules stannar målet med ett tydligt fel, i stället för att npm hämtar
 # ett paket med samma namn från registret.
 KRAV_NODE_MODULES = @test -d node_modules || { echo 'node_modules saknas: kör npm ci' >&2; exit 1; }
+# Sanity Studio i cms/ har egna npm-paket med egen lockfil (research R17). tsc behöver dem för
+# att pröva typerna i cms/, och tests/innehall kör kommandot validera där.
+KRAV_CMS_NODE_MODULES = @test -d cms/node_modules || { echo 'cms/node_modules saknas: kör npm ci --prefix cms' >&2; exit 1; }
 
 # Lighthouse mäter i Playwrights Chromium, samma webbläsare som i CI (T097).
 PLAYWRIGHTS_CHROMIUM = uv run python -c 'from playwright.sync_api import sync_playwright; p = sync_playwright().start(); print(p.chromium.executable_path); p.stop()'
@@ -23,21 +26,24 @@ PLAYWRIGHTS_CHROMIUM = uv run python -c 'from playwright.sync_api import sync_pl
 help:  ## Visa kommandona
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
 
-install:  ## Installera Python- och Node-beroenden och Chromium, Firefox och WebKit för Playwright
+install:  ## Installera Python- och Node-beroenden (också Studio i cms/) och Chromium, Firefox och WebKit för Playwright
 	uv sync
 	npm ci
+	npm ci --prefix cms
 	uv run playwright install chromium firefox webkit
 
 lint:  ## ruff och Biome
 	uv run ruff check .
 	uv run ruff format --check .
 	$(KRAV_NODE_MODULES)
-	npx --no-install biome check frontend/src
+	npx --no-install biome check frontend/src cms
 
 typecheck:  ## mypy --strict och tsc
 	uv run mypy
 	$(KRAV_NODE_MODULES)
 	npx --no-install tsc -p frontend/tsconfig.json --noEmit
+	$(KRAV_CMS_NODE_MODULES)
+	npx --no-install tsc -p cms/tsconfig.json --noEmit
 
 arkitektur:  ## Arkitekturkontrollen (constitution VIII)
 	uv run lint-imports
@@ -84,6 +90,12 @@ test:  ## Enhets-, integrations- och arkitekturtester med grentäckning
 	uv run coverage combine --keep --data-file=.coverage $(foreach niva,$(MAKE_TEST_NIVAER),$(TACKNINGSDATA)/$(niva).coverage)
 	uv run coverage report --data-file=.coverage
 	uv run coverage report --data-file=.coverage --include='src/djpiggvar/prissattning/doman/*' --fail-under=100  # T165
+
+# Testerna mot testprojektet i Sanity (research R31, T157) ingår inte i `make test` eller
+# `make check`, eftersom de går mot nätet. Utan SANITY_PROJEKT_ID och SANITY_TEST_TOKEN hoppar
+# de över sig själva.
+test-sanity:  ## Tester mot testprojektet i Sanity (kräver SANITY_PROJEKT_ID och SANITY_TEST_TOKEN)
+	uv run pytest tests/sanity
 
 build:  ## Bygg dist/ (INNEHALL=ogonblicksbild|sanity)
 	uv run python -m djpiggvar.ingangar.bygg --innehall $(INNEHALL)

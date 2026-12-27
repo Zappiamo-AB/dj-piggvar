@@ -132,7 +132,9 @@ def _tillvalsunderlag(kallor: Sidkallor, innehall: IfylltInnehall) -> pris_och_b
     """Underlaget för Pris och boka och Utrustning, med tillvalstexterna som sidans egna värden
     (FR-050, FR-031)."""
     beskrivningar = {
-        tillval_id: pris_och_boka.Tillvalsbeskrivning(text.beskrivning.sv, _foto(text.foto))
+        tillval_id: pris_och_boka.Tillvalsbeskrivning(
+            text.beskrivning.sv, text.uppdaterad, _foto(text.foto)
+        )
         for tillval_id, text in innehall.tillvalstexter.items()
     }
     return pris_och_boka.Sidunderlag(kallor.prisregler, kallor.sprak, beskrivningar)
@@ -152,9 +154,12 @@ def _utrustning(kallor: Sidkallor, innehall: IfylltInnehall, byggare: Sidbyggare
 
 def _pris_och_boka(kallor: Sidkallor, innehall: IfylltInnehall, byggare: Sidbyggare) -> ByggdSida:
     """Pris och boka med texterna från språkfilen, så att API:ts svar blir likadant, och
-    datumet från dokumentet `pris-och-boka` och prisreglerna (research R54 punkt 7)."""
+    datumet från dokumentet `pris-och-boka`, prisreglerna (research R54 punkt 7) och
+    tillvalstexterna i kalkylatorn (FR-052, T355)."""
     regler, sprak = kallor.prisregler, kallor.sprak
     dokument = innehall.sidor[pris_och_boka.SID_ID]
+    underlag = _tillvalsunderlag(kallor, innehall)
+    tillvalens_datum = pris_och_boka.kalkylatorns_datum(underlag)
     meta = pris_och_boka.meta(sprak)
     rubrik = sprak.text("pris_och_boka.rubrik")
     tjansten = Tjanst(
@@ -167,9 +172,10 @@ def _pris_och_boka(kallor: Sidkallor, innehall: IfylltInnehall, byggare: Sidbygg
         titel=meta.titel,
         beskrivning=meta.beskrivning,
         rubrik=rubrik,
-        uppdaterad=senast_andrad(dokument.uppdaterad, kallor.prisreglernas_datum),
+        uppdaterad=senast_andrad(
+            dokument.uppdaterad, kallor.prisreglernas_datum, *tillvalens_datum
+        ),
         objekt=(tjanst(tjansten, kallor.bas_url),),
     )
-    underlag = _tillvalsunderlag(kallor, innehall)
     varden = pris_och_boka.sidans_varden(underlag, pris_och_boka.Kalkylatorlage())
     return byggare.rendera(pris_och_boka.MALL, ram, **varden)

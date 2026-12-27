@@ -1,6 +1,7 @@
 """Innehåll: redaktionellt innehåll bakom ett skyddslager (kontextkartan). Publicerat språk."""
 
 from djpiggvar.innehall.adaptrar.ogonblicksbild import las_ogonblicksbild
+from djpiggvar.innehall.adaptrar.sanity import SanityKalla
 from djpiggvar.innehall.doman.modeller import (
     AMNEN,
     OVRIGT,
@@ -37,6 +38,7 @@ __all__ = [
     "Installningar",
     "Kund",
     "Omrade",
+    "SanityKalla",
     "Sektion",
     "Sida",
     "Siffra",

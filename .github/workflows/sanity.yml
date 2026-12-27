@@ -1,0 +1,105 @@
+# Testerna mot testprojektet i Sanity (T160, research R31): integrationstesterna i
+# tests/sanity (T158) på PR:er som ändrar innehållskedjan, varje natt och manuellt. Testerna mot
+# testmiljön (T159) läggs till med publiceringen i PR C (ägarens beslut 2026-12-26).
+#
+# Arbetsflödet är inte ett krav i grenskyddet, eftersom det har sökvägsfilter och hemligheter
+# (research R31 punkt 4). Ett fel syns i PR:en och i den nattliga körningen. Hemligheterna finns
+# i GitHub-miljön sanity-test, och en PR från en fork får dem inte.
+#
+# Jobbet med tokenen kör testkod från grenen, så det hoppar över körningar som
+# dj-piggvar-agent[bot] har startat och PR:er som appen har öppnat, också när ägaren pushar till
+# appens gren eller öppnar PR:en igen (spec 002 research R34, Tillägg 2026-12-27). Appens
+# ändringar prövas i nattkörningen på main, eller när ägaren har läst koden och startar
+# arbetsflödet för hand (workflow_dispatch). Fallerar en natt- eller manuell körning öppnar
+# jobbet larm en issue med etiketten sanity-natt, eller kommenterar den som redan är öppen.
+name: Sanity
+
+on:
+  pull_request:
+    paths:
+      - "cms/**"
+      - "src/djpiggvar/innehall/**"
+      - "src/djpiggvar/webbplats/**"
+      - "src/djpiggvar/ingangar/**"
+      - "templates/**"
+      - "scripts/ladda_testinnehall.py"
+      - "tests/data/innehall/**"
+      - "tests/sanity/**"
+      - ".github/workflows/sanity.yml"
+  schedule:
+    - cron: "17 2 * * *"  # varje natt, 03.17 svensk vintertid
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Två körningar mot samma dataset skulle krocka, så de körs efter varandra (research R31 punkt 3).
+concurrency:
+  group: sanity-test
+  cancel-in-progress: false
+
+jobs:
+  integration:
+    name: Integrationstester mot testprojektet i Sanity
+    if: >-
+      github.triggering_actor != 'dj-piggvar-agent[bot]' &&
+      github.event.pull_request.user.login != 'dj-piggvar-agent[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20  # yttre gräns om pytest hänger (T255)
+    environment: sanity-test
+    env:
+      SANITY_PROJEKT_ID: ${{ vars.SANITY_PROJEKT_ID }}
+      SANITY_TEST_TOKEN: ${{ secrets.SANITY_TEST_TOKEN }}
+    steps:
+      - name: Hämta koden
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Installera uv
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          version: "0.14.0"  # samma som required-version i pyproject.toml (R44)
+          enable-cache: true
+      # Bygget kompilerar kalkylatorns skript med tsc från package-lock.json.
+      - name: Installera Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Installera Python-beroendena
+        run: uv sync --locked
+      - name: Installera npm-beroendena
+        run: npm ci
+      # Tar bort testdokument som är äldre än ett dygn, till exempel efter en avbruten körning
+      # (T157, research R31 punkt 3).
+      - name: Städa bort gamla testdokument
+        run: uv run python tests/sanity/klient.py stada
+      # Fixturen laddar upp testinnehållet med scripts/ladda_testinnehall.py (T375) innan den
+      # bygger sajten med --innehall sanity.
+      - name: Integrationstester (T158)
+        run: uv run pytest tests/sanity
+
+  # Larmet har bara GITHUB_TOKEN och kör ingen kod från grenen. issues: write ges här och inte
+  # i jobbet med tokenen till Sanity.
+  larm:
+    name: Larma om natt- eller manuell körning fallerar
+    needs: integration
+    if: failure() && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      KORNINGEN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Öppna eller kommentera issuen med etiketten sanity-natt
+        run: |
+          meddelande="Testerna mot testprojektet i Sanity fallerade: $KORNINGEN"
+          oppen=$(gh issue list --label sanity-natt --state open --limit 1 --json number --jq '.[0].number // empty')
+          if [ -n "$oppen" ]; then
+            gh issue comment "$oppen" --body "$meddelande"
+          else
+            gh issue create --label sanity-natt --title "Testerna mot Sanity fallerar" --body "$meddelande"
+          fi

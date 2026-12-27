@@ -13,7 +13,7 @@ from typing import Any
 from jinja2 import Environment
 
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
-from djpiggvar.innehall import Sida
+from djpiggvar.innehall import Fakta, Sida
 from djpiggvar.webbplats.tillampning.meta import Meta
 from djpiggvar.webbplats.tillampning.strukturerad_data import (
     Brodsmula,
@@ -27,10 +27,20 @@ from djpiggvar.webbplats.tillampning.strukturerad_data import (
 STARTSIDAN = "/"
 
 
-def senast_andrad(innehallets: date, prisreglernas: date) -> date:
-    """Datumet för en sida med priser från prisreglerna: det senaste av innehållets datum och
-    prisreglernas senaste ändring (research R26, R54 punkt 5)."""
-    return max(innehallets, prisreglernas)
+def senast_andrad(innehallets: date, *andra: date) -> date:
+    """Datumet för en sida som också visar något utanför sidans dokument: det senaste av
+    innehållets datum och de andra datumen. Det kan vara prisreglernas senaste ändring
+    (research R26, R54 punkt 5) och datumen för tillvalstexterna och faktan som sidan visar
+    (FR-052, T355)."""
+    return max((innehallets, *andra))
+
+
+def faktans_datum(fakta: Fakta | None) -> tuple[date, ...]:
+    """Faktans datum när sidan visar faktan, annars inget (FR-052, T355). `fakta` är `None`
+    när avsnittet inte visas (research R55)."""
+    if fakta is None:
+        return ()
+    return (fakta.uppdaterad,)
 
 
 @dataclass(frozen=True)

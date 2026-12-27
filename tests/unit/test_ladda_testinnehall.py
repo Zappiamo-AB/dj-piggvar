@@ -1,0 +1,310 @@
+"""`scripts/ladda_testinnehall.py` laddar upp testinnehållet i `tests/data/innehall` till
+testprojektets dataset i Sanity, så att hela sajten kan byggas med `INNEHALL=sanity` mot
+testprojektet (T375, T158, contracts/innehallsmodell.md).
+
+Skriptets delar som testerna använder:
+
+- `sanity_dokument(katalog)` gör om ögonblicksbilden till dokument i Sanitys format.
+- `main()` läser `SANITY_PROJEKT_ID` och `SANITY_TEST_TOKEN` och skriver dokumenten med
+  `createOrReplace` till datasetet `production` i testprojektet. Det returnerar 0 när allt gick
+  bra och något annat vid fel.
+
+Id:t kommer ur testdatan: det fasta id:t där kontraktet anger ett, typens namn för enskilda
+dokument och annars `<typ>-<slug eller tillval_id>`, för `fraga` `fraga-<löpnummer>`.
+`_updatedAt` sätts av Sanity, så dokumenten har inget datum. Skriptet anropar
+`urllib.request.urlopen`, som testerna byter mot ett låtsat anrop, så inget når Sanity.
+"""
+
+import json
+import re
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from dataclasses import dataclass, field
+from email.message import Message
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+ROT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROT / "scripts"))
+
+import ladda_testinnehall as skript  # noqa: E402
+
+DATA = ROT / "tests" / "data" / "innehall"
+PROJEKT = "abc123xy"
+TOKEN = "hemlig-testtoken"
+MUTATE = re.compile(r"/v\d{4}-\d{2}-\d{2}/data/mutate/production")
+
+FASTA_ID = {
+    "start": "sida",
+    "om-oss": "sida",
+    "utrustning": "sida",
+    "vanliga-fragor": "sida",
+    "pris-och-boka": "sida",
+    "kontakt": "sida",
+    "integritet": "sida",
+    "brollop": "eventtyp",
+    "foretagsfest": "eventtyp",
+    "fodelsedag": "eventtyp",
+    "student": "eventtyp",
+    "klubb": "eventtyp",
+    "privatfest": "eventtyp",
+    "linkoping-och-ostergotland": "omrade",
+    "goteborgsregionen": "omrade",
+}
+"""Dokumenten med fasta id i kontraktet (`sida`, `eventtyp` och `omrade`) och deras typ."""
+
+ENSKILDA = {"installningar": "installningar", "bokningsvillkor": "bokningsvillkor"}
+"""Enskilda dokument har typens namn som id. Ögonblicksbilden har ingen `fakta`."""
+
+OVRIGA_ID = {
+    "dj-stig": "dj",
+    "tillval_text-grundpaket": "tillval_text",
+    "tillval_text-toppar": "tillval_text",
+    "tillval_text-baslada": "tillval_text",
+    "tillval_text-discoljus": "tillval_text",
+    "tillval_text-stroboskop": "tillval_text",
+    "tillval_text-mikrofon": "tillval_text",
+    "tillval_text-mixer": "tillval_text",
+    "tillval_text-silent_disco": "tillval_text",
+    "tillval_text-rokmaskin": "tillval_text",
+}
+"""`<typ>-<slug eller tillval_id>` för dokumenten i ögonblicksbilden."""
+
+FRAGOR_I_OGONBLICKSBILDEN = 15
+FRAGANS_ID = re.compile(r"fraga-\d+")
+
+
+@dataclass
+class Svar:
+    """Svaret från Sanitys mutate-API, med det som `urlopen` brukar ge."""
+
+    status: int = 200
+
+    def getcode(self) -> int:
+        return self.status
+
+    def read(self) -> bytes:
+        return json.dumps({"transactionId": "t1", "results": []}).encode()
+
+    def __enter__(self) -> "Svar":
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        return None
+
+
+@dataclass
+class LatsatNat:
+    """Byter ut `urllib.request.urlopen`: sparar varje anrop och svarar, eller kastar `fel`."""
+
+    fel: Exception | None = None
+    anrop: list[urllib.request.Request] = field(default_factory=list)
+
+    def __call__(self, forfragan: str | urllib.request.Request, **_: Any) -> Svar:
+        if isinstance(forfragan, str):
+            forfragan = urllib.request.Request(forfragan)
+        self.anrop.append(forfragan)
+        if self.fel is not None:
+            raise self.fel
+        return Svar()
+
+    def mutationer(self) -> list[dict[str, Any]]:
+        """Alla mutationer i alla anrop, i den ordning de skickades."""
+        return [mutation for anrop in self.anrop for mutation in _kropp(anrop)["mutations"]]
+
+
+def _kropp(anrop: urllib.request.Request) -> dict[str, Any]:
+    assert isinstance(anrop.data, bytes), "anropet till Sanity saknar en kropp"
+    return dict(json.loads(anrop.data))
+
+
+@pytest.fixture
+def nat(monkeypatch: pytest.MonkeyPatch) -> LatsatNat:
+    latsat = LatsatNat()
+    monkeypatch.setattr(urllib.request, "urlopen", latsat)
+    return latsat
+
+
+@pytest.fixture
+def miljo(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SANITY_PROJEKT_ID", PROJEKT)
+    monkeypatch.setenv("SANITY_TEST_TOKEN", TOKEN)
+
+
+def _dokumenten() -> dict[str, dict[str, Any]]:
+    return {dokument["_id"]: dokument for dokument in skript.sanity_dokument(DATA)}
+
+
+def _snapshot(filnamn: str) -> Any:
+    return json.loads((DATA / f"{filnamn}.json").read_text(encoding="utf-8"))
+
+
+def _skickade_dokument(nat: LatsatNat) -> list[dict[str, Any]]:
+    return [mutation["createOrReplace"] for mutation in nat.mutationer()]
+
+
+@pytest.mark.parametrize(("id_", "typ"), {**FASTA_ID, **ENSKILDA, **OVRIGA_ID}.items())
+def test_dokumentet_har_id_och_typ_ur_testdatan(id_: str, typ: str) -> None:
+    dokumenten = _dokumenten()
+
+    assert id_ in dokumenten, sorted(dokumenten)
+    assert dokumenten[id_]["_type"] == typ
+
+
+def test_fragorna_har_id_med_lopnummer() -> None:
+    fragor = [d["_id"] for d in _dokumenten().values() if d["_type"] == "fraga"]
+
+    assert len(fragor) == FRAGOR_I_OGONBLICKSBILDEN
+    assert [id_ for id_ in fragor if not FRAGANS_ID.fullmatch(id_)] == []
+
+
+def test_det_finns_inga_andra_dokument() -> None:
+    antal_med_namngivet_id = len(FASTA_ID) + len(ENSKILDA) + len(OVRIGA_ID)
+
+    assert len(_dokumenten()) == antal_med_namngivet_id + FRAGOR_I_OGONBLICKSBILDEN
+
+
+def test_inget_dokument_har_ett_datum() -> None:
+    """`_updatedAt` sätts av Sanity, och `uppdaterad` finns bara i ögonblicksbilden."""
+    med_datum = [
+        id_
+        for id_, dokument in _dokumenten().items()
+        if "_updatedAt" in dokument or "uppdaterad" in dokument
+    ]
+
+    assert med_datum == []
+
+
+def test_sidans_sprakfalt_har_testdatans_svenska_text() -> None:
+    start = next(sida for sida in _snapshot("sida") if sida["id"] == "start")
+
+    dokument = _dokumenten()["start"]
+
+    assert dokument["titel"]["sv"] == start["titel"]["sv"]
+    assert dokument["beskrivning"]["sv"] == start["beskrivning"]["sv"]
+
+
+def test_djns_slug_ar_en_sanity_slug() -> None:
+    assert _dokumenten()["dj-stig"]["slug"]["current"] == "stig"
+
+
+def test_djns_eventtyper_ar_referenser_till_eventtyperna() -> None:
+    (stig,) = _snapshot("dj")
+
+    referenser = _dokumenten()["dj-stig"]["eventtyper"]
+
+    assert [referens["_ref"] for referens in referenser] == stig["eventtyper"]
+
+
+def test_fragans_omraden_ar_referenser_till_omradena() -> None:
+    fragor = [d for d in _dokumenten().values() if d["_type"] == "fraga" and d.get("omraden")]
+
+    assert len(fragor) == 1
+    assert [referens["_ref"] for referens in fragor[0]["omraden"]] == [
+        "linkoping-och-ostergotland",
+        "goteborgsregionen",
+    ]
+
+
+@pytest.mark.usefixtures("miljo")
+def test_skriptet_skriver_till_testprojektets_dataset_med_token(nat: LatsatNat) -> None:
+    assert skript.main([]) == 0
+
+    assert nat.anrop, "skriptet skickade inget till Sanity"
+    for anrop in nat.anrop:
+        adress = urllib.parse.urlsplit(anrop.full_url)
+        assert anrop.get_method() == "POST"
+        assert adress.scheme == "https"
+        assert adress.hostname == f"{PROJEKT}.api.sanity.io"
+        assert MUTATE.fullmatch(adress.path), adress.path
+        assert anrop.get_header("Authorization") == f"Bearer {TOKEN}"
+
+
+@pytest.mark.usefixtures("miljo")
+def test_skriptet_skriver_varje_dokument_med_create_or_replace(nat: LatsatNat) -> None:
+    skript.main([])
+
+    andra_slag = [m for m in nat.mutationer() if list(m) != ["createOrReplace"]]
+
+    assert andra_slag == []
+    assert sorted(d["_id"] for d in _skickade_dokument(nat)) == sorted(_dokumenten())
+
+
+@pytest.mark.usefixtures("miljo")
+def test_skriptet_ror_inte_testdokument(nat: LatsatNat) -> None:
+    """Testdokumenten har prefixet `test-` och tas bort av testerna själva (T157)."""
+    skript.main([])
+
+    assert [d["_id"] for d in _skickade_dokument(nat) if d["_id"].startswith("test-")] == []
+
+
+@pytest.mark.usefixtures("miljo")
+def test_tva_korningar_skriver_samma_dokument(nat: LatsatNat) -> None:
+    """Samma id och samma innehåll varje gång, så att en ny körning inte skapar dubbletter."""
+    skript.main([])
+    forsta = nat.mutationer()
+    nat.anrop.clear()
+
+    skript.main([])
+
+    assert nat.mutationer() == forsta
+
+
+@pytest.mark.parametrize("variabel", ["SANITY_PROJEKT_ID", "SANITY_TEST_TOKEN"])
+@pytest.mark.usefixtures("miljo")
+def test_utan_miljovariabeln_avbryts_skriptet_och_namner_den(
+    variabel: str,
+    nat: LatsatNat,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.delenv(variabel)
+
+    assert skript.main([]) != 0
+
+    assert variabel in capsys.readouterr().err
+    assert nat.anrop == []
+
+
+@pytest.mark.usefixtures("miljo")
+def test_ett_fel_fran_sanity_ger_en_annan_slutstatus_an_noll(
+    nat: LatsatNat, capsys: pytest.CaptureFixture[str]
+) -> None:
+    nat.fel = urllib.error.HTTPError("https://sanity.io", 403, "Forbidden", Message(), None)
+
+    assert skript.main([]) != 0
+
+    assert "403" in capsys.readouterr().err
+
+
+@pytest.mark.usefixtures("miljo")
+def test_nar_sanity_inte_gar_att_na_avbryts_skriptet_och_namner_orsaken(
+    nat: LatsatNat, capsys: pytest.CaptureFixture[str]
+) -> None:
+    nat.fel = urllib.error.URLError("nodename nor servname provided")
+
+    assert skript.main([]) != 0
+
+    assert "nodename nor servname provided" in capsys.readouterr().err
+
+
+# --- Rik text som block (contracts/innehallsmodell.md, *Begränsad rik text*) ----------------
+
+
+def _blockens_text(block: list[dict[str, Any]]) -> list[str]:
+    return ["".join(spann["text"] for spann in blocket["children"]) for blocket in block]
+
+
+@pytest.mark.parametrize(
+    ("html", "stycken"),
+    [
+        pytest.param("<p>Första.</p>\n  <p>Andra.</p>\n", ["Första.", "Andra."], id="stycken"),
+        pytest.param("<ul>\n  <li>Ett</li>\n  <li>Två</li>\n</ul>", ["Ett", "Två"], id="lista"),
+    ],
+)
+def test_blanksteg_mellan_blocken_blir_inga_egna_block(html: str, stycken: list[str]) -> None:
+    assert _blockens_text(skript.block_ur_html(html)) == stycken

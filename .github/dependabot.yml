@@ -1,7 +1,8 @@
 # Dependabot föreslår nya versioner för actions, npm och uv, en PR per ekosystem och vecka
 # (T308, T313, research R46 punkt 2). Arbetsflödena fäster varje action med commitens SHA och
 # taggen i en kommentar, och Dependabot föreslår en ny SHA i en PR. Katalogen "/" täcker
-# .github/workflows, och den sammansatta actionen i .github/actions behöver en egen rad.
+# .github/workflows, och den sammansatta actionen i .github/actions behöver en egen rad. Studio
+# i cms/ har en egen package-lock.json och en egen rad under npm (research R17).
 #
 # cooldown: en version måste ha funnits i sju dagar innan den föreslås, eftersom ett kapat
 # paket oftast upptäcks inom den tiden. Säkerhetsuppdateringar väntar inte.
@@ -25,7 +26,9 @@ updates:
           - version-update:semver-major
 
   - package-ecosystem: npm
-    directory: "/"
+    directories:
+      - "/"
+      - "/cms"
     schedule:
       interval: weekly
     cooldown:

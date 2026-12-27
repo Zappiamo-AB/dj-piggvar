@@ -32,15 +32,22 @@ jobs:
         with:
           version: "0.14.0"  # samma som required-version i pyproject.toml (R44)
           enable-cache: true
+      # Studio i cms/ har en egen lockfil (research R17), så cachen räknas på båda.
       - name: Installera Node.js
         uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            cms/package-lock.json
       - name: Installera Python-beroendena
         run: uv sync --locked
       - name: Installera npm-beroendena
         run: npm ci
+      # Typkontrollen av cms/ och Studios regler i tests/innehall (T155) behöver paketen.
+      - name: Installera npm-beroendena för Sanity Studio
+        run: npm ci --prefix cms
       - name: ruff
         run: |
           uv run ruff check .
@@ -66,7 +73,8 @@ jobs:
       - name: TypeScript och Biome
         run: |
           npx --no-install tsc -p frontend/tsconfig.json --noEmit
-          npx --no-install biome check frontend/src
+          npx --no-install tsc -p cms/tsconfig.json --noEmit
+          npx --no-install biome check frontend/src cms
       - name: Arkitekturkontroll (import-linter)
         run: uv run lint-imports
       - name: Arkitekturgrind
