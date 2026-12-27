@@ -1,0 +1,155 @@
+"""Arbetsflödet mot testprojektet i Sanity (T160, research R31 och spec 002 research R34,
+*Tillägg 2026-12-27*).
+
+`.github/workflows/sanity.yml` kör testkod från grenen med `SANITY_TEST_TOKEN`, som kan skriva
+i testprojektet. Jobbet med tokenen hoppar därför över körningar som `dj-piggvar-agent[bot]`
+har startat (`github.triggering_actor`). Appens ändringar prövas i stället i nattkörningen på
+`main`. Fallerar en körning som inte gäller en PR (natt eller manuell) öppnar arbetsflödet en
+issue med etiketten `sanity-natt` och länk till körningen, eller kommenterar den som redan är
+öppen. Det görs med `GITHUB_TOKEN` och `issues: write` bara i jobbet som larmar, utan någon
+annan hemlighet. Sökvägsfiltret omfattar hela innehållskedjan.
+"""
+
+import re
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+ROT = Path(__file__).resolve().parents[2]
+SANITY_YML = ROT / ".github" / "workflows" / "sanity.yml"
+
+TOKEN = "secrets.SANITY_TEST_TOKEN"
+INTE_APPEN = "github.triggering_actor != 'dj-piggvar-agent[bot]'"
+ETIKETTEN = "sanity-natt"
+INTE_PR = "github.event_name != 'pull_request'"
+HEMLIGHET = re.compile(r"secrets\.(\w+)")
+SKAPA_ISSUE = ("gh issue create", "issues.create")
+KOMMENTERA_ISSUE = ("gh issue comment", "createComment")
+SOKVAGAR_I_T160 = [
+    "src/djpiggvar/ingangar/**",
+    "scripts/ladda_testinnehall.py",
+    "tests/data/innehall/**",
+]
+
+
+def _arbetsflodet() -> dict[Any, Any]:
+    flodet: dict[Any, Any] = yaml.safe_load(SANITY_YML.read_text(encoding="utf-8"))
+    return flodet
+
+
+def _jobben() -> dict[str, dict[str, Any]]:
+    jobben: dict[str, dict[str, Any]] = _arbetsflodet()["jobs"]
+    return jobben
+
+
+def _som_text(varde: object) -> str:
+    """Värdet som YAML-text, så att ett jobb eller steg kan sökas igenom."""
+    return yaml.safe_dump(varde, allow_unicode=True, width=10_000)
+
+
+def _utan_radbrytningar(text: str) -> str:
+    return " ".join(text.split())
+
+
+def _jobben_med(text: str) -> dict[str, dict[str, Any]]:
+    """Jobben där texten står någonstans, i miljön, stegen eller villkoren."""
+    return {namn: jobb for namn, jobb in _jobben().items() if text in _som_text(jobb)}
+
+
+def _larmjobbet() -> dict[str, Any]:
+    """Jobbet som öppnar eller kommenterar issuen med etiketten `sanity-natt`."""
+    jobben = _jobben_med(ETIKETTEN)
+    assert len(jobben) == 1, (
+        f"Ett jobb i sanity.yml ska nämna etiketten {ETIKETTEN}: {list(jobben)}"
+    )
+    return next(iter(jobben.values()))
+
+
+def _larmets_villkor() -> str:
+    return _utan_radbrytningar(str(_larmjobbet().get("if", "")))
+
+
+def _galler_inte_pr(villkor: str) -> bool:
+    """Sant om villkoret utesluter PR:er, med `!=` eller genom att nämna natt och manuell."""
+    natt_och_manuell = "'schedule'" in villkor and "'workflow_dispatch'" in villkor
+    return INTE_PR in villkor or natt_och_manuell
+
+
+def _rattigheter(jobb: dict[str, Any]) -> dict[str, str]:
+    rattigheter: dict[str, str] = jobb.get("permissions", {}) or {}
+    return rattigheter
+
+
+def _sokvagarna_for_pr() -> list[str]:
+    """`paths` under `pull_request`. PyYAML läser nyckeln `on` som `True`."""
+    utlosare = _arbetsflodet().get("on") or _arbetsflodet()[True]
+    sokvagar: list[str] = utlosare["pull_request"]["paths"]
+    return sokvagar
+
+
+# --- Tokenen nås inte av appens körningar ----------------------------------------------------
+
+
+def test_det_finns_ett_jobb_med_sanitys_token() -> None:
+    assert _jobben_med(TOKEN)
+
+
+@pytest.mark.parametrize("namn", sorted(_jobben_med(TOKEN)))
+def test_jobbet_med_token_kors_inte_nar_appen_har_startat_korningen(namn: str) -> None:
+    villkoret = _utan_radbrytningar(str(_jobben()[namn].get("if", "")))
+
+    assert INTE_APPEN in villkoret, villkoret
+
+
+@pytest.mark.parametrize("namn", sorted(_jobben_med(TOKEN)))
+def test_jobbet_med_token_far_inte_skriva_issues(namn: str) -> None:
+    """Jobbet kör kod från grenen, så det får inte ha en token som kan skriva issues."""
+    assert _rattigheter(_jobben()[namn]).get("issues") != "write"
+
+
+# --- Larmet när en körning som inte gäller en PR fallerar -------------------------------------
+
+
+def test_larmet_kors_nar_en_korning_som_inte_galler_en_pr_fallerar() -> None:
+    villkoret = _larmets_villkor()
+
+    assert "failure()" in villkoret, villkoret
+    assert _galler_inte_pr(villkoret), villkoret
+
+
+def test_larmet_lanker_till_korningen() -> None:
+    assert "github.run_id" in _som_text(_larmjobbet())
+
+
+@pytest.mark.parametrize(
+    "satten", [SKAPA_ISSUE, KOMMENTERA_ISSUE], ids=["oppnar_issue", "kommenterar_oppen_issue"]
+)
+def test_larmet_oppnar_en_issue_eller_kommenterar_den_som_ar_oppen(satten: tuple[str, ...]) -> None:
+    jobbet = _som_text(_larmjobbet())
+
+    assert any(satt in jobbet for satt in satten), jobbet
+
+
+def test_larmjobbet_far_skriva_issues() -> None:
+    assert _rattigheter(_larmjobbet()).get("issues") == "write"
+
+
+def test_arbetsflodet_far_inte_skriva_issues_i_alla_jobb() -> None:
+    """`issues: write` ges bara i larmjobbet, inte i arbetsflödets gemensamma rättigheter."""
+    assert "issues" not in (_arbetsflodet().get("permissions") or {})
+
+
+def test_larmjobbet_anvander_ingen_annan_hemlighet_an_github_token() -> None:
+    hemligheter = set(HEMLIGHET.findall(_som_text(_larmjobbet())))
+
+    assert hemligheter <= {"GITHUB_TOKEN"}, hemligheter
+
+
+# --- Sökvägsfiltret ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("sokvag", SOKVAGAR_I_T160)
+def test_sokvagsfiltret_omfattar_innehallskedjan(sokvag: str) -> None:
+    assert sokvag in _sokvagarna_for_pr()

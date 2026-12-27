@@ -3,7 +3,8 @@
 `.github/dependabot.yml` har ekosystemen `github-actions`, `npm` och `uv`, med en PR per
 ekosystem och vecka. `npm` och `uv` har en grupp var, så att veckans uppdateringar kommer i
 en PR. Alla tre har `cooldown`: en version måste ha funnits några dagar innan den föreslås,
-eftersom ett kapat paket oftast upptäcks inom den tiden.
+eftersom ett kapat paket oftast upptäcks inom den tiden. `npm` gäller både roten och Studio i
+`cms/`, som har en egen `package-lock.json` (research R17 och R45).
 """
 
 from pathlib import Path
@@ -54,3 +55,14 @@ def test_ekosystemet_har_cooldown_pa_minst_en_dag(ekosystem: str) -> None:
 
     assert dagarna
     assert min(dagarna) >= 1
+
+
+def _npm_katalogerna() -> list[str]:
+    """Katalogerna som npm-posten gäller, med `directory` eller `directories`."""
+    posten = _posten("npm")
+    return [*posten.get("directories", []), *filter(None, [posten.get("directory")])]
+
+
+@pytest.mark.parametrize("katalog", ["/", "/cms"])
+def test_npm_far_forslag_for_roten_och_studio(katalog: str) -> None:
+    assert katalog in _npm_katalogerna()

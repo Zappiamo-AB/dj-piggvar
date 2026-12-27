@@ -9,8 +9,9 @@ per dokument med fel, med `documentId` och `markers`, där varje markering har `
 `level`. Kommandot avslutas med status 0 när inget dokument har fel. Kommandot kräver
 Studios paket, som installeras med `npm ci --prefix cms`.
 
-Länkarna i begränsad rik text får gå till sajten (börja med `/`), till `https` och till
-`mailto`, samma regel som bygget har (`src/djpiggvar/webbplats/tillampning/rik_text.py`).
+Länkarna i begränsad rik text får gå till sajten (börja med `/`, men inte `//`), till
+`https://` och till `mailto:`. Studio och bygget följer samma regel (contracts/innehallsmodell.md,
+*Begränsad rik text*).
 """
 
 import json
@@ -109,6 +110,7 @@ def test_fr037_mix_fran_en_otillaten_vard_underkanns(ogiltiga: Resultat) -> None
     [
         pytest.param("dj-lank-med-tel", id="tel"),
         pytest.param("dj-relativ-lank-utan-snedstreck", id="relativ_utan_snedstreck"),
+        pytest.param("dj-relativ-lank-med-punkt", id="relativ_med_punkt"),
         pytest.param("dj-lank-till-annan-vard", id="annan_vard"),
     ],
 )
