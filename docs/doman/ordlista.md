@@ -95,7 +95,9 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | Ämne | `amne`, `AMNEN` | Innehåll | Värdeobjekt | Det en fråga besvarar, ett av ämnena i FR-047. Bygget stoppas om ett ämne saknar en publicerad fråga |
 | Platshållare | `platshallare` | Webbplats | Värdeobjekt | En plats i redaktionell text som bygget fyller i: `{pris:…}` från prisreglerna (prisplatshållare, FR-032), `{kontakt:svarstid}` från språkfilen och `{foretag:f_skatt}` från företagsuppgifterna (research R26, T339). En platshållare med fel form stoppar bygget |
 | Företagsuppgifter | `Foretagsuppgifter` | Företaget | Värdeobjekt | Zappiamo AB:s uppgifter som visas på sajten och i mejlen |
-| Publicering | `publicering` | Webbplats | Process | Att bygga, kontrollera och driftsätta sajten efter en ändring i kod eller innehåll |
+| Publicering | `publicering` | Webbplats | Process | Att bygga, kontrollera och driftsätta sajten efter en ändring i kod eller innehåll. Efter en ändring i Sanity görs den av arbetsflödet `publicera.yml`, som en webhook startar (research R19) |
+| Innehållsfel | `FelIInnehall` | Innehåll | Fel | Publicerat innehåll som inte klarar byggets kontroller, till exempel ett tomt obligatoriskt fält. Meddelandet har dokumentets namn och fältets svenska etikett, och bygget stoppas (FR-029) |
+| Publiceringsfel | `publiceringsfel` | Webbplats | Händelse | En publicering som stoppas av ett innehållsfel eller en annan kontroll. Föregående version ligger kvar, och ett mejl på svenska med felet går till mottagarna i `PUBLICERING_MOTTAGARE` (US4-5, research R19) |
 
 ## Arbetssättet
 
