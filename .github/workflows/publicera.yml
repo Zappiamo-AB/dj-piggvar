@@ -1,0 +1,183 @@
+# Publicerar innehållet från Sanity (T114, T115, US4-1, US4-5, FR-028, FR-029, research R19).
+#
+# Webhooken i Sanity startar arbetsflödet med indatat miljo: produktion, eller test, som bygger
+# från testprojektet i Sanity och driftsätter till testmiljön. En nattlig körning fångar en
+# webhook som inte gick fram (R19 punkt 6). Projekt-id:na står i repo-variablerna
+# SANITY_PROJEKT_ID_TEST och SANITY_PROJEKT_ID_PRODUKTION, och bygget hämtar bara publicerat
+# innehåll utan token. Så länge SANITY_PROJEKT_ID_PRODUKTION saknas (T104) hoppar produktionen
+# och nattkörningen över sig själva med ett meddelande.
+#
+# Bygget, sajttesterna och Lighthouse körs före synken. Fallerar ett steg synkas inget, så
+# föregående version ligger kvar, och scripts/publiceringsfel.py skickar ett felmejl till
+# PUBLICERING_MOTTAGARE (eller PUBLICERING_MOTTAGARE_TEST för test) med vad som är fel.
+#
+# Egen concurrency-grupp, skild från deploy.yml. Överlapp med deploy.yml i testmiljön
+# accepteras tills T382 (ägarens beslut 2026-12-27). Inga GitHub-miljöer, eftersom de ändrar
+# OIDC-claimet sub som driftsättningsrollen litar på (bara main).
+name: Publicering
+
+on:
+  workflow_dispatch:
+    inputs:
+      miljo:
+        description: Miljön som publiceras
+        type: choice
+        options: [produktion, test]
+        default: produktion
+  schedule:
+    - cron: "41 1 * * *"  # varje natt, 02.41 svensk vintertid
+
+permissions:
+  contents: read
+  id-token: write
+
+# En publicering åt gången, och bara den senaste väntande behålls. Den hämtar det senaste
+# innehållet, så ingen publicering försvinner (research R19 punkt 4).
+concurrency:
+  group: publicera
+  cancel-in-progress: false
+
+env:
+  MILJO: ${{ inputs.miljo || 'produktion' }}
+  SAJT_STACK: ${{ inputs.miljo == 'test' && 'DjPiggvarTestSite' || 'DjPiggvarSite' }}
+
+jobs:
+  projekt:
+    name: Välj projektet i Sanity
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      id: ${{ steps.projekt.outputs.id }}
+    steps:
+      - name: Läs projekt-id:t för miljön
+        id: projekt
+        env:
+          PROJEKT_ID: >-
+            ${{ inputs.miljo == 'test' && vars.SANITY_PROJEKT_ID_TEST
+            || inputs.miljo != 'test' && vars.SANITY_PROJEKT_ID_PRODUKTION || '' }}
+          VARIABELN: >-
+            ${{ inputs.miljo == 'test' && 'SANITY_PROJEKT_ID_TEST'
+            || 'SANITY_PROJEKT_ID_PRODUKTION' }}
+        run: |
+          if [ -z "$PROJEKT_ID" ]; then
+            meddelande="Publiceringen till $MILJO hoppas över: repo-variabeln $VARIABELN saknas (T104)."
+            echo "::notice::$meddelande"
+            echo "$meddelande" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "id=$PROJEKT_ID" >> "$GITHUB_OUTPUT"
+
+  publicera:
+    name: Bygg, kontrollera och driftsätt innehållet
+    needs: projekt
+    if: needs.projekt.outputs.id != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30  # yttre gräns om ett steg hänger (T255)
+    env:
+      SANITY_PROJEKT_ID: ${{ needs.projekt.outputs.id }}
+    steps:
+      # Hela gitloggen, eftersom bygget läser prisreglernas datum ur den (research R54 punkt 5).
+      - name: Hämta koden med hela historiken
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Installera uv
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          version: "0.14.0"  # samma som required-version i pyproject.toml (R44)
+          enable-cache: true
+      - name: Installera Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Installera Python-beroendena
+        run: uv sync --locked
+      - name: Installera npm-beroendena
+        run: npm ci
+      # Inloggningen görs före kontrollerna, så att felmejlet kan skickas när de fallerar.
+      - name: Logga in i AWS med driftsättningsrollen (OIDC)
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: eu-north-1
+
+      # Vid ett fel i innehållet skriver bygget dokumentets namn och fältets etikett till
+      # build/innehallsfel.txt, som felmejlet skickar (T115).
+      - name: Bygg sajten från Sanity
+        id: bygget
+        run: uv run python -m djpiggvar.ingangar.bygg --innehall sanity
+      # Sajttesterna prövar den dist/ som bygget gjorde från Sanity, med företagsuppgifterna i
+      # config/foretag.toml som bygget (FR-029, ägarens beslut 2026-12-27).
+      - name: Sajttester
+        id: sajttester
+        env:
+          SAJT_DIST: dist
+        run: uv run pytest tests/sajt
+      - name: Installera Chromium för Lighthouse
+        run: uv run playwright install --with-deps chromium
+      # En sida per sidtyp i mobilprofilen, med gränserna i lighthouserc.json (research R19
+      # punkt 3, R57 punkt 3). DJ-sidan är den första i dist/dj/, eftersom DJ:arna kommer och går.
+      - name: Lighthouse på en sida per sidtyp
+        id: lighthouse
+        run: |
+          CHROME_PATH=$(uv run python -c 'from playwright.sync_api import sync_playwright; p = sync_playwright().start(); print(p.chromium.executable_path); p.stop()')
+          export CHROME_PATH
+          DJ_SIDAN=$(cd dist && find dj -name index.html | sort | head -n 1)
+          SIDORNA="index.html pris-och-boka/index.html brollop/index.html
+            dj-linkoping-och-ostergotland/index.html om-oss/index.html vanliga-fragor/index.html
+            utrustning/index.html kontakt/index.html bokningsvillkor/index.html
+            integritet/index.html 404.html $DJ_SIDAN"
+          ADRESSERNA=()
+          for sida in $SIDORNA; do
+            ADRESSERNA+=("--collect.url=http://localhost/$sida")
+          done
+          npx --no-install lhci autorun "${ADRESSERNA[@]}"
+      - name: Spara Lighthouse-rapporterna
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: lighthouse-rapporter
+          path: .lighthouseci/rapporter/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
+
+      # Stackens utdata i samma form som cdk deploy --outputs-file, så att synken och
+      # omdirigeringarna kan dela action med deploy.yml.
+      - name: Läs sajtstackens utdata
+        run: |
+          mkdir -p build
+          aws cloudformation describe-stacks --stack-name "$SAJT_STACK" \
+            --query 'Stacks[0].Outputs' --output json \
+            | jq --arg stack "$SAJT_STACK" '{($stack): (map({(.OutputKey): .OutputValue}) | add)}' \
+            > build/cdk-publicering.json
+      # Den driftsatta sitemapen hämtas före synken, för omdirigeringarna (research R21) och
+      # IndexNow (research R57 punkt 1).
+      - name: Hämta den driftsatta sitemapen
+        run: >-
+          uv run python scripts/indexnow.py hamta build/driftsatt-sitemap.xml
+          --bas "https://$(jq -r ".$SAJT_STACK.DistributionDoman" build/cdk-publicering.json)"
+      - name: Driftsätt sajten
+        uses: ./.github/actions/driftsatt-sajt
+        with:
+          cdk-utdata: build/cdk-publicering.json
+          stack: ${{ env.SAJT_STACK }}
+          foregaende-sitemap: build/driftsatt-sitemap.xml
+      # Bara produktionen ger sökmotorerna besked. Ett fel från IndexNow blir en varning.
+      - name: Ge sökmotorerna besked med IndexNow
+        if: env.MILJO == 'produktion'
+        run: uv run python scripts/indexnow.py skicka dist/sitemap.xml build/driftsatt-sitemap.xml
+
+      - name: Skicka felmejlet
+        if: failure()
+        env:
+          PUBLICERING_MOTTAGARE: >-
+            ${{ env.MILJO == 'test' && vars.PUBLICERING_MOTTAGARE_TEST
+            || vars.PUBLICERING_MOTTAGARE }}
+          STEGET: >-
+            ${{ steps.bygget.outcome == 'failure' && 'Bygget från Sanity'
+            || steps.sajttester.outcome == 'failure' && 'Sajttester'
+            || steps.lighthouse.outcome == 'failure' && 'Lighthouse på en sida per sidtyp'
+            || 'Förberedelserna eller driftsättningen' }}
+        run: uv run python scripts/publiceringsfel.py --steg "$STEGET"

@@ -515,6 +515,11 @@ Kontaktsidan visar den.
 - [ ] Driftsätt schemat till testprojektet (`npx sanity schema deploy` i `cms/` med
       `SANITY_STUDIO_PROJEKT_ID=7r3tatui`, kräver `npx sanity login`). Testerna behöver det inte,
       eftersom Sanity inte kräver ett schema för att lagra dokument.
+- [ ] Repo-variablerna som `publicera.yml` läser (T114, T115, Settings → Secrets and variables →
+      Actions → Variables): `SANITY_PROJEKT_ID_TEST` = `7r3tatui`, `SANITY_PROJEKT_ID_PRODUKTION`
+      (efter T104; så länge den saknas hoppar produktionen och nattkörningen över sig med ett
+      meddelande), `PUBLICERING_MOTTAGARE` (felmejlets mottagare, åtskilda med kommatecken) och
+      `PUBLICERING_MOTTAGARE_TEST` = `success@simulator.amazonses.com`.
 - [ ] Webhooken mot `publicera.yml` med miljön `test` (PR C).
 - [ ] Produktionsprojektet `djpiggvar` (T104).
 

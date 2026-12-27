@@ -340,6 +340,15 @@ radering = "Dina uppgifter raderas 12 månader efter eventet."
 sidfot_varumarke = "{varumarke} är ett varumärke hos {bolag}"
 moms = "Momsreg.nr {nummer}"
 
+# Felmejlet när en publicering stoppas (scripts/publiceringsfel.py, T115, US4-5, FR-029).
+[publiceringsfel]
+amne = "Publiceringen stoppades – sajten visar den föregående versionen"
+inledning = "Publiceringen av {varumarke}s webbplats stoppades innan något ändrades på sajten. Sajten visar den föregående versionen tills felet är rättat."
+innehallsfel = "Det här behöver rättas i innehållet:"
+atgard = "Rätta det i Studio och publicera igen."
+steg = "Steget ”{steg}” fallerade. Felet ligger troligen inte i innehållet, så ägaren behöver läsa körningen."
+korningen = "Körningen i GitHub: {lank}"
+
 # Platshållarna i redaktionell text (contracts/innehallsmodell.md, T339). Svarstiden står bara
 # här, och forfragan.svarstid och mejl.svarstid byggs av den.
 [kontakt]
