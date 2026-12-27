@@ -7,9 +7,11 @@
 # i GitHub-miljön sanity-test, och en PR från en fork får dem inte.
 #
 # Jobbet med tokenen kör testkod från grenen, så det hoppar över körningar som
-# dj-piggvar-agent[bot] har startat (spec 002 research R34, Tillägg 2026-12-27). Appens ändringar
-# prövas i nattkörningen på main. Fallerar en natt- eller manuell körning öppnar jobbet larm en
-# issue med etiketten sanity-natt, eller kommenterar den som redan är öppen.
+# dj-piggvar-agent[bot] har startat och PR:er som appen har öppnat, också när ägaren pushar till
+# appens gren eller öppnar PR:en igen (spec 002 research R34, Tillägg 2026-12-27). Appens
+# ändringar prövas i nattkörningen på main, eller när ägaren har läst koden och startar
+# arbetsflödet för hand (workflow_dispatch). Fallerar en natt- eller manuell körning öppnar
+# jobbet larm en issue med etiketten sanity-natt, eller kommenterar den som redan är öppen.
 name: Sanity
 
 on:
@@ -39,7 +41,9 @@ concurrency:
 jobs:
   integration:
     name: Integrationstester mot testprojektet i Sanity
-    if: github.triggering_actor != 'dj-piggvar-agent[bot]'
+    if: >-
+      github.triggering_actor != 'dj-piggvar-agent[bot]' &&
+      github.event.pull_request.user.login != 'dj-piggvar-agent[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 20  # yttre gräns om pytest hänger (T255)
     environment: sanity-test

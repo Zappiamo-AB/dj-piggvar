@@ -36,11 +36,18 @@ Dokument = dict[str, Any]
 
 
 def _text(varde: dict[str, Any] | None) -> Text | None:
-    """Språkfältet utan blanksteg och radbrytningar först och sist (T374)."""
+    """Språkfältet utan blanksteg och radbrytningar först och sist (T374).
+
+    Ett fält utan svensk text räknas som tomt, även om det har engelsk text, eftersom svenska
+    är obligatoriskt och engelska inte visas än (FR-024). Är fältet obligatoriskt ger
+    `_kravd_text` då fel med dokumentet och etiketten (FR-029)."""
     if varde is None:
         return None
+    sv = varde.get("sv")
+    if sv is None:
+        return None
     en = varde.get("en")
-    return Text(sv=varde["sv"].strip(), en=en.strip() if en is not None else None)
+    return Text(sv=sv.strip(), en=en.strip() if en is not None else None)
 
 
 def _kravd_text(varde: dict[str, Any] | None, dokument: str, etikett: str) -> Text:
