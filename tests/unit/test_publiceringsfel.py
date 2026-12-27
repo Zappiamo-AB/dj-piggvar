@@ -170,3 +170,23 @@ def test_us4_s5_felmejlet_skickas_fran_foretagets_adress(ses: LatsadSes) -> None
 def test_us4_s5_felmejlets_amne_sager_att_publiceringen_stoppades(ses: LatsadSes) -> None:
     """Mejlet är på svenska, och ämnet använder ordlistans begrepp publicering."""
     assert "publicering" in _skicka(ses).amne.lower()
+
+
+@pytest.mark.scenario("001", "us4_s5")
+@pytest.mark.parametrize("mottagare", ["", None], ids=["tom", "saknas"])
+def test_us4_s5_utan_mottagare_skickas_inget_mejl_och_skriptet_fallerar(
+    mottagare: str | None,
+    ses: LatsadSes,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Felet syns i körningen, i stället för att mejlet tyst uteblir."""
+    if mottagare is None:
+        monkeypatch.delenv("PUBLICERING_MOTTAGARE")
+    else:
+        monkeypatch.setenv("PUBLICERING_MOTTAGARE", mottagare)
+
+    assert skript.main(["--steg", STEGET]) != 0
+
+    assert ses.anrop == []
+    assert "::error::" in capsys.readouterr().out

@@ -31,6 +31,7 @@ ROT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROT / "tests" / "unit"))
 
 import arbetsfloden  # noqa: E402
+import uttryck  # noqa: E402
 
 PUBLICERA = arbetsfloden.ARBETSFLODEN / "publicera.yml"
 DEPLOY = arbetsfloden.ARBETSFLODEN / "deploy.yml"
@@ -154,11 +155,51 @@ def test_publiceringen_kors_varje_natt() -> None:
     assert arbetsfloden.utlosarna(PUBLICERA)["schedule"]
 
 
-def test_en_publicering_at_gangen_i_gruppen_publicera_utan_att_avbryta() -> None:
-    grupperna = [_concurrency(niva) for niva in _alla_nivaer() if _concurrency(niva)]
+GRUPPERNA = [("test", "publicera-test"), ("produktion", "publicera-produktion")]
+"""En concurrency-grupp per miljö (R19 punkt 4, *Ändring 2026-12-27*). Nattkörningen har inget
+indata och räknas som produktion."""
+TESTETS_MOTTAGARE = "simulatorn@exempel.se"
+PRODUKTIONENS_MOTTAGARE = "agare@exempel.se"
 
-    assert [grupp["group"] for grupp in grupperna] == ["publicera"]
-    assert not grupperna[0].get("cancel-in-progress", False)
+
+def _kontexten(miljo: str, variabler: dict[str, str] | None = None) -> dict[str, Any]:
+    """Kontexten för uttrycken i en körning med indatat `miljo`, med arbetsflödets och
+    jobbens `env` uträknade. En tom `miljo` är nattkörningen."""
+    kontext: dict[str, Any] = {"inputs": {"miljo": miljo}, "vars": variabler or {}, "env": {}}
+    for niva in _alla_nivaer():
+        for namn, varde in (niva.get("env") or {}).items():
+            kontext["env"][namn] = uttryck.fyll_i(varde, kontext)
+    return kontext
+
+
+def _gruppen() -> dict[str, Any]:
+    grupperna = [_concurrency(niva) for niva in _alla_nivaer() if _concurrency(niva)]
+    assert len(grupperna) == 1, f"väntade en concurrency-grupp, fick {grupperna}"
+    return grupperna[0]
+
+
+@pytest.mark.parametrize(("miljo", "grupp"), [*GRUPPERNA, ("", "publicera-produktion")])
+def test_en_publicering_at_gangen_per_miljo(miljo: str, grupp: str) -> None:
+    """Testprojektets webhooks ersätter då inte en väntande publicering i produktionen."""
+    assert uttryck.fyll_i(_gruppen()["group"], _kontexten(miljo)) == grupp
+
+
+def test_en_vantande_publicering_avbryter_inte_den_som_kors() -> None:
+    assert not _gruppen().get("cancel-in-progress", False)
+
+
+@pytest.mark.parametrize("miljo", ["test", "produktion"])
+def test_korningens_namn_visar_miljon(miljo: str) -> None:
+    """`run-name` blir körningens `display_title`, som testerna mot testmiljön väljer på."""
+    namnet = uttryck.fyll_i(_flodet()["run-name"], _kontexten(miljo))
+
+    assert miljo in namnet
+
+
+def test_korningarnas_namn_skiljer_test_fran_produktion() -> None:
+    namnen = {uttryck.fyll_i(_flodet()["run-name"], _kontexten(miljo)) for miljo, _ in GRUPPERNA}
+
+    assert len(namnen) == 2
 
 
 def test_publiceringen_anvander_inga_github_miljoer() -> None:
@@ -261,6 +302,38 @@ def test_us4_s5_sajttesterna_provar_den_dist_som_bygget_gjorde_fran_sanity() -> 
     jobb, steg = _sajttesternas_steg()
 
     assert "SAJT_DIST" in _miljon_for(jobb, steg) or "SAJT_DIST=" in str(steg.get("run"))
+
+
+def _felmejlets_mottagare(miljo: str, variabler: dict[str, str]) -> str:
+    """`PUBLICERING_MOTTAGARE` för steget som skickar felmejlet, uträknat för miljön."""
+    jobb, steg = _steget_med(FELMEJLET)
+    kontext = _kontexten(miljo, variabler)
+    for namn, varde in (jobb.get("env") or {}).items():
+        kontext["env"][namn] = uttryck.fyll_i(varde, kontext)
+    return uttryck.fyll_i((steg.get("env") or {})["PUBLICERING_MOTTAGARE"], kontext).strip()
+
+
+@pytest.mark.scenario("001", "us4_s5")
+@pytest.mark.parametrize("testets", [TESTETS_MOTTAGARE, ""], ids=["satt", "tom"])
+def test_us4_s5_testmiljons_felmejl_gar_aldrig_till_produktionens_mottagare(testets: str) -> None:
+    """Är `PUBLICERING_MOTTAGARE_TEST` tom faller uttrycket inte tillbaka på produktionens."""
+    variabler = {
+        "PUBLICERING_MOTTAGARE_TEST": testets,
+        "PUBLICERING_MOTTAGARE": PRODUKTIONENS_MOTTAGARE,
+    }
+
+    assert _felmejlets_mottagare("test", variabler) == testets
+
+
+@pytest.mark.scenario("001", "us4_s5")
+@pytest.mark.parametrize("miljo", ["produktion", ""], ids=["produktion", "natten"])
+def test_us4_s5_produktionens_felmejl_gar_till_produktionens_mottagare(miljo: str) -> None:
+    variabler = {
+        "PUBLICERING_MOTTAGARE_TEST": TESTETS_MOTTAGARE,
+        "PUBLICERING_MOTTAGARE": PRODUKTIONENS_MOTTAGARE,
+    }
+
+    assert _felmejlets_mottagare(miljo, variabler) == PRODUKTIONENS_MOTTAGARE
 
 
 # --- Driftsättningen delas med deploy.yml ------------------------------------------------------

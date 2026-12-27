@@ -34,6 +34,9 @@ from korningar import Actions, Korning, actions_ur_miljon, saknade_github_variab
 
 ROT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROT / "scripts"))
+sys.path.insert(0, str(ROT / "tests" / "unit"))
+
+import uttryck  # noqa: E402
 
 import ladda_testinnehall  # noqa: E402
 
@@ -54,6 +57,7 @@ TIO_MINUTER = 10 * 60
 INTERVALL = 15
 OM_OSS = "/om-oss/"
 FELMEJLET = "scripts/publiceringsfel.py"
+BYGGET_MED_SANITY = "--innehall sanity"
 
 
 @dataclass(frozen=True)
@@ -189,12 +193,22 @@ def ogiltig_publicering(klient: Klient, testinnehallet: None) -> Iterator[Ogilti
         klient.ta_bort(dj.id_)
 
 
-def _felmejlets_steg() -> str:
-    """Namnet på steget i publicera.yml som kör `scripts/publiceringsfel.py`."""
-    flodet = yaml.safe_load(PUBLICERA.read_text(encoding="utf-8"))
-    stegen = [steg for jobb in flodet["jobs"].values() for steg in jobb.get("steps", [])]
-    (steg,) = [steg for steg in stegen if FELMEJLET in str(steg.get("run"))]
+def _publicera_yml() -> dict[Any, Any]:
+    flodet: dict[Any, Any] = yaml.safe_load(PUBLICERA.read_text(encoding="utf-8"))
+    return flodet
+
+
+def _stegets_namn(kommando: str) -> str:
+    """Namnet på steget i publicera.yml vars kommando innehåller texten."""
+    jobben = _publicera_yml()["jobs"].values()
+    stegen = [steg for jobb in jobben for steg in jobb.get("steps", [])]
+    (steg,) = [steg for steg in stegen if kommando in str(steg.get("run"))]
     return str(steg["name"])
+
+
+def _testmiljons_titel() -> str:
+    """Körningens namn (`run-name`) när webhooken startar publicera.yml med `miljo=test`."""
+    return uttryck.fyll_i(_publicera_yml()["run-name"], {"inputs": {"miljo": "test"}})
 
 
 def _stegets_slutsats(actions: Actions, korning: Korning, namn: str) -> str | None:
@@ -223,10 +237,13 @@ def test_us4_s1_publicering_syns_inom_10_minuter(
 def test_us4_s5_innehallsfel_stoppar_publiceringen(
     actions: Actions, ogiltig_publicering: OgiltigPublicering
 ) -> None:
-    korning = actions.vanta_pa_avslutad_korning(ogiltig_publicering.sedan, TIO_MINUTER)
+    korning = actions.vanta_pa_avslutad_korning(
+        ogiltig_publicering.sedan, _testmiljons_titel(), TIO_MINUTER
+    )
 
     assert korning.slutsats == "failure", korning.adress
-    assert _stegets_slutsats(actions, korning, _felmejlets_steg()) == "success", korning.adress
+    assert _stegets_slutsats(actions, korning, _stegets_namn(BYGGET_MED_SANITY)) == "failure"
+    assert _stegets_slutsats(actions, korning, _stegets_namn(FELMEJLET)) == "success"
     assert _hamta(_djsidan(ogiltig_publicering.dj.slug)).status != 200
     assert _hamta("/sitemap.xml").text == ogiltig_publicering.sitemap_fore
 

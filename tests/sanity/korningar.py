@@ -56,6 +56,7 @@ class Korning:
     slutsats: str | None
     skapad: datetime
     adress: str
+    titel: str
 
     @classmethod
     def ur_svaret(cls, rad: dict[str, Any]) -> "Korning":
@@ -65,6 +66,7 @@ class Korning:
             slutsats=rad.get("conclusion"),
             skapad=_tidpunkt(str(rad["created_at"])),
             adress=str(rad["html_url"]),
+            titel=str(rad.get("display_title", "")),
         )
 
     def ar_avslutad(self) -> bool:
@@ -90,27 +92,31 @@ class Actions:
         with urllib.request.urlopen(forfragan, timeout=TIDSGRANS_SEKUNDER) as svar:
             return json.loads(svar.read())
 
-    def korningar(self, sedan: datetime) -> list[Korning]:
-        """Körningarna av publicera.yml som har startats för hand eller av webhooken efter
-        tidpunkten, den äldsta först."""
+    def korningar(self, sedan: datetime, titel: str) -> list[Korning]:
+        """Körningarna av publicera.yml med namnet `titel` som har startats för hand eller av
+        webhooken efter tidpunkten, den äldsta först. Namnet är `run-name`, som visar miljön,
+        så att körningar i produktionen inte räknas (förgranskningen av #216)."""
         svar = self._hamta(
             f"actions/workflows/{ARBETSFLODET}/runs",
             {"event": "workflow_dispatch", "created": f">={_som_utc(sedan)}", "per_page": "50"},
         )
         korningar = [Korning.ur_svaret(rad) for rad in svar["workflow_runs"]]
-        return sorted(korningar, key=lambda korning: korning.skapad)
+        med_titeln = [korning for korning in korningar if korning.titel == titel]
+        return sorted(med_titeln, key=lambda korning: korning.skapad)
 
-    def forsta_avslutade(self, sedan: datetime) -> Korning | None:
-        avslutade = [korning for korning in self.korningar(sedan) if korning.ar_avslutad()]
+    def forsta_avslutade(self, sedan: datetime, titel: str) -> Korning | None:
+        korningar = self.korningar(sedan, titel)
+        avslutade = [korning for korning in korningar if korning.ar_avslutad()]
         return avslutade[0] if avslutade else None
 
     def vanta_pa_avslutad_korning(
-        self, sedan: datetime, sekunder: float, intervall: float = 15
+        self, sedan: datetime, titel: str, sekunder: float, intervall: float = 15
     ) -> Korning:
-        """Den första körningen efter tidpunkten som blir klar utan att avbrytas."""
+        """Den första körningen med namnet `titel` efter tidpunkten som blir klar utan att
+        avbrytas."""
         slut = time.monotonic() + sekunder
         while True:
-            korning = self.forsta_avslutade(sedan)
+            korning = self.forsta_avslutade(sedan, titel)
             if korning is not None:
                 return korning
             if time.monotonic() > slut:
