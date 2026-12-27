@@ -509,6 +509,9 @@ Kontaktsidan visar den.
       `SANITY_PROJEKT_ID` i samma miljö (2026-12-26). Tokenen finns också i 1Password.
 - [x] `sanity documents validate --file` kräver inloggning. Reglerna prövas med `cms/validera.ts`
       i stället (R31, *Utfall 2026-12-27*).
+- Studio för testprojektet: `https://djpiggvar-test.sanity.studio`. Produktionens Studio blir
+  `https://djpiggvar.sanity.studio` (T118, ägarens beslut 2026-12-27). Namnen väljs första gången
+  `npx sanity deploy` körs i `cms/` och kan inte bytas utan en ny driftsättning.
 - [ ] Driftsätt schemat till testprojektet (`npx sanity schema deploy` i `cms/` med
       `SANITY_STUDIO_PROJEKT_ID=7r3tatui`, kräver `npx sanity login`). Testerna behöver det inte,
       eftersom Sanity inte kräver ett schema för att lagra dokument.
