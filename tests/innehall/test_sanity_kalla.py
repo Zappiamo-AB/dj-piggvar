@@ -19,6 +19,7 @@ import re
 import sys
 import urllib.parse
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -482,6 +483,93 @@ def test_fetstil_lankar_och_punktlistor_i_en_sektion_kommer_med(
     _andra(natet, "start", "sektioner", [SEKTION_MED_RIK_TEXT])
 
     assert markering in _sektionens_html(_kalla())
+
+
+# --- Språkfält med bara engelska (contracts/innehallsmodell.md, *Språkfält*) ----------------
+# Svenska är obligatoriskt och engelska valfritt, och engelska visas inte än (FR-024). Ett
+# valfritt fält med bara engelska tolkas därför som tomt. Ett obligatoriskt fält med bara
+# engelska ger `FelIInnehall` med dokumentets namn och fältets etikett, inte ett `KeyError`.
+
+ENGELSK_TEXT = {"en": "Weddings and parties all over Sweden."}
+ENGELSK_RIK_TEXT = {
+    "en": [
+        {
+            "_type": "block",
+            "_key": "e1",
+            "style": "normal",
+            "markDefs": [],
+            "children": [_spann("e1s", "We have played at many venues in the area.")],
+        }
+    ]
+}
+
+
+def _startsidans_ingress(kalla: InnehallsKalla) -> Text | None:
+    ingress: Text | None = kalla.sidor()["start"].ingress
+    return ingress
+
+
+def _linkopings_lokala_text(kalla: InnehallsKalla) -> Text | None:
+    lokalt: Text | None = kalla.omraden()["linkoping-och-ostergotland"].lokalt
+    return lokalt
+
+
+def _ar_tomt(text: Text | None) -> bool:
+    """Sant om fältet saknas eller inte har någon svensk text."""
+    return text is None or not text.sv
+
+
+@dataclass(frozen=True)
+class ValfrittFalt:
+    """Ändringen i dokumentet `id_` och funktionen som läser fältet ur källan."""
+
+    id_: str
+    falt: str
+    varde: object
+    las: Callable[[InnehallsKalla], Text | None]
+
+
+VALFRIA_MED_BARA_ENGELSKA = [
+    pytest.param(
+        ValfrittFalt("start", "ingress", ENGELSK_TEXT, _startsidans_ingress),
+        id="sidans_ingress",
+    ),
+    pytest.param(
+        ValfrittFalt(
+            "linkoping-och-ostergotland", "lokalt", ENGELSK_RIK_TEXT, _linkopings_lokala_text
+        ),
+        id="omradets_lokala_text",
+    ),
+]
+
+
+@pytest.mark.parametrize("faltet", VALFRIA_MED_BARA_ENGELSKA)
+def test_ett_valfritt_sprakfalt_med_bara_engelska_tolkas_som_tomt(
+    natet: LatsadSanity, faltet: ValfrittFalt
+) -> None:
+    _andra(natet, faltet.id_, faltet.falt, faltet.varde)
+
+    assert _ar_tomt(faltet.las(_kalla()))
+
+
+KRAVDA_MED_BARA_ENGELSKA = [
+    pytest.param(Fel("start", "titel", ENGELSK_TEXT, r"start.*Titel"), id="sidans_titel"),
+    pytest.param(Fel("brollop", "kort_text", ENGELSK_TEXT, r"brollop.*Kort text"), id="kort_text"),
+    pytest.param(
+        Fel("dj-stig", "presentation", ENGELSK_RIK_TEXT, r"DJ Stig.*Presentation"),
+        id="djns_presentation",
+    ),
+]
+
+
+@pytest.mark.parametrize("fel", KRAVDA_MED_BARA_ENGELSKA)
+def test_ett_obligatoriskt_sprakfalt_med_bara_engelska_ger_fel_med_dokumentet_och_etiketten(
+    natet: LatsadSanity, fel: Fel
+) -> None:
+    _andra(natet, fel.id_, fel.falt, fel.varde)
+
+    with pytest.raises(FelIInnehall, match=fel.felet):
+        _las_allt(_kalla())
 
 
 # --- Blanksteg runt texten (T374, contracts/innehallsmodell.md, *Gemensamt*) ----------------

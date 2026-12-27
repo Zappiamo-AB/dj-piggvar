@@ -3,11 +3,13 @@
 
 `.github/workflows/sanity.yml` kör testkod från grenen med `SANITY_TEST_TOKEN`, som kan skriva
 i testprojektet. Jobbet med tokenen hoppar därför över körningar som `dj-piggvar-agent[bot]`
-har startat (`github.triggering_actor`). Appens ändringar prövas i stället i nattkörningen på
-`main`. Fallerar en körning som inte gäller en PR (natt eller manuell) öppnar arbetsflödet en
-issue med etiketten `sanity-natt` och länk till körningen, eller kommenterar den som redan är
-öppen. Det görs med `GITHUB_TOKEN` och `issues: write` bara i jobbet som larmar, utan någon
-annan hemlighet. Sökvägsfiltret omfattar hela innehållskedjan.
+har startat (`github.triggering_actor`), och PR:er som appen har öppnat
+(`github.event.pull_request.user.login`). Appens ändringar prövas i stället i nattkörningen på
+`main`, eller när ägaren har läst koden och startar arbetsflödet för hand (`workflow_dispatch`).
+Fallerar en körning som inte gäller en PR (natt eller manuell) öppnar arbetsflödet en issue med
+etiketten `sanity-natt` och länk till körningen, eller kommenterar den som redan är öppen. Det
+görs med `GITHUB_TOKEN` och `issues: write` bara i jobbet som larmar, utan någon annan hemlighet.
+Sökvägsfiltret omfattar hela innehållskedjan.
 """
 
 import re
@@ -22,6 +24,7 @@ SANITY_YML = ROT / ".github" / "workflows" / "sanity.yml"
 
 TOKEN = "secrets.SANITY_TEST_TOKEN"
 INTE_APPEN = "github.triggering_actor != 'dj-piggvar-agent[bot]'"
+INTE_APPENS_PR = "github.event.pull_request.user.login != 'dj-piggvar-agent[bot]'"
 ETIKETTEN = "sanity-natt"
 INTE_PR = "github.event_name != 'pull_request'"
 HEMLIGHET = re.compile(r"secrets\.(\w+)")
@@ -82,10 +85,15 @@ def _rattigheter(jobb: dict[str, Any]) -> dict[str, str]:
     return rattigheter
 
 
+def _utlosarna() -> dict[str, Any]:
+    """Det som står under `on`. PyYAML läser nyckeln `on` som `True`."""
+    utlosare: dict[str, Any] = _arbetsflodet().get("on") or _arbetsflodet()[True]
+    return utlosare
+
+
 def _sokvagarna_for_pr() -> list[str]:
-    """`paths` under `pull_request`. PyYAML läser nyckeln `on` som `True`."""
-    utlosare = _arbetsflodet().get("on") or _arbetsflodet()[True]
-    sokvagar: list[str] = utlosare["pull_request"]["paths"]
+    """`paths` under `pull_request`."""
+    sokvagar: list[str] = _utlosarna()["pull_request"]["paths"]
     return sokvagar
 
 
@@ -101,6 +109,19 @@ def test_jobbet_med_token_kors_inte_nar_appen_har_startat_korningen(namn: str) -
     villkoret = _utan_radbrytningar(str(_jobben()[namn].get("if", "")))
 
     assert INTE_APPEN in villkoret, villkoret
+
+
+@pytest.mark.parametrize("namn", sorted(_jobben_med(TOKEN)))
+def test_jobbet_med_token_kors_inte_pa_en_pr_som_appen_har_oppnat(namn: str) -> None:
+    """Också när ägaren pushar till appens gren eller öppnar PR:en igen (R34, *Tillägg
+    2026-12-27*). Ägaren kör jobbet för hand med `workflow_dispatch` när koden är läst."""
+    villkoret = _utan_radbrytningar(str(_jobben()[namn].get("if", "")))
+
+    assert INTE_APPENS_PR in villkoret, villkoret
+
+
+def test_arbetsflodet_kan_startas_for_hand() -> None:
+    assert "workflow_dispatch" in _utlosarna()
 
 
 @pytest.mark.parametrize("namn", sorted(_jobben_med(TOKEN)))
