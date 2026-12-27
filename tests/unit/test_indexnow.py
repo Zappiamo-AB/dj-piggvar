@@ -29,12 +29,15 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import yaml
 
 ROT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROT / "scripts"))
 
 import indexnow as skript  # noqa: E402
+
+sys.path.insert(0, str(ROT / "tests" / "unit"))
+
+import arbetsfloden  # noqa: E402
 
 BAS_URL = "https://djpiggvar.zappiamo.se"
 VARD = "djpiggvar.zappiamo.se"
@@ -408,8 +411,8 @@ def test_us3_s8_ny_sitemap_som_inte_gar_att_tolka_syns_i_loggen_utan_att_stoppa(
 
 
 def _stegens_kommandon() -> list[str]:
-    jobben: dict[str, Any] = yaml.safe_load(DEPLOY.read_text(encoding="utf-8"))["jobs"]
-    return [str(steg.get("run", "")) for jobb in jobben.values() for steg in jobb["steps"]]
+    """Kommandona i deploy.yml, med synken i den gemensamma composite actionen utskriven (T114)."""
+    return arbetsfloden.kommandon(DEPLOY)
 
 
 def _forsta_steget_med(text: str) -> int:

@@ -12,18 +12,23 @@ Både teststeget och produktionen gör samma sak, i den här ordningen:
    föregående sitemap och `dist/sitemap.xml`.
 4. `aws cloudfront-keyvaluestore update-keys` skriver ändringen i stegets store.
 
-Testet läser kommandona i stegen (`run`) i ordning och jämför var de står.
+Testet läser kommandona i stegen (`run`) i ordning och jämför var de står. Synken och
+omdirigeringarna ligger i en composite action som också `publicera.yml` använder (T114), så
+stegen läses med actionens steg utskrivna (`arbetsfloden.py`).
 """
 
 import shlex
+import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 import pytest
-import yaml
 
 ROT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROT / "tests" / "unit"))
+
+import arbetsfloden  # noqa: E402
+
 DEPLOY = ROT / ".github" / "workflows" / "deploy.yml"
 INGANGEN = "djpiggvar.ingangar.omdirigeringar"
 NY_SITEMAP = "dist/sitemap.xml"
@@ -50,8 +55,7 @@ STEGEN = pytest.mark.parametrize(
 
 
 def _kommandon() -> list[str]:
-    jobben: dict[str, Any] = yaml.safe_load(DEPLOY.read_text(encoding="utf-8"))["jobs"]
-    return [str(steg.get("run", "")) for jobb in jobben.values() for steg in jobb["steps"]]
+    return arbetsfloden.kommandon(DEPLOY)
 
 
 def _kommandot_med(*texter: str) -> tuple[int, str]:

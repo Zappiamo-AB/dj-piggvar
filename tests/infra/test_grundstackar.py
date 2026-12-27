@@ -1,10 +1,17 @@
 """CDK assertions för certifikat, sajt, API och drift (T013)."""
 
+import json
+import tomllib
+from pathlib import Path
+from typing import Any
+
 import pytest
 from aws_cdk.assertions import Match, Template
 
 # Namnet på larmämnet, som larmet i varje ApiStack pekar på (test_api_stack.py).
 LARMAMNE = "djpiggvar-larm"
+GITHUB_OIDC = "token.actions.githubusercontent.com"
+FORETAG = Path(__file__).resolve().parents[2] / "config" / "foretag.toml"
 
 
 def test_certifikatet_fran_us_east_1_kopplas_till_domanen(mallar: dict[str, Template]) -> None:
@@ -243,3 +250,65 @@ def test_oidc_rollen_far_vanta_pa_invalideringen(mallar: dict[str, Template]) ->
             }
         },
     )
+
+
+# T116: publiceringen skickar felmejlet med OIDC-rollen (US4-5, ägarens beslut 2026-12-27).
+# Avsändaren begränsas med ses:FromAddress, men inte mottagarna, så att repo-variablerna
+# PUBLICERING_MOTTAGARE och PUBLICERING_MOTTAGARE_TEST kan ändras utan driftsättning.
+
+
+def _foretagets_epost() -> str:
+    """Publiceringens avsändare, `epost` i config/foretag.toml (T115)."""
+    return str(tomllib.loads(FORETAG.read_text(encoding="utf-8"))["epost"])
+
+
+def _oidc_rollen(mall: Template) -> str:
+    """Det logiska id:t för rollen som GitHub Actions loggar in med (OIDC)."""
+    roller = mall.find_resources("AWS::IAM::Role")
+    (roll,) = [namn for namn, roll in roller.items() if GITHUB_OIDC in json.dumps(roll)]
+    return roll
+
+
+def _oidc_rollens_ses_satser(mall: Template) -> list[dict[str, Any]]:
+    roll = {"Ref": _oidc_rollen(mall)}
+    return [
+        sats
+        for policy in mall.find_resources("AWS::IAM::Policy").values()
+        if roll in policy["Properties"]["Roles"]
+        for sats in policy["Properties"]["PolicyDocument"]["Statement"]
+        if "ses:" in json.dumps(sats["Action"])
+    ]
+
+
+def _som_lista(varde: str | list[str]) -> list[str]:
+    """CDK skriver ett ensamt värde som en sträng."""
+    return sorted(varde if isinstance(varde, list) else [varde])
+
+
+def _felmejlets_sats(mall: Template) -> dict[str, Any]:
+    satser = _oidc_rollens_ses_satser(mall)
+    assert len(satser) == 1, f"väntade en SES-sats för OIDC-rollen, fick {satser}"
+    return satser[0]
+
+
+def test_t116_oidc_rollen_far_skicka_felmejlet(mallar: dict[str, Template]) -> None:
+    sats = _felmejlets_sats(mallar["drift"])
+
+    assert _som_lista(sats["Action"]) == ["ses:SendEmail", "ses:SendRawEmail"]
+    assert sats.get("Effect") == "Allow"
+
+
+def test_t116_oidc_rollen_far_bara_skicka_fran_foretagets_adress(
+    mallar: dict[str, Template],
+) -> None:
+    villkor = _felmejlets_sats(mallar["drift"])["Condition"]
+
+    assert _som_lista(villkor["StringEquals"]["ses:FromAddress"]) == [_foretagets_epost()]
+
+
+def test_t116_oidc_rollens_felmejl_har_inget_villkor_pa_mottagarna(
+    mallar: dict[str, Template],
+) -> None:
+    villkor = json.dumps(_felmejlets_sats(mallar["drift"]).get("Condition", {}))
+
+    assert "ses:Recipients" not in villkor

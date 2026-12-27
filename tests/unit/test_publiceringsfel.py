@@ -1,0 +1,172 @@
+"""`scripts/publiceringsfel.py` ger redigeraren och ägaren besked när en publicering stoppas
+(T115, US4-5, FR-029, research R19 punkt 5).
+
+`publicera.yml` kör skriptet när ett steg har fallerat. Skriptet skickar ett mejl på svenska
+via SES:
+
+- till adresserna i miljövariabeln `PUBLICERING_MOTTAGARE`, åtskilda med kommatecken, som
+  arbetsflödet sätter från repo-variabeln `PUBLICERING_MOTTAGARE` eller, i testmiljön,
+  `PUBLICERING_MOTTAGARE_TEST`,
+- med innehållsfelet i `build/innehallsfel.txt` (sida och fält), som bygget skriver vid ett
+  innehållsfel, och annars vilket steg som fallerade (`--steg`),
+- med länk till körningen, från GitHubs miljövariabler `GITHUB_SERVER_URL`,
+  `GITHUB_REPOSITORY` och `GITHUB_RUN_ID`,
+- från `epost` i `config/foretag.toml`.
+
+`build/innehallsfel.txt` läses från arbetskatalogen, som i arbetsflödet är repots rot.
+Skriptet skapar SES-klienten med `boto3.client("sesv2")`, som testerna byter mot en klient
+med en botocore-stubbe, så inget skickas.
+"""
+
+import email
+import email.policy
+import sys
+import tomllib
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+from email.utils import getaddresses, parseaddr
+from pathlib import Path
+from typing import Any
+
+import boto3
+import pytest
+from botocore.stub import Stubber
+
+ROT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROT / "scripts"))
+
+import publiceringsfel as skript  # noqa: E402
+
+MOTTAGARNA = ["redigerare@exempel.se", "agare@exempel.se"]
+INNEHALLSFEL = "Sidan 'DJ:n 'DJ Stig'': Presentation saknas."
+STEGET = "Lighthouse på en sida per sidtyp"
+SERVER = "https://github.com"
+REPOT = "Zappiamo-AB/dj-piggvar"
+KORNINGENS_ID = "4711"
+KORNINGEN = f"{SERVER}/{REPOT}/actions/runs/{KORNINGENS_ID}"
+
+
+@dataclass(frozen=True)
+class Mejl:
+    avsandare: str
+    mottagare: list[str]
+    amne: str
+    text: str
+
+
+@dataclass
+class LatsadSes:
+    """SES-klienten med en stubbe, och parametrarna i varje anrop till `send_email`."""
+
+    anrop: list[dict[str, Any]] = field(default_factory=list)
+
+    def spara(self, params: dict[str, Any], **_: Any) -> None:
+        self.anrop.append(params)
+
+    def mejlet(self) -> Mejl:
+        assert len(self.anrop) == 1, f"väntade ett mejl, fick {len(self.anrop)}"
+        return _som_mejl(self.anrop[0])
+
+
+def _raw_som_mejl(params: dict[str, Any]) -> Mejl:
+    meddelande = email.message_from_bytes(
+        params["Content"]["Raw"]["Data"], policy=email.policy.default
+    )
+    texten = meddelande.get_body(preferencelist=("plain",))
+    assert texten is not None, "mejlet saknar en textdel"
+    return Mejl(
+        avsandare=str(meddelande["From"]),
+        mottagare=[adress for _, adress in getaddresses(meddelande.get_all("To", []))],
+        amne=str(meddelande["Subject"]),
+        text=str(texten.get_content()),
+    )
+
+
+def _simple_som_mejl(params: dict[str, Any]) -> Mejl:
+    innehall = params["Content"]["Simple"]
+    return Mejl(
+        avsandare=str(params["FromEmailAddress"]),
+        mottagare=list(params["Destination"]["ToAddresses"]),
+        amne=str(innehall["Subject"]["Data"]),
+        text=str(innehall["Body"]["Text"]["Data"]),
+    )
+
+
+def _som_mejl(params: dict[str, Any]) -> Mejl:
+    """Mejlet i anropet, oavsett om det skickas som `Simple` eller `Raw`."""
+    if "Raw" in params["Content"]:
+        return _raw_som_mejl(params)
+    return _simple_som_mejl(params)
+
+
+@pytest.fixture
+def ses(monkeypatch: pytest.MonkeyPatch) -> Iterator[LatsadSes]:
+    latsad = LatsadSes()
+    klient = boto3.client("sesv2", region_name="eu-north-1")
+    klient.meta.events.register("provide-client-params.sesv2.SendEmail", latsad.spara)
+    with Stubber(klient) as stubbe:
+        stubbe.add_response("send_email", {"MessageId": "publiceringsfel-1"})
+        monkeypatch.setattr(boto3, "client", lambda *_, **__: klient)
+        yield latsad
+
+
+@pytest.fixture(autouse=True)
+def miljon(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    """Arbetskatalogen och miljövariablerna som i en körning av publicera.yml."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("PUBLICERING_MOTTAGARE", ", ".join(MOTTAGARNA))
+    monkeypatch.setenv("GITHUB_SERVER_URL", SERVER)
+    monkeypatch.setenv("GITHUB_REPOSITORY", REPOT)
+    monkeypatch.setenv("GITHUB_RUN_ID", KORNINGENS_ID)
+    return tmp_path
+
+
+def _skriv_innehallsfel(katalog: Path) -> None:
+    fil = katalog / "build" / "innehallsfel.txt"
+    fil.parent.mkdir()
+    fil.write_text(f"{INNEHALLSFEL}\n", encoding="utf-8")
+
+
+def _foretagets_epost() -> str:
+    with (ROT / "config" / "foretag.toml").open("rb") as fil:
+        return str(tomllib.load(fil)["epost"])
+
+
+def _skicka(ses: LatsadSes) -> Mejl:
+    assert skript.main(["--steg", STEGET]) == 0
+    return ses.mejlet()
+
+
+@pytest.mark.scenario("001", "us4_s5")
+def test_us4_s5_felmejlet_gar_till_mottagarna_i_variabeln(ses: LatsadSes) -> None:
+    assert sorted(_skicka(ses).mottagare) == sorted(MOTTAGARNA)
+
+
+@pytest.mark.scenario("001", "us4_s5")
+def test_us4_s5_felmejlet_har_sida_och_falt_ur_innehallsfelet(ses: LatsadSes, miljon: Path) -> None:
+    _skriv_innehallsfel(miljon)
+
+    assert INNEHALLSFEL in _skicka(ses).text
+
+
+@pytest.mark.scenario("001", "us4_s5")
+def test_us4_s5_felmejlet_utan_innehallsfel_sager_vilket_steg_som_fallerade(
+    ses: LatsadSes,
+) -> None:
+    assert STEGET in _skicka(ses).text
+
+
+@pytest.mark.scenario("001", "us4_s5")
+def test_us4_s5_felmejlet_lankar_till_korningen(ses: LatsadSes) -> None:
+    assert KORNINGEN in _skicka(ses).text
+
+
+@pytest.mark.scenario("001", "us4_s5")
+def test_us4_s5_felmejlet_skickas_fran_foretagets_adress(ses: LatsadSes) -> None:
+    assert parseaddr(_skicka(ses).avsandare)[1] == _foretagets_epost()
+
+
+@pytest.mark.scenario("001", "us4_s5")
+def test_us4_s5_felmejlets_amne_sager_att_publiceringen_stoppades(ses: LatsadSes) -> None:
+    """Mejlet är på svenska, och ämnet använder ordlistans begrepp publicering."""
+    assert "publicering" in _skicka(ses).amne.lower()

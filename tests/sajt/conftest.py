@@ -1,5 +1,8 @@
-"""Bygger dist/ från ögonblicksbilden en gång per testkörning (research R15)."""
+"""Bygger dist/ från ögonblicksbilden en gång per testkörning (research R15), eller prövar den
+redan byggda katalogen i miljövariabeln `SAJT_DIST` (FR-029, T114, `sajtkatalog.py`)."""
 
+import os
+import sys
 from collections.abc import Callable
 from datetime import date, time
 from pathlib import Path
@@ -16,6 +19,9 @@ from djpiggvar.prissattning import (
 )
 
 ROT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from sajtkatalog import byggd_katalog  # noqa: E402
 
 OMRADENAS_POSTNUMMER = {
     "linkoping-och-ostergotland": "59130",
@@ -34,6 +40,9 @@ Prisexempel = Callable[..., Prisforslag]
 
 @pytest.fixture(scope="session")
 def dist(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    byggd = byggd_katalog(os.environ)
+    if byggd is not None:
+        return byggd
     utkatalog = tmp_path_factory.mktemp("dist")
     kor_bygget(
         utkatalog=utkatalog,

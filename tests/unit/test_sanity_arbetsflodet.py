@@ -174,3 +174,66 @@ def test_larmjobbet_anvander_ingen_annan_hemlighet_an_github_token() -> None:
 @pytest.mark.parametrize("sokvag", SOKVAGAR_I_T160)
 def test_sokvagsfiltret_omfattar_innehallskedjan(sokvag: str) -> None:
     assert sokvag in _sokvagarna_for_pr()
+
+
+# --- Testerna mot testmiljön (T159) -----------------------------------------------------------
+# T159 körs varje natt och manuellt, inte på PR:er (T160). Testerna läser körningarna av
+# publicera.yml via Actions API, så jobbet behöver GITHUB_TOKEN med `actions: read`.
+
+T159 = "test_us4_testmiljo"
+GITHUB_TOKEN = ("secrets.GITHUB_TOKEN", "github.token")
+
+
+def _pytest_stegen() -> list[tuple[dict[str, Any], dict[str, Any]]]:
+    """Stegen som kör pytest på tests/sanity, med sitt jobb."""
+    return [
+        (jobb, steg)
+        for jobb in _jobben().values()
+        for steg in jobb.get("steps", [])
+        if "pytest tests/sanity" in str(steg.get("run", ""))
+    ]
+
+
+def _utesluter_t159(kommando: str) -> bool:
+    return T159 in kommando and any(satt in kommando for satt in ("--ignore", "--deselect", "not "))
+
+
+def _kor_t159(kommando: str) -> bool:
+    return not _utesluter_t159(kommando) and (
+        T159 in kommando or kommando.strip().endswith("tests/sanity")
+    )
+
+
+def _bara_utan_pr(jobb: dict[str, Any], steg: dict[str, Any]) -> bool:
+    villkor = _utan_radbrytningar(f"{jobb.get('if', '')} {steg.get('if', '')}")
+    return _galler_inte_pr(villkor)
+
+
+def _jobben_som_kor_t159() -> list[dict[str, Any]]:
+    return [jobb for jobb, steg in _pytest_stegen() if _kor_t159(str(steg["run"]))]
+
+
+def test_t159_kors_i_natt_och_manuella_korningar() -> None:
+    assert any(
+        _kor_t159(str(steg["run"])) and _bara_utan_pr(jobb, steg) for jobb, steg in _pytest_stegen()
+    )
+
+
+def test_t159_kors_inte_pa_pr() -> None:
+    pa_pr = [steg for jobb, steg in _pytest_stegen() if not _bara_utan_pr(jobb, steg)]
+
+    assert all(_utesluter_t159(str(steg["run"])) for steg in pa_pr), pa_pr
+
+
+def test_jobbet_med_t159_har_github_token() -> None:
+    jobben = _jobben_som_kor_t159()
+
+    assert jobben
+    assert all(any(token in _som_text(jobb) for token in GITHUB_TOKEN) for jobb in jobben)
+
+
+def test_jobbet_med_t159_far_lasa_korningarna() -> None:
+    jobben = _jobben_som_kor_t159()
+
+    assert jobben
+    assert all(_rattigheter(jobb).get("actions") in ("read", "write") for jobb in jobben)
