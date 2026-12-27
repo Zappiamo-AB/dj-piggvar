@@ -12,6 +12,11 @@ SES-identiteten gäller hela kontot i regionen och skapas därför här, en gån
 ApiStack, som finns i både test och produktion (research R4, R6, T188). Easy DKIM signerar för
 domänen, och den egna MAIL FROM-domänen gör att domänens SPF-post inte behöver ändras.
 
+OIDC-rollen får också skicka publiceringens felmejl via identiteten, men bara från företagets
+adress i config/foretag.toml (US4-5, T116). Mottagarna begränsas inte, så att repo-variablerna
+`PUBLICERING_MOTTAGARE` och `PUBLICERING_MOTTAGARE_TEST` kan ändras utan driftsättning
+(ägarens beslut 2026-12-27).
+
 Larmen på SES-kontots rykte ligger här av samma skäl (research R51 punkt 5, T329). Trösklarna
 är de som AWS rekommenderar för larm, under nivåerna där AWS granskar eller pausar kontot.
 """
@@ -25,6 +30,7 @@ from aws_cdk import aws_sns as sns
 from aws_cdk import aws_sns_subscriptions as prenumerationer
 from constructs import Construct
 
+from stackar.mejlutskick import foretagets_adress
 from stackar.site_stack import SiteStack
 from stackar.steg_installningar import DRIFTSATTNINGSROLL, LARMAMNE
 
@@ -131,6 +137,27 @@ class SesIdentitet(Construct):
             mail_from_behavior_on_mx_failure=ses.MailFromBehaviorOnMxFailure.USE_DEFAULT_VALUE,
         )
         self._visa_dkim_poster()
+        self._ge_publiceringen_felmejlet(doman)
+
+    def _ge_publiceringen_felmejlet(self, doman: str) -> None:
+        """OIDC-rollen får skicka felmejlet från företagets adress (T116).
+
+        SES v2 med rått innehåll prövas mot `ses:SendRawEmail`, så satsen har båda åtgärderna
+        (T261). Konstruktionen läggs i DriftStack av app.py, och där finns rollen.
+        """
+        stack = Stack.of(self)
+        if not isinstance(stack, DriftStack):
+            raise TypeError("SesIdentitet ska ligga i DriftStack")
+        stack.driftsattningsroll.add_to_policy(
+            iam.PolicyStatement(
+                sid="Publiceringsfel",
+                actions=["ses:SendEmail", "ses:SendRawEmail"],
+                resources=[
+                    stack.format_arn(service="ses", resource="identity", resource_name=doman)
+                ],
+                conditions={"StringEquals": {"ses:FromAddress": foretagets_adress(doman)}},
+            )
+        )
 
     def _visa_dkim_poster(self) -> None:
         """Utdata direkt i stacken, så att namnen blir SesDkim1Namn och inte får ett suffix."""
