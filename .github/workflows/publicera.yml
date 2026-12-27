@@ -163,6 +163,7 @@ jobs:
           uv run python scripts/indexnow.py hamta build/driftsatt-sitemap.xml
           --bas "https://$(jq -r ".$SAJT_STACK.DistributionDoman" build/cdk-publicering.json)"
       - name: Driftsätt sajten
+        id: driftsattningen
         uses: ./.github/actions/driftsatt-sajt
         with:
           cdk-utdata: build/cdk-publicering.json
@@ -185,5 +186,9 @@ jobs:
             ${{ steps.bygget.outcome == 'failure' && 'Bygget från Sanity'
             || steps.sajttester.outcome == 'failure' && 'Sajttester'
             || steps.lighthouse.outcome == 'failure' && 'Lighthouse på en sida per sidtyp'
-            || 'Förberedelserna eller driftsättningen' }}
-        run: uv run python scripts/publiceringsfel.py --steg "$STEGET"
+            || steps.driftsattningen.outcome == 'failure' && 'Driftsätt sajten'
+            || 'Förberedelserna' }}
+          # Fallerade driftsättningen kan sajten vara delvis uppdaterad, och mejlet säger det.
+          DRIFTSATTNINGEN: >-
+            ${{ steps.driftsattningen.outcome == 'failure' && '--driftsattningen' || '' }}
+        run: uv run python scripts/publiceringsfel.py --steg "$STEGET" $DRIFTSATTNINGEN

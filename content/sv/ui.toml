@@ -348,6 +348,8 @@ innehallsfel = "Det här behöver rättas i innehållet:"
 atgard = "Rätta det i Studio och publicera igen."
 steg = "Steget ”{steg}” fallerade. Felet ligger troligen inte i innehållet, så ägaren behöver läsa körningen."
 korningen = "Körningen i GitHub: {lank}"
+amne_driftsattning = "Publiceringen fallerade under driftsättningen – sajten kan vara delvis uppdaterad"
+driftsattning = "Publiceringen av {varumarke}s webbplats klarade kontrollerna men fallerade när sajten driftsattes. Sajten kan vara delvis uppdaterad, så ägaren behöver läsa körningen."
 
 # Platshållarna i redaktionell text (contracts/innehallsmodell.md, T339). Svarstiden står bara
 # här, och forfragan.svarstid och mejl.svarstid byggs av den.

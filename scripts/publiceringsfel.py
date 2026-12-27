@@ -7,9 +7,10 @@
 Mejlet går till adresserna i miljövariabeln `PUBLICERING_MOTTAGARE`, åtskilda med
 kommatecken, från `epost` i `config/foretag.toml`. Det säger vad som är fel: innehållsfelet i
 `build/innehallsfel.txt` (dokumentets namn och fältets etikett), som bygget skriver vid ett fel
-i innehållet, och annars vilket steg som fallerade. Länken till körningen byggs av GitHubs
-miljövariabler `GITHUB_SERVER_URL`, `GITHUB_REPOSITORY` och `GITHUB_RUN_ID`. Texterna står i
-`content/sv/ui.toml`, avsnittet `[publiceringsfel]`.
+i innehållet, och annars vilket steg som fallerade. Med `--driftsattningen` säger mejlet i
+stället att kontrollerna gick igenom men att sajten kan vara delvis uppdaterad. Länken till
+körningen byggs av GitHubs miljövariabler `GITHUB_SERVER_URL`, `GITHUB_REPOSITORY` och
+`GITHUB_RUN_ID`. Texterna står i `content/sv/ui.toml`, avsnittet `[publiceringsfel]`.
 
 `build/innehallsfel.txt` läses från arbetskatalogen, som i arbetsflödet är repots rot.
 """
@@ -55,13 +56,25 @@ def _vad_som_ar_fel(texter: dict[str, str], steg: str) -> str:
     return "\n\n".join([texter["innehallsfel"], felet, texter["atgard"]])
 
 
-def mejlets_text(texter: dict[str, str], varumarke: str, steg: str) -> str:
-    stycken = [
-        texter["inledning"].format(varumarke=varumarke),
-        _vad_som_ar_fel(texter, steg),
-        texter["korningen"].format(lank=_korningen()),
-    ]
+def _stycken_for_kontrollerna(texter: dict[str, str], varumarke: str, steg: str) -> list[str]:
+    """En kontroll fallerade, så inget ändrades på sajten."""
+    return [texter["inledning"].format(varumarke=varumarke), _vad_som_ar_fel(texter, steg)]
+
+
+def mejlets_text(
+    texter: dict[str, str], varumarke: str, steg: str, *, driftsattningen: bool = False
+) -> str:
+    """Brödtexten. Fallerade driftsättningen kan sajten vara delvis uppdaterad."""
+    if driftsattningen:
+        stycken = [texter["driftsattning"].format(varumarke=varumarke)]
+    else:
+        stycken = _stycken_for_kontrollerna(texter, varumarke, steg)
+    stycken.append(texter["korningen"].format(lank=_korningen()))
     return "\n\n".join(stycken) + "\n"
+
+
+def _amnet(texter: dict[str, str], *, driftsattningen: bool) -> str:
+    return texter["amne_driftsattning"] if driftsattningen else texter["amne"]
 
 
 def _skicka(avsandare: str, mottagare: list[str], amne: str, text: str) -> None:
@@ -81,15 +94,22 @@ def _skicka(avsandare: str, mottagare: list[str], amne: str, text: str) -> None:
 def main(argument: list[str] | None = None) -> int:
     tolk = argparse.ArgumentParser(description="Skicka felmejlet när en publicering stoppas.")
     tolk.add_argument("--steg", required=True, help="Steget i publicera.yml som fallerade")
-    steg = tolk.parse_args(argument).steg
+    tolk.add_argument(
+        "--driftsattningen",
+        action="store_true",
+        help="Driftsättningen fallerade, så sajten kan vara delvis uppdaterad",
+    )
+    valen = tolk.parse_args(argument)
     mottagare = _mottagarna()
     if not mottagare:
         print("::error::PUBLICERING_MOTTAGARE saknas, så inget felmejl skickades.")
         return 1
     texter = _las_toml(TEXTERNA)["publiceringsfel"]
     foretaget = _las_toml(FORETAGET)
-    text = mejlets_text(texter, str(foretaget["varumarke"]), steg)
-    _skicka(str(foretaget["epost"]), mottagare, texter["amne"], text)
+    varumarke = str(foretaget["varumarke"])
+    text = mejlets_text(texter, varumarke, valen.steg, driftsattningen=valen.driftsattningen)
+    amne = _amnet(texter, driftsattningen=valen.driftsattningen)
+    _skicka(str(foretaget["epost"]), mottagare, amne, text)
     print(f"Skickade felmejlet till {len(mottagare)} mottagare.")
     return 0
 
