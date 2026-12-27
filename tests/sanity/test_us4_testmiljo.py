@@ -199,7 +199,8 @@ def _publicera_yml() -> dict[Any, Any]:
 
 
 def _stegets_namn(kommando: str) -> str:
-    """Namnet på steget i publicera.yml vars kommando innehåller texten."""
+    """Namnet på steget i publicera.yml vars kommando innehåller texten. Steget hittas via sitt
+    kommando, och namnet används bara för att jämföra med stegen i Actions API:ts svar."""
     jobben = _publicera_yml()["jobs"].values()
     stegen = [steg for jobb in jobben for steg in jobb.get("steps", [])]
     (steg,) = [steg for steg in stegen if kommando in str(steg.get("run"))]

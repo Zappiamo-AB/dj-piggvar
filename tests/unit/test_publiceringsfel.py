@@ -13,6 +13,12 @@ via SES:
   `GITHUB_REPOSITORY` och `GITHUB_RUN_ID`,
 - från `epost` i `config/foretag.toml`.
 
+Fallerade ett kontrollsteg (bygget, sajttesterna eller Lighthouse) har inget ändrats på sajten,
+och mejlet säger att den föregående versionen ligger kvar (`inledning` och `amne` i
+`[publiceringsfel]` i content/sv/ui.toml). Fallerade driftsättningen kan sajten vara delvis
+uppdaterad. Då anropas skriptet med `--driftsattningen`, och mejlet har texten `driftsattning`
+i stället för inledningen och ett annat ämne än `amne` (agentgranskningen av cbb75f9 i #216).
+
 `build/innehallsfel.txt` läses från arbetskatalogen, som i arbetsflödet är repots rot.
 Skriptet skapar SES-klienten med `boto3.client("sesv2")`, som testerna byter mot en klient
 med en botocore-stubbe, så inget skickas.
@@ -40,6 +46,9 @@ import publiceringsfel as skript  # noqa: E402
 MOTTAGARNA = ["redigerare@exempel.se", "agare@exempel.se"]
 INNEHALLSFEL = "Sidan 'DJ:n 'DJ Stig'': Presentation saknas."
 STEGET = "Lighthouse på en sida per sidtyp"
+KONTROLLSTEGEN = ["Bygget från Sanity", "Sajttester", "Lighthouse på en sida per sidtyp"]
+DRIFTSATTNINGEN = "Driftsätt sajten"
+VARUMARKE = "DJ Piggvar"
 SERVER = "https://github.com"
 REPOT = "Zappiamo-AB/dj-piggvar"
 KORNINGENS_ID = "4711"
@@ -132,9 +141,25 @@ def _foretagets_epost() -> str:
         return str(tomllib.load(fil)["epost"])
 
 
-def _skicka(ses: LatsadSes) -> Mejl:
-    assert skript.main(["--steg", STEGET]) == 0
+def _skicka(ses: LatsadSes, *argument: str) -> Mejl:
+    assert skript.main(list(argument) or ["--steg", STEGET]) == 0
     return ses.mejlet()
+
+
+def _texterna() -> dict[str, str]:
+    """Felmejlets texter i content/sv/ui.toml."""
+    with (ROT / "content" / "sv" / "ui.toml").open("rb") as fil:
+        texter: dict[str, str] = tomllib.load(fil)["publiceringsfel"]
+    return texter
+
+
+def _inledningen() -> str:
+    """Meningen om att publiceringen stoppades innan något ändrades på sajten."""
+    return _texterna()["inledning"].format(varumarke=VARUMARKE)
+
+
+def _fel_i_driftsattningen(ses: LatsadSes) -> Mejl:
+    return _skicka(ses, "--steg", DRIFTSATTNINGEN, "--driftsattningen")
 
 
 @pytest.mark.scenario("001", "us4_s5")
@@ -190,3 +215,31 @@ def test_us4_s5_utan_mottagare_skickas_inget_mejl_och_skriptet_fallerar(
 
     assert ses.anrop == []
     assert "::error::" in capsys.readouterr().out
+
+
+@pytest.mark.scenario("001", "us4_s5")
+@pytest.mark.parametrize("steget", KONTROLLSTEGEN)
+def test_us4_s5_fel_i_en_kontroll_sager_att_foregaende_version_ligger_kvar(
+    steget: str, ses: LatsadSes
+) -> None:
+    mejlet = _skicka(ses, "--steg", steget)
+
+    assert _inledningen() in mejlet.text
+    assert mejlet.amne == _texterna()["amne"]
+
+
+@pytest.mark.scenario("001", "us4_s5")
+def test_us4_s5_fel_i_driftsattningen_sager_inte_att_sajten_ar_orord(ses: LatsadSes) -> None:
+    mejlet = _fel_i_driftsattningen(ses)
+
+    assert _inledningen() not in mejlet.text
+    assert mejlet.amne != _texterna()["amne"]
+
+
+@pytest.mark.scenario("001", "us4_s5")
+def test_us4_s5_fel_i_driftsattningen_har_en_egen_text(ses: LatsadSes) -> None:
+    """Sajten kan vara delvis uppdaterad, och körningen behöver läsas."""
+    mejlet = _fel_i_driftsattningen(ses)
+
+    assert _texterna()["driftsattning"].format(varumarke=VARUMARKE) in mejlet.text
+    assert KORNINGEN in mejlet.text

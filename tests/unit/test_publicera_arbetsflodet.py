@@ -4,7 +4,8 @@ US4-1, US4-5, FR-029, research R19).
 Ägarens beslut 2026-12-27 för PR C, som testerna prövar:
 
 - `workflow_dispatch` med indatat `miljo` (`produktion` eller `test`) och en nattlig körning.
-- Concurrency-gruppen `publicera`, skild från `deploy.yml`, utan `cancel-in-progress`.
+- En concurrency-grupp per miljö, `publicera-test` och `publicera-produktion`, skild från
+  `deploy.yml`, utan `cancel-in-progress` (R19 punkt 4, *Ändring 2026-12-27*).
 - Inga GitHub-miljöer, eftersom de ändrar OIDC-claimet `sub` som rollen litar på.
 - Bygget med Sanity-källan, med projekt-id:t ur repo-variablerna `SANITY_PROJEKT_ID_TEST` och
   `SANITY_PROJEKT_ID_PRODUKTION`, och utan token, eftersom testprojektets dataset är publikt.
@@ -13,7 +14,9 @@ US4-1, US4-5, FR-029, research R19).
 - Sajttester och Lighthouse före driftsättningen, så att föregående version ligger kvar när en
   kontroll fallerar (FR-029, US4-5).
 - `scripts/publiceringsfel.py` skickar felmejlet när ett steg har fallerat (T115), till
-  `PUBLICERING_MOTTAGARE` eller, i testmiljön, `PUBLICERING_MOTTAGARE_TEST`.
+  `PUBLICERING_MOTTAGARE` eller, i testmiljön, `PUBLICERING_MOTTAGARE_TEST`. Fallerade
+  driftsättningen får skriptet `--driftsattningen`, eftersom sajten då kan vara delvis
+  uppdaterad (agentgranskningen av cbb75f9 i #216).
 - Synk och omdirigeringar per sajtstack ligger i en composite action som `deploy.yml` också
   använder, i stället för att kopieras. IndexNow delas också.
 
@@ -334,6 +337,30 @@ def test_us4_s5_produktionens_felmejl_gar_till_produktionens_mottagare(miljo: st
     }
 
     assert _felmejlets_mottagare(miljo, variabler) == PRODUKTIONENS_MOTTAGARE
+
+
+DRIFTSATT_SAJT = "./.github/actions/driftsatt-sajt"
+
+
+def _driftsattningens_steg() -> dict[str, Any]:
+    stegen = [steg for _, steg in _stegen_med_jobb() if steg.get("uses") == DRIFTSATT_SAJT]
+    assert len(stegen) == 1, f"väntade ett steg som använder {DRIFTSATT_SAJT}, fick {stegen}"
+    return stegen[0]
+
+
+def test_steget_som_driftsatter_har_ett_id() -> None:
+    assert _driftsattningens_steg().get("id")
+
+
+@pytest.mark.scenario("001", "us4_s5")
+def test_us4_s5_felmejlet_skiljer_ett_fel_i_driftsattningen() -> None:
+    """Felmejlets steg läser driftsättningens utfall och skickar då `--driftsattningen`."""
+    id_ = _driftsattningens_steg().get("id")
+    _, steg = _steget_med(FELMEJLET)
+    texten = _som_text(steg)
+
+    assert f"steps.{id_}.outcome" in texten or f"steps.{id_}.conclusion" in texten
+    assert "--driftsattningen" in texten
 
 
 # --- Driftsättningen delas med deploy.yml ------------------------------------------------------

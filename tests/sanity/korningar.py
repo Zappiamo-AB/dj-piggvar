@@ -4,7 +4,8 @@ Webhooken i testprojektet `djpiggvar-test` startar `publicera.yml` med `miljo=te
 dokument publiceras (T154, ägarens beslut 2026-12-27). Testet startar alltså ingen körning
 själv, utan läser körningarna som har skapats efter att det publicerade och väntar tills en av
 dem är klar. En körning som avbröts, till exempel för att en senare väntande körning ersatte
-den (`concurrency: publicera`), räknas inte.
+den i miljöns concurrency-grupp (`publicera-test`, och `publicera-produktion` för
+produktionen), räknas inte.
 
 Kräver `GITHUB_TOKEN` och `GITHUB_REPOSITORY`, som GitHub Actions sätter. Tokenen behöver
 `actions: read`. Bara `urllib` i standardbiblioteket (research R17).
