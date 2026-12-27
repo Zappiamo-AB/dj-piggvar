@@ -80,6 +80,7 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | IndexNow-nyckel | `indexnow_nyckel` | Webbplats | Värde | Den offentliga nyckeln som visar för IndexNow att anmälan kommer från sajten. Står i `config/indexnow.toml` och publiceras som `/<nyckel>.txt` (FR-053, research R57 punkt 2) |
 | Ändrade adresser | `andrade_adresser` | Webbplats | Begrepp | Sidorna som är nya eller har ett annat `<lastmod>` än i den driftsatta sitemapen. De skickas till IndexNow efter driftsättningen (FR-053, research R57 punkt 1) |
 | Ögonblicksbild | `Ogonblicksbild` | Innehåll | Adapter | Innehållet som JSON-filer i repot, en innehållskälla som bygget läser utan CMS:et. I dag sajtens källa och testernas testdata (`INNEHALL=ogonblicksbild`) |
+| Dokumentkälla | `Dokumentkalla` | Innehåll | Adapter | Det som ögonblicksbilden och Sanity-källan har gemensamt: översättningen från dokumentens form till domänens värdeobjekt och felreglerna (FR-029). Varje källa hämtar bara sina dokument |
 | Sanity-källa | `SanityKalla` | Innehåll | Adapter | Innehållskällan som hämtar publicerade dokument från Sanity med GROQ (`INNEHALL=sanity`). Ett skyddslager: svaret görs om till domänens värdeobjekt, och fel ger byggfel med dokumentets namn och fältets etikett (FR-029) |
 | Redigerare | – | Innehåll | Roll | En person som loggar in i Sanity Studio och ändrar innehållet, till exempel ägaren eller en DJ (US4) |
 | Utkast | – | Innehåll | Begrepp | Ett sparat men opublicerat dokument i Sanity (id med prefixet `drafts.`). Bygget hämtar aldrig utkast (US4-2) |

@@ -83,8 +83,10 @@ En worktree har sina git-data i huvudrepots `.git`, som delas med alla andra ses
      hemligheten `SANITY_TEST_TOKEN`, med skrivrätt till testprojektet i Sanity, och kör testkod
      från grenen. Jobbet hoppar därför över körningar som appen har startat
      (`github.triggering_actor`), så att ingen kod som en autonom session har skrivit når
-     tokenen. Appens PR:er prövas mot Sanity i nattkörningen på `main` efter merge, eller när
-     ägaren har läst koden och kör om jobbet för hand (då är ägaren den som startar). Fallerar
+     tokenen. Jobbet hoppar också över PR:er som appen har öppnat, även när ägaren eller
+     huvudagenten pushar till grenen eller öppnar PR:en igen (agentgranskningen av #213). Appens
+     PR:er prövas mot Sanity i nattkörningen på `main` efter merge, eller när ägaren har läst
+     koden och startar arbetsflödet för hand på grenen (`workflow_dispatch`). Fallerar
      nattkörningen öppnar arbetsflödet en issue, eller kommenterar den som redan är öppen, så
      att felet inte bara syns i Actions. Det görs med `GITHUB_TOKEN` och rättigheten
      `issues: write`, utan någon annan hemlighet.
