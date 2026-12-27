@@ -28,5 +28,15 @@ Del av [research för 001-webbplats-pris-bokning](../research.md).
 `sanity` är 7.1.0 i PR B och kräver Node ≥ 22.21. `cms/` har ett eget `package.json` och en egen
 lockfil, så Studios beroenden blandas inte med rotens. Versionerna står i lockfilen.
 
+**Overrides i `cms/package.json` (T381, 2026-12-27).** `sanity` 7.1.0 och `@sanity/cli` 8.43.1 var
+de senaste versionerna, och de drar in paket med kända larm. Varje override gäller bara under sitt
+förälderpaket och tas bort när `@sanity/cli` drar in rättade versioner:
+
+| Förälder → paket | Version | Skäl |
+|------------------|---------|------|
+| `@oclif/core` → `minimatch` | 11.0.10 | `@oclif/core` 4.14.0 kräver minimatch ^10.2.5, som har GHSA-g3hv-75wg-m249 och GHSA-c859-jr93-m5j4 (medel). 11.0.10 är den första versionen utan larm, eftersom 11.0.6–11.0.9 har GHSA-3924-r96c-gp9w (lågt). Ny huvudversion med samma API, och Node-kravet täcks av ≥ 22.21. Tas bort när `@sanity/cli` drar in `@oclif/core` 5 |
+| `@vercel/frameworks` → `js-yaml` | 3.15.2 | `@vercel/frameworks` 3.35.2, pinnad av `@sanity/cli`, pinnar js-yaml 3.13.1 med tre höga och två medelsvåra larm (GHSA-mh29-5h37-fv8m, GHSA-h67p-54hq-rp68, GHSA-52cp-r559-cp3m, GHSA-5p4m-2wfm-xmqj, GHSA-2883-xcg3-v3hh). 3.15.2 är den första 3.x-versionen som rättar alla, i samma huvudversion |
+| `@vercel/frameworks` → `smol-toml` | 1.9.0 | Samma förälder pinnar smol-toml 1.5.2 med GHSA-7w5x-hrqm-74c2 (hög), GHSA-v3rj-xjv7-4jmq och GHSA-r4xh-jqrq-34v2 (medel). 1.9.0 är den första rättade versionen |
+
 Hämtningen från Sanity görs med `urllib` i standardbiblioteket, och bildstorlekar tas fram
 med Sanitys bild-API vid bygget. Inga nya Python-beroenden behövs för CMS:et.
