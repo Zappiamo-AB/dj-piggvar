@@ -269,15 +269,18 @@ def _oidc_rollen(mall: Template) -> str:
     return roll
 
 
-def _oidc_rollens_ses_satser(mall: Template) -> list[dict[str, Any]]:
+def _oidc_rollens_satser(mall: Template) -> list[dict[str, Any]]:
     roll = {"Ref": _oidc_rollen(mall)}
     return [
         sats
         for policy in mall.find_resources("AWS::IAM::Policy").values()
         if roll in policy["Properties"]["Roles"]
         for sats in policy["Properties"]["PolicyDocument"]["Statement"]
-        if "ses:" in json.dumps(sats["Action"])
     ]
+
+
+def _oidc_rollens_ses_satser(mall: Template) -> list[dict[str, Any]]:
+    return [sats for sats in _oidc_rollens_satser(mall) if "ses:" in json.dumps(sats["Action"])]
 
 
 def _som_lista(varde: str | list[str]) -> list[str]:
@@ -312,3 +315,44 @@ def test_t116_oidc_rollens_felmejl_har_inget_villkor_pa_mottagarna(
     villkor = json.dumps(_felmejlets_sats(mallar["drift"]).get("Condition", {}))
 
     assert "ses:Recipients" not in villkor
+
+
+# T116: publicera.yml läser sajtstackens utdata med `aws cloudformation describe-stacks`, utan
+# att köra `cdk deploy` (ägarens beslut 2026-12-27). Rollen får bara läsa de två sajtstackarna.
+
+SAJTSTACKARNA = ["DjPiggvarSite", "DjPiggvarTestSite"]
+DESCRIBE_STACKS = "cloudformation:DescribeStacks"
+
+
+def _describe_stacks_satsen(mall: Template) -> dict[str, Any]:
+    satser = [s for s in _oidc_rollens_satser(mall) if DESCRIBE_STACKS in json.dumps(s["Action"])]
+    assert len(satser) == 1, f"väntade en sats med {DESCRIBE_STACKS}, fick {satser}"
+    return satser[0]
+
+
+def _resurserna(sats: dict[str, Any]) -> list[Any]:
+    resurser = sats["Resource"]
+    return resurser if isinstance(resurser, list) else [resurser]
+
+
+def _pekar_pa_stacken(resurs: Any, stack: str) -> bool:
+    """Resursen är stackens ARN, som text (`stack/<namn>/...`) eller som stackens export."""
+    text = json.dumps(resurs)
+    return f"stack/{stack}/" in text or f'"{stack}:' in text
+
+
+def test_t116_oidc_rollen_far_bara_lasa_sajtstackarna(mallar: dict[str, Template]) -> None:
+    sats = _describe_stacks_satsen(mallar["drift"])
+
+    assert _som_lista(sats["Action"]) == [DESCRIBE_STACKS]
+    assert "*" not in _resurserna(sats)
+
+
+@pytest.mark.parametrize("stack", SAJTSTACKARNA)
+def test_t116_oidc_rollen_far_lasa_sajtstackens_utdata(
+    mallar: dict[str, Template], stack: str
+) -> None:
+    resurser = _resurserna(_describe_stacks_satsen(mallar["drift"]))
+
+    assert len(resurser) == len(SAJTSTACKARNA)
+    assert [r for r in resurser if _pekar_pa_stacken(r, stack)] != [], resurser
