@@ -29,7 +29,8 @@ fungerar utan plan.
    `CLAUDE.md` eller rollerna behöver ändras.
 
 **Känd rest**: en överhoppad kontroll fäller inte rulesetet. Slutar CodeScene granska igen syns
-det bara som `skipped` i listan över kontroller, inte som ett stopp.
+det bara som `skipped` i listan över kontroller, inte som ett stopp. Det rättas i T389
+(ägarens beslut 2026-12-28, agentgranskningen av #220).
 
 **Alternativ som övervägdes**:
 
