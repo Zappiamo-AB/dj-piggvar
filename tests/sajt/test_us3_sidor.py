@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from sajtkatalog import las_foretaget, las_innehallet
+from sajtkatalog import las_foretaget, las_innehallet, som_text, stycken_som_text
 
 from djpiggvar.gemensamt.adaptrar.mallar import datum
 from djpiggvar.ingangar.bygg import Skripten, kor_bygget
@@ -60,15 +60,23 @@ def _dokument() -> dict[str, dict]:
     return {d["id"]: d for d in las_innehallet(os.environ, "eventtyp")}
 
 
+def _delar_som_text(text: str) -> list[str]:
+    """Varje stycke i texten som text, uppdelat i sina `<p>` och delat vid platshållarna,
+    eftersom sidan visar dem ifyllda. Rik text från Sanity är HTML, ögonblicksbildens text är
+    oformaterad, och båda jämförs likadant (T390)."""
+    delar = [del_ for stycke in stycken_som_text(text) for del_ in PLATSHALLARE.split(stycke)]
+    return [del_.strip() for del_ in delar if del_.strip()]
+
+
 def _texter_pa_sidan(dokument: dict) -> list[str]:
     """Rubriken, ingressen, sektionsrubrikerna och alla stycken i en eventtyp eller en sida,
-    delade vid platshållarna, eftersom sidan visar dem ifyllda."""
+    som text delad vid platshållarna (`_delar_som_text`)."""
     sektioner = dokument.get("sektioner", [])
     sektionsrubriker = [sektion["rubrik"]["sv"] for sektion in sektioner]
     stycken = [stycke["sv"] for sektion in sektioner for stycke in sektion["stycken"]]
     ingress = [dokument["ingress"]["sv"]] if "ingress" in dokument else []
     texter = [dokument["rubrik"]["sv"], *ingress, *sektionsrubriker, *stycken]
-    return [del_.strip() for text in texter for del_ in PLATSHALLARE.split(text) if del_.strip()]
+    return [del_ for text in texter for del_ in _delar_som_text(text)]
 
 
 def _andra_eventtypers_ingresser(eventtyp: str) -> list[str]:
@@ -80,7 +88,7 @@ def _andra_eventtypers_ingresser(eventtyp: str) -> list[str]:
 def test_us3_s1_eventtypsidans_innehall_finns_i_html_utan_javascript(
     eventtyp: str, html_sidor: dict[str, str]
 ) -> None:
-    sida = _sida(html_sidor, ADRESSER[eventtyp])
+    sida = som_text(html_sidor[_fil(ADRESSER[eventtyp])])
 
     saknas = [text for text in _texter_pa_sidan(_dokument()[eventtyp]) if text not in sida]
 
@@ -181,23 +189,11 @@ def _sidans_dokument(sid_id: str) -> dict:
     return next(sida for sida in las_innehallet(os.environ, "sida") if sida["id"] == sid_id)
 
 
-def _lasbar_text(text: str) -> str:
-    """Texten utan taggar, med ett vanligt mellanslag mellan orden."""
-    utan_taggar = re.sub(r"<[^>]+>", " ", html.unescape(text))
-    return " ".join(utan_taggar.replace("\u00a0", " ").split())
-
-
 def _huvudinnehall(sida: str) -> str:
     """Sidans `<main>`, utan sidhuvudet och sidfoten som står på varje sida."""
     traff = re.search(r"<main\b.*?</main>", sida, re.DOTALL)
     assert traff, "sidan saknar <main>"
     return traff.group(0)
-
-
-def _svarets_fasta_delar(fraga: dict) -> list[str]:
-    """Delarna av svaret mellan platshållarna, som ska stå ordagrant på sidan."""
-    delar = PLATSHALLARE.split(fraga["svar"]["sv"])
-    return [_lasbar_text(del_) for del_ in delar if del_.strip()]
 
 
 def _jsonld_objekt(sida: str) -> list[dict]:
@@ -231,7 +227,7 @@ def test_us3_s1_sidans_rubrik_och_text_finns_i_html_utan_javascript(
     adress: str, html_sidor: dict[str, str]
 ) -> None:
     """Rubriken, ingressen och sektionerna ur `sida`-dokumentet med sidans id (T335)."""
-    sida = _sida(html_sidor, adress)
+    sida = som_text(html_sidor[_fil(adress)])
     dokument = _sidans_dokument(adress.strip("/"))
 
     saknas = [text for text in _texter_pa_sidan(dokument) if text not in sida]
@@ -253,9 +249,9 @@ def test_us3_s1_sidans_titel_kommer_fran_sidans_dokument(
 def test_us3_s1_fragorna_och_svaren_finns_i_html_utan_javascript(
     html_sidor: dict[str, str],
 ) -> None:
-    sida = _lasbar_text(html_sidor[VANLIGA_FRAGOR.strip("/") + "/index.html"])
-    texter = [_lasbar_text(f["fraga"]["sv"]) for f in _fragor()]
-    texter += [del_ for f in _fragor() for del_ in _svarets_fasta_delar(f)]
+    sida = som_text(html_sidor[VANLIGA_FRAGOR.strip("/") + "/index.html"])
+    texter = [som_text(f["fraga"]["sv"]) for f in _fragor()]
+    texter += [del_ for f in _fragor() for del_ in _delar_som_text(f["svar"]["sv"])]
 
     saknas = [text for text in texter if text not in sida]
 
@@ -267,8 +263,8 @@ def test_us3_s1_fragorna_och_svaren_finns_i_html_utan_javascript(
 def test_us3_s7_varje_amne_i_fr047_besvaras_pa_vanliga_fragor(
     amne: str, html_sidor: dict[str, str]
 ) -> None:
-    sida = _lasbar_text(html_sidor[VANLIGA_FRAGOR.strip("/") + "/index.html"])
-    fragor = [_lasbar_text(f["fraga"]["sv"]) for f in _fragor() if f["amne"] == amne]
+    sida = som_text(html_sidor[VANLIGA_FRAGOR.strip("/") + "/index.html"])
+    fragor = [som_text(f["fraga"]["sv"]) for f in _fragor() if f["amne"] == amne]
 
     assert fragor, f"ingen fråga har ämnet {amne}"
     assert [fraga for fraga in fragor if fraga not in sida] == []
@@ -324,12 +320,12 @@ def test_us3_s1_ingen_platshallare_star_kvar_pa_nagon_sida(html_sidor: dict[str,
 def test_us3_s1_eventtypsidan_visar_svarstiden_fran_sprakfilen(
     eventtyp: str, html_sidor: dict[str, str]
 ) -> None:
-    assert SVARSTID in _lasbar_text(_sida(html_sidor, ADRESSER[eventtyp]))
+    assert SVARSTID in som_text(html_sidor[_fil(ADRESSER[eventtyp])])
 
 
 @pytest.mark.scenario("001", "us3_s1")
 def test_us3_s1_om_oss_visar_f_skatt_fran_foretagsuppgifterna(html_sidor: dict[str, str]) -> None:
-    huvudinnehall = _lasbar_text(_huvudinnehall(_sida(html_sidor, OM_OSS)))
+    huvudinnehall = som_text(_huvudinnehall(html_sidor[_fil(OM_OSS)]))
 
     assert F_SKATT in huvudinnehall
     # Sidfoten säger "drivs av" på varje sida (FR-041), så bara Om oss egen text räknas.
@@ -340,7 +336,7 @@ def test_us3_s1_om_oss_visar_f_skatt_fran_foretagsuppgifterna(html_sidor: dict[s
 def test_us3_s7_vanliga_fragor_visar_svarstiden_och_f_skatt_ifyllda(
     html_sidor: dict[str, str],
 ) -> None:
-    sida = _lasbar_text(_sida(html_sidor, VANLIGA_FRAGOR))
+    sida = som_text(html_sidor[_fil(VANLIGA_FRAGOR)])
 
     assert f"Vi svarar {SVARSTID} på en förfrågan." in sida
     assert F_SKATT in sida
@@ -466,19 +462,18 @@ def _bokningsvillkor() -> dict:
 
 def _huvudtext(html_sidor: dict[str, str], adress: str) -> str:
     """Den läsbara texten i sidans `<main>`."""
-    return _lasbar_text(_huvudinnehall(html_sidor[_fil(adress)]))
+    return som_text(_huvudinnehall(html_sidor[_fil(adress)]))
 
 
 def _rik_text(text: dict) -> list[str]:
     """Delarna av en text med begränsad rik text mellan platshållarna, som läsbar text."""
-    return [_lasbar_text(del_) for del_ in PLATSHALLARE.split(text["sv"]) if del_.strip()]
+    return _delar_som_text(text["sv"])
 
 
 def _omradets_texter(omrade: str) -> list[str]:
     """Rubriken, ingressen, sektionerna och `lokalt` i områdets dokument."""
     dokument = _omraden()[omrade]
-    texter = [_lasbar_text(text) for text in _texter_pa_sidan(dokument)]
-    return texter + _rik_text(dokument.get("lokalt", {"sv": ""}))
+    return _texter_pa_sidan(dokument) + _rik_text(dokument.get("lokalt", {"sv": ""}))
 
 
 def _kronor(belopp: int) -> str:
@@ -500,7 +495,9 @@ def test_us3_s1_kontakt_och_integritet_har_sidans_text_i_html_utan_javascript(
     sida = _sida(html_sidor, adress)
     dokument = _sidans_dokument(adress.strip("/"))
 
-    saknas = [text for text in _texter_pa_sidan(dokument) if text not in sida]
+    sidans_text = som_text(html_sidor[_fil(adress)])
+
+    saknas = [text for text in _texter_pa_sidan(dokument) if text not in sidans_text]
 
     assert f"<title>{dokument['titel']['sv']}</title>" in sida
     assert saknas == []
@@ -549,8 +546,8 @@ def test_us3_s5_sidfoten_namner_bolaget_och_lankar_till_kontakt(
     """FR-041, med texterna `sidfot.drivs_av` och `sidfot.organisationsnummer` i ui.toml."""
     sidfot = _sidfot(html_sidor[_fil(adress)])
 
-    assert DRIVS_AV in _lasbar_text(sidfot)
-    assert f"Org.nr {ORGANISATIONSNUMMER}" in _lasbar_text(sidfot)
+    assert DRIVS_AV in som_text(sidfot)
+    assert f"Org.nr {ORGANISATIONSNUMMER}" in som_text(sidfot)
     assert f'href="{KONTAKT}"' in sidfot
 
 
@@ -572,7 +569,7 @@ def test_fr_043_integritet_lankar_till_imy(html_sidor: dict[str, str]) -> None:
 def _stycken_och_listpunkter(sida: str) -> list[str]:
     """Texten i varje `<p>` och `<li>` i sidans `<main>`. Lagringstiderna är en lista."""
     delar = re.findall(r"<(p|li)\b[^>]*>(.*?)</\1>", _huvudinnehall(sida), re.DOTALL)
-    return [_lasbar_text(text) for _, text in delar]
+    return [som_text(text) for _, text in delar]
 
 
 def _stycken_om_ip_hashen(sida: str) -> list[str]:
@@ -727,7 +724,7 @@ def _stycken(sida: str) -> list[str]:
     """Texten i varje `<p>` i sidans `<main>`. Prisraderna är inte stycken, så kalkylatorns
     rad "Resa inom Östergötland" (US1-3) räknas inte."""
     stycken = re.findall(r"<p\b[^>]*>(.*?)</p>", _huvudinnehall(sida), re.DOTALL)
-    return [_lasbar_text(stycke) for stycke in stycken]
+    return [som_text(stycke) for stycke in stycken]
 
 
 def _stycken_om_resa_i_hela_ostergotland(sida: str) -> list[str]:
@@ -774,7 +771,7 @@ def test_omradessidan_sager_inte_att_dj_banken_har_egna_hogtalare(
 @pytest.mark.parametrize("omrade", OMRADEN)
 def test_us3_s6_omradessidan_har_egen_text(omrade: str, html_sidor: dict[str, str]) -> None:
     sida = _huvudtext(html_sidor, OMRADEN[omrade])
-    ingresser = {id_: _lasbar_text(d["ingress"]["sv"]) for id_, d in _omraden().items()}
+    ingresser = {id_: som_text(d["ingress"]["sv"]) for id_, d in _omraden().items()}
 
     andras = [text for id_, text in ingresser.items() if id_ != omrade and text in sida]
 
@@ -853,7 +850,7 @@ def test_fr_052_sidan_visar_nar_den_senast_uppdaterades(
     adress: str, html_sidor: dict[str, str]
 ) -> None:
     """Texten `sidfot.senast_uppdaterad` i ui.toml, "Senast uppdaterad {datum}"."""
-    sida = _lasbar_text(html_sidor[_fil(adress)])
+    sida = som_text(html_sidor[_fil(adress)])
     texter = [f"Senast uppdaterad {datum(dag)}" for dag in _godtagna_datum(adress)]
 
     assert [text for text in texter if text in sida] != [], texter
@@ -877,10 +874,10 @@ ALLMANNA_BELOPP = ["4 000 kr", "1 000 kr", "1 250 kr", "2 500 kr"]
 
 
 def _startsidans_prisavsnitt(html_sidor: dict[str, str]) -> str:
-    start = html.unescape(html_sidor["index.html"])
+    start = html_sidor["index.html"]
     traff = re.search(r'<section[^>]*aria-labelledby="prismodell".*?</section>', start, re.DOTALL)
     assert traff, "startsidan saknar prisavsnittet"
-    return _lasbar_text(traff.group(0))
+    return som_text(traff.group(0))
 
 
 def _klubbens_start(prisavsnitt: str) -> int:
@@ -966,7 +963,7 @@ def _beskrivning(tillval_id: str) -> str:
     texter = _las_json("tillval_text")
     text = next((t for t in texter if t["tillval_id"] == tillval_id), None)
     assert text is not None, f"tillval_text.json saknar en text för {tillval_id}"
-    return _lasbar_text(PLATSHALLARE.split(text["beskrivning"]["sv"])[0])
+    return som_text(PLATSHALLARE.split(text["beskrivning"]["sv"])[0])
 
 
 def _korten(sida: str) -> list[str]:
@@ -976,7 +973,7 @@ def _korten(sida: str) -> list[str]:
 
 def _kortets_plats(sida: str, tillval_id: str) -> int:
     """Platsen för det första kortet med beskrivningen, -1 om inget kort har den."""
-    texter = [_lasbar_text(kort) for kort in _korten(sida)]
+    texter = [som_text(kort) for kort in _korten(sida)]
     beskrivning = _beskrivning(tillval_id)
     return next((i for i, text in enumerate(texter) if beskrivning in text), -1)
 
@@ -988,7 +985,7 @@ def _kortet_for(sida: str, tillval_id: str) -> str:
 
 
 def _kortets_text(html_sidor: dict[str, str], tillval_id: str) -> str:
-    return _lasbar_text(_kortet_for(_sida(html_sidor, UTRUSTNING), tillval_id))
+    return som_text(_kortet_for(html_sidor[_fil(UTRUSTNING)], tillval_id))
 
 
 @pytest.mark.scenario("001", "us3_s13")
@@ -1064,7 +1061,7 @@ def _utrustning_med_foto_for_topparna(tmp_path: Path) -> str:
 
 @pytest.mark.scenario("001", "us3_s13")
 def test_us3_s13_kortet_visar_fotot_nar_det_finns(tmp_path: Path) -> None:
-    kort = _kortet_for(html.unescape(_utrustning_med_foto_for_topparna(tmp_path)), "toppar")
+    kort = _kortet_for(_utrustning_med_foto_for_topparna(tmp_path), "toppar")
 
     assert "<picture" in kort
     assert 'alt="Provfoto av toppar"' in kort

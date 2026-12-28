@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from sajtkatalog import las_innehallet
+from sajtkatalog import las_innehallet, som_text
 
 ROT = Path(__file__).resolve().parents[2]
 UI = tomllib.loads((ROT / "content" / "sv" / "ui.toml").read_text(encoding="utf-8"))
@@ -54,12 +54,6 @@ TILLGANGLIGHET = ("dp-cal", "dp-badge")
 def _sida(html_sidor: dict[str, str], fil: str) -> str:
     assert fil in html_sidor, f"{fil} finns inte i dist/"
     return html.unescape(html_sidor[fil])
-
-
-def _text(markup: str) -> str:
-    """Texten utan taggar, med blanktecken som ett mellanslag."""
-    utan_taggar = re.sub(r"<[^>]+>", " ", html.unescape(markup))
-    return " ".join(utan_taggar.replace("\u00a0", " ").split())
 
 
 def _huvudinnehallet(html_sidor: dict[str, str], fil: str) -> str:
@@ -92,7 +86,7 @@ def _forsta_stycket(markup: str) -> str:
     assert sektion, "sidan har ingen sajt-sektion"
     stycke = re.search(r"<p\b[^>]*>(.*?)</p>", sektion.group(1), re.DOTALL)
     assert stycke, "presentationen har inget stycke"
-    return _text(stycke.group(1))
+    return som_text(stycke.group(1))
 
 
 def _meta_beskrivning(markup: str) -> str:
@@ -156,25 +150,25 @@ def _sitemapens_sokvagar(sitemap: str) -> list[str]:
 def test_us4_s4_dj_sidan_har_namnet_som_rubrik(html_sidor: dict[str, str]) -> None:
     rubriker = re.findall(r"<h1\b[^>]*>(.*?)</h1>", _sida(html_sidor, DJ_SIDAN), re.DOTALL)
 
-    assert [_text(rubrik) for rubrik in rubriker] == [STIG["namn"]]
+    assert [som_text(rubrik) for rubrik in rubriker] == [STIG["namn"]]
 
 
 @pytest.mark.scenario("001", "us4_s4")
 @pytest.mark.parametrize("falt", ["kort_presentation", "presentation"])
 def test_us4_s4_dj_sidan_visar_presentationen(falt: str, html_sidor: dict[str, str]) -> None:
-    assert _text(STIG[falt]["sv"]) in _text(_huvudinnehallet(html_sidor, DJ_SIDAN))
+    assert som_text(STIG[falt]["sv"]) in som_text(_huvudinnehallet(html_sidor, DJ_SIDAN))
 
 
 @pytest.mark.scenario("001", "us4_s4")
 @pytest.mark.parametrize("genre", STIG["genrer"])
 def test_us4_s4_dj_sidan_visar_genren(genre: str, html_sidor: dict[str, str]) -> None:
-    assert genre in _text(_huvudinnehallet(html_sidor, DJ_SIDAN))
+    assert genre in som_text(_huvudinnehallet(html_sidor, DJ_SIDAN))
 
 
 @pytest.mark.scenario("001", "us4_s4")
 @pytest.mark.parametrize("eventtyp", STIG["eventtyper"])
 def test_us4_s4_dj_sidan_visar_eventtypen(eventtyp: str, html_sidor: dict[str, str]) -> None:
-    assert UI["eventtyper"][eventtyp] in _text(_huvudinnehallet(html_sidor, DJ_SIDAN))
+    assert UI["eventtyper"][eventtyp] in som_text(_huvudinnehallet(html_sidor, DJ_SIDAN))
 
 
 @pytest.mark.scenario("001", "us4_s4")
@@ -230,7 +224,7 @@ def test_us4_s4_dj_sidan_utan_foto_visar_vinylplatshallaren(html_sidor: dict[str
 @pytest.mark.scenario("001", "us4_s4")
 def test_us4_s4_dj_sidan_utan_artal_visar_inte_dj_sedan(html_sidor: dict[str, str]) -> None:
     """ "DJ sedan" visas bara när året är angivet (designsystemets DJProfile)."""
-    assert "DJ sedan" not in _text(_huvudinnehallet(html_sidor, DJ_SIDAN))
+    assert "DJ sedan" not in som_text(_huvudinnehallet(html_sidor, DJ_SIDAN))
 
 
 @pytest.mark.scenario("001", "us4_s4")
@@ -246,7 +240,7 @@ def test_us4_s4_kort_presentation_ar_meta_beskrivning(html_sidor: dict[str, str]
 
 @pytest.mark.scenario("001", "us4_s4")
 def test_fr035_dj_sidan_visar_inget_pris(html_sidor: dict[str, str]) -> None:
-    assert BELOPP.findall(_text(_huvudinnehallet(html_sidor, DJ_SIDAN))) == []
+    assert BELOPP.findall(som_text(_huvudinnehallet(html_sidor, DJ_SIDAN))) == []
 
 
 @pytest.mark.scenario("001", "us4_s4")
@@ -289,7 +283,7 @@ def test_us4_s4_om_oss_har_ett_kort_for_djn(text: str, html_sidor: dict[str, str
         re.DOTALL,
     )
 
-    assert [k for k in kort if text in _text(k)] != []
+    assert [k for k in kort if text in som_text(k)] != []
 
 
 @pytest.mark.scenario("001", "us4_s4")
