@@ -502,8 +502,7 @@ def _boarden_med_status() -> dict[str, Any]:
 def test_002_us6_s12_kortets_id_och_status_for_issuen() -> None:
     svaret = skript.kortets_status(_boarden_med_status(), 19)
 
-    assert "PVTI_nitton" in svaret
-    assert "Review" in svaret
+    assert svaret == "PVTI_nitton Status: Review"
 
 
 @pytest.mark.scenario("002", "us6_s12")
@@ -518,10 +517,7 @@ def test_002_us6_s12_ingen_titel_eller_text_ur_kortet() -> None:
 def test_002_us6_s12_ett_kort_utan_status_sags() -> None:
     svaret = skript.kortets_status(_boarden_med_status(), 20)
 
-    assert "PVTI_tjugo" in svaret
-    assert "saknas" in svaret
-    assert "None" not in svaret
-    assert STATUSKORTETS_TITEL not in svaret
+    assert svaret == "PVTI_tjugo Status: saknas"
 
 
 @pytest.mark.scenario("002", "us6_s12")
@@ -545,9 +541,7 @@ def test_002_us6_s12_underkommandot_status_skriver_id_och_status(
     utskriften = capsys.readouterr().out
 
     assert koden == 0
-    assert "PVTI_nitton" in utskriften
-    assert "Review" in utskriften
-    assert STATUSKORTETS_TITEL not in utskriften
+    assert utskriften == "PVTI_nitton Status: Review\n"
 
 
 @pytest.mark.scenario("002", "us6_s12")
