@@ -23,17 +23,28 @@ Frågan till bild-API:t för en bild i ett format:
   `Accept` som tar `image/avif`. De första svaren kan vara WebP medan Sanity tar fram AVIF, så
   bygget frågar först efter alla bilder och försöker sedan igen, högst `AVIF_VANTAN_SEKUNDER`
   för hela bygget. Ett svar som inte är AVIF sparas aldrig som AVIF, och
-  bygget fortsätter utan AVIF för den bredden med en varning (`::warning::`).
+  bygget fortsätter utan AVIF för den bredden med en varning (`::warning::`). Ett HTTP-fel, en
+  tidsgräns eller ett nätverksfel på en fråga efter AVIF räknas som att AVIF inte är klar än, och
+  syns bara i den varningen (T387).
+
+Ett tillfälligt fel på en fråga efter WebP eller JPEG (HTTP 5xx eller 429, en tidsgräns eller ett
+nätverksfel) görs om, högst `HOGST_FORSOK` gånger med `MELLAN_FORSOKEN_SEKUNDER` mellan
+försöken. 404 och andra 4xx görs inte om. Bygget fallerar sedan med bildens namn och det sista
+felet (T387).
 
 Varianterna sparas i bildcachen, en katalog som `actions/cache` sparar mellan körningarna av
 `publicera.yml`. Cachens nyckel är bildens namn och en kontrollsumma av tillgången, beskärningen
 och fokuspunkten, så att en ny beskärning hämtas igen. En variant som finns i cachen hämtas inte
-igen. Bara `urllib` i standardbiblioteket (research R17).
+igen. Efter hämtningen tar bygget bort katalogerna `<namn>/<nyckel>` som ingen bild i bildlistan
+har, och `<namn>`-kataloger som blir tomma, så att cachen inte växer utan gräns (T385). Bredder
+som väntar på AVIF ligger kvar, eftersom bilden finns i bildlistan. Bara `urllib` i
+standardbiblioteket (research R17).
 """
 
 import hashlib
 import shutil
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Iterable
@@ -50,6 +61,10 @@ TIDSGRANS_SEKUNDER = 30
 AVIF_VANTAN_SEKUNDER = 40
 """Hur länge bygget väntar på AVIF. Sanity tar fram AVIF på ungefär 30 sekunder."""
 MELLAN_FORSOKEN_SEKUNDER = 5
+HOGST_FORSOK = 3
+"""Hur många gånger bygget frågar efter WebP och JPEG innan det fallerar."""
+NATVERKSFEL = (urllib.error.URLError, TimeoutError)
+"""Felen från en fråga till bild-API:t. `HTTPError` är ett `URLError`."""
 ACCEPT_AVIF = "image/avif,image/webp,*/*"
 AVIF = "avif"
 MED_FM = ("webp", "jpg")
@@ -224,9 +239,12 @@ class Platsen:
     katalog: Path
     cache: Path
 
+    def bildens_katalog(self, bild: Sanitybild) -> Path:
+        """Bildens katalog i cachen, `<namn>/<nyckel>`."""
+        return self.cache / bild.namn / bild.nyckel()
+
     def i_cachen(self, variant: Variant) -> Path:
-        bild = variant.bild
-        return self.cache / bild.namn / bild.nyckel() / variant.filnamn
+        return self.bildens_katalog(variant.bild) / variant.filnamn
 
     def adress(self, variant: Variant) -> str:
         parametrar = {**variant.bild.beskarningen(variant.bredd), **variant.formatets_parametrar()}
@@ -243,6 +261,35 @@ def _ladda_ner(adress: str, accept: str | None = None) -> tuple[bytes, str]:
         return svar.read(), svar.headers.get_content_type()
 
 
+def _gors_om(fel: OSError) -> bool:
+    """Sant för ett fel som kan gå över: HTTP 5xx och 429, en tidsgräns eller ett nätverksfel."""
+    if isinstance(fel, urllib.error.HTTPError):
+        return fel.code >= 500 or fel.code == 429
+    return True
+
+
+def _ladda_ner_med_omforsok(variant: Variant, platsen: Platsen) -> bytes:
+    """WebP eller JPEG från bild-API:t. Ett tillfälligt fel görs om, högst `HOGST_FORSOK` gånger.
+    Efter det sista försöket, eller vid ett fel som inte görs om, fallerar bygget."""
+    forsok = 1
+    while True:
+        try:
+            innehall, _ = _ladda_ner(platsen.adress(variant))
+            return innehall
+        except NATVERKSFEL as fel:
+            if forsok == HOGST_FORSOK or not _gors_om(fel):
+                raise _hamtningen_misslyckades(variant, forsok, fel) from fel
+        forsok += 1
+        time.sleep(MELLAN_FORSOKEN_SEKUNDER)
+
+
+def _hamtningen_misslyckades(variant: Variant, forsok: int, fel: OSError) -> RuntimeError:
+    return RuntimeError(
+        f"Bilden {variant.bild.namn}: {variant.filnamn} gick inte att hämta från Sanitys "
+        f"bild-API efter {forsok} försök: {fel}"
+    )
+
+
 def _spara_i_cachen(fil: Path, innehall: bytes) -> None:
     fil.parent.mkdir(parents=True, exist_ok=True)
     fil.write_bytes(innehall)
@@ -252,8 +299,7 @@ def _hamta_variant(variant: Variant, platsen: Platsen) -> None:
     """WebP eller JPEG, ur cachen eller från bild-API:t."""
     fil = platsen.i_cachen(variant)
     if not fil.is_file():
-        innehall, _ = _ladda_ner(platsen.adress(variant))
-        _spara_i_cachen(fil, innehall)
+        _spara_i_cachen(fil, _ladda_ner_med_omforsok(variant, platsen))
     shutil.copyfile(fil, platsen.katalog / variant.filnamn)
 
 
@@ -263,11 +309,21 @@ def _forsok_avif(variant: Variant, platsen: Platsen) -> bool:
     fil = platsen.i_cachen(variant)
     if fil.is_file():
         return True
-    innehall, innehallstyp = _ladda_ner(platsen.adress(variant), ACCEPT_AVIF)
-    if innehallstyp != "image/avif":
+    innehall = _fraga_efter_avif(platsen.adress(variant))
+    if innehall is None:
         return False
     _spara_i_cachen(fil, innehall)
     return True
+
+
+def _fraga_efter_avif(adress: str) -> bytes | None:
+    """AVIF från bild-API:t, eller `None` när Sanity inte har AVIF än. Ett HTTP-fel, en
+    tidsgräns eller ett nätverksfel räknas som att AVIF inte är klar än."""
+    try:
+        innehall, innehallstyp = _ladda_ner(adress, ACCEPT_AVIF)
+    except NATVERKSFEL:
+        return None
+    return innehall if innehallstyp == "image/avif" else None
 
 
 def _saknade_avif(varianter: list[Variant], platsen: Platsen) -> list[Variant]:
@@ -324,13 +380,31 @@ def _hamta_webp_och_jpeg(bild: Sanitybild, platsen: Platsen) -> None:
         _hamta_variant(variant, platsen)
 
 
+def _rensa_cachen(bildlistan: list[Sanitybild], platsen: Platsen) -> None:
+    """Tar bort katalogerna `<namn>/<nyckel>` som ingen bild i bildlistan har: borttagna bilder
+    och gamla beskärningar. Sedan tas `<namn>`-kataloger som blev tomma bort."""
+    anvanda = {platsen.bildens_katalog(bild) for bild in bildlistan}
+    for katalog in platsen.cache.glob("*/*"):
+        if katalog.is_dir() and katalog not in anvanda:
+            shutil.rmtree(katalog)
+    _ta_bort_tomma_namn(platsen.cache)
+
+
+def _ta_bort_tomma_namn(cache: Path) -> None:
+    for namn in cache.glob("*"):
+        if namn.is_dir() and not any(namn.iterdir()):
+            namn.rmdir()
+
+
 def hamta_bilder(
     bilder: Iterable[Sanitybild], *, projekt_id: str, katalog: Path, cache: Path
 ) -> None:
-    """Lägger varianterna av bilderna i katalogen, ur cachen eller från Sanitys bild-API."""
+    """Lägger varianterna av bilderna i katalogen, ur cachen eller från Sanitys bild-API, och
+    rensar sedan cachen från det som ingen bild i bildlistan använder."""
     katalog.mkdir(parents=True, exist_ok=True)
     platsen = Platsen(projekt_id=projekt_id, katalog=katalog, cache=cache)
     bildlistan = list(bilder)
     for bild in bildlistan:
         _hamta_webp_och_jpeg(bild, platsen)
     _hamta_avif(bildlistan, platsen)
+    _rensa_cachen(bildlistan, platsen)
