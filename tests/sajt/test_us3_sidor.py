@@ -320,12 +320,12 @@ def test_us3_s1_ingen_platshallare_star_kvar_pa_nagon_sida(html_sidor: dict[str,
 def test_us3_s1_eventtypsidan_visar_svarstiden_fran_sprakfilen(
     eventtyp: str, html_sidor: dict[str, str]
 ) -> None:
-    assert SVARSTID in som_text(_sida(html_sidor, ADRESSER[eventtyp]))
+    assert SVARSTID in som_text(html_sidor[_fil(ADRESSER[eventtyp])])
 
 
 @pytest.mark.scenario("001", "us3_s1")
 def test_us3_s1_om_oss_visar_f_skatt_fran_foretagsuppgifterna(html_sidor: dict[str, str]) -> None:
-    huvudinnehall = som_text(_huvudinnehall(_sida(html_sidor, OM_OSS)))
+    huvudinnehall = som_text(_huvudinnehall(html_sidor[_fil(OM_OSS)]))
 
     assert F_SKATT in huvudinnehall
     # Sidfoten säger "drivs av" på varje sida (FR-041), så bara Om oss egen text räknas.
@@ -336,7 +336,7 @@ def test_us3_s1_om_oss_visar_f_skatt_fran_foretagsuppgifterna(html_sidor: dict[s
 def test_us3_s7_vanliga_fragor_visar_svarstiden_och_f_skatt_ifyllda(
     html_sidor: dict[str, str],
 ) -> None:
-    sida = som_text(_sida(html_sidor, VANLIGA_FRAGOR))
+    sida = som_text(html_sidor[_fil(VANLIGA_FRAGOR)])
 
     assert f"Vi svarar {SVARSTID} på en förfrågan." in sida
     assert F_SKATT in sida
@@ -495,11 +495,9 @@ def test_us3_s1_kontakt_och_integritet_har_sidans_text_i_html_utan_javascript(
     sida = _sida(html_sidor, adress)
     dokument = _sidans_dokument(adress.strip("/"))
 
-    saknas = [
-        text
-        for text in _texter_pa_sidan(dokument)
-        if text not in som_text(html_sidor[_fil(adress)])
-    ]
+    sidans_text = som_text(html_sidor[_fil(adress)])
+
+    saknas = [text for text in _texter_pa_sidan(dokument) if text not in sidans_text]
 
     assert f"<title>{dokument['titel']['sv']}</title>" in sida
     assert saknas == []
@@ -876,7 +874,7 @@ ALLMANNA_BELOPP = ["4 000 kr", "1 000 kr", "1 250 kr", "2 500 kr"]
 
 
 def _startsidans_prisavsnitt(html_sidor: dict[str, str]) -> str:
-    start = html.unescape(html_sidor["index.html"])
+    start = html_sidor["index.html"]
     traff = re.search(r'<section[^>]*aria-labelledby="prismodell".*?</section>', start, re.DOTALL)
     assert traff, "startsidan saknar prisavsnittet"
     return som_text(traff.group(0))
@@ -987,7 +985,7 @@ def _kortet_for(sida: str, tillval_id: str) -> str:
 
 
 def _kortets_text(html_sidor: dict[str, str], tillval_id: str) -> str:
-    return som_text(_kortet_for(_sida(html_sidor, UTRUSTNING), tillval_id))
+    return som_text(_kortet_for(html_sidor[_fil(UTRUSTNING)], tillval_id))
 
 
 @pytest.mark.scenario("001", "us3_s13")
@@ -1063,7 +1061,7 @@ def _utrustning_med_foto_for_topparna(tmp_path: Path) -> str:
 
 @pytest.mark.scenario("001", "us3_s13")
 def test_us3_s13_kortet_visar_fotot_nar_det_finns(tmp_path: Path) -> None:
-    kort = _kortet_for(html.unescape(_utrustning_med_foto_for_topparna(tmp_path)), "toppar")
+    kort = _kortet_for(_utrustning_med_foto_for_topparna(tmp_path), "toppar")
 
     assert "<picture" in kort
     assert 'alt="Provfoto av toppar"' in kort
