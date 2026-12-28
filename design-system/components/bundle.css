@@ -87,9 +87,11 @@
 /* Webbläsarens egna ikoner (kalender, klocka) följer temat: ljusa i Klubb, mörka i Dag. */
 .dp-input, .dp-select, .dp-textarea { color-scheme: dark; }
 /* Safari på iPhone ger datum- och tidsfält en egen minsta bredd och centrerar värdet, så att
-   fälten sticker ut ur kolumnen. Fälten får krympa och värdet står till vänster som i andra fält. */
+   fälten sticker ut ur kolumnen. Fälten får krympa och värdet står till vänster som i andra fält.
+   Utan webbläsarens eget utseende lägger Safari värdet i fältets överkant, så fälten blir flex
+   och värdet centreras i höjdled som i de andra fälten (T386). */
 .dp-input, .dp-select, .dp-textarea { min-width: 0; }
-.dp-input[type="date"], .dp-input[type="time"] { -webkit-appearance: none; appearance: none; display: block; }
+.dp-input[type="date"], .dp-input[type="time"] { -webkit-appearance: none; appearance: none; display: flex; align-items: center; }
 .dp-input::-webkit-date-and-time-value { text-align: left; }
 [data-theme="dag"] .dp-input, [data-theme="dag"] .dp-select, [data-theme="dag"] .dp-textarea { color-scheme: light; }
 .dp-select { appearance: none; -webkit-appearance: none; padding-right: calc(var(--space-4) * 2 + var(--space-2)); background-image: linear-gradient(45deg, transparent 50%, var(--ink-muted) 50%), linear-gradient(135deg, var(--ink-muted) 50%, transparent 50%); background-position: calc(100% - var(--space-4) - 5px) 50%, calc(100% - var(--space-4)) 50%; background-size: 5px 5px; background-repeat: no-repeat; cursor: pointer; }
