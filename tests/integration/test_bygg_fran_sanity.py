@@ -56,6 +56,9 @@ BILDFALTEN = {
     ("dj-stig", "foto"): (f"image-{FOTO_ID}-640x480-jpg", FOTO_ALT),
 }
 """Dokumentets id och fältet, och tillgången och alternativtexten i fältet."""
+LOGO_ID = "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432"
+LOGOTYP = f"image-{LOGO_ID}-2000x500-png"
+LOGOTYPENS_ALT = {"sv": "Linköpings bryggeris logotyp"}
 FILFORMAT = ("avif", "webp", "jpg")
 VARIANTERNA = [
     *(f"{HERO_ID}-16x9-{bredd}.{typ}" for bredd in (640, 1024, 1600, 2400) for typ in FILFORMAT),
@@ -157,9 +160,22 @@ def _med_bild_och_datum(dokument: dict[str, Any]) -> dict[str, Any]:
     return {**dokument, **bilder, "_updatedAt": UPPDATERAD}
 
 
+def _fakta() -> dict[str, Any]:
+    """Fakta med en kund vars logotyp är 2000 × 500 px (T111, kundernas logotyper visas hela)."""
+    kund = {
+        "_key": "k1",
+        "namn": "Linköpings bryggeri",
+        "logotyp": _bildfalt(LOGOTYP, LOGOTYPENS_ALT),
+        "tillstand": True,
+    }
+    return {"_id": "fakta", "_type": "fakta", "_updatedAt": UPPDATERAD, "kunder": [kund]}
+
+
 def _dokumenten() -> list[dict[str, Any]]:
-    """Testinnehållet som testprojektet har det, med bilderna och `_updatedAt` från Sanity."""
-    return [_med_bild_och_datum(d) for d in ladda_testinnehall.sanity_dokument(DATA)]
+    """Testinnehållet som testprojektet har det, med bilderna, faktan och `_updatedAt` från
+    Sanity."""
+    dokumenten = [_med_bild_och_datum(d) for d in ladda_testinnehall.sanity_dokument(DATA)]
+    return [*dokumenten, _fakta()]
 
 
 @pytest.fixture(scope="module")
@@ -219,6 +235,27 @@ def test_us4_s3_dj_sidan_visar_fotot_fran_sanity(arbetskatalog: Path) -> None:
     assert 'width="640"' in img
     assert 'height="480"' in img
     assert f'alt="{FOTO_ALT["sv"]}"' in img
+
+
+@pytest.mark.scenario("001", "us4_s3")
+@pytest.mark.parametrize("bredd", [640, 1024, 1600])
+@pytest.mark.parametrize("filformat", FILFORMAT)
+def test_us4_s3_logotypen_finns_hel_i_de_bredder_den_racker_till(
+    bredd: int, filformat: str, arbetskatalog: Path
+) -> None:
+    """Logotypen beskärs inte, så bildens namn är tillgångens id utan format."""
+    assert (arbetskatalog / "dist" / "bilder" / f"{LOGO_ID}-{bredd}.{filformat}").is_file()
+
+
+@pytest.mark.scenario("001", "us4_s3")
+def test_us4_s3_faktan_visar_logotypen_i_dess_egna_proportioner(arbetskatalog: Path) -> None:
+    """Reserven är 1 600 px bred, och logotypen 2000 × 500 ger höjden 400 px, inte 900 px
+    som i 16:9."""
+    img = _img_med_src(_sidan(arbetskatalog, "index.html"), f"/bilder/{LOGO_ID}-1600.jpg")
+
+    assert 'width="1600"' in img
+    assert 'height="400"' in img
+    assert f'alt="{LOGOTYPENS_ALT["sv"]}"' in img
 
 
 def _filerna_som_namner_sanity(dist: Path) -> list[str]:

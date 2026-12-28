@@ -61,7 +61,7 @@ VARNING = "::warning::"
 MODULEN = "djpiggvar.innehall.adaptrar.bilder"
 
 
-def _sanitybild(falt: dict[str, Any], bildformat: tuple[int, int]) -> Any:
+def _sanitybild(falt: dict[str, Any], bildformat: tuple[int, int] | None) -> Any:
     """Modulen läses in i testet, inte när testerna samlas, så att kravmatrisen kan samla dem
     innan modulen finns."""
     return importlib.import_module(MODULEN).sanitybild(falt, bildformat)
@@ -475,3 +475,94 @@ def test_us4_s3_en_bred_bild_ger_ingen_varning(
     _hamta_en(_falt(STOR), SEXTON_NIO, tmp_path)
 
     assert VARNING not in capsys.readouterr().out
+
+
+# --- En bild smalare än alla bredder -------------------------------------------------------------
+
+SMALARE_ID = "0a1b2c3d4e5f60718293a4b5c6d7e8f901234567"
+SMALARE = f"image-{SMALARE_ID}-500x400-jpg"
+"""En bild som bara räcker till 500 px i 4:3, smalare än den minsta bredden 640 px."""
+
+
+@pytest.mark.scenario("001", "us4_s3")
+def test_us4_s3_en_bild_smalare_an_640_px_far_en_variant_i_sin_egen_bredd(
+    api: LatsatBildApi, tmp_path: Path
+) -> None:
+    """Ingen variant skalas upp, men bilden visas ändå (implementerarens gren i T111)."""
+    katalog = _hamta_en(_falt(SMALARE), FYRA_TRE, tmp_path)
+
+    assert _filerna(katalog) == _varianterna(f"{SMALARE_ID}-4x3", (500,))
+    assert _bredder_i(api) == {(500, 375)}
+
+
+# --- Fokuspunkten i en beskuren bild -------------------------------------------------------------
+
+
+def _hotspot(x: float, y: float) -> dict[str, Any]:
+    return {**HOTSPOT, "x": x, "y": y}
+
+
+@pytest.mark.scenario("001", "us4_s3")
+@pytest.mark.parametrize(
+    ("hotspot", "fokus"),
+    [
+        (_hotspot(0.375, 0.5), (0.25, 0.5)),
+        (_hotspot(0.1, 0.95), (0.0, 1.0)),
+    ],
+    ids=["inom_beskarningen", "utanfor_beskarningen"],
+)
+def test_us4_s3_fokuspunkten_ar_hotspotens_mitt_i_redaktorens_beskarning(
+    hotspot: dict[str, Any], fokus: tuple[float, float], api: LatsatBildApi, tmp_path: Path
+) -> None:
+    """Beskärningen är rutan 1 200 × 1 200 px från (600, 200) i bilden 2400 × 1600. Hotspoten
+    (0,375; 0,5) är punkten (900, 800), som är (0,25; 0,5) av rutan. En hotspot utanför rutan
+    hamnar på rutans kant."""
+    _hamta_en(_falt(STOR, crop=BESKARNING, hotspot=hotspot), SEXTON_NIO, tmp_path)
+
+    fokuspunkterna = {(float(f["fp-x"]), float(f["fp-y"])) for f in api.fragorna()}
+    assert list(fokuspunkterna) == [pytest.approx(fokus)]
+
+
+# --- Kundernas logotyper -------------------------------------------------------------------------
+
+LOGO_ID = "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432"
+LOGOTYP = f"image-{LOGO_ID}-2000x500-png"
+"""En logotyp i proportionerna 4:1, som räcker till 1 600 px utan att skalas upp."""
+HELA_BILDEN = None
+"""Bildformatet för en bild som visas hel, utan beskärning: kundernas logotyper i fakta
+(huvudagentens beslut inom T111 och R20)."""
+
+
+def _logotypen(**extra: Any) -> Any:
+    return _sanitybild(_falt(LOGOTYP, **extra), HELA_BILDEN)
+
+
+@pytest.mark.scenario("001", "us4_s3")
+def test_us4_s3_logotypens_namn_ar_bild_id_utan_format() -> None:
+    assert _logotypen().namn == LOGO_ID
+
+
+@pytest.mark.scenario("001", "us4_s3")
+@pytest.mark.usefixtures("api")
+def test_us4_s3_logotypens_varianter_ar_aldrig_bredare_an_originalet(tmp_path: Path) -> None:
+    katalog = _hamta([_logotypen()], tmp_path / "bilder", tmp_path / "cache")
+
+    assert _filerna(katalog) == _varianterna(LOGO_ID, (640, 1024, 1600))
+
+
+@pytest.mark.scenario("001", "us4_s3")
+def test_us4_s3_logotypen_hamtas_hel_utan_beskarning(api: LatsatBildApi, tmp_path: Path) -> None:
+    """En logotyp visas hel, också när redaktören har beskurit den eller satt en hotspot:
+    bara bredden och `fit=max`, som aldrig skalar upp."""
+    logotypen = _logotypen(crop=BESKARNING, hotspot=HOTSPOT)
+
+    _hamta([logotypen], tmp_path / "bilder", tmp_path / "cache")
+
+    assert {int(fragan["w"]) for fragan in api.fragorna()} == {640, 1024, 1600}
+    assert {fragan.get("fit") for fragan in api.fragorna()} == {"max"}
+    assert _beskarningens_parametrar(api) == set()
+
+
+def _beskarningens_parametrar(api: LatsatBildApi) -> set[str]:
+    beskarning = {"h", "rect", "crop", "fp-x", "fp-y"}
+    return {namn for fragan in api.fragorna() for namn in fragan if namn in beskarning}

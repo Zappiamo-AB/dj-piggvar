@@ -25,3 +25,7 @@ mallar och `bildkallor` används för båda källorna. AVIF hämtas med `auto=fo
 ger det. Cachen är en katalog som `actions/cache` sparar mellan körningarna av `publicera.yml`,
 inte en bucket i S3: bilderna är få, och utan träff hämtas de bara igen, så ingen ny
 infrastruktur eller rättighet behövs.
+Kundernas logotyper (`fakta.kunder[].logotyp`) beskärs inte: de hämtas hela med `w` och
+`fit=max`, heter `<bild-id>-<bredd>.<format>` och visas med sina egna proportioner
+(huvudagentens val inom T111, 2026-12-28). Varningen för en bild smalare än 1 200 px gäller också
+logotyper, som kontraktet säger för alla bilder.
