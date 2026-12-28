@@ -138,10 +138,14 @@ def mobil(request: pytest.FixtureRequest, playwright: Playwright) -> Iterator[Mo
     telefon.webblasare.close()
 
 
-@pytest.fixture(scope="module")
-def iphone(playwright: Playwright) -> Iterator[Mobil]:
-    """Bara WebKit, för fel som bara syns i Safari på iPhone."""
-    telefon = _starta(playwright, "webkit")
+@pytest.fixture(scope="module", params=["webkit"])
+def iphone(request: pytest.FixtureRequest, playwright: Playwright) -> Iterator[Mobil]:
+    """Bara WebKit, för fel som bara syns i Safari på iPhone.
+
+    Parametern ger testet `webkit` i id:t, så att sandlådans urval `-k "not webkit"` väljer
+    bort det (`docs/autonomt.md`).
+    """
+    telefon = _starta(playwright, request.param)
     yield telefon
     telefon.webblasare.close()
 
