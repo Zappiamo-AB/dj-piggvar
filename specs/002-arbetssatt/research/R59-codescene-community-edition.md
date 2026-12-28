@@ -19,7 +19,8 @@ fungerar utan plan.
 
 1. **Community Edition**, prövad i stället för att fråga CodeScene. En plan kostar för mycket för
    projektet; hade prövningen misslyckats hade CodeScene tagits bort helt.
-2. Ägaren nedgraderade och skapade *dj-piggvar* igen som publikt projekt, med
+2. Ägaren nedgraderade och skapade projektet igen som publikt projekt (id 89826, med namnet
+   *Zappiamo* sedan 2026-12-28; id 89021 i R58 gäller inte längre), med
    *Configuration as code* (R58), *Create a review in the Pull Request* och utan
    *Ignore PR Stacks*, så att kontrollen behåller namnet som rulesetet kräver.
 3. **Prövat 2026-12-28**: kontrollen på #218 gav `success` efter en ny körning, och
