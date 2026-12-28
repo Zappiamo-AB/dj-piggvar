@@ -6,7 +6,9 @@ Varje bild hämtas från Sanitys bild-API i AVIF, WebP och JPEG i bredderna 640,
 än den beskurna bilden hoppas över, så att ingen variant skalas upp, som i
 `scripts/bildvarianter.py`. Filnamnet är `<bildens namn>-<bredd>.<format>`, där bildens namn är
 tillgångens id och formatet, till exempel `<id>-16x9`, så att `bildkallor` och mallarna fungerar
-som för de statiska bilderna.
+som för de statiska bilderna. En bild med redaktörens beskärning eller hotspot får också åtta
+tecken av cachens nyckel, `<id>-16x9-<nyckel>`, så att samma tillgång med olika utsnitt på olika
+sidor inte skriver över sig själv.
 
 En bild utan format (`bildformat` är `None`) visas hel, med sina egna proportioner: kundernas
 logotyper i fakta. Den beskärs inte, heter bara tillgångens id och hämtas med `w` och `fit=max`,
@@ -19,7 +21,8 @@ Frågan till bild-API:t för en bild i ett format:
 - Hotspotens mitt blir fokuspunkten, `crop=focalpoint&fp-x&fp-y`, räknad inom beskärningen.
 - WebP och JPEG hämtas med `fm`. `fm` tar inte `avif`, så AVIF hämtas med `auto=format` och en
   `Accept` som tar `image/avif`. De första svaren kan vara WebP medan Sanity tar fram AVIF, så
-  bygget försöker igen en kort stund. Ett svar som inte är AVIF sparas aldrig som AVIF, och
+  bygget frågar först efter alla bilder och försöker sedan igen, högst `AVIF_VANTAN_SEKUNDER`
+  för hela bygget. Ett svar som inte är AVIF sparas aldrig som AVIF, och
   bygget fortsätter utan AVIF för den bredden med en varning (`::warning::`).
 
 Varianterna sparas i bildcachen, en katalog som `actions/cache` sparar mellan körningarna av
@@ -98,11 +101,21 @@ class Sanitybild:
     @property
     def namn(self) -> str:
         """Bildens namn i `dist/bilder/`: tillgångens id och formatet, eller bara id:t för en
-        bild som visas hel."""
+        bild som visas hel. En bild med redaktörens utsnitt får också åtta tecken av nyckeln,
+        så att samma tillgång med olika utsnitt inte skriver över sig själv."""
         if self.bildformat is None:
             return self.tillgang.id
         bredd, hojd = self.bildformat
-        return f"{self.tillgang.id}-{bredd}x{hojd}"
+        namn = f"{self.tillgang.id}-{bredd}x{hojd}"
+        return f"{namn}-{self.nyckel()[:8]}" if self.har_utsnitt() else namn
+
+    def har_utsnitt(self) -> bool:
+        """Sant när redaktören har beskurit bilden eller satt en hotspot."""
+        return self.ar_beskuren() or self.fokus is not None
+
+    def ar_beskuren(self) -> bool:
+        """Sant när rutan inte är hela bilden."""
+        return self.ruta != _ruta(None, self.tillgang)
 
     def storsta_bredd(self) -> int:
         """Den största bredden som rutan räcker till i bildformatet."""
@@ -128,7 +141,7 @@ class Sanitybild:
     def _utsnittet(self) -> dict[str, str]:
         """Redaktörens beskärning som `rect` och hotspoten som fokuspunkt, när de finns."""
         parametrar: dict[str, str] = {}
-        if self.ruta != _ruta(None, self.tillgang):
+        if self.ar_beskuren():
             parametrar["rect"] = self.ruta.som_rect()
         if self.fokus is not None:
             x, y = self.fokus
@@ -260,17 +273,26 @@ def _saknade_avif(varianter: list[Variant], platsen: Platsen) -> list[Variant]:
     return [variant for variant in varianter if not _forsok_avif(variant, platsen)]
 
 
-def _hamta_avif(bild: Sanitybild, platsen: Platsen) -> None:
-    """AVIF i varje bredd. Bredderna som Sanity inte har gett AVIF för än frågas igen tills
-    väntetiden är slut, och sedan byggs bilden utan AVIF i de bredderna."""
-    saknas = _saknade_avif([Variant(bild, bredd, AVIF) for bredd in bild.bredder()], platsen)
+def _hamta_avif(bilder: list[Sanitybild], platsen: Platsen) -> None:
+    """AVIF för alla bilder i varje bredd. Alla bilder frågas först, och de varianter som
+    Sanity inte har gett AVIF för än frågas igen tills den gemensamma väntetiden är slut. Sedan
+    byggs bilderna utan AVIF i de bredderna, med en varning per bild."""
+    alla = [Variant(bild, bredd, AVIF) for bild in bilder for bredd in bild.bredder()]
+    saknas = _saknade_avif(alla, platsen)
     sista_forsoket = time.monotonic() + AVIF_VANTAN_SEKUNDER
     while saknas and time.monotonic() < sista_forsoket:
         time.sleep(MELLAN_FORSOKEN_SEKUNDER)
         saknas = _saknade_avif(saknas, platsen)
-    if saknas:
-        bredder = ", ".join(str(variant.bredd) for variant in saknas)
-        print(f"{VARNING}Bilden {bild.namn}: Sanity gav ingen AVIF i bredderna {bredder} px.")
+    _varna_om_saknad_avif(saknas)
+
+
+def _varna_om_saknad_avif(saknas: list[Variant]) -> None:
+    """En varning per bild med bredderna som saknar AVIF."""
+    bredder: dict[str, list[str]] = {}
+    for variant in saknas:
+        bredder.setdefault(variant.bild.namn, []).append(str(variant.bredd))
+    for namn, lista in bredder.items():
+        print(f"{VARNING}Bilden {namn}: Sanity gav ingen AVIF i bredderna {', '.join(lista)} px.")
 
 
 def _varna_om_smal_bild(bild: Sanitybild) -> None:
@@ -281,11 +303,10 @@ def _varna_om_smal_bild(bild: Sanitybild) -> None:
         )
 
 
-def _hamta_bilden(bild: Sanitybild, platsen: Platsen) -> None:
+def _hamta_webp_och_jpeg(bild: Sanitybild, platsen: Platsen) -> None:
     _varna_om_smal_bild(bild)
     for variant in (Variant(bild, b, typ) for b in bild.bredder() for typ in MED_FM):
         _hamta_variant(variant, platsen)
-    _hamta_avif(bild, platsen)
 
 
 def hamta_bilder(
@@ -294,5 +315,7 @@ def hamta_bilder(
     """Lägger varianterna av bilderna i katalogen, ur cachen eller från Sanitys bild-API."""
     katalog.mkdir(parents=True, exist_ok=True)
     platsen = Platsen(projekt_id=projekt_id, katalog=katalog, cache=cache)
-    for bild in bilder:
-        _hamta_bilden(bild, platsen)
+    bildlistan = list(bilder)
+    for bild in bildlistan:
+        _hamta_webp_och_jpeg(bild, platsen)
+    _hamta_avif(bildlistan, platsen)
