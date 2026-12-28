@@ -1,7 +1,8 @@
 """Sajttesterna prövar den redan byggda katalogen i `SAJT_DIST` när variabeln är satt, och
 annars en egen katalog från ögonblicksbilden (FR-029, T114, `sajtkatalog.py`). Företagsuppgifterna
 läses ur samma fil som bygget använde (ägarens beslut 2026-12-27), och innehållet ur det innehåll
-som bygget använde (T383 (a), ägarens beslut 2026-12-28)."""
+som bygget använde (T383 (a), ägarens beslut 2026-12-28). Stycken jämförs som text, eftersom
+bygget från Sanity sparar rik text som HTML (T390)."""
 
 from pathlib import Path
 
@@ -15,6 +16,8 @@ from sajtkatalog import (
     byggd_katalog,
     foretagets_fil,
     innehallets_katalog,
+    som_text,
+    stycken_som_text,
 )
 
 
@@ -69,3 +72,30 @@ def test_med_sajt_dist_jamfors_med_innehallet_som_bygget_sparade(tmp_path: Path)
 def test_med_sajt_dist_utan_byggets_innehall_blir_det_fel(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError):
         innehallets_katalog({MILJOVARIABEL: "dist"}, byggets=tmp_path / "saknas")
+
+
+def test_text_jamfors_utan_taggar_med_entiteterna_avkodade() -> None:
+    markup = "<p>Konsert &amp; <strong>Kongress</strong>,\n\u00a0Linköping</p>"
+
+    assert som_text(markup) == "Konsert & Kongress , Linköping"
+
+
+def test_en_avkodad_vinkelparentes_ar_text_och_ingen_tagg() -> None:
+    assert som_text("<p>1 &lt;b&gt; 2</p>") == "1 <b> 2"
+
+
+@pytest.mark.parametrize(
+    ("markup", "stycken"),
+    [
+        ("Ett stycke utan taggar.", ["Ett stycke utan taggar."]),
+        (
+            "<p>Konsert &amp; Kongress.</p><p>Mest stolt.</p>",
+            ["Konsert & Kongress.", "Mest stolt."],
+        ),
+        ('<p class="ingress">Ett.</p>\n<p>Två.</p>', ["Ett.", "Två."]),
+        ("<p></p><p> </p>", []),
+    ],
+    ids=["oformaterad_text", "rik_text", "stycken_med_attribut", "tomma_stycken"],
+)
+def test_varje_stycke_i_rik_text_blir_en_text(markup: str, stycken: list[str]) -> None:
+    assert stycken_som_text(markup) == stycken

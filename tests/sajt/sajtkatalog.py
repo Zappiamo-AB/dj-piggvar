@@ -17,9 +17,16 @@ bilderna, läses på samma sätt ur det innehåll som bygget använde (T383 (a),
 innehåll det hämtade i ögonblicksbildens format, och annars ögonblicksbilden i
 `tests/data/innehall`. Saknas `build/innehall/` för en katalog i `SAJT_DIST` blir det fel, så
 att testerna inte jämför med fel innehåll.
+
+Stycken jämförs med sidan som text (T390, ägarens beslut 2026-12-28): bygget från Sanity
+sparar rik text som HTML, med entiteter och flera `<p>` i ett stycke, medan ögonblicksbilden
+har oformaterad text. `stycken_som_text` delar upp ett stycke i sina `<p>` och `som_text` tar
+bort taggarna och avkodar entiteterna, för både innehållet och sidan.
 """
 
+import html
 import json
+import re
 import tomllib
 from collections.abc import Mapping
 from pathlib import Path
@@ -32,6 +39,8 @@ BYGGETS_FORETAG = ROT / "config" / "foretag.toml"
 TESTDATANS_FORETAG = ROT / "tests" / "data" / "foretag.toml"
 BYGGETS_INNEHALL = ROT / "build" / "innehall"
 TESTDATANS_INNEHALL = ROT / "tests" / "data" / "innehall"
+TAGG = re.compile(r"<[^>]+>")
+STYCKESGRANS = re.compile(r"<p\b[^>]*>|</p\s*>", re.IGNORECASE)
 
 
 def byggd_katalog(miljo: Mapping[str, str]) -> Path | None:
@@ -76,3 +85,15 @@ def las_innehallet(miljo: Mapping[str, str], typ: str) -> Any:
     """Dokumenten av typen, `<typ>.json`, i innehållet som sajten byggdes med."""
     fil = innehallets_katalog(miljo) / f"{typ}.json"
     return json.loads(fil.read_text(encoding="utf-8"))
+
+
+def som_text(markup: str) -> str:
+    """Texten i markupen utan taggar, med entiteterna avkodade och blanktecknen som ett
+    mellanslag. Taggarna tas bort före avkodningen, så att `&lt;` blir text."""
+    return " ".join(html.unescape(TAGG.sub(" ", markup)).split())
+
+
+def stycken_som_text(markup: str) -> list[str]:
+    """Varje `<p>` i markupen som text, utan de tomma. Text utan `<p>` är ett stycke."""
+    stycken = [som_text(del_) for del_ in STYCKESGRANS.split(markup)]
+    return [stycke for stycke in stycken if stycke]
