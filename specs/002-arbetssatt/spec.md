@@ -346,8 +346,8 @@ YAML-filerna, som testet för T308.
 12. **Given** en issue som har ett kort på projektboarden, **When** efterarbetaren kör
     `scripts/betrodd_text.py status <issue>`, **Then** får den bara kortets id och värdet i
     fältet Status, till exempel `Review`, och ingen titel eller text ur kortet. Saknar kortet
-    status sägs det, och en issue utan kort ger ett fel som i scenario 10 (T392, research R48
-    punkt 2).
+    status står det `Status: saknas`, och en issue utan kort ger ett fel som i scenario 10
+    (T392, research R48 punkt 2).
 
 ### Edge Cases
 

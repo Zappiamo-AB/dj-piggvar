@@ -519,7 +519,8 @@ def test_002_us6_s12_ett_kort_utan_status_sags() -> None:
     svaret = skript.kortets_status(_boarden_med_status(), 20)
 
     assert "PVTI_tjugo" in svaret
-    assert "status" in svaret.lower()
+    assert "saknas" in svaret
+    assert "None" not in svaret
     assert STATUSKORTETS_TITEL not in svaret
 
 
