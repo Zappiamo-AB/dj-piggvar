@@ -343,6 +343,11 @@ YAML-filerna, som testet för T308.
     `bash -c "gh pr view 12 --comments"`, **When** hooken prövar anropet, **Then** nekas det
     med samma skäl som i scenario 4. Ett `gh`-kommando som tillåts i scenario 5 tillåts
     också i strängen (T321, research R48 punkt 5).
+12. **Given** en issue som har ett kort på projektboarden, **When** efterarbetaren kör
+    `scripts/betrodd_text.py status <issue>`, **Then** får den bara kortets id och värdet i
+    fältet Status, till exempel `Review`, och ingen titel eller text ur kortet. Saknar kortet
+    status sägs det, och en issue utan kort ger ett fel som i scenario 10 (T392, research R48
+    punkt 2).
 
 ### Edge Cases
 

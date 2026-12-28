@@ -53,6 +53,10 @@ gav T316. Spec 002 user story 6.
      item-list` och `item-view` visar titlar och texter i issues på boarden, och en utomståendes
      issue kan hamna där. Hooken nekar dem, och `scripts/betrodd_text.py kort <issue>` ger bara
      kortets id, som efterarbetaren behöver för att flytta kortet.
+     `scripts/betrodd_text.py status <issue>` ger kortets id och värdet i fältet Status, så att
+     efterarbetaren kan läsa tillbaka statusen efter `gh project item-edit` (ägarens beslut
+     2026-12-28, T392). Statusens värde är ett av boardens egna alternativ och inte text som
+     någon annan har skrivit.
    - Hooken ligger i `.claude/settings.json`, som gäller huvudsessionen, subagenterna och den
      autonoma sessionen (`--setting-sources project` i `agent/i_sandladan.sh`). Läser någon av
      dem inte filen kopplas samma kontroll in i rollens hook eller i `scripts/agentskydd.py`.
