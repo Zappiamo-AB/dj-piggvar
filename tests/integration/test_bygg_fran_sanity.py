@@ -130,7 +130,7 @@ def _bildens_filformat(forfragan: urllib.request.Request) -> str:
 @dataclass
 class LatsatSanity:
     """Byter ut `urllib.request.urlopen` och svarar som Sanitys query-API på
-    `<projekt>.apicdn.sanity.io` och som bild-API:t på `cdn.sanity.io`. Andra värdar är fel."""
+    `<projekt>.api.sanity.io` och som bild-API:t på `cdn.sanity.io`. Andra värdar är fel."""
 
     dokument: list[dict[str, Any]]
 
@@ -140,7 +140,7 @@ class LatsatSanity:
         varden = urllib.parse.urlsplit(forfragan.full_url).hostname
         if varden == "cdn.sanity.io":
             return self._bild(forfragan)
-        assert varden == f"{PROJEKT}.apicdn.sanity.io", forfragan.full_url
+        assert varden == f"{PROJEKT}.api.sanity.io", forfragan.full_url
         return self._fraga(forfragan.full_url)
 
     def _bild(self, forfragan: urllib.request.Request) -> Svar:

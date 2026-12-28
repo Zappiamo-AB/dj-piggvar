@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from klient import Klient, klient_ur_miljon, korningens_prefix, vanta_tills
+from klient import Klient, klient_ur_miljon, korningens_prefix
 
 from djpiggvar.innehall import SanityKalla
 
@@ -98,10 +98,6 @@ def testinnehallet() -> None:
     assert ladda_testinnehall.main([]) == 0
 
 
-def _syns_i_cdn(klient: Klient, id_: str) -> bool:
-    return bool(klient.fraga(f'*[_id == "{id_}"]{{_id}}', cdn=True))
-
-
 def _bygg_med_sanity(utkatalog: Path) -> Path:
     miljo = {**os.environ, "DJPIGGVAR_FORETAG": str(ROT / "tests" / "data" / "foretag.toml")}
     kommando = [sys.executable, "-m", "djpiggvar.ingangar.bygg", "--innehall", "sanity"]
@@ -123,10 +119,11 @@ def _skapa_testdokumenten(klient: Klient, prefix: str) -> tuple[DjITestet, DjITe
 def bygget(
     klient: Klient, testinnehallet: None, tmp_path_factory: pytest.TempPathFactory
 ) -> Iterator[Bygget]:
+    """Bygget direkt efter publiceringen. Bygget frågar API:t och inte CDN:et, så det ser den
+    nya DJ:n utan att vänta (R19, ändring 2026-12-28)."""
     prefix = korningens_prefix()
     publicerad, bara_utkast, utkastets_text = _skapa_testdokumenten(klient, prefix)
     try:
-        vanta_tills(lambda: _syns_i_cdn(klient, publicerad.id_))
         dist = _bygg_med_sanity(tmp_path_factory.mktemp("dist"))
         yield Bygget(dist, publicerad, utkastets_text, bara_utkast)
     finally:

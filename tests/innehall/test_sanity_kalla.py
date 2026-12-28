@@ -1,9 +1,11 @@
 """Sanity-källan med uppspelade API-svar (T101, T110, FR-029, contracts/innehallsmodell.md).
 
 Källan hämtar med en GROQ-fråga per dokumenttyp via
-`https://<projekt>.apicdn.sanity.io/v<datum>/data/query/production`, bara publicerade dokument
-(utan `drafts.`-prefix), och gör om svaret till domänens värdeobjekt. Fält som saknas eller är
-fel ger `FelIInnehall` med dokumentets namn och fältets svenska etikett.
+`https://<projekt>.api.sanity.io/v<datum>/data/query/production`, API:t direkt och inte CDN:et
+`apicdn`, så att ett bygge direkt efter en publicering inte får ett gammalt svar (R19, ändring
+2026-12-28). Bara publicerade dokument (utan `drafts.`-prefix), och svaret görs om till
+domänens värdeobjekt. Fält som saknas eller är fel ger `FelIInnehall` med dokumentets namn
+och fältets svenska etikett.
 
 Svaren är hela dokument som de ligger i Sanity, så källan gör om dem i Python. Dokumenten tas
 fram ur ögonblicksbilden med `scripts/ladda_testinnehall.py` (T375), som är det format testprojektet
@@ -174,13 +176,13 @@ def _snapshot(filnamn: str) -> Any:
 # --- Frågorna --------------------------------------------------------------------------------
 
 
-def test_kallan_fragar_testprojektets_cdn_och_datasetet_production(natet: LatsadSanity) -> None:
+def test_kallan_fragar_testprojektets_api_och_datasetet_production(natet: LatsadSanity) -> None:
     _las_allt(_kalla())
 
     assert natet.adresser
     for adress in map(urllib.parse.urlsplit, natet.adresser):
         assert adress.scheme == "https"
-        assert adress.hostname == f"{PROJEKT}.apicdn.sanity.io"
+        assert adress.hostname == f"{PROJEKT}.api.sanity.io"
         assert QUERY.fullmatch(adress.path), adress.path
 
 

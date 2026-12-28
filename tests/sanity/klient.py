@@ -135,12 +135,11 @@ class Klient:
         mutationer = [{"delete": {"id": utan_prefix}}, {"delete": {"id": f"{UTKAST}{utan_prefix}"}}]
         self._skicka("mutate", {"mutations": mutationer})
 
-    def fraga(self, groq: str, perspektiv: str = "published", *, cdn: bool = False) -> Any:
-        """Svaret på frågan. `cdn` frågar `apicdn`, som bygget gör."""
-        vard = "apicdn.sanity.io" if cdn else "api.sanity.io"
+    def fraga(self, groq: str, perspektiv: str = "published") -> Any:
+        """Svaret på frågan från API:t, som bygget också frågar (R19, ändring 2026-12-28)."""
         parametrar = urllib.parse.urlencode({"query": groq, "perspective": perspektiv})
         forfragan = urllib.request.Request(
-            f"{self._adress(vard, 'query')}?{parametrar}",
+            f"{self._adress('api.sanity.io', 'query')}?{parametrar}",
             headers={"Authorization": f"Bearer {self.token}"},
         )
         with urllib.request.urlopen(forfragan, timeout=TIDSGRANS_SEKUNDER) as svar:
@@ -159,7 +158,8 @@ class Klient:
 
 
 def vanta_tills(villkor: Callable[[], bool], sekunder: float = 90, intervall: float = 3) -> None:
-    """Väntar tills villkoret är sant, till exempel att `apicdn` visar ett nytt dokument."""
+    """Väntar tills villkoret är sant, till exempel att den driftsatta testsajten visar en
+    ändring."""
     slut = time.monotonic() + sekunder
     while not villkor():
         if time.monotonic() > slut:
