@@ -32,6 +32,9 @@ nätverksfel) görs om, högst `HOGST_FORSOK` gånger med `MELLAN_FORSOKEN_SEKUN
 försöken. 404 och andra 4xx görs inte om. Bygget fallerar sedan med bildens namn och det sista
 felet (T387).
 
+Ett nätverksfel är alla fel från anslutningen, också när svaret läses: en anslutning som
+återställs, eller som stängs före eller mitt i svaret (`NATVERKSFEL`).
+
 Varianterna sparas i bildcachen, en katalog som `actions/cache` sparar mellan körningarna av
 `publicera.yml`. Cachens nyckel är bildens namn och en kontrollsumma av tillgången, beskärningen
 och fokuspunkten, så att en ny beskärning hämtas igen. En variant som finns i cachen hämtas inte
@@ -42,6 +45,7 @@ standardbiblioteket (research R17).
 """
 
 import hashlib
+import http.client
 import shutil
 import time
 import urllib.error
@@ -63,8 +67,12 @@ AVIF_VANTAN_SEKUNDER = 40
 MELLAN_FORSOKEN_SEKUNDER = 5
 HOGST_FORSOK = 3
 """Hur många gånger bygget frågar efter WebP och JPEG innan det fallerar."""
-NATVERKSFEL = (urllib.error.URLError, TimeoutError)
-"""Felen från en fråga till bild-API:t. `HTTPError` är ett `URLError`."""
+NATVERKSFEL = (OSError, http.client.HTTPException)
+"""Felen från en fråga till bild-API:t, när den skickas och när svaret läses. `OSError` omfattar
+`URLError` (och dess `HTTPError`), `TimeoutError` och `ConnectionError`. `HTTPException` omfattar
+ett svar som slutar för tidigt (`IncompleteRead`) och en anslutning som stängs före svaret
+(`RemoteDisconnected`, som också är ett `ConnectionError`)."""
+Natverksfel = OSError | http.client.HTTPException
 ACCEPT_AVIF = "image/avif,image/webp,*/*"
 AVIF = "avif"
 MED_FM = ("webp", "jpg")
@@ -254,14 +262,15 @@ class Platsen:
 
 
 def _ladda_ner(adress: str, accept: str | None = None) -> tuple[bytes, str]:
-    """Svaret från bild-API:t och dess innehållstyp."""
+    """Svaret från bild-API:t och dess innehållstyp. Ett fel från anslutningen, när frågan
+    skickas eller när svaret läses, kommer ut som ett av `NATVERKSFEL`."""
     rubriker = {"Accept": accept} if accept else {}
     forfragan = urllib.request.Request(adress, headers=rubriker)
     with urllib.request.urlopen(forfragan, timeout=TIDSGRANS_SEKUNDER) as svar:
         return svar.read(), svar.headers.get_content_type()
 
 
-def _gors_om(fel: OSError) -> bool:
+def _gors_om(fel: Natverksfel) -> bool:
     """Sant för ett fel som kan gå över: HTTP 5xx och 429, en tidsgräns eller ett nätverksfel."""
     if isinstance(fel, urllib.error.HTTPError):
         return fel.code >= 500 or fel.code == 429
@@ -283,7 +292,7 @@ def _ladda_ner_med_omforsok(variant: Variant, platsen: Platsen) -> bytes:
         time.sleep(MELLAN_FORSOKEN_SEKUNDER)
 
 
-def _hamtningen_misslyckades(variant: Variant, forsok: int, fel: OSError) -> RuntimeError:
+def _hamtningen_misslyckades(variant: Variant, forsok: int, fel: Natverksfel) -> RuntimeError:
     return RuntimeError(
         f"Bilden {variant.bild.namn}: {variant.filnamn} gick inte att hämta från Sanitys "
         f"bild-API efter {forsok} försök: {fel}"
