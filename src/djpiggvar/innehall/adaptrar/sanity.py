@@ -74,7 +74,7 @@ def _sektionens_stycken(sektion: dict[str, Any]) -> list[dict[str, str]]:
     return [{"sv": som_html(block)}] if block else []
 
 
-def _bild(bild: dict[str, Any], bildformat: Bildformat = SEXTON_NIO) -> dict[str, Any] | None:
+def _bild(bild: dict[str, Any], bildformat: Bildformat) -> dict[str, Any] | None:
     """Bilden med bildens namn i formatet som `fil`. En bild utan tillgång är ingen bild."""
     if "asset" not in bild:
         return None
@@ -94,8 +94,22 @@ def _utan_nycklar(poster: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [_utan_systemfalt(post) for post in poster]
 
 
+def _logotyp(bild: dict[str, Any]) -> dict[str, Any] | None:
+    """Logotypen, som visas hel: bildens namn är tillgångens id, och tillgångens bredd och höjd
+    följer med, så att sidan kan visa logotypen i dess egna proportioner."""
+    if "asset" not in bild:
+        return None
+    tillgang = sanitybild(bild, None).tillgang
+    return {
+        "fil": tillgang.id,
+        "alt": bild.get("alt"),
+        "bredd": tillgang.bredd,
+        "hojd": tillgang.hojd,
+    }
+
+
 def _kunder(kunder: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    return [{**kund, "logotyp": _bild(kund.get("logotyp", {}))} for kund in kunder]
+    return [{**kund, "logotyp": _logotyp(kund.get("logotyp", {}))} for kund in kunder]
 
 
 def _utan_systemfalt(dokument: dict[str, Any]) -> dict[str, Any]:
@@ -111,7 +125,8 @@ BILDFALTEN: Mapping[str, Mapping[str, Bildformat]] = {
 }
 """Bildfälten per dokumenttyp och formatet som sidan visar bilden i: bakgrundsbilden
 (`templates/delar/hero.html.j2`) och utrustningens foton (`utrustning.html.j2`) i 16:9, och
-DJ:ns foto (`dj_foto.html.j2`) i 4:3. Kundernas logotyper i fakta visas i 16:9 (`fakta.html.j2`)."""
+DJ:ns foto (`dj_foto.html.j2`) i 4:3. Kundernas logotyper i fakta beskärs inte, utan visas hela
+med sina egna proportioner (`_logotyp`, `fakta.html.j2`)."""
 
 SIDANS_FALT: Mapping[str, Omvandling] = {"sektioner": _sektioner}
 
@@ -156,8 +171,10 @@ def sanitybilder(typ: str, dokument: dict[str, Any]) -> list[Sanitybild]:
     """Bilderna i Sanity-dokumentet, i formatet som sidan visar dem i. En bild utan tillgång
     är ingen bild."""
     bildfalten = BILDFALTEN.get(typ, {})
-    falten = [(dokument.get(falt, {}), format_) for falt, format_ in bildfalten.items()]
-    logotyper = [(kund.get("logotyp", {}), SEXTON_NIO) for kund in dokument.get("kunder", [])]
+    falten: list[tuple[dict[str, Any], Bildformat | None]] = [
+        (dokument.get(falt, {}), format_) for falt, format_ in bildfalten.items()
+    ]
+    logotyper = [(kund.get("logotyp", {}), None) for kund in dokument.get("kunder", [])]
     return [sanitybild(bild, format_) for bild, format_ in falten + logotyper if "asset" in bild]
 
 

@@ -33,10 +33,21 @@ class Text:
 @dataclass(frozen=True)
 class Bild:
     """En bild med obligatorisk svensk alternativtext (FR-030). `fil` är bildens namn utan
-    storlek och ändelse; varianterna i olika format och bredder tas fram av bygget."""
+    storlek och ändelse; varianterna i olika format och bredder tas fram av bygget. `bredd` och
+    `hojd` är bildens storlek i pixlar för en bild som visas hel i sina egna proportioner, som
+    kundernas logotyper från CMS:et, och annars `None`."""
 
     fil: str
     alt: Text
+    bredd: int | None = None
+    hojd: int | None = None
+
+    @property
+    def proportioner(self) -> tuple[int, int] | None:
+        """Bredd och höjd när bilden visas i sina egna proportioner, annars `None`."""
+        if self.bredd is None or self.hojd is None:
+            return None
+        return (self.bredd, self.hojd)
 
 
 @dataclass(frozen=True)

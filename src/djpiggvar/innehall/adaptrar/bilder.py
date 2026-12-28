@@ -8,7 +8,11 @@ Varje bild hämtas från Sanitys bild-API i AVIF, WebP och JPEG i bredderna 640,
 tillgångens id och formatet, till exempel `<id>-16x9`, så att `bildkallor` och mallarna fungerar
 som för de statiska bilderna.
 
-Frågan till bild-API:t:
+En bild utan format (`bildformat` är `None`) visas hel, med sina egna proportioner: kundernas
+logotyper i fakta. Den beskärs inte, heter bara tillgångens id och hämtas med `w` och `fit=max`,
+som aldrig skalar upp (huvudagentens val inom T111, research R20).
+
+Frågan till bild-API:t för en bild i ett format:
 
 - `fit=crop` med `w` och `h` ger bilden i sidans format.
 - Redaktörens beskärning (`crop`, andelar av bilden) blir `rect` i pixlar.
@@ -88,16 +92,22 @@ class Sanitybild:
     """Redaktörens beskärning, eller hela bilden."""
     fokus: tuple[float, float] | None
     """Hotspotens mitt som andelar av rutan, eller `None` utan hotspot."""
-    bildformat: Bildformat
+    bildformat: Bildformat | None
+    """Sidans format, eller `None` för en bild som visas hel."""
 
     @property
     def namn(self) -> str:
-        """Bildens namn i `dist/bilder/`: tillgångens id och formatet."""
+        """Bildens namn i `dist/bilder/`: tillgångens id och formatet, eller bara id:t för en
+        bild som visas hel."""
+        if self.bildformat is None:
+            return self.tillgang.id
         bredd, hojd = self.bildformat
         return f"{self.tillgang.id}-{bredd}x{hojd}"
 
     def storsta_bredd(self) -> int:
         """Den största bredden som rutan räcker till i bildformatet."""
+        if self.bildformat is None:
+            return self.ruta.bredd
         bredd, hojd = self.bildformat
         return min(self.ruta.bredd, self.ruta.hojd * bredd // hojd)
 
@@ -106,9 +116,24 @@ class Sanitybild:
         bredder = tuple(bredd for bredd in BREDDER if bredd <= self.storsta_bredd())
         return bredder or (self.storsta_bredd(),)
 
-    def hojd_for(self, bredd: int) -> int:
+    def beskarningen(self, bredd: int) -> dict[str, str]:
+        """Frågans parametrar för storleken och beskärningen. En bild som visas hel får bara
+        bredden och `fit=max`."""
+        if self.bildformat is None:
+            return {"w": str(bredd), "fit": "max"}
         format_bredd, format_hojd = self.bildformat
-        return round(bredd * format_hojd / format_bredd)
+        hojd = round(bredd * format_hojd / format_bredd)
+        return {"w": str(bredd), "h": str(hojd), "fit": "crop", **self._utsnittet()}
+
+    def _utsnittet(self) -> dict[str, str]:
+        """Redaktörens beskärning som `rect` och hotspoten som fokuspunkt, när de finns."""
+        parametrar: dict[str, str] = {}
+        if self.ruta != _ruta(None, self.tillgang):
+            parametrar["rect"] = self.ruta.som_rect()
+        if self.fokus is not None:
+            x, y = self.fokus
+            parametrar |= {"crop": "focalpoint", "fp-x": str(x), "fp-y": str(y)}
+        return parametrar
 
     def nyckel(self) -> str:
         """Kontrollsumman av det som avgör hur bilden ser ut, till cachens nyckel."""
@@ -149,9 +174,12 @@ def _fokus(
     return (x, y)
 
 
-def sanitybild(falt: dict[str, Any], bildformat: Bildformat) -> Sanitybild:
-    """Bilden i Sanitys bildfält `{asset: {_ref}, crop, hotspot}` i sidans format."""
+def sanitybild(falt: dict[str, Any], bildformat: Bildformat | None) -> Sanitybild:
+    """Bilden i Sanitys bildfält `{asset: {_ref}, crop, hotspot}` i sidans format. Med formatet
+    `None` visas bilden hel, och beskärningen och hotspoten används inte."""
     tillgang = _tillgang(falt["asset"]["_ref"])
+    if bildformat is None:
+        return Sanitybild(tillgang, _ruta(None, tillgang), None, None)
     ruta = _ruta(falt.get("crop"), tillgang)
     return Sanitybild(tillgang, ruta, _fokus(falt.get("hotspot"), tillgang, ruta), bildformat)
 
@@ -167,17 +195,6 @@ class Variant:
     @property
     def filnamn(self) -> str:
         return f"{self.bild.namn}-{self.bredd}.{self.filformat}"
-
-    def parametrar(self) -> dict[str, str]:
-        """Frågan till bild-API:t utan formatet."""
-        bild = self.bild
-        parametrar = {"w": str(self.bredd), "h": str(bild.hojd_for(self.bredd)), "fit": "crop"}
-        if bild.ruta != _ruta(None, bild.tillgang):
-            parametrar["rect"] = bild.ruta.som_rect()
-        if bild.fokus is not None:
-            x, y = bild.fokus
-            parametrar |= {"crop": "focalpoint", "fp-x": str(x), "fp-y": str(y)}
-        return parametrar
 
     def formatets_parametrar(self) -> dict[str, str]:
         """`fm` för WebP och JPEG, och `auto=format` för AVIF."""
@@ -199,7 +216,7 @@ class Platsen:
         return self.cache / bild.namn / bild.nyckel() / variant.filnamn
 
     def adress(self, variant: Variant) -> str:
-        parametrar = {**variant.parametrar(), **variant.formatets_parametrar()}
+        parametrar = {**variant.bild.beskarningen(variant.bredd), **variant.formatets_parametrar()}
         fragan = urllib.parse.urlencode(parametrar, safe=",")
         tillgang = variant.bild.tillgang.filnamn()
         return f"{BILD_API}/{self.projekt_id}/{DATASET}/{tillgang}?{fragan}"
