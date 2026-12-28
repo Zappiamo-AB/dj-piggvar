@@ -16,3 +16,12 @@ format krävs för Lighthouse ≥ 95.
 **Alternativ som övervägdes**: Sanitys CDN direkt (anrop till tredje part), Pillow i bygget
 (ett beroende till och långsammare), Lambda för bildbehandling vid varje anrop (onödigt för
 statiska bilder).
+
+**Ändring 2026-12-28** (ägarens beslut, T102, T111): formaten och bredderna följer de statiska
+bilderna i `static/bilder/`: AVIF, WebP och JPEG (reserven i `<picture>`) i 640, 1 024, 1 600 och
+2 400 px, aldrig bredare än originalet, beskurna till sidans format (16:9 för bakgrundsbilden,
+4:3 för DJ-foton) med redaktörens hotspot. Filnamnen är `<bild-id>-<bredd>.<format>`, så att samma
+mallar och `bildkallor` används för båda källorna. AVIF hämtas med `auto=format` om bild-API:t
+ger det. Cachen är en katalog som `actions/cache` sparar mellan körningarna av `publicera.yml`,
+inte en bucket i S3: bilderna är få, och utan träff hämtas de bara igen, så ingen ny
+infrastruktur eller rättighet behövs.
