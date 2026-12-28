@@ -35,7 +35,7 @@ beskärningar försvinner, och `<namn>`-kataloger som blir tomma tas bort. Vad s
 från bildlistan, så att bredder som väntar på AVIF ligger kvar till nästa bygge.
 Ett tillfälligt fel från bild-API:t stoppar inte publiceringen (T387, ägarens beslut
 2026-12-28): WebP och JPEG hämtas högst tre gånger med 5 s mellan försöken vid HTTP 5xx, 429,
-tidsgräns och nätverksfel, medan 404 och andra 4xx fallerar direkt med bildens namn. Ett fel på
+tidsgräns och nätverksfel (också en anslutning som stängs medan svaret läses), medan 404 och andra 4xx fallerar direkt med bildens namn. Ett fel på
 en fråga efter AVIF räknas som att AVIF inte är klar än och syns bara i varningen om bredder
 utan AVIF.
 Kundernas logotyper (`fakta.kunder[].logotyp`) beskärs inte: de hämtas hela med `w` och

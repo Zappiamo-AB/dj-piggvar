@@ -566,9 +566,10 @@ T383, research R20). Bilderna sparas i bildcachen `build/bildcachen/`, som `acti
 bilderna hämtas igen. Bygget tar bort katalogerna i cachen som ingen bild i innehållet använder
 längre (borttagna bilder och gamla beskärningar), så att cachen inte växer (T385). Raderna
 `::warning::` i byggsteget säger att en bild är smalare än 1 200 px eller att Sanity inte gav
-AVIF inom väntetiden, också när frågan efter AVIF gav ett HTTP-fel eller en tidsgräns; bygget
+AVIF inom väntetiden, också när frågan efter AVIF gav ett HTTP-fel, en tidsgräns eller ett nätverksfel; bygget
 fortsätter då utan de varianterna, och nästa körning försöker igen. En fråga efter WebP eller
-JPEG som ger HTTP 5xx, 429, en tidsgräns eller ett nätverksfel görs om, högst 3 gånger med
+JPEG som ger HTTP 5xx, 429, en tidsgräns eller ett nätverksfel (också en anslutning som
+stängs medan svaret läses) görs om, högst 3 gånger med
 5 s emellan. Fallerar den ändå, eller ger den 404 eller ett annat 4xx-fel, stoppas bygget med
 bildens namn och felet (T387). Kör då *Publicera* igen.
 
