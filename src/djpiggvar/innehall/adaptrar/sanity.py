@@ -1,7 +1,9 @@
 """Innehållskälla från Sanity: skyddslagret mot CMS:et (T110, research R17 och R18,
 contracts/innehallsmodell.md, *Vad bygget hämtar*).
 
-Källan hämtar med en GROQ-fråga per dokumenttyp från Sanitys CDN, bara publicerade dokument.
+Källan hämtar med en GROQ-fråga per dokumenttyp från Sanitys API (`api.sanity.io`, inte CDN:et
+`apicdn.sanity.io`, så att bygget som en publicering startar ser ändringen direkt, research R19
+*Ändring 2026-12-28*), utan token och med perspektivet `published`, bara publicerade dokument.
 Ett dokument vars id börjar med `drafts.` är ett utkast och tas bort, också om svaret skulle
 innehålla det. Dokumenten görs om till ögonblicksbildens form, och `Dokumentkalla` gör resten,
 så att båda källorna har samma felregler. Bara `urllib` i standardbiblioteket (research R17).
@@ -215,7 +217,7 @@ class SanityKalla(Dokumentkalla):
     def _fraga(self, groq: str) -> Any:
         parametrar = urllib.parse.urlencode({"query": groq, "perspective": "published"})
         adress = (
-            f"https://{self.projekt_id}.apicdn.sanity.io/{API_VERSION}/data/query/{DATASET}"
+            f"https://{self.projekt_id}.api.sanity.io/{API_VERSION}/data/query/{DATASET}"
             f"?{parametrar}"
         )
         with urllib.request.urlopen(adress, timeout=TIDSGRANS_SEKUNDER) as svar:
