@@ -9,6 +9,12 @@ research R20 *Ändring 2026-12-28*).
   exempel `<bild-id>-16x9`, så att samma bild i 16:9 och 4:3 inte krockar. Bild-id:t är
   tillgångens id i Sanity utan prefix, storlek och ändelse: `image-<id>-2400x1600-jpg` ger
   `<id>`.
+- En bild med redaktörens beskärning eller hotspot får också de första åtta tecknen av
+  `nyckel()` i namnet, `<bild-id>-16x9-<nyckel[:8]>`, så att samma tillgång med olika utsnitt
+  på olika sidor inte skriver över varandras varianter (förgranskningen av #218). Utan
+  beskärning och hotspot är namnet `<bild-id>-16x9`.
+- Väntan på AVIF är gemensam för hela bygget: alla bilder frågas först, och flera bilder utan
+  AVIF väntar tillsammans högst `AVIF_VANTAN_SEKUNDER` (förgranskningen av #218).
 - Bilderna hämtas från `https://cdn.sanity.io/images/<projekt>/production/<id>-<B>x<H>.<ext>`
   med `fit=crop`, `w` och `h`, redaktörens `crop` som `rect` i pixlar och hotspotens mitt som
   `crop=focalpoint&fp-x&fp-y`. WebP och JPEG hämtas med `fm`, AVIF med `auto=format` och en
@@ -123,10 +129,12 @@ class LatsatBildApi:
     """Byter ut `urllib.request.urlopen` och svarar som Sanitys bild-API. Svaret är
     `<format>-<bredd>` i formatet som `fm` anger. En fråga med `auto=format` och en `Accept`
     med `image/avif` får WebP de första `webp_fore_avif` gångerna för samma adress, och
-    sedan AVIF. Med `aldrig_avif` blir svaret alltid WebP."""
+    sedan AVIF. Med `aldrig_avif` blir svaret alltid WebP. Med `med_utsnitt` slutar svaret
+    med `-<rect>`, så att det syns vilket utsnitt en variant kommer från."""
 
     webp_fore_avif: int = 0
     aldrig_avif: bool = False
+    med_utsnitt: bool = False
     anrop: list[urllib.request.Request] = field(default_factory=list)
 
     def __call__(self, forfragan: str | urllib.request.Request, **_: Any) -> Bildsvar:
@@ -134,8 +142,12 @@ class LatsatBildApi:
             forfragan = urllib.request.Request(forfragan)
         self.anrop.append(forfragan)
         filformat = self._filformat(forfragan)
-        bredd = _fragan(forfragan).get("w", "")
-        return Bildsvar(f"{filformat}-{bredd}".encode(), INNEHALLSTYP[filformat])
+        return Bildsvar(self._innehall(forfragan, filformat), INNEHALLSTYP[filformat])
+
+    def _innehall(self, forfragan: urllib.request.Request, filformat: str) -> bytes:
+        fragan = _fragan(forfragan)
+        utsnitt = f"-{fragan.get('rect', '')}" if self.med_utsnitt else ""
+        return f"{filformat}-{fragan.get('w', '')}{utsnitt}".encode()
 
     def _filformat(self, forfragan: urllib.request.Request) -> str:
         fragan = _fragan(forfragan)
@@ -245,9 +257,10 @@ def test_us4_s3_varianterna_finns_i_avif_webp_och_jpeg_i_de_bredder_bilden_racke
 @pytest.mark.usefixtures("api")
 def test_us4_s3_ingen_variant_ar_bredare_an_den_beskurna_bilden(tmp_path: Path) -> None:
     """Redaktörens beskärning lämnar 1 200 × 1 200 px, som räcker till 1 200 px i 16:9."""
-    katalog = _hamta_en(_falt(STOR, crop=BESKARNING), SEXTON_NIO, tmp_path)
+    bild = _sanitybild(_falt(STOR, crop=BESKARNING), SEXTON_NIO)
+    katalog = _hamta([bild], tmp_path / "bilder", tmp_path / "cache")
 
-    assert _filerna(katalog) == _varianterna(f"{BILD_ID}-16x9", (640, 1024))
+    assert _filerna(katalog) == _varianterna(bild.namn, (640, 1024))
 
 
 @pytest.mark.scenario("001", "us4_s3")
@@ -566,3 +579,117 @@ def test_us4_s3_logotypen_hamtas_hel_utan_beskarning(api: LatsatBildApi, tmp_pat
 def _beskarningens_parametrar(api: LatsatBildApi) -> set[str]:
     beskarning = {"h", "rect", "crop", "fp-x", "fp-y"}
     return {namn for fragan in api.fragorna() for namn in fragan if namn in beskarning}
+
+
+@pytest.mark.scenario("001", "us4_s3")
+def test_us4_s3_logotypens_namn_andras_inte_av_beskarning_eller_hotspot() -> None:
+    """Logotypen visas hel, så redaktörens utsnitt påverkar varken bilden eller namnet."""
+    assert _logotypen(crop=BESKARNING, hotspot=HOTSPOT).namn == LOGO_ID
+
+
+# --- Samma tillgång med olika utsnitt ------------------------------------------------------------
+
+UTSNITTEN = {
+    "beskuren": {"crop": BESKARNING},
+    "hotspot": {"hotspot": HOTSPOT},
+    "beskuren_med_hotspot": {"crop": BESKARNING, "hotspot": HOTSPOT},
+}
+"""Redaktörens utsnitt av bilden 2400 × 1600, som var och ett ger bilden ett eget namn."""
+
+
+@pytest.mark.scenario("001", "us4_s3")
+@pytest.mark.parametrize("utsnitt", UTSNITTEN.values(), ids=UTSNITTEN.keys())
+def test_us4_s3_en_bild_med_utsnitt_har_nyckeln_i_namnet(utsnitt: dict[str, Any]) -> None:
+    bild = _sanitybild(_falt(STOR, **utsnitt), SEXTON_NIO)
+
+    assert bild.namn == f"{BILD_ID}-16x9-{bild.nyckel()[:8]}"
+
+
+@pytest.mark.scenario("001", "us4_s3")
+def test_us4_s3_samma_tillgang_med_olika_utsnitt_far_olika_namn() -> None:
+    utan_utsnitt = _sanitybild(_falt(STOR), SEXTON_NIO).namn
+    namnen = [_sanitybild(_falt(STOR, **u), SEXTON_NIO).namn for u in UTSNITTEN.values()]
+
+    assert len({utan_utsnitt, *namnen}) == len(UTSNITTEN) + 1
+
+
+@pytest.mark.scenario("001", "us4_s3")
+def test_us4_s3_samma_tillgang_med_olika_beskarning_ger_var_sin_uppsattning_varianter(
+    api: LatsatBildApi, tmp_path: Path
+) -> None:
+    """Hela bilden räcker till 2 400 px och den beskurna till 1 200 px. Båda finns i katalogen,
+    var och en under sitt eget namn och med sitt eget utsnitt."""
+    api.med_utsnitt = True
+    hela = _sanitybild(_falt(STOR), SEXTON_NIO)
+    beskuren = _sanitybild(_falt(STOR, crop=BESKARNING), SEXTON_NIO)
+
+    katalog = _hamta([hela, beskuren], tmp_path / "bilder", tmp_path / "cache")
+
+    assert _filerna(katalog) == (
+        _varianterna(f"{BILD_ID}-16x9", (640, 1024, 1600, 2400))
+        | _varianterna(beskuren.namn, (640, 1024))
+    )
+    assert (katalog / f"{BILD_ID}-16x9-640.jpg").read_bytes() == b"jpg-640-"
+    assert (katalog / f"{beskuren.namn}-640.jpg").read_bytes() == b"jpg-640-600,200,1200,1200"
+
+
+# --- Väntan på AVIF är gemensam för bygget -------------------------------------------------------
+
+
+def _avif_vantan_sekunder() -> int:
+    return int(importlib.import_module(MODULEN).AVIF_VANTAN_SEKUNDER)
+
+
+@dataclass
+class ForstaVantan:
+    """Byter ut `time.sleep` och minns vilka tillgångar som hade frågats efter AVIF när bygget
+    väntade första gången. Väntan räknas på den låtsade klockan."""
+
+    api: LatsatBildApi
+    klocka: Klocka
+    fragade: set[str] | None = None
+
+    def sova(self, sekunder: float) -> None:
+        if self.fragade is None:
+            self.fragade = {_tillgangen(a) for a in self.api.avif_fragorna()}
+        self.klocka.sova(sekunder)
+
+
+def _tillgangen(forfragan: urllib.request.Request) -> str:
+    return urllib.parse.urlsplit(forfragan.full_url).path.rsplit("/", 1)[-1]
+
+
+@pytest.fixture
+def forsta_vantan(
+    api: LatsatBildApi, klocka: Klocka, monkeypatch: pytest.MonkeyPatch
+) -> ForstaVantan:
+    api.aldrig_avif = True
+    vantan = ForstaVantan(api, klocka)
+    monkeypatch.setattr(time, "sleep", vantan.sova)
+    return vantan
+
+
+def _tva_bilder_utan_avif(tmp_path: Path) -> None:
+    bilderna = [_sanitybild(_falt(STOR), SEXTON_NIO), _sanitybild(_falt(SMAL), FYRA_TRE)]
+    _hamta(bilderna, tmp_path / "bilder", tmp_path / "cache")
+
+
+@pytest.mark.scenario("001", "us4_s3")
+@pytest.mark.usefixtures("forsta_vantan")
+def test_us4_s3_flera_bilder_utan_avif_vantar_tillsammans_hogst_avif_vantan(
+    klocka: Klocka, tmp_path: Path
+) -> None:
+    borjan = klocka.nu
+
+    _tva_bilder_utan_avif(tmp_path)
+
+    assert klocka.nu - borjan <= _avif_vantan_sekunder()
+
+
+@pytest.mark.scenario("001", "us4_s3")
+def test_us4_s3_alla_bilder_fragas_efter_avif_innan_bygget_vantar(
+    forsta_vantan: ForstaVantan, tmp_path: Path
+) -> None:
+    _tva_bilder_utan_avif(tmp_path)
+
+    assert forsta_vantan.fragade == {f"{BILD_ID}-2400x1600.jpg", f"{SMAL_ID}-640x480.jpg"}

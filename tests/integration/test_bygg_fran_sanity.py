@@ -54,8 +54,21 @@ FOTO_ALT = {"sv": "En hand på jogghjulet till en DJ-kontroller, vars mitt lyser
 BILDFALTEN = {
     ("start", "bild"): (f"image-{HERO_ID}-2400x1350-jpg", HERO_ALT),
     ("dj-stig", "foto"): (f"image-{FOTO_ID}-640x480-jpg", FOTO_ALT),
+    ("om-oss", "bild"): (f"image-{HERO_ID}-2400x1350-jpg", HERO_ALT),
 }
-"""Dokumentets id och fältet, och tillgången och alternativtexten i fältet."""
+"""Dokumentets id och fältet, och tillgången och alternativtexten i fältet. Startsidan och Om oss
+har samma bakgrundsbild, men Om oss med redaktörens beskärning (förgranskningen av #218)."""
+BESKARNINGAR = {
+    ("om-oss", "bild"): {
+        "_type": "sanity.imageCrop",
+        "top": 0,
+        "bottom": 0,
+        "left": 0.25,
+        "right": 0.25,
+    },
+}
+"""Redaktörens beskärning per dokument och fält: Om oss visar mitten av bakgrundsbilden,
+1 200 × 1 350 px, som räcker till 1 024 px i 16:9."""
 LOGO_ID = "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432"
 LOGOTYP = f"image-{LOGO_ID}-2000x500-png"
 LOGOTYPENS_ALT = {"sv": "Linköpings bryggeris logotyp"}
@@ -151,9 +164,15 @@ def _bildfalt(tillgang: str, alt: dict[str, str]) -> dict[str, Any]:
     return {"_type": "image", "asset": {"_type": "reference", "_ref": tillgang}, "alt": alt}
 
 
+def _med_beskarning(nyckel: tuple[str, str], falt: dict[str, Any]) -> dict[str, Any]:
+    if nyckel not in BESKARNINGAR:
+        return falt
+    return {**falt, "crop": BESKARNINGAR[nyckel]}
+
+
 def _med_bild_och_datum(dokument: dict[str, Any]) -> dict[str, Any]:
     bilder = {
-        falt: _bildfalt(*varde)
+        falt: _med_beskarning((id_, falt), _bildfalt(*varde))
         for (id_, falt), varde in BILDFALTEN.items()
         if id_ == dokument["_id"]
     }
@@ -235,6 +254,21 @@ def test_us4_s3_dj_sidan_visar_fotot_fran_sanity(arbetskatalog: Path) -> None:
     assert 'width="640"' in img
     assert 'height="480"' in img
     assert f'alt="{FOTO_ALT["sv"]}"' in img
+
+
+@pytest.mark.scenario("001", "us4_s3")
+def test_us4_s3_om_oss_visar_sitt_eget_utsnitt_av_bakgrundsbilden(arbetskatalog: Path) -> None:
+    """Samma tillgång som på startsidan, men beskuren, får ett eget namn med en kontrollsumma
+    (`<bild-id>-16x9-<8 tecken>`) och egna varianter. Reserven är 1 024 px, med höjden 576 px."""
+    html = _sidan(arbetskatalog, "om-oss/index.html")
+    reserven = re.search(
+        rf'<img [^>]*src="/bilder/{HERO_ID}-16x9-[0-9a-f]{{8}}-1024\.jpg"[^>]*>', html
+    )
+
+    assert reserven is not None, "Om oss visar inte sitt eget utsnitt"
+    assert 'width="1024"' in reserven.group(0)
+    assert 'height="576"' in reserven.group(0)
+    assert f"/bilder/{HERO_ID}-16x9-640." not in html, "Om oss visar startsidans utsnitt"
 
 
 @pytest.mark.scenario("001", "us4_s3")
