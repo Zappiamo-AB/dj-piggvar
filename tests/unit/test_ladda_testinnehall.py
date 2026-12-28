@@ -13,8 +13,15 @@ Id:t kommer ur testdatan: det fasta id:t där kontraktet anger ett, typens namn 
 dokument och annars `<typ>-<slug eller tillval_id>`, för `fraga` `fraga-<löpnummer>`.
 `_updatedAt` sätts av Sanity, så dokumenten har inget datum. Skriptet anropar
 `urllib.request.urlopen`, som testerna byter mot ett låtsat anrop, så inget når Sanity.
+
+Bilderna laddas upp med Sanitys assets-API, `POST .../assets/images/production` med samma
+token, och dokumenten pekar på tillgången som svaret ger (T383 (b), ägarens beslut 2026-12-28):
+`{_type: image, asset: {_type: reference, _ref}, alt}`. Uppladdningen tar den största varianten
+som finns i `static/bilder`, `start-hero-2400.jpg` för startsidans bild och `dj-stig-640.jpg`
+för DJ Stigs foto. Det låtsade assets-API:t svarar med en tillgång vars id har filens SHA-1.
 """
 
+import hashlib
 import json
 import re
 import sys
@@ -37,6 +44,10 @@ DATA = ROT / "tests" / "data" / "innehall"
 PROJEKT = "abc123xy"
 TOKEN = "hemlig-testtoken"
 MUTATE = re.compile(r"/v\d{4}-\d{2}-\d{2}/data/mutate/production")
+ASSETS = re.compile(r"/v\d{4}-\d{2}-\d{2}/assets/images/production")
+BILDERNA = ROT / "static" / "bilder"
+UPPLADDADE = {"start-hero": "start-hero-2400.jpg", "dj-stig": "dj-stig-640.jpg"}
+"""Bildens namn i ögonblicksbilden och den största varianten som finns, som laddas upp."""
 
 FASTA_ID = {
     "start": "sida",
@@ -78,17 +89,26 @@ FRAGOR_I_OGONBLICKSBILDEN = 15
 FRAGANS_ID = re.compile(r"fraga-\d+")
 
 
+MUTATE_SVAR = {"transactionId": "t1", "results": []}
+
+
+def _tillgangens_id(innehall: bytes) -> str:
+    """Id:t som det låtsade assets-API:t ger en uppladdad bild."""
+    return f"image-{_kontrollsumma(innehall)}-1x1-jpg"
+
+
 @dataclass
 class Svar:
-    """Svaret från Sanitys mutate-API, med det som `urlopen` brukar ge."""
+    """Svaret från Sanitys mutate-API eller assets-API, med det som `urlopen` brukar ge."""
 
+    kropp: dict[str, Any] = field(default_factory=lambda: dict(MUTATE_SVAR))
     status: int = 200
 
     def getcode(self) -> int:
         return self.status
 
     def read(self) -> bytes:
-        return json.dumps({"transactionId": "t1", "results": []}).encode()
+        return json.dumps(self.kropp).encode()
 
     def __enter__(self) -> "Svar":
         return self
@@ -110,11 +130,26 @@ class LatsatNat:
         self.anrop.append(forfragan)
         if self.fel is not None:
             raise self.fel
+        if _ar_uppladdning(forfragan):
+            return Svar({"document": {"_id": _tillgangens_id(_bildens_innehall(forfragan))}})
         return Svar()
 
     def mutationer(self) -> list[dict[str, Any]]:
-        """Alla mutationer i alla anrop, i den ordning de skickades."""
-        return [mutation for anrop in self.anrop for mutation in _kropp(anrop)["mutations"]]
+        """Alla mutationer i alla anrop till mutate-API:t, i den ordning de skickades."""
+        mutate = [anrop for anrop in self.anrop if not _ar_uppladdning(anrop)]
+        return [mutation for anrop in mutate for mutation in _kropp(anrop)["mutations"]]
+
+    def uppladdningar(self) -> list[urllib.request.Request]:
+        return [anrop for anrop in self.anrop if _ar_uppladdning(anrop)]
+
+
+def _ar_uppladdning(anrop: urllib.request.Request) -> bool:
+    return bool(ASSETS.fullmatch(urllib.parse.urlsplit(anrop.full_url).path))
+
+
+def _bildens_innehall(anrop: urllib.request.Request) -> bytes:
+    assert isinstance(anrop.data, bytes), "uppladdningen saknar bildens innehåll"
+    return anrop.data
 
 
 def _kropp(anrop: urllib.request.Request) -> dict[str, Any]:
@@ -220,7 +255,7 @@ def test_skriptet_skriver_till_testprojektets_dataset_med_token(nat: LatsatNat) 
         assert anrop.get_method() == "POST"
         assert adress.scheme == "https"
         assert adress.hostname == f"{PROJEKT}.api.sanity.io"
-        assert MUTATE.fullmatch(adress.path), adress.path
+        assert MUTATE.fullmatch(adress.path) or ASSETS.fullmatch(adress.path), adress.path
         assert anrop.get_header("Authorization") == f"Bearer {TOKEN}"
 
 
@@ -308,3 +343,63 @@ def _blockens_text(block: list[dict[str, Any]]) -> list[str]:
 )
 def test_blanksteg_mellan_blocken_blir_inga_egna_block(html: str, stycken: list[str]) -> None:
     assert _blockens_text(skript.block_ur_html(html)) == stycken
+
+
+# --- Bilderna (T383 (b), ägarens beslut 2026-12-28) ------------------------------------------
+
+
+def _kontrollsumma(innehall: bytes) -> str:
+    return hashlib.sha1(innehall).hexdigest()
+
+
+def _uppladdade_filer(nat: LatsatNat) -> list[str]:
+    """Kontrollsumman för varje uppladdad bild, så att ett fel visar korta värden."""
+    return [_kontrollsumma(_bildens_innehall(anrop)) for anrop in nat.uppladdningar()]
+
+
+def _bildfaltet(fil: str, alt: dict[str, str]) -> dict[str, Any]:
+    """Bildfältet som pekar på tillgången som uppladdningen av filen gav."""
+    tillgang = _tillgangens_id((BILDERNA / fil).read_bytes())
+    return {"_type": "image", "asset": {"_type": "reference", "_ref": tillgang}, "alt": alt}
+
+
+def _skickat_dokument(nat: LatsatNat, id_: str) -> dict[str, Any]:
+    return next(d for d in _skickade_dokument(nat) if d["_id"] == id_)
+
+
+@pytest.mark.usefixtures("miljo")
+def test_skriptet_laddar_upp_bilderna_med_assets_api(nat: LatsatNat) -> None:
+    skript.main([])
+
+    assert len(nat.uppladdningar()) == len(UPPLADDADE)
+    for anrop in nat.uppladdningar():
+        assert anrop.get_method() == "POST"
+        assert anrop.get_header("Authorization") == f"Bearer {TOKEN}"
+
+
+@pytest.mark.parametrize("fil", UPPLADDADE.values())
+@pytest.mark.usefixtures("miljo")
+def test_skriptet_laddar_upp_den_storsta_varianten_av_bilden(fil: str, nat: LatsatNat) -> None:
+    skript.main([])
+
+    assert _kontrollsumma((BILDERNA / fil).read_bytes()) in _uppladdade_filer(nat)
+
+
+@pytest.mark.usefixtures("miljo")
+def test_startsidans_bild_pekar_pa_den_uppladdade_tillgangen(nat: LatsatNat) -> None:
+    start = next(sida for sida in _snapshot("sida") if sida["id"] == "start")
+
+    skript.main([])
+
+    bild = _skickat_dokument(nat, "start").get("bild")
+    assert bild == _bildfaltet(UPPLADDADE["start-hero"], start["bild"]["alt"])
+
+
+@pytest.mark.usefixtures("miljo")
+def test_djns_foto_pekar_pa_den_uppladdade_tillgangen(nat: LatsatNat) -> None:
+    (stig,) = _snapshot("dj")
+
+    skript.main([])
+
+    foto = _skickat_dokument(nat, "dj-stig").get("foto")
+    assert foto == _bildfaltet(UPPLADDADE["dj-stig"], stig["foto"]["alt"])

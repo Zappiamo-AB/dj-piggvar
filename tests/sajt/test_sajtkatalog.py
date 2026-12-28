@@ -1,6 +1,7 @@
 """Sajttesterna prövar den redan byggda katalogen i `SAJT_DIST` när variabeln är satt, och
 annars en egen katalog från ögonblicksbilden (FR-029, T114, `sajtkatalog.py`). Företagsuppgifterna
-läses ur samma fil som bygget använde (ägarens beslut 2026-12-27)."""
+läses ur samma fil som bygget använde (ägarens beslut 2026-12-27), och innehållet ur det innehåll
+som bygget använde (T383 (a), ägarens beslut 2026-12-28)."""
 
 from pathlib import Path
 
@@ -10,8 +11,10 @@ from sajtkatalog import (
     FORETAG_VARIABEL,
     MILJOVARIABEL,
     TESTDATANS_FORETAG,
+    TESTDATANS_INNEHALL,
     byggd_katalog,
     foretagets_fil,
+    innehallets_katalog,
 )
 
 
@@ -52,3 +55,17 @@ def test_foretagsuppgifterna_lases_ur_samma_fil_som_bygget(
     miljo: dict[str, str], fil: Path
 ) -> None:
     assert foretagets_fil(miljo) == fil
+
+
+@pytest.mark.parametrize("miljo", [{}, {MILJOVARIABEL: ""}], ids=["saknas", "tom"])
+def test_utan_sajt_dist_jamfors_med_ogonblicksbilden(miljo: dict[str, str], tmp_path: Path) -> None:
+    assert innehallets_katalog(miljo, byggets=tmp_path) == TESTDATANS_INNEHALL
+
+
+def test_med_sajt_dist_jamfors_med_innehallet_som_bygget_sparade(tmp_path: Path) -> None:
+    assert innehallets_katalog({MILJOVARIABEL: "dist"}, byggets=tmp_path) == tmp_path
+
+
+def test_med_sajt_dist_utan_byggets_innehall_blir_det_fel(tmp_path: Path) -> None:
+    with pytest.raises(FileNotFoundError):
+        innehallets_katalog({MILJOVARIABEL: "dist"}, byggets=tmp_path / "saknas")

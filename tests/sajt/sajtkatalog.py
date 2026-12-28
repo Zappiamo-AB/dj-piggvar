@@ -10,8 +10,16 @@ Företagsuppgifterna som testerna väntar sig läses ur samma fil som bygget anv
 beslut 2026-12-27, T114): filen i `DJPIGGVAR_FORETAG` när den är satt, annars
 `config/foretag.toml` för en katalog i `SAJT_DIST`, som `python -m djpiggvar.ingangar.bygg`,
 och `tests/data/foretag.toml` när `conftest.py` bygger från ögonblicksbilden.
+
+Innehållet som testerna jämför med, till exempel datumen ("Senast uppdaterad", FR-052) och
+bilderna, läses på samma sätt ur det innehåll som bygget använde (T383 (a), ägarens beslut
+2026-12-28): `build/innehall/` för en katalog i `SAJT_DIST`, där bygget från Sanity sparar det
+innehåll det hämtade i ögonblicksbildens format, och annars ögonblicksbilden i
+`tests/data/innehall`. Saknas `build/innehall/` för en katalog i `SAJT_DIST` blir det fel, så
+att testerna inte jämför med fel innehåll.
 """
 
+import json
 import tomllib
 from collections.abc import Mapping
 from pathlib import Path
@@ -22,6 +30,8 @@ FORETAG_VARIABEL = "DJPIGGVAR_FORETAG"
 ROT = Path(__file__).resolve().parents[2]
 BYGGETS_FORETAG = ROT / "config" / "foretag.toml"
 TESTDATANS_FORETAG = ROT / "tests" / "data" / "foretag.toml"
+BYGGETS_INNEHALL = ROT / "build" / "innehall"
+TESTDATANS_INNEHALL = ROT / "tests" / "data" / "innehall"
 
 
 def byggd_katalog(miljo: Mapping[str, str]) -> Path | None:
@@ -50,3 +60,19 @@ def las_foretaget(miljo: Mapping[str, str]) -> dict[str, Any]:
     """Företagsuppgifterna i filen som sajten byggdes med."""
     with foretagets_fil(miljo).open("rb") as fil:
         return tomllib.load(fil)
+
+
+def innehallets_katalog(miljo: Mapping[str, str], byggets: Path = BYGGETS_INNEHALL) -> Path:
+    """Katalogen med innehållet som sajten byggdes med, i ögonblicksbildens format. `byggets`
+    är katalogen där bygget sparar innehållet det hämtade."""
+    if not miljo.get(MILJOVARIABEL):
+        return TESTDATANS_INNEHALL
+    if not byggets.is_dir():
+        raise FileNotFoundError(f"{MILJOVARIABEL} är satt, men {byggets} finns inte.")
+    return byggets
+
+
+def las_innehallet(miljo: Mapping[str, str], typ: str) -> Any:
+    """Dokumenten av typen, `<typ>.json`, i innehållet som sajten byggdes med."""
+    fil = innehallets_katalog(miljo) / f"{typ}.json"
+    return json.loads(fil.read_text(encoding="utf-8"))

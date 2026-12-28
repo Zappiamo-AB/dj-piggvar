@@ -1,0 +1,260 @@
+"""Bygget från Sanity med bilderna och det sparade innehållet (T111, T383 (a), US4-3, FR-030,
+FR-040, research R20 *Ändring 2026-12-28*).
+
+Testet kör kommandot `python -m djpiggvar.ingangar.bygg --innehall sanity` (`main`) i en egen
+arbetskatalog, som `publicera.yml` gör i repots rot, med uppspelade svar från Sanitys query-API
+och bild-API. Innehållet är testinnehållet som `scripts/ladda_testinnehall.py` gör det, med en
+bakgrundsbild på startsidan och ett foto för DJ Stig som tillgångar i Sanity. Kommandot anropar
+`urllib.request.urlopen`, som testet byter mot det låtsade nätet, så inget når Sanity.
+
+Det testet prövar, enligt ägarens beslut 2026-12-28:
+
+- Bilderna hamnar i `dist/bilder/` med samma namnmönster som de statiska,
+  `<bild-id>-<format>-<bredd>.<filformat>`, och sidorna visar dem med `<picture>`. Startsidans
+  bakgrundsbild är 16:9 och DJ-fotot 4:3 (`templates/delar/hero.html.j2`, `dj_foto.html.j2`).
+- Ingen fil i `dist/` pekar på Sanity, så besökarens webbläsare kontaktar aldrig Sanity (FR-040).
+- Bilderna sparas i bildcachen, katalogen `BILDCACHEN` i `djpiggvar.ingangar.bygg`, relativt
+  arbetskatalogen, som `actions/cache` sparar mellan körningarna av `publicera.yml`.
+- Innehållet som bygget hämtade sparas i ögonblicksbildens format i `build/innehall/` i
+  arbetskatalogen, så att sajttesterna kan jämföra med det (T383 (a)): datumen från Sanity och
+  bildernas namn i `dist/bilder/`.
+"""
+
+import json
+import re
+import sys
+import urllib.parse
+import urllib.request
+from dataclasses import dataclass, field
+from datetime import date
+from email.message import Message
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from djpiggvar.ingangar import bygg
+from djpiggvar.innehall import las_ogonblicksbild
+
+ROT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROT / "scripts"))
+
+import ladda_testinnehall  # noqa: E402
+
+DATA = ROT / "tests" / "data" / "innehall"
+FORETAG = ROT / "tests" / "data" / "foretag.toml"
+PROJEKT = "abc123xy"
+UPPDATERAD = "2027-01-15T11:00:00Z"
+"""`_updatedAt` i svaren, ett annat datum än ögonblicksbildens och mitt på dagen."""
+SANITYS_DATUM = date(2027, 1, 15)
+HERO_ID = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
+FOTO_ID = "f0e1d2c3b4a5968778695a4b3c2d1e0f98765432"
+HERO_ALT = {"sv": "DJ Piggvar vid DJ-bordet en sommarkväll, med ljusslingor i taket"}
+FOTO_ALT = {"sv": "En hand på jogghjulet till en DJ-kontroller, vars mitt lyser i mörkret"}
+BILDFALTEN = {
+    ("start", "bild"): (f"image-{HERO_ID}-2400x1350-jpg", HERO_ALT),
+    ("dj-stig", "foto"): (f"image-{FOTO_ID}-640x480-jpg", FOTO_ALT),
+}
+"""Dokumentets id och fältet, och tillgången och alternativtexten i fältet."""
+FILFORMAT = ("avif", "webp", "jpg")
+VARIANTERNA = [
+    *(f"{HERO_ID}-16x9-{bredd}.{typ}" for bredd in (640, 1024, 1600, 2400) for typ in FILFORMAT),
+    *(f"{FOTO_ID}-4x3-640.{typ}" for typ in FILFORMAT),
+]
+"""Bakgrundsbilden 2400 × 1350 räcker till 2 400 px i 16:9, och fotot 640 × 480 till 640 px."""
+INNEHALLSTYP = {"jpg": "image/jpeg", "webp": "image/webp", "avif": "image/avif"}
+TYP_I_FRAGAN = re.compile(r"""_type\s*==\s*["'](\w+)["']""")
+ETT_DOKUMENT = re.compile(r"\[0\]")
+
+
+@dataclass
+class Svar:
+    """Ett svar som `urlopen` brukar ge det."""
+
+    innehall: bytes
+    innehallstyp: str = "application/json"
+    status: int = 200
+    headers: Message = field(default_factory=Message)
+
+    def __post_init__(self) -> None:
+        self.headers["Content-Type"] = self.innehallstyp
+
+    def getcode(self) -> int:
+        return self.status
+
+    def getheader(self, namn: str, standard: str | None = None) -> str | None:
+        return self.headers.get(namn, standard)
+
+    def info(self) -> Message:
+        return self.headers
+
+    def read(self) -> bytes:
+        return self.innehall
+
+    def __enter__(self) -> "Svar":
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        return None
+
+
+def _fragan(adress: str) -> dict[str, str]:
+    parametrar = urllib.parse.parse_qs(urllib.parse.urlsplit(adress).query)
+    return {namn: varden[0] for namn, varden in parametrar.items()}
+
+
+def _bildens_filformat(forfragan: urllib.request.Request) -> str:
+    """`fm` för WebP och JPEG, och AVIF för `auto=format` när `Accept` tar AVIF."""
+    fm = _fragan(forfragan.full_url).get("fm")
+    if fm:
+        return fm
+    return "avif" if "image/avif" in str(forfragan.get_header("Accept", "")) else "webp"
+
+
+@dataclass
+class LatsatSanity:
+    """Byter ut `urllib.request.urlopen` och svarar som Sanitys query-API på
+    `<projekt>.apicdn.sanity.io` och som bild-API:t på `cdn.sanity.io`. Andra värdar är fel."""
+
+    dokument: list[dict[str, Any]]
+
+    def __call__(self, forfragan: str | urllib.request.Request, **_: Any) -> Svar:
+        if isinstance(forfragan, str):
+            forfragan = urllib.request.Request(forfragan)
+        varden = urllib.parse.urlsplit(forfragan.full_url).hostname
+        if varden == "cdn.sanity.io":
+            return self._bild(forfragan)
+        assert varden == f"{PROJEKT}.apicdn.sanity.io", forfragan.full_url
+        return self._fraga(forfragan.full_url)
+
+    def _bild(self, forfragan: urllib.request.Request) -> Svar:
+        filformat = _bildens_filformat(forfragan)
+        bredd = _fragan(forfragan.full_url).get("w", "")
+        return Svar(f"{filformat}-{bredd}".encode(), INNEHALLSTYP[filformat])
+
+    def _fraga(self, adress: str) -> Svar:
+        groq = _fragan(adress)["query"]
+        return Svar(json.dumps({"query": groq, "result": self._resultat(groq)}).encode())
+
+    def _resultat(self, groq: str) -> Any:
+        typer = set(TYP_I_FRAGAN.findall(groq))
+        traffar = [d for d in self.dokument if d["_type"] in typer]
+        if ETT_DOKUMENT.search(groq):
+            return traffar[0] if traffar else None
+        return traffar
+
+
+def _bildfalt(tillgang: str, alt: dict[str, str]) -> dict[str, Any]:
+    return {"_type": "image", "asset": {"_type": "reference", "_ref": tillgang}, "alt": alt}
+
+
+def _med_bild_och_datum(dokument: dict[str, Any]) -> dict[str, Any]:
+    bilder = {
+        falt: _bildfalt(*varde)
+        for (id_, falt), varde in BILDFALTEN.items()
+        if id_ == dokument["_id"]
+    }
+    return {**dokument, **bilder, "_updatedAt": UPPDATERAD}
+
+
+def _dokumenten() -> list[dict[str, Any]]:
+    """Testinnehållet som testprojektet har det, med bilderna och `_updatedAt` från Sanity."""
+    return [_med_bild_och_datum(d) for d in ladda_testinnehall.sanity_dokument(DATA)]
+
+
+@pytest.fixture(scope="module")
+def arbetskatalog(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Arbetskatalogen efter ett bygge från Sanity, med sajten i `dist/`."""
+    katalog = tmp_path_factory.mktemp("arbete")
+    with pytest.MonkeyPatch.context() as miljo:
+        miljo.chdir(katalog)
+        miljo.setenv("SANITY_PROJEKT_ID", PROJEKT)
+        miljo.setenv("DJPIGGVAR_FORETAG", str(FORETAG))
+        miljo.setattr(urllib.request, "urlopen", LatsatSanity(_dokumenten()))
+        miljo.setattr(sys, "argv", ["bygg", "--innehall", "sanity", "--ut", str(katalog / "dist")])
+        bygg.main()
+    return katalog
+
+
+def _sidan(arbetskatalog: Path, fil: str) -> str:
+    return (arbetskatalog / "dist" / fil).read_text(encoding="utf-8")
+
+
+def _img_med_src(html: str, src: str) -> str:
+    img = re.search(rf'<img [^>]*src="{re.escape(src)}"[^>]*>', html)
+    assert img is not None, f"ingen <img> med src={src}"
+    return img.group(0)
+
+
+# --- Bilderna i dist/bilder/ och på sidorna (T111) ----------------------------------------------
+
+
+@pytest.mark.scenario("001", "us4_s3")
+@pytest.mark.parametrize("fil", VARIANTERNA)
+def test_us4_s3_bygget_fran_sanity_lagger_varianten_i_dist_bilder(
+    fil: str, arbetskatalog: Path
+) -> None:
+    assert (arbetskatalog / "dist" / "bilder" / fil).is_file()
+
+
+@pytest.mark.scenario("001", "us4_s3")
+def test_us4_s3_startsidan_visar_bakgrundsbilden_fran_sanity(arbetskatalog: Path) -> None:
+    html = _sidan(arbetskatalog, "index.html")
+    namn = f"/bilder/{HERO_ID}-16x9"
+
+    assert f'<source type="image/avif" srcset="{namn}-640.avif 640w, ' in html
+    assert f'<source type="image/webp" srcset="{namn}-640.webp 640w, ' in html
+    img = _img_med_src(html, f"{namn}-1600.jpg")
+    assert 'width="1600"' in img
+    assert 'height="900"' in img
+
+
+@pytest.mark.scenario("001", "us4_s3")
+def test_us4_s3_dj_sidan_visar_fotot_fran_sanity(arbetskatalog: Path) -> None:
+    html = _sidan(arbetskatalog, "dj/stig/index.html")
+    namn = f"/bilder/{FOTO_ID}-4x3"
+
+    assert f'<source type="image/avif" srcset="{namn}-640.avif 640w"' in html
+    img = _img_med_src(html, f"{namn}-640.jpg")
+    assert 'width="640"' in img
+    assert 'height="480"' in img
+    assert f'alt="{FOTO_ALT["sv"]}"' in img
+
+
+def _filerna_som_namner_sanity(dist: Path) -> list[str]:
+    filerna = (fil for fil in dist.rglob("*") if fil.is_file())
+    return [str(fil.relative_to(dist)) for fil in filerna if b"sanity.io" in fil.read_bytes()]
+
+
+def test_fr_040_ingen_fil_i_dist_pekar_pa_sanity(arbetskatalog: Path) -> None:
+    """Besökarens webbläsare kontaktar aldrig `cdn.sanity.io` (research R20)."""
+    assert _filerna_som_namner_sanity(arbetskatalog / "dist") == []
+
+
+@pytest.mark.scenario("001", "us4_s3")
+def test_us4_s3_bygget_sparar_bilderna_i_bildcachen(arbetskatalog: Path) -> None:
+    """Cachen ligger relativt arbetskatalogen, som `actions/cache` sparar."""
+    cachen = arbetskatalog / bygg.BILDCACHEN
+
+    assert not bygg.BILDCACHEN.is_absolute()
+    assert [fil for fil in cachen.rglob("*") if fil.is_file()] != []
+
+
+# --- Innehållet som bygget använde (T383 (a)) ---------------------------------------------------
+
+
+def _sparade_innehallet(arbetskatalog: Path) -> Any:
+    return las_ogonblicksbild(arbetskatalog / "build" / "innehall")
+
+
+def test_bygget_fran_sanity_sparar_innehallet_med_sanitys_datum(arbetskatalog: Path) -> None:
+    """Datumet sätts av Sanity, så sajttesterna kan inte jämföra med ögonblicksbilden (FR-052)."""
+    assert _sparade_innehallet(arbetskatalog).sidor()["start"].uppdaterad == SANITYS_DATUM
+
+
+def test_det_sparade_innehallet_har_bildernas_namn_i_dist(arbetskatalog: Path) -> None:
+    innehallet = _sparade_innehallet(arbetskatalog)
+    (stig,) = innehallet.djar()
+
+    assert innehallet.sidor()["start"].bild.fil == f"{HERO_ID}-16x9"
+    assert stig.foto.fil == f"{FOTO_ID}-4x3"

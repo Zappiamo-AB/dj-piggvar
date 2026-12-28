@@ -10,10 +10,15 @@ US4-7 prövas i test_us4_omdirigering.py.
 `static/bilder/arkiv/img-1477.jpg`), så sidan och kortet visar fotot i stället för
 vinylplatshållaren `dp-vinyl` från designsystemets DJProfile och DJCard. Varianterna
 `static/bilder/dj-stig-<bredd>.<format>` tas fram med scripts/bildvarianter.py (US4-3).
+
+DJ Stig och fotot läses ur innehållet som sajten byggdes med (`sajtkatalog.py`, T383 (a)), så
+att testerna också gäller bygget från Sanity. Testerna av fotot följer innehållet: med foto
+visas fotot, och utan foto vinylplatshållaren.
 """
 
 import html
 import json
+import os
 import re
 import tomllib
 import xml.etree.ElementTree as ET
@@ -22,10 +27,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from sajtkatalog import las_innehallet
 
 ROT = Path(__file__).resolve().parents[2]
 UI = tomllib.loads((ROT / "content" / "sv" / "ui.toml").read_text(encoding="utf-8"))
-(STIG,) = json.loads((ROT / "tests" / "data" / "innehall" / "dj.json").read_text(encoding="utf-8"))
+STIG = next(dj for dj in las_innehallet(os.environ, "dj") if dj["slug"] == "stig")
 
 BAS_URL = "https://djpiggvar.zappiamo.se"
 DJ_SIDAN = "dj/stig/index.html"
@@ -35,7 +41,9 @@ SITEMAP = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
 JSON_LD = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.DOTALL)
 TITEL = "DJ Stig | DJ Piggvar"
 """Ägarens beslut 2026-12-26: namnet är "DJ Stig", så titeln säger inte "DJ" två gånger."""
-FOTO = STIG["foto"]
+FOTO = STIG.get("foto")
+MED_FOTO = pytest.mark.skipif(FOTO is None, reason="DJ Stig har inget foto i innehållet")
+UTAN_FOTO = pytest.mark.skipif(FOTO is not None, reason="DJ Stig har ett foto i innehållet")
 BILDFORMAT = ("avif", "webp")
 """Formaten som ska finnas utöver JPEG, så att fotot visas snabbt (US4-3)."""
 BELOPP = re.compile(r"\d[\d\s\u00a0]* kr\b")
@@ -183,6 +191,7 @@ def test_us4_s4_presentationen_upprepar_inte_ingressen(html_sidor: dict[str, str
 
 
 @pytest.mark.scenario("001", "us4_s4")
+@MED_FOTO
 def test_us4_s4_dj_sidan_visar_fotot_med_alternativtexten(html_sidor: dict[str, str]) -> None:
     foto = _stigs_foto(_huvudinnehallet(html_sidor, DJ_SIDAN))
 
@@ -191,6 +200,7 @@ def test_us4_s4_dj_sidan_visar_fotot_med_alternativtexten(html_sidor: dict[str, 
 
 
 @pytest.mark.scenario("001", "us4_s4")
+@MED_FOTO
 @pytest.mark.parametrize("bildformat", BILDFORMAT)
 def test_us4_s4_dj_sidans_foto_finns_i_formatet(
     bildformat: str, html_sidor: dict[str, str]
@@ -201,10 +211,20 @@ def test_us4_s4_dj_sidans_foto_finns_i_formatet(
 
 
 @pytest.mark.scenario("001", "us4_s4")
+@MED_FOTO
 def test_us4_s4_dj_sidan_med_foto_visar_inte_vinylplatshallaren(
     html_sidor: dict[str, str],
 ) -> None:
     assert "dp-vinyl" not in _huvudinnehallet(html_sidor, DJ_SIDAN)
+
+
+@pytest.mark.scenario("001", "us4_s4")
+@UTAN_FOTO
+def test_us4_s4_dj_sidan_utan_foto_visar_vinylplatshallaren(html_sidor: dict[str, str]) -> None:
+    huvudinnehallet = _huvudinnehallet(html_sidor, DJ_SIDAN)
+
+    assert "dp-vinyl" in huvudinnehallet
+    assert "<picture" not in huvudinnehallet
 
 
 @pytest.mark.scenario("001", "us4_s4")
@@ -273,6 +293,7 @@ def test_us4_s4_om_oss_har_ett_kort_for_djn(text: str, html_sidor: dict[str, str
 
 
 @pytest.mark.scenario("001", "us4_s4")
+@MED_FOTO
 def test_us4_s4_om_oss_visar_djns_foto(html_sidor: dict[str, str]) -> None:
     foto = _stigs_foto(_huvudinnehallet(html_sidor, OM_OSS))
 
@@ -280,6 +301,7 @@ def test_us4_s4_om_oss_visar_djns_foto(html_sidor: dict[str, str]) -> None:
 
 
 @pytest.mark.scenario("001", "us4_s4")
+@MED_FOTO
 def test_us4_s4_om_oss_visar_inte_vinylplatshallaren_for_dj_med_foto(
     html_sidor: dict[str, str],
 ) -> None:
