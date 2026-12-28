@@ -4,6 +4,8 @@ Webbläsarna väljs på ett ställe, i pytests inställningar i `pyproject.toml`
 utan egna flaggor ska visa varje e2e-test med `[chromium]` och `[firefox]`. Mobiltestet
 (`tests/e2e/test_mobil.py`, SC-012) väljer själv WebKit och Chromium och körs inte en gång
 per `--browser`, eftersom Playwrights Firefox inte kan efterlikna en mobil (R39 punkt 1).
+Ett mobiltest får köras i bara en av dem, som T386:s test som bara gäller WebKit och därför
+saknar motorn i sitt id, men minst ett mobiltest körs i båda.
 """
 
 import re
@@ -17,6 +19,7 @@ import pytest
 ROT = Path(__file__).resolve().parents[2]
 MOBILTESTET = "tests/e2e/test_mobil.py"
 WEBBLASARE = {"chromium", "firefox"}
+MOBILMOTORER = {"chromium", "webkit"}
 
 
 def _insamlade_tester() -> list[str]:
@@ -61,13 +64,24 @@ def test_varje_e2e_test_kors_i_chromium_och_firefox(
     assert saknar == {}, "e2e-tester som inte körs i både Chromium och Firefox"
 
 
-def test_mobiltestet_kors_inte_en_gang_per_browser(
-    webblasare_per_test: dict[str, set[str]],
-) -> None:
-    mobiltester = {
+def _mobiltester(webblasare_per_test: dict[str, set[str]]) -> dict[str, set[str]]:
+    """Webbläsarna för varje test i mobiltestets fil."""
+    return {
         namn: webblasare
         for namn, webblasare in webblasare_per_test.items()
         if namn.startswith(MOBILTESTET)
     }
+
+
+def test_mobiltestet_kors_inte_en_gang_per_browser(
+    webblasare_per_test: dict[str, set[str]],
+) -> None:
+    mobiltester = _mobiltester(webblasare_per_test)
     assert mobiltester, "mobiltestet samlades inte in"
-    assert all(webblasare == {"chromium", "webkit"} for webblasare in mobiltester.values())
+    utanfor_mobilmotorerna = {
+        namn: sorted(webblasare - MOBILMOTORER)
+        for namn, webblasare in mobiltester.items()
+        if webblasare - MOBILMOTORER
+    }
+    assert utanfor_mobilmotorerna == {}, "mobiltester utanför Chromium och WebKit"
+    assert MOBILMOTORER in mobiltester.values(), "inget mobiltest körs i både Chromium och WebKit"
