@@ -129,6 +129,11 @@ Teststeget: HTTP API `8493e275m6`, tabell `djpiggvar-test`, CloudFront `E3C2Z1SA
 - [x] Byt projektet *dj-piggvar* i CodeScene till egna grindar (*Configuration as code*) när
       T361 är mergad, inte före: utan filen på `main` stänger bytet alla grindar (research R58
       punkt 3). Bytt av ägaren 2026-12-25, efter mergen av #197.
+- [x] Nedgradera CodeScene till Community Edition när Pro-trialen gått ut (research R59,
+      2026-12-28): projektet *dj-piggvar* skapat igen som publikt projekt med
+      *Configuration as code*, *Create a review in the Pull Request* och utan *Ignore PR Stacks*.
+      Står kontrollen *CodeScene Code Health Review (main)* som `skipped` granskar CodeScene inte,
+      fast rulesetet släpper igenom PR:en.
 - [x] Agentgranskning (research R32, T164, 2026-12-12): lägg in hemligheten
       `CLAUDE_CODE_OAUTH_TOKEN` (Settings → Secrets and variables → Actions → Secrets) med en
       token från `claude setup-token` på ägarens Claude-abonnemang. Utan hemligheten hoppar

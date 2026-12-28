@@ -29,3 +29,4 @@ Historiken före flytten finns i `git log -- specs/001-webbplats-pris-bokning/re
 - [R49. Skärmbilder bara när de skiljer sig från main (beslut 2026-12-21)](./research/R49-andrade-skarmbilder.md)
 - [R56. Tröskeln för en ändrad sida i antal pixlar (beslut 2026-12-23)](./research/R56-troskel-i-pixlar.md)
 - [R58. CodeScenes grindar som kod (beslut 2026-12-25)](./research/R58-codescene-grindar-som-kod.md)
+- [R59. CodeScene Community Edition efter Pro-trialen (beslut 2026-12-28)](./research/R59-codescene-community-edition.md)
