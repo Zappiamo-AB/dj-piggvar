@@ -19,7 +19,8 @@ class Bildkallor:
 
 
 def bildkallor(bildkatalog: Path, fil: str, bildformat: tuple[int, int] = (16, 9)) -> Bildkallor:
-    """Letar upp varianterna `<fil>-<bredd>.<format>` som scripts/bildvarianter.py skapar."""
+    """Letar upp varianterna `<fil>-<bredd>.<format>` i bildkatalogen: de statiska, som
+    scripts/bildvarianter.py skapar, och bilderna från CMS:et (T111)."""
     monster = re.compile(rf"^{re.escape(fil)}-(\d+)\.(avif|webp|jpg)$")
     bredder: dict[str, list[int]] = {typ: [] for typ in FORMAT}
     for varian in bildkatalog.glob(f"{fil}-*"):

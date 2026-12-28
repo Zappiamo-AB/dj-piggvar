@@ -1,16 +1,17 @@
 """Sidfotens länkar till områdessidorna (T351): länktexten kommer från områdets rubrik i
-CMS:et eller från content/sv/ui.toml (CLAUDE.md regel 5)."""
+CMS:et eller från content/sv/ui.toml (CLAUDE.md regel 5). Områdets rubrik läses ur innehållet som
+sajten byggdes med (`sajtkatalog.py`, T383 (a))."""
 
-import json
+import os
 import re
 import tomllib
 from pathlib import Path
 from typing import Any
 
 import pytest
+from sajtkatalog import las_innehallet
 
 ROT = Path(__file__).resolve().parents[2]
-OMRADENAS_INNEHALL = ROT / "tests" / "data" / "innehall" / "omrade.json"
 SIDFOTENS_MALL = ROT / "templates" / "delar" / "sidfot.html.j2"
 UI = tomllib.loads((ROT / "content" / "sv" / "ui.toml").read_text(encoding="utf-8"))
 STARTSIDAN = "index.html"
@@ -23,8 +24,7 @@ contracts/sajt.md (FR-046, research R54 punkt 10)."""
 
 
 def _omradets_rubrik(omrade: str) -> str:
-    omraden = json.loads(OMRADENAS_INNEHALL.read_text(encoding="utf-8"))
-    rubriker = {d["id"]: d["rubrik"]["sv"] for d in omraden}
+    rubriker = {d["id"]: d["rubrik"]["sv"] for d in las_innehallet(os.environ, "omrade")}
     return str(rubriker[omrade])
 
 

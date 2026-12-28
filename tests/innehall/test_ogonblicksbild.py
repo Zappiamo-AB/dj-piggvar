@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from djpiggvar.innehall import FelIInnehall, las_ogonblicksbild
+from djpiggvar.innehall import FelIInnehall, las_ogonblicksbild, spara_ogonblicksbild
 
 DATA = Path(__file__).resolve().parents[1] / "data" / "innehall"
 
@@ -252,3 +252,14 @@ def test_us1_s12_fotots_alternativtext_med_platshallare_provas_pa_langden(
     katalog = _skriv_tillvalstexter(tmp_path, [_text("mixer", foto=foto)])
     with pytest.raises(FelIInnehall, match=ALTERNATIVTEXTENS_LANGD):
         las_ogonblicksbild(katalog).tillvalstexter()
+
+
+def test_det_sparade_innehallet_ersatter_det_som_fanns_i_katalogen(tmp_path: Path) -> None:
+    """Bygget från Sanity sparar innehållet i `build/innehall/` (T383 (a)). En typ som fanns
+    efter ett tidigare bygge, till exempel `fakta`, blir inte kvar när den inte hämtas igen."""
+    katalog = tmp_path / "innehall"
+    spara_ogonblicksbild(katalog, {"fakta": {"siffror": []}, "sida": []})
+
+    spara_ogonblicksbild(katalog, {"sida": []})
+
+    assert sorted(fil.name for fil in katalog.iterdir()) == ["sida.json"]

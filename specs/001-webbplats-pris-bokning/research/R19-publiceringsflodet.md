@@ -37,3 +37,12 @@ bygge och samma kontroller (constitution, Arbetsflöde). Token kan bara starta a
   schemalagda körningar med flera minuter, vilket hotar 10-minuterskravet.
 - *`repository_dispatch`*: kräver `Contents: write`, alltså rätt att ändra koden.
 - *Bygge i AWS CodeBuild*: fungerar, men ger två CI-system.
+
+**Ändring 2026-12-28** (ägarens beslut, PR #218): bygget frågar Sanitys API direkt
+(`<projekt>.api.sanity.io`) i stället för CDN:et `apicdn.sanity.io`. Webhooken startar bygget
+direkt efter en publicering, och CDN:et kan då svara med en lista ur sin cache där ändringen
+saknas, så att den inte syns förrän nästa publicering (US4-1). Integrationstesterna i
+`sanity.yml` fallerade två gånger i rad av det skälet efter att T158:s uppladdning hade startat ett
+40-tal körningar av `publicera.yml` som ställde samma fråga. Datasetet är publikt, så API:t
+kräver ingen token, och ett bygge ställer bara en fråga per dokumenttyp. Sanity rekommenderar
+API:t utan CDN för bygg som startas av en webhook.

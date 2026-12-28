@@ -512,6 +512,10 @@ Kontaktsidan visar den.
 - Studio för testprojektet: `https://djpiggvar-test.sanity.studio`. Produktionens Studio blir
   `https://djpiggvar.sanity.studio` (T118, ägarens beslut 2026-12-27). Namnen väljs första gången
   `npx sanity deploy` körs i `cms/` och kan inte bytas utan en ny driftsättning.
+- [ ] Studio för testprojektet är inte driftsatt (adressen ger 404, 2026-12-28). Tills den är det
+      körs Studio lokalt mot testprojektet: `SANITY_STUDIO_PROJEKT_ID=7r3tatui npx sanity dev` i
+      `cms/`, öppna `http://localhost:3333` och logga in med ett konto som är medlem i
+      `djpiggvar-test` (T383).
 - [ ] Driftsätt schemat till testprojektet (`npx sanity schema deploy` i `cms/` med
       `SANITY_STUDIO_PROJEKT_ID=7r3tatui`, kräver `npx sanity login`). Testerna behöver det inte,
       eftersom Sanity inte kräver ett schema för att lagra dokument.
@@ -534,14 +538,28 @@ Kontaktsidan visar den.
          - HTTP method `POST`, API version den senaste
          - HTTP headers `Authorization: Bearer <tokenen>`, `Accept: application/vnd.github+json`
            och `X-GitHub-Api-Version: 2022-11-28`
-      3. Publicera en ändring i `https://djpiggvar-test.sanity.studio` och kontrollera att
-         webhookens logg visar svaret 204 och att en körning av *Publicering* med `test` startar.
+      3. Publicera en ändring i Studio (lokalt med `npx sanity dev` tills Studio för
+         testprojektet är driftsatt, se ovan) och kontrollera att webhookens logg (*Attempts
+         log*) visar svaret 204 och att en körning av *Publicering till test* startar.
          Tokenen förnyas en gång per år (R19).
+      Felsökning: 401 med `Requires authentication` betyder att headern `Authorization` saknas
+      eller inte börjar med `Bearer ` (GitHub läser inte en token utan prefix); `Bad credentials`
+      betyder att tokenen är fel eller utgången; 404 att URL:en eller tokenens åtkomst till repot
+      är fel. Prövad 2026-12-28: en publicering i Studio startade körningen 52262538210.
 - [ ] Produktionsprojektet `djpiggvar` (T104).
 
 Testinnehållet laddas upp med `SANITY_PROJEKT_ID=7r3tatui SANITY_TEST_TOKEN=... uv run python
-scripts/ladda_testinnehall.py`. Gamla testdokument tas bort med
+scripts/ladda_testinnehall.py`. Skriptet laddar också upp bilderna, den bredaste JPEG-varianten
+i `static/bilder` (T383). Gamla testdokument tas bort med
 `uv run python tests/sanity/klient.py stada`.
+
+Bygget från Sanity (`--innehall sanity`) sparar innehållet det hämtade i `build/innehall/`, som
+sajttesterna jämför med, och hämtar bilderna från Sanitys bild-API till `dist/bilder/` (T111,
+T383, research R20). Bilderna sparas i bildcachen `build/bildcachen/`, som `actions/cache` i
+`publicera.yml` sparar mellan körningarna med en nyckel per miljö. En tom cache gör bara att
+bilderna hämtas igen. Raderna `::warning::` i byggsteget säger att en bild är smalare än 1 200 px
+eller att Sanity inte gav AVIF inom väntetiden; bygget fortsätter då utan de varianterna, och
+nästa körning försöker igen.
 
 ## Logg
 
@@ -591,3 +609,4 @@ scripts/ladda_testinnehall.py`. Gamla testdokument tas bort med
 | 2026-12-27 | Boundaryn `djpiggvar-cdk-grans` version v3 | Claude | T116, ägarens ja. `cloudformation:DescribeStacks` tillagd ur `infra/policyer/grans.json`, så att publiceringen kan läsa sajtstackarnas utdata. Exekveringspolicyn oförändrad, ingen ny bootstrap |
 | 2026-12-27 | Repo-variablerna för publiceringen | Claude | T114, T115, ägarens ja. `SANITY_PROJEKT_ID_TEST`, `PUBLICERING_MOTTAGARE_TEST` och `PUBLICERING_MOTTAGARE` med `gh variable set` |
 | 2026-12-27 | Webhooken *Publicera testmiljön* i `djpiggvar-test` | Jonas | T154, T159. Finkornig token `sanity-webhook-test` med bara *Actions: Read and write*, i 1Password. Svaret 204 prövas efter merge av #216 |
+| 2026-12-28 | Webhooken prövad och rättad | Jonas | T159, T383. Svaret var 401 tills `Bearer ` lades till före tokenen i headern. Därefter startade en publicering i Studio (lokalt) körningen 52262538210 |

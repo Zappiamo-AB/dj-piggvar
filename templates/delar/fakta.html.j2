@@ -11,7 +11,7 @@
   {% if fakta.kunder %}
   <ul class="dp-logos" aria-label="{{ t('fakta.kunder') }}">
     {% for kund in fakta.kunder %}
-    {% set kallor = bildkallor(kund.logotyp.fil) %}
+    {% set kallor = bildkallor(kund.logotyp.fil, kund.logotyp.proportioner) %}
     <li><img src="{{ kallor.src }}" alt="{{ kund.logotyp.alt.sv }}" width="{{ kallor.bredd }}" height="{{ kallor.hojd }}" loading="lazy" decoding="async"></li>
     {% endfor %}
   </ul>

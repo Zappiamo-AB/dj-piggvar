@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from sajtkatalog import las_foretaget
+from sajtkatalog import las_foretaget, las_innehallet
 
 from djpiggvar.gemensamt.adaptrar.mallar import datum
 from djpiggvar.ingangar.bygg import Skripten, kor_bygget
@@ -23,7 +23,8 @@ from djpiggvar.prissattning import las_prisregler
 
 ROT = Path(__file__).resolve().parents[2]
 INNEHALL = ROT / "tests" / "data" / "innehall"
-EVENTTYPER = INNEHALL / "eventtyp.json"
+"""Ögonblicksbilden, som testerna med en egen katalog bygger från. Testerna av den gemensamma
+katalogen jämför med innehållet som den byggdes med (`las_innehallet`, T383 (a))."""
 
 # Eventtypens id i prisreglerna och adressen i contracts/sajt.md (student har adressen studentfest).
 ADRESSER = {
@@ -56,7 +57,7 @@ def _sida(html_sidor: dict[str, str], adress: str) -> str:
 
 
 def _dokument() -> dict[str, dict]:
-    return {d["id"]: d for d in json.loads(EVENTTYPER.read_text(encoding="utf-8"))}
+    return {d["id"]: d for d in las_innehallet(os.environ, "eventtyp")}
 
 
 def _texter_pa_sidan(dokument: dict) -> list[str]:
@@ -172,13 +173,12 @@ JSON_LD = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.D
 
 
 def _fragor() -> list[dict]:
-    return json.loads((INNEHALL / "fraga.json").read_text(encoding="utf-8"))
+    return list(las_innehallet(os.environ, "fraga"))
 
 
 def _sidans_dokument(sid_id: str) -> dict:
     """Dokumentet med id:t i sida.json (contracts/innehallsmodell.md, `sida`)."""
-    sidor = json.loads((INNEHALL / "sida.json").read_text(encoding="utf-8"))
-    return next(sida for sida in sidor if sida["id"] == sid_id)
+    return next(sida for sida in las_innehallet(os.environ, "sida") if sida["id"] == sid_id)
 
 
 def _lasbar_text(text: str) -> str:
@@ -451,16 +451,17 @@ def _fil(adress: str) -> str:
     return (adress.strip("/") + "/index.html").lstrip("/")
 
 
-def _las_json(filnamn: str) -> Any:
-    return json.loads((INNEHALL / filnamn).read_text(encoding="utf-8"))
+def _las_json(typ: str) -> Any:
+    """Dokumenten av typen i innehållet som sajten byggdes med (`sajtkatalog.py`)."""
+    return las_innehallet(os.environ, typ)
 
 
 def _omraden() -> dict[str, dict]:
-    return {d["id"]: d for d in _las_json("omrade.json")}
+    return {d["id"]: d for d in _las_json("omrade")}
 
 
 def _bokningsvillkor() -> dict:
-    return _las_json("bokningsvillkor.json")
+    return _las_json("bokningsvillkor")
 
 
 def _huvudtext(html_sidor: dict[str, str], adress: str) -> str:
@@ -962,7 +963,7 @@ skriver ut beroendet: "Kräver toppar"."""
 
 def _beskrivning(tillval_id: str) -> str:
     """Den första fasta delen av beskrivningen i tillval_text.json, före en platshållare."""
-    texter = _las_json("tillval_text.json")
+    texter = _las_json("tillval_text")
     text = next((t for t in texter if t["tillval_id"] == tillval_id), None)
     assert text is not None, f"tillval_text.json saknar en text för {tillval_id}"
     return _lasbar_text(PLATSHALLARE.split(text["beskrivning"]["sv"])[0])

@@ -210,7 +210,9 @@ Studio visar texten "Ange bara verkliga uppgifter" vid fälten.
 ## Vad bygget hämtar
 
 En GROQ-fråga per dokumenttyp, bara publicerade dokument (utan `drafts.`-prefix), via
-`https://<projekt>.apicdn.sanity.io/v<datum>/data/query/production`. Svaret görs om till
+`https://<projekt>.api.sanity.io/v<datum>/data/query/production`, alltså API:t direkt och inte
+CDN:et `apicdn`, så att ett bygge som webhooken startar direkt efter en publicering inte får ett
+gammalt svar ur CDN:ets cache (research R19, ändring 2026-12-28). Svaret görs om till
 frysta dataclasses i `src/djpiggvar/innehall/doman/modeller.py`. Fält som saknas eller är fel ger ett
 byggfel med dokumentets namn och fältets svenska etikett, så att felmejlet (research R19) går
 att förstå för en redigerare.

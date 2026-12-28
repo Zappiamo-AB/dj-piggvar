@@ -9,7 +9,12 @@ fasta id:t där kontraktet anger ett (`sida`, `eventtyp`, `omrade`), typens namn
 dokument och annars `<typ>-<slug eller tillval_id>`, för `fraga` `fraga-<löpnummer>`. Skriptet
 skriver med `createOrReplace`, så det går att köra flera gånger utan att skapa dubbletter, och
 rör inte testdokumenten med prefixet `test-`. `_updatedAt` sätts av Sanity, så dokumenten har
-inget datum. Bilderna laddas inte upp, eftersom bilderna från Sanity kommer med T111.
+inget datum.
+
+Bilderna (`bild` och `foto`) laddas upp med Sanitys assets-API, och dokumenten pekar på
+tillgången som svaret ger (T383 (b)). Uppladdningen tar den bredaste JPEG-varianten av bilden
+som finns i `static/bilder`, till exempel `start-hero-2400.jpg`. Sanity känner igen en bild som
+redan finns, så en ny körning skapar ingen ny tillgång.
 
 Rik text, som är HTML i ögonblicksbilden, blir block (Portable Text): ett block per stycke
 och per punkt i en punktlista, med fetstil och länkar som markeringar. Sektionernas stycken
@@ -22,14 +27,17 @@ import json
 import os
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
 ROT = Path(__file__).resolve().parents[1]
 TESTINNEHALLET = ROT / "tests" / "data" / "innehall"
+BILDERNA = ROT / "static" / "bilder"
 API_VERSION = "v2025-02-19"
 DATASET = "production"
 TIDSGRANS_SEKUNDER = 60
@@ -37,12 +45,15 @@ MILJOVARIABLER = ("SANITY_PROJEKT_ID", "SANITY_TEST_TOKEN")
 
 TYPER_MED_FAST_ID = ("sida", "eventtyp", "omrade")
 ENSKILDA = ("installningar", "bokningsvillkor")
-UTELAMNADE_FALT = frozenset({"id", "uppdaterad", "bild", "foto"})
-"""Fälten som inte laddas upp: id:t står i `_id`, datumet sätter Sanity och bilderna hör till
-T111."""
+BILDFALT = ("bild", "foto")
+UTELAMNADE_FALT = frozenset({"id", "uppdaterad", *BILDFALT})
+"""Fälten som inte skrivs som de är: id:t står i `_id`, datumet sätter Sanity och bilderna
+pekar på tillgångar som laddas upp för sig."""
 BLOCKTAGGAR = frozenset({"p", "li"})
 
 Dokument = dict[str, Any]
+Bildfalt = Callable[[Dokument], Dokument | None]
+"""Gör om en bild i ögonblicksbildens form, `{fil, alt}`, till ett bildfält i Sanity."""
 
 
 class _Blocktolk(HTMLParser):
@@ -159,47 +170,96 @@ OMVANDLINGAR: Mapping[str, Callable[[Any], Any]] = {
 """Fälten som har en annan form i Sanity än i ögonblicksbilden, och hur de görs om."""
 
 
-def _i_sanitys_format(typ: str, id_: str, data: Dokument) -> Dokument:
+def _i_sanitys_format(typ: str, id_: str, data: Dokument, bildfalt: Bildfalt) -> Dokument:
     dokument: Dokument = {"_id": id_, "_type": typ}
     for falt, varde in data.items():
         if falt not in UTELAMNADE_FALT:
             dokument[falt] = OMVANDLINGAR.get(falt, _samma)(varde)
-    return dokument
+    return dokument | _bilderna(data, bildfalt)
+
+
+def _bilderna(data: Dokument, bildfalt: Bildfalt) -> Dokument:
+    """Dokumentets bilder som bildfält i Sanity. En bild som inte blir något fält utelämnas."""
+    bilder = {falt: bildfalt(data[falt]) for falt in BILDFALT if falt in data}
+    return {falt: bild for falt, bild in bilder.items() if bild is not None}
 
 
 def _samma(varde: Any) -> Any:
     return varde
 
 
+def _utan_bilder(_bild: Dokument) -> None:
+    """Utelämnar bilderna, när dokumenten görs om utan att något laddas upp."""
+    return None
+
+
 def _las(katalog: Path, typ: str) -> Any:
     return json.loads((katalog / f"{typ}.json").read_text(encoding="utf-8"))
 
 
-def _med_fast_id(katalog: Path) -> list[Dokument]:
+def _med_fast_id(katalog: Path, bildfalt: Bildfalt) -> list[Dokument]:
     return [
-        _i_sanitys_format(typ, data["id"], data)
+        _i_sanitys_format(typ, data["id"], data, bildfalt)
         for typ in TYPER_MED_FAST_ID
         for data in _las(katalog, typ)
     ]
 
 
-def _ovriga(katalog: Path) -> list[Dokument]:
-    djar = [_i_sanitys_format("dj", f"dj-{d['slug']}", d) for d in _las(katalog, "dj")]
+def _ovriga(katalog: Path, bildfalt: Bildfalt) -> list[Dokument]:
+    djar = [_i_sanitys_format("dj", f"dj-{d['slug']}", d, bildfalt) for d in _las(katalog, "dj")]
     tillval = [
-        _i_sanitys_format("tillval_text", f"tillval_text-{t['tillval_id']}", t)
+        _i_sanitys_format("tillval_text", f"tillval_text-{t['tillval_id']}", t, bildfalt)
         for t in _las(katalog, "tillval_text")
     ]
     fragor = [
-        _i_sanitys_format("fraga", f"fraga-{lopnummer}", f)
+        _i_sanitys_format("fraga", f"fraga-{lopnummer}", f, bildfalt)
         for lopnummer, f in enumerate(_las(katalog, "fraga"), start=1)
     ]
     return [*djar, *tillval, *fragor]
 
 
-def sanity_dokument(katalog: Path) -> list[Dokument]:
-    """Ögonblicksbilden i katalogen som dokument i Sanitys format."""
-    enskilda = [_i_sanitys_format(typ, typ, _las(katalog, typ)) for typ in ENSKILDA]
-    return [*_med_fast_id(katalog), *enskilda, *_ovriga(katalog)]
+def sanity_dokument(katalog: Path, bildfalt: Bildfalt = _utan_bilder) -> list[Dokument]:
+    """Ögonblicksbilden i katalogen som dokument i Sanitys format. Bilderna görs om med
+    `bildfalt`, och utelämnas utan."""
+    enskilda = [_i_sanitys_format(typ, typ, _las(katalog, typ), bildfalt) for typ in ENSKILDA]
+    return [*_med_fast_id(katalog, bildfalt), *enskilda, *_ovriga(katalog, bildfalt)]
+
+
+def _bredden(variant: Path) -> int:
+    """Bredden i variantens namn, `<fil>-<bredd>.jpg`."""
+    return int(variant.stem.rsplit("-", 1)[1])
+
+
+def _storsta_varianten(bildkatalog: Path, fil: str) -> Path:
+    """Den bredaste JPEG-varianten av bilden i katalogen."""
+    return max(bildkatalog.glob(f"{fil}-*.jpg"), key=_bredden)
+
+
+@dataclass(frozen=True)
+class Bilduppladdning:
+    """Laddar upp bilderna till testprojektet med Sanitys assets-API."""
+
+    projekt_id: str
+    token: str
+    bildkatalog: Path
+
+    def bildfalt(self, bild: Dokument) -> Dokument:
+        """Laddar upp bilden och ger bildfältet som pekar på tillgången."""
+        tillgang = self._ladda_upp(_storsta_varianten(self.bildkatalog, bild["fil"]))
+        referens = {"_type": "reference", "_ref": tillgang}
+        return {"_type": "image", "asset": referens, "alt": bild["alt"]}
+
+    def _ladda_upp(self, fil: Path) -> str:
+        """Tillgångens id i Sanity."""
+        forfragan = urllib.request.Request(
+            f"https://{self.projekt_id}.api.sanity.io/{API_VERSION}/assets/images/{DATASET}"
+            f"?{urllib.parse.urlencode({'filename': fil.name})}",
+            data=fil.read_bytes(),
+            headers={"Authorization": f"Bearer {self.token}", "Content-Type": "image/jpeg"},
+            method="POST",
+        )
+        with urllib.request.urlopen(forfragan, timeout=TIDSGRANS_SEKUNDER) as svar:
+            return str(json.loads(svar.read())["document"]["_id"])
 
 
 def _skriv(projekt_id: str, token: str, dokumenten: list[Dokument]) -> None:
@@ -216,6 +276,14 @@ def _skriv(projekt_id: str, token: str, dokumenten: list[Dokument]) -> None:
         svar.read()
 
 
+def _ladda_upp(projekt_id: str, token: str) -> int:
+    """Laddar upp bilderna och dokumenten och ger antalet dokument."""
+    uppladdning = Bilduppladdning(projekt_id, token, BILDERNA)
+    dokumenten = sanity_dokument(TESTINNEHALLET, uppladdning.bildfalt)
+    _skriv(projekt_id, token, dokumenten)
+    return len(dokumenten)
+
+
 def _saknade_variabler() -> list[str]:
     return [variabel for variabel in MILJOVARIABLER if not os.environ.get(variabel)]
 
@@ -227,16 +295,15 @@ def main(argv: list[str] | None = None) -> int:
     if saknade:
         print(f"Miljövariabler saknas: {', '.join(saknade)}", file=sys.stderr)
         return 1
-    dokumenten = sanity_dokument(TESTINNEHALLET)
     try:
-        _skriv(os.environ["SANITY_PROJEKT_ID"], os.environ["SANITY_TEST_TOKEN"], dokumenten)
+        antal = _ladda_upp(os.environ["SANITY_PROJEKT_ID"], os.environ["SANITY_TEST_TOKEN"])
     except urllib.error.HTTPError as fel:
         print(f"Sanity svarade {fel.code}: {fel.read().decode(errors='replace')}", file=sys.stderr)
         return 1
     except urllib.error.URLError as fel:
         print(f"Sanity gick inte att nå: {fel.reason}", file=sys.stderr)
         return 1
-    print(f"Laddade upp {len(dokumenten)} dokument till testprojektet.")
+    print(f"Laddade upp {antal} dokument till testprojektet.")
     return 0
 
 

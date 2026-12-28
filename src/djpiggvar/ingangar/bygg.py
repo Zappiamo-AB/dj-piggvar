@@ -6,6 +6,11 @@ gitloggen och IndexNow-nyckeln ur config/indexnow.toml, och kompilerar TypeScrip
 Företagsuppgifterna kan pekas om med miljövariabeln DJPIGGVAR_FORETAG (används av CI med
 testdata tills config/foretag.toml är ifylld).
 
+Med `--innehall sanity` sparas innehållet som bygget hämtade i ögonblicksbildens format i
+build/innehall/, och sajten byggs från det, så att sajttesterna i publicera.yml jämför med samma
+innehåll (T383 (a)). Bilderna hämtas från Sanitys bild-API till dist/bilder/, med bildcachen
+build/bildcachen/ som actions/cache sparar mellan körningarna (T111, research R20).
+
 Vid ett fel i innehållet skrivs meddelandet, med dokumentets namn och fältets etikett, till
 build/innehallsfel.txt i arbetskatalogen, och kommandot avslutas med felkod. Publiceringen
 skickar meddelandet i felmejlet med scripts/publiceringsfel.py (T115, US4-5, FR-029).
@@ -25,7 +30,14 @@ from djpiggvar.foretaget import las_foretagsuppgifter
 from djpiggvar.forfragningar import FALTREGLER
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
 from djpiggvar.ingangar.sokvagar import BAS_URL, projektrot
-from djpiggvar.innehall import FelIInnehall, InnehallsKalla, SanityKalla, las_ogonblicksbild
+from djpiggvar.innehall import (
+    FelIInnehall,
+    InnehallsKalla,
+    SanityKalla,
+    hamta_bilder,
+    las_ogonblicksbild,
+    spara_ogonblicksbild,
+)
 from djpiggvar.prissattning import las_prisregler
 from djpiggvar.webbplats.tillampning.bygg import Kallor, bygg_sajt
 
@@ -33,6 +45,11 @@ PRISREGLERNA = Path("config") / "prisregler.toml"
 INDEXNOW = Path("config") / "indexnow.toml"
 INNEHALLSFELET = Path("build") / "innehallsfel.txt"
 """Relativt arbetskatalogen, som i publicera.yml är repots rot."""
+BYGGETS_INNEHALL = Path("build") / "innehall"
+"""Innehållet som bygget från Sanity hämtade, i ögonblicksbildens format (T383 (a))."""
+BILDCACHEN = Path("build") / "bildcachen"
+"""Bilderna från Sanity, relativt arbetskatalogen. actions/cache i publicera.yml sparar
+katalogen mellan körningarna (research R20 *Ändring 2026-12-28*)."""
 GILTIG_INDEXNOW_NYCKEL = re.compile(r"[A-Za-z0-9-]{8,128}")
 """Nyckelns form enligt IndexNow. Nyckeln blir också ett filnamn i dist/."""
 
@@ -73,9 +90,30 @@ def bygg_fran_kallan(
     skripten: Skripten = Skripten(),
 ) -> list[Path]:
     """Bygger sajten från innehållskällan till utkatalogen."""
-    rot = projektrot()
+    _tom_utkatalog(utkatalog)
+    return _bygg_sajten(utkatalog, innehall, foretag_fil, skripten)
+
+
+def bygg_fran_sanity(*, utkatalog: Path, projekt_id: str, foretag_fil: Path) -> list[Path]:
+    """Bygger sajten från Sanity-projektet: sparar innehållet i build/innehall/, hämtar
+    bilderna till utkatalogens bilder/ och bygger sajten från det sparade innehållet."""
+    hamtat = SanityKalla(projekt_id=projekt_id).hamta_innehallet()
+    spara_ogonblicksbild(BYGGETS_INNEHALL, hamtat.dokument)
+    _tom_utkatalog(utkatalog)
+    bilder = utkatalog / "bilder"
+    hamta_bilder(hamtat.bilder, projekt_id=projekt_id, katalog=bilder, cache=BILDCACHEN)
+    return _bygg_sajten(utkatalog, las_ogonblicksbild(BYGGETS_INNEHALL), foretag_fil, Skripten())
+
+
+def _tom_utkatalog(utkatalog: Path) -> None:
     if utkatalog.exists():
         shutil.rmtree(utkatalog)
+
+
+def _bygg_sajten(
+    utkatalog: Path, innehall: InnehallsKalla, foretag_fil: Path, skripten: Skripten
+) -> list[Path]:
+    rot = projektrot()
     kallor = Kallor(
         innehall=innehall,
         foretag=las_foretagsuppgifter(foretag_fil),
@@ -127,14 +165,18 @@ def _kompilera_typescript(rot: Path, utkatalog: Path, *, source_maps: bool) -> N
     subprocess.run(kommando, cwd=rot, check=True)
 
 
-def _innehallskallan(val: str, rot: Path) -> InnehallsKalla:
-    """Ögonblicksbilden i tests/data/innehall, eller Sanity-projektet i SANITY_PROJEKT_ID."""
+def _bygg(val: str, utkatalog: Path, foretag_fil: Path, rot: Path) -> list[Path]:
+    """Bygger från ögonblicksbilden i tests/data/innehall, eller från Sanity-projektet i
+    SANITY_PROJEKT_ID."""
     if val != "sanity":
-        return las_ogonblicksbild(rot / "tests" / "data" / "innehall")
+        ogonblicksbilden = las_ogonblicksbild(rot / "tests" / "data" / "innehall")
+        return bygg_fran_kallan(
+            utkatalog=utkatalog, innehall=ogonblicksbilden, foretag_fil=foretag_fil
+        )
     projekt_id = os.environ.get("SANITY_PROJEKT_ID")
     if not projekt_id:
         raise SystemExit("--innehall sanity kräver miljövariabeln SANITY_PROJEKT_ID.")
-    return SanityKalla(projekt_id=projekt_id)
+    return bygg_fran_sanity(utkatalog=utkatalog, projekt_id=projekt_id, foretag_fil=foretag_fil)
 
 
 def main() -> None:
@@ -145,11 +187,7 @@ def main() -> None:
     argument = tolk.parse_args()
     foretag = Path(os.environ.get("DJPIGGVAR_FORETAG", rot / "config" / "foretag.toml"))
     try:
-        sidor = bygg_fran_kallan(
-            utkatalog=argument.ut,
-            innehall=_innehallskallan(argument.innehall, rot),
-            foretag_fil=foretag,
-        )
+        sidor = _bygg(argument.innehall, argument.ut, foretag, rot)
     except FelIInnehall as fel:
         _spara_innehallsfelet(fel)
         raise SystemExit(f"Fel i innehållet: {fel}") from fel

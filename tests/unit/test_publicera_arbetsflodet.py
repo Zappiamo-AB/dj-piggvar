@@ -20,6 +20,10 @@ US4-1, US4-5, FR-029, research R19).
 - Synk och omdirigeringar per sajtstack ligger i en composite action som `deploy.yml` också
   använder, i stället för att kopieras. IndexNow delas också.
 
+Ägarens beslut 2026-12-28 (T102, T111): bildcachen är katalogen `BILDCACHEN` i
+`djpiggvar.ingangar.bygg`, som `actions/cache` återställer före bygget och sparar efter jobbet,
+inte en bucket i S3.
+
 Testerna prövar strukturen, inte stegens namn.
 """
 
@@ -29,6 +33,8 @@ from typing import Any
 
 import pytest
 import yaml
+
+from djpiggvar.ingangar import bygg
 
 ROT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROT / "tests" / "unit"))
@@ -388,3 +394,37 @@ def test_publiceringen_driftsatter_till_produktionen_eller_testmiljon(stack: str
 
 def test_indexnow_far_besked_efter_synken() -> None:
     assert _forsta_kommandot_med((INDEXNOW,)) > _forsta_kommandot_med((SYNKEN,))
+
+
+# --- Bildcachen (T102, T111, research R20 *Ändring 2026-12-28*) ----------------------------------
+
+
+def _ar_actions_cache(steg: dict[str, Any]) -> bool:
+    """`actions/cache`, som återställer cachen i steget och sparar den när jobbet är klart."""
+    return str(steg.get("uses", "")).split("@")[0] == "actions/cache"
+
+
+def _platsen_for(stegen: list[dict[str, Any]], villkor: Any) -> int:
+    platser = [plats for plats, steg in enumerate(stegen) if villkor(steg)]
+    assert platser, "inget steg uppfyller villkoret"
+    return platser[0]
+
+
+def _ar_byggsteget(steg: dict[str, Any]) -> bool:
+    return any(text in str(steg.get("run")) for text in BYGGET_MED_SANITY)
+
+
+@pytest.mark.scenario("001", "us4_s3")
+def test_us4_s3_bildcachen_sparas_med_actions_cache() -> None:
+    cachestegen = [steg for _, steg in _stegen_med_jobb() if _ar_actions_cache(steg)]
+    sokvagarna = [str((steg.get("with") or {}).get("path", "")) for steg in cachestegen]
+
+    assert [sokvag for sokvag in sokvagarna if str(bygg.BILDCACHEN) in sokvag], sokvagarna
+
+
+@pytest.mark.scenario("001", "us4_s3")
+def test_us4_s3_bildcachen_aterstalls_fore_bygget() -> None:
+    jobb, _ = _byggsteget()
+    stegen = jobb["steps"]
+
+    assert _platsen_for(stegen, _ar_actions_cache) < _platsen_for(stegen, _ar_byggsteget)

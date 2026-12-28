@@ -141,7 +141,12 @@ def _kund(data: dict[str, Any]) -> Kund:
     logotyp = data["logotyp"]
     return Kund(
         namn=data["namn"],
-        logotyp=Bild(logotyp["fil"], _kravd_text(logotyp.get("alt"), dokument, "Alternativtext")),
+        logotyp=Bild(
+            fil=logotyp["fil"],
+            alt=_kravd_text(logotyp.get("alt"), dokument, "Alternativtext"),
+            bredd=logotyp.get("bredd"),
+            hojd=logotyp.get("hojd"),
+        ),
         tillstand=data.get("tillstand") is True,
     )
 
