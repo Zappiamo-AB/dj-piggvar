@@ -130,11 +130,13 @@ class LatsatBildApi:
     `<format>-<bredd>` i formatet som `fm` anger. En fråga med `auto=format` och en `Accept`
     med `image/avif` får WebP de första `webp_fore_avif` gångerna för samma adress, och
     sedan AVIF. Med `aldrig_avif` blir svaret alltid WebP. Med `med_utsnitt` slutar svaret
-    med `-<rect>`, så att det syns vilket utsnitt en variant kommer från."""
+    med `-<rect>`, så att det syns vilket utsnitt en variant kommer från. Med `avif_bara_i`
+    ger API:t AVIF bara i de bredderna och WebP i de andra."""
 
     webp_fore_avif: int = 0
     aldrig_avif: bool = False
     med_utsnitt: bool = False
+    avif_bara_i: tuple[int, ...] | None = None
     anrop: list[urllib.request.Request] = field(default_factory=list)
 
     def __call__(self, forfragan: str | urllib.request.Request, **_: Any) -> Bildsvar:
@@ -158,8 +160,15 @@ class LatsatBildApi:
         return "webp"
 
     def _avif_ar_klar(self, forfragan: urllib.request.Request) -> bool:
+        if self.aldrig_avif or not self._har_avif_i_bredden(forfragan):
+            return False
         tidigare = [a for a in self.anrop if a.full_url == forfragan.full_url]
-        return not self.aldrig_avif and len(tidigare) > self.webp_fore_avif
+        return len(tidigare) > self.webp_fore_avif
+
+    def _har_avif_i_bredden(self, forfragan: urllib.request.Request) -> bool:
+        if self.avif_bara_i is None:
+            return True
+        return int(_fragan(forfragan)["w"]) in self.avif_bara_i
 
     def fragorna(self) -> list[dict[str, str]]:
         return [_fragan(anrop) for anrop in self.anrop]
@@ -693,3 +702,58 @@ def test_us4_s3_alla_bilder_fragas_efter_avif_innan_bygget_vantar(
     _tva_bilder_utan_avif(tmp_path)
 
     assert forsta_vantan.fragade == {f"{BILD_ID}-2400x1600.jpg", f"{SMAL_ID}-640x480.jpg"}
+
+
+# --- AVIF i bara några av bredderna --------------------------------------------------------------
+
+
+@pytest.mark.scenario("001", "us4_s3")
+def test_us4_s3_med_avif_i_bara_nagra_bredder_byggs_bilden_utan_avif(
+    api: LatsatBildApi, tmp_path: Path
+) -> None:
+    """Webbläsaren väljer format före bredd. En AVIF bara i 640 px skulle skalas upp på en
+    stor skärm, så bilden byggs utan AVIF (T111: "bygger annars utan AVIF för den bilden")."""
+    api.avif_bara_i = (640,)
+
+    katalog = _hamta_en(_falt(STOR), SEXTON_NIO, tmp_path)
+
+    assert _filerna(katalog) == {
+        f"{BILD_ID}-16x9-{bredd}.{filformat}"
+        for bredd in (640, 1024, 1600, 2400)
+        for filformat in ("webp", "jpg")
+    }
+
+
+@pytest.mark.scenario("001", "us4_s3")
+def test_us4_s3_med_avif_i_bara_nagra_bredder_varnar_bygget_om_bilden(
+    api: LatsatBildApi, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    api.avif_bara_i = (640,)
+
+    _hamta_en(_falt(STOR), SEXTON_NIO, tmp_path)
+
+    assert _varningarna_om(BILD_ID, capsys.readouterr().out)
+
+
+def _avif_bredder_som_hamtades(api: LatsatBildApi) -> set[int]:
+    return {int(_fragan(anrop)["w"]) for anrop in api.avif_fragorna()}
+
+
+@pytest.mark.scenario("001", "us4_s3")
+def test_us4_s3_avif_som_blev_klar_hamtas_inte_igen_i_nasta_bygge(
+    api: LatsatBildApi, tmp_path: Path
+) -> None:
+    """AVIF i 640 px blev klar i första bygget och ligger i cachen. När Sanity har tagit fram
+    resten hämtar nästa bygge bara de andra bredderna, och bilden får AVIF i alla."""
+    bild = _sanitybild(_falt(STOR), SEXTON_NIO)
+    api.avif_bara_i = (640,)
+    _hamta([bild], tmp_path / "forsta", tmp_path / "cache")
+
+    api.avif_bara_i = None
+    api.anrop.clear()
+    katalog = _hamta([bild], tmp_path / "andra", tmp_path / "cache")
+
+    assert _avif_bredder_som_hamtades(api) == {1024, 1600, 2400}
+    assert _avif_filerna(katalog) == {
+        f"{BILD_ID}-16x9-{bredd}.avif" for bredd in (640, 1024, 1600, 2400)
+    }
