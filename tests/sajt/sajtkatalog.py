@@ -22,6 +22,10 @@ Stycken jämförs med sidan som text (T390, ägarens beslut 2026-12-28): bygget 
 sparar rik text som HTML, med entiteter och flera `<p>` i ett stycke, medan ögonblicksbilden
 har oformaterad text. `stycken_som_text` delar upp ett stycke i sina `<p>` och `som_text` tar
 bort taggarna och avkodar entiteterna, för både innehållet och sidan.
+
+Om oss kan ha fler DJ:er än DJ Stig, till exempel test-DJ:n utan foto som T159 publicerar i
+testprojektet (T391). `djkortet_med_fotot` tar därför fram kortet för en viss DJ, med
+alternativtexten för DJ:ns foto, så att testerna inte prövar hela sidan.
 """
 
 import html
@@ -41,6 +45,7 @@ BYGGETS_INNEHALL = ROT / "build" / "innehall"
 TESTDATANS_INNEHALL = ROT / "tests" / "data" / "innehall"
 TAGG = re.compile(r"<[^>]+>")
 STYCKESGRANS = re.compile(r"<p\b[^>]*>|</p\s*>", re.IGNORECASE)
+DJKORT = re.compile(r'<article class="[^"]*\bdp-dj\b.*?</article>', re.DOTALL)
 
 
 def byggd_katalog(miljo: Mapping[str, str]) -> Path | None:
@@ -97,3 +102,16 @@ def stycken_som_text(markup: str) -> list[str]:
     """Varje `<p>` i markupen som text, utan de tomma. Text utan `<p>` är ett stycke."""
     stycken = [som_text(del_) for del_ in STYCKESGRANS.split(markup)]
     return [stycke for stycke in stycken if stycke]
+
+
+def djkorten(markup: str) -> list[str]:
+    """Varje DJ-kort, `<article class="dp-dj">`, i markupen."""
+    return DJKORT.findall(markup)
+
+
+def djkortet_med_fotot(markup: str, alternativtext: str) -> str:
+    """Det enda DJ-kortet med en bild med alternativtexten. Markupen är avkodad med
+    `html.unescape`, som sidorna i sajttesterna."""
+    korten = [kort for kort in djkorten(markup) if f'alt="{alternativtext}"' in kort]
+    assert len(korten) == 1, f"hittade {len(korten)} DJ-kort med fotot {alternativtext!r}"
+    return korten[0]

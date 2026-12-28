@@ -15,7 +15,8 @@ DJ Stig och fotot läses ur innehållet som sajten byggdes med (`sajtkatalog.py`
 att testerna också gäller bygget från Sanity. Testerna av fotot följer innehållet: med foto
 visas fotot, och utan foto vinylplatshållaren. Om oss kan ha fler DJ:er än Stig, till exempel
 test-DJ:n utan foto som T159 publicerar i testprojektet, så testerna av Om oss prövar Stigs
-kort och inte hela sidan (T391).
+kort och inte hela sidan (T391). Ett bygge med en sådan DJ prövas i
+test_bygg_dj_utan_foto.py.
 """
 
 import html
@@ -29,7 +30,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from sajtkatalog import las_innehallet, som_text
+from sajtkatalog import djkorten, djkortet_med_fotot, las_innehallet, som_text
 
 ROT = Path(__file__).resolve().parents[2]
 UI = tomllib.loads((ROT / "content" / "sv" / "ui.toml").read_text(encoding="utf-8"))
@@ -75,29 +76,11 @@ def _bilder(markup: str) -> list[dict[str, str]]:
     return [dict(re.findall(r'([\w-]+)="([^"]*)"', tagg)) for tagg in taggar]
 
 
-def _stigs_fotona(markup: str) -> list[dict[str, str]]:
-    """Bilderna med alternativtexten för Stigs foto i innehållet."""
-    return [bild for bild in _bilder(markup) if bild.get("alt") == FOTO["alt"]["sv"]]
-
-
 def _stigs_foto(markup: str) -> dict[str, str]:
     """Bilden med alternativtexten för Stigs foto i innehållet."""
-    fotona = _stigs_fotona(markup)
+    fotona = [bild for bild in _bilder(markup) if bild.get("alt") == FOTO["alt"]["sv"]]
     assert len(fotona) == 1, f"hittade {len(fotona)} bilder med alternativtexten för fotot"
     return fotona[0]
-
-
-def _djkorten(markup: str) -> list[str]:
-    """Varje DJ-kort, `<article class="dp-dj">`, i markupen."""
-    return re.findall(r'<article class="[^"]*\bdp-dj\b.*?</article>', markup, re.DOTALL)
-
-
-def _stigs_kort(markup: str) -> str:
-    """Kortet med alternativtexten för Stigs foto. Om oss kan ha fler DJ:er, med eller utan
-    foto, till exempel test-DJ:n som T159 publicerar i testprojektet (T391)."""
-    korten = [kort for kort in _djkorten(markup) if _stigs_fotona(kort)]
-    assert len(korten) == 1, f"hittade {len(korten)} DJ-kort med alternativtexten för fotot"
-    return korten[0]
 
 
 def _forsta_stycket(markup: str) -> str:
@@ -297,7 +280,7 @@ def test_us4_s4_om_oss_lankar_till_dj_sidan(html_sidor: dict[str, str]) -> None:
 @pytest.mark.scenario("001", "us4_s4")
 @pytest.mark.parametrize("text", [STIG["namn"], STIG["kort_presentation"]["sv"]])
 def test_us4_s4_om_oss_har_ett_kort_for_djn(text: str, html_sidor: dict[str, str]) -> None:
-    kort = _djkorten(_huvudinnehallet(html_sidor, OM_OSS))
+    kort = djkorten(_huvudinnehallet(html_sidor, OM_OSS))
 
     assert [k for k in kort if text in som_text(k)] != []
 
@@ -317,7 +300,9 @@ def test_us4_s4_om_oss_visar_inte_vinylplatshallaren_for_dj_med_foto(
 ) -> None:
     """Bara kortet för DJ:n med foto prövas. En DJ utan foto visar vinylplatshållaren på sitt
     eget kort (T391)."""
-    assert "dp-vinyl" not in _stigs_kort(_huvudinnehallet(html_sidor, OM_OSS))
+    stigs_kort = djkortet_med_fotot(_huvudinnehallet(html_sidor, OM_OSS), FOTO["alt"]["sv"])
+
+    assert "dp-vinyl" not in stigs_kort
 
 
 # --- US4-4: sitemap och llms.txt ---------------------------------------------------------------
