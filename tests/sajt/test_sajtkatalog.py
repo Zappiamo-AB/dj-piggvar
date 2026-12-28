@@ -2,7 +2,8 @@
 annars en egen katalog från ögonblicksbilden (FR-029, T114, `sajtkatalog.py`). Företagsuppgifterna
 läses ur samma fil som bygget använde (ägarens beslut 2026-12-27), och innehållet ur det innehåll
 som bygget använde (T383 (a), ägarens beslut 2026-12-28). Stycken jämförs som text, eftersom
-bygget från Sanity sparar rik text som HTML (T390)."""
+bygget från Sanity sparar rik text som HTML (T390). DJ-kortet för en DJ tas fram med
+alternativtexten för DJ:ns foto, eftersom Om oss kan ha fler DJ:er (T391)."""
 
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from sajtkatalog import (
     TESTDATANS_FORETAG,
     TESTDATANS_INNEHALL,
     byggd_katalog,
+    djkortet_med_fotot,
     foretagets_fil,
     innehallets_katalog,
     som_text,
@@ -99,3 +101,20 @@ def test_en_avkodad_vinkelparentes_ar_text_och_ingen_tagg() -> None:
 )
 def test_varje_stycke_i_rik_text_blir_en_text(markup: str, stycken: list[str]) -> None:
     assert stycken_som_text(markup) == stycken
+
+
+KORTEN = (
+    '<article class="dp-card dp-dj"><img alt="Stigs foto"></article>'
+    '<article class="dp-card dp-dj"><div class="dp-vinyl"></div></article>'
+)
+
+
+def test_djkortet_med_fotot_ar_kortet_med_alternativtexten() -> None:
+    assert djkortet_med_fotot(KORTEN, "Stigs foto") == (
+        '<article class="dp-card dp-dj"><img alt="Stigs foto"></article>'
+    )
+
+
+def test_djkortet_med_fotot_saknas_ger_fel() -> None:
+    with pytest.raises(AssertionError, match="hittade 0 DJ-kort"):
+        djkortet_med_fotot(KORTEN, "Någon annans foto")

@@ -13,7 +13,10 @@ vinylplatshållaren `dp-vinyl` från designsystemets DJProfile och DJCard. Varia
 
 DJ Stig och fotot läses ur innehållet som sajten byggdes med (`sajtkatalog.py`, T383 (a)), så
 att testerna också gäller bygget från Sanity. Testerna av fotot följer innehållet: med foto
-visas fotot, och utan foto vinylplatshållaren.
+visas fotot, och utan foto vinylplatshållaren. Om oss kan ha fler DJ:er än Stig, till exempel
+test-DJ:n utan foto som T159 publicerar i testprojektet, så testerna av Om oss prövar Stigs
+kort och inte hela sidan (T391). Ett bygge med en sådan DJ prövas i
+test_bygg_dj_utan_foto.py.
 """
 
 import html
@@ -27,7 +30,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from sajtkatalog import las_innehallet, som_text
+from sajtkatalog import djkorten, djkortet_med_fotot, las_innehallet, som_text
 
 ROT = Path(__file__).resolve().parents[2]
 UI = tomllib.loads((ROT / "content" / "sv" / "ui.toml").read_text(encoding="utf-8"))
@@ -74,7 +77,7 @@ def _bilder(markup: str) -> list[dict[str, str]]:
 
 
 def _stigs_foto(markup: str) -> dict[str, str]:
-    """Bilden med alternativtexten för Stigs foto i ögonblicksbilden."""
+    """Bilden med alternativtexten för Stigs foto i innehållet."""
     fotona = [bild for bild in _bilder(markup) if bild.get("alt") == FOTO["alt"]["sv"]]
     assert len(fotona) == 1, f"hittade {len(fotona)} bilder med alternativtexten för fotot"
     return fotona[0]
@@ -277,11 +280,7 @@ def test_us4_s4_om_oss_lankar_till_dj_sidan(html_sidor: dict[str, str]) -> None:
 @pytest.mark.scenario("001", "us4_s4")
 @pytest.mark.parametrize("text", [STIG["namn"], STIG["kort_presentation"]["sv"]])
 def test_us4_s4_om_oss_har_ett_kort_for_djn(text: str, html_sidor: dict[str, str]) -> None:
-    kort = re.findall(
-        r'<article class="[^"]*\bdp-dj\b.*?</article>',
-        _huvudinnehallet(html_sidor, OM_OSS),
-        re.DOTALL,
-    )
+    kort = djkorten(_huvudinnehallet(html_sidor, OM_OSS))
 
     assert [k for k in kort if text in som_text(k)] != []
 
@@ -299,7 +298,11 @@ def test_us4_s4_om_oss_visar_djns_foto(html_sidor: dict[str, str]) -> None:
 def test_us4_s4_om_oss_visar_inte_vinylplatshallaren_for_dj_med_foto(
     html_sidor: dict[str, str],
 ) -> None:
-    assert "dp-vinyl" not in _huvudinnehallet(html_sidor, OM_OSS)
+    """Bara kortet för DJ:n med foto prövas. En DJ utan foto visar vinylplatshållaren på sitt
+    eget kort (T391)."""
+    stigs_kort = djkortet_med_fotot(_huvudinnehallet(html_sidor, OM_OSS), FOTO["alt"]["sv"])
+
+    assert "dp-vinyl" not in stigs_kort
 
 
 # --- US4-4: sitemap och llms.txt ---------------------------------------------------------------
