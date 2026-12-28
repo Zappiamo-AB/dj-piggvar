@@ -5,10 +5,12 @@
 - WebP och JPEG hämtas högst 3 gånger, med `MELLAN_FORSOKEN_SEKUNDER` mellan försöken.
 - HTTP 5xx, 429, tidsgräns och nätverksfel (`URLError`) görs om. 404 och andra 4xx fallerar
   direkt.
+- Nätverksfel betyder alla fel från anslutningen, också när svaret läses (`OSError` och
+  `http.client.HTTPException`, ägarens beslut efter förgranskningen av #222).
 - Bygget fallerar med det sista felet och bildens namn.
-- Ett HTTP-fel eller en tidsgräns på en fråga efter AVIF räknas som att AVIF inte är klar än.
-  Felet syns bara i den befintliga varningen om bredder som saknar AVIF, utan egna rader i
-  loggen.
+- Ett HTTP-fel, en tidsgräns eller ett nätverksfel på en fråga efter AVIF räknas som att AVIF
+  inte är klar än. Felet syns bara i den befintliga varningen om bredder som saknar AVIF, utan
+  egna rader i loggen.
 
 `hamta_bilder` anropar `urllib.request.urlopen`, som testerna byter mot ett låtsat bild-API som
 fallerar de första gångerna en adress frågas. Väntan görs med `time.sleep`, som testerna byter
@@ -16,6 +18,7 @@ mot en klocka som bara räknar.
 """
 
 import http
+import http.client
 import logging
 import re
 import time
@@ -68,6 +71,39 @@ def _natverksfel(_adress: str) -> Exception:
     return urllib.error.URLError("nätet är nere")
 
 
+class FelVidLasningen(Exception):
+    """Låter `urlopen` lyckas, och felet `fel` kastas först när svaret läses med `read()`."""
+
+    def __init__(self, fel: Exception) -> None:
+        super().__init__(str(fel))
+        self.fel = fel
+
+
+def _anslutningen_aterstalls(_adress: str) -> Exception:
+    return ConnectionResetError(54, "Connection reset by peer")
+
+
+def _anslutningen_stangs_fore_svaret(_adress: str) -> Exception:
+    return http.client.RemoteDisconnected("Remote end closed connection without response")
+
+
+def _anslutningen_aterstalls_vid_lasningen(adress: str) -> Exception:
+    return FelVidLasningen(_anslutningen_aterstalls(adress))
+
+
+def _ofullstandigt_svar_vid_lasningen(_adress: str) -> Exception:
+    return FelVidLasningen(http.client.IncompleteRead(b"jpg", 1_000))
+
+
+NATVERKSFEL_FRAN_ANSLUTNINGEN = {
+    "anslutningen_aterstalls": _anslutningen_aterstalls,
+    "anslutningen_stangs_fore_svaret": _anslutningen_stangs_fore_svaret,
+    "anslutningen_aterstalls_vid_lasningen": _anslutningen_aterstalls_vid_lasningen,
+    "ofullstandigt_svar_vid_lasningen": _ofullstandigt_svar_vid_lasningen,
+}
+"""Fel från anslutningen som urllib inte gör om till `URLError`, när svaret hämtas eller läses."""
+
+
 TILLFALLIGA_FEL = {
     "500": _http_fel(500),
     "502": _http_fel(502),
@@ -75,6 +111,7 @@ TILLFALLIGA_FEL = {
     "429": _http_fel(429),
     "tidsgrans": _tidsgrans,
     "natverksfel": _natverksfel,
+    **NATVERKSFEL_FRAN_ANSLUTNINGEN,
 }
 """Felen som görs om."""
 FEL_SOM_INTE_GORS_OM = {"404": _http_fel(404), "400": _http_fel(400), "403": _http_fel(403)}
@@ -84,22 +121,27 @@ AVIF_FEL = {
     "404": _http_fel(404),
     "tidsgrans": _tidsgrans,
     "tidsgrans_vid_anslutningen": _tidsgrans_vid_anslutningen,
+    **NATVERKSFEL_FRAN_ANSLUTNINGEN,
 }
-"""HTTP-fel och tidsgränser på en fråga efter AVIF."""
+"""HTTP-fel, tidsgränser och nätverksfel på en fråga efter AVIF."""
 
 
 @dataclass
 class Bildsvar:
-    """Ett lyckat svar från bild-API:t, med det som `urlopen` brukar ge."""
+    """Ett svar från bild-API:t, med det som `urlopen` brukar ge. Med `fel_vid_lasningen`
+    fallerar `read()` med det felet, som när anslutningen stängs mitt i svaret."""
 
     innehall: bytes
     innehallstyp: str
     headers: Message = field(default_factory=Message)
+    fel_vid_lasningen: Exception | None = None
 
     def __post_init__(self) -> None:
         self.headers["Content-Type"] = self.innehallstyp
 
     def read(self) -> bytes:
+        if self.fel_vid_lasningen is not None:
+            raise self.fel_vid_lasningen
         return self.innehall
 
     def __enter__(self) -> "Bildsvar":
@@ -122,7 +164,8 @@ def _filformatet(forfragan: urllib.request.Request) -> str:
 @dataclass
 class FelandeBildApi:
     """Byter ut `urllib.request.urlopen`. De första `antal_fel` frågorna till varje adress i
-    `filformat` fallerar med `fel`. Andra frågor får svaret `<format>-<bredd>` i formatet."""
+    `filformat` fallerar med `fel`, från `urlopen` eller, för `FelVidLasningen`, när svaret
+    läses. Andra frågor får svaret `<format>-<bredd>` i formatet."""
 
     fel: Felet | None = None
     filformat: str = "jpg"
@@ -132,15 +175,29 @@ class FelandeBildApi:
     def __call__(self, forfragan: urllib.request.Request, **_: Any) -> Bildsvar:
         self.anrop.append(forfragan)
         filformat = _filformatet(forfragan)
-        if self.fel is not None and self._ska_fallera(forfragan, filformat):
-            raise self.fel(forfragan.full_url)
-        innehall = f"{filformat}-{_fragan(forfragan)['w']}".encode()
-        return Bildsvar(innehall, INNEHALLSTYP[filformat])
+        felet = self._felet(forfragan, filformat)
+        if felet is None or isinstance(felet, FelVidLasningen):
+            return self._svaret(forfragan, filformat, felet)
+        raise felet
+
+    def _felet(self, forfragan: urllib.request.Request, filformat: str) -> Exception | None:
+        """Felet som frågan ska ge, eller `None` när den ska lyckas."""
+        if self.fel is None or not self._ska_fallera(forfragan, filformat):
+            return None
+        return self.fel(forfragan.full_url)
 
     def _ska_fallera(self, forfragan: urllib.request.Request, filformat: str) -> bool:
         return (
             filformat == self.filformat and self.fragor_till(forfragan.full_url) <= self.antal_fel
         )
+
+    @staticmethod
+    def _svaret(
+        forfragan: urllib.request.Request, filformat: str, felet: "FelVidLasningen | None"
+    ) -> Bildsvar:
+        innehall = f"{filformat}-{_fragan(forfragan)['w']}".encode()
+        fel_vid_lasningen = felet.fel if felet is not None else None
+        return Bildsvar(innehall, INNEHALLSTYP[filformat], fel_vid_lasningen=fel_vid_lasningen)
 
     def fragor_till(self, adress: str) -> int:
         return len([anrop for anrop in self.anrop if anrop.full_url == adress])
