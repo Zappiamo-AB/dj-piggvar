@@ -256,9 +256,10 @@ def test_us1_s15_klubb_fem_timmar_i_kungsbacka(sida: Page, bevis: Bevis) -> None
 
 @pytest.mark.scenario("001", "us1_s16")
 def test_us1_s16_klubb_tre_timmar_i_molndal(sida: Page, bevis: Bevis) -> None:
-    """Först 4 timmar och sedan 3, så att ett gammalt belopp inte kan ge ett grönt test."""
-    resultat = _rakna_ut(sida, Val(eventtyp=KLUBB, timmar=4, postnummer="431 30"))
-    expect(resultat.locator(".dp-calc__amount")).to_have_text("4 000 kr")
+    """Först 5 timmar (5 000 kr) och sedan 3, så att ett gammalt belopp inte kan ge ett grönt
+    test. 4 timmar duger inte som start, eftersom priset är detsamma som för 3 timmar."""
+    resultat = _rakna_ut(sida, Val(eventtyp=KLUBB, timmar=5, postnummer="431 30"))
+    expect(resultat.locator(".dp-calc__amount")).to_have_text("5 000 kr")
     sida.get_by_label("Speltid (timmar)").fill("3")
     expect(resultat.locator(".dp-calc__row")).to_have_count(2)
     expect(_belopp_pa_rad(resultat, 1)).to_have_text("0 kr")

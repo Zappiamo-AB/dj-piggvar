@@ -29,6 +29,15 @@ hämtas med `auto=format` om bild-API:t ger det, och väntan på AVIF är gemens
 (högst 40 s), så att flera bilder utan AVIF inte förlänger publiceringen var för sig. Cachen är en katalog som `actions/cache` sparar mellan körningarna av `publicera.yml`,
 inte en bucket i S3: bilderna är få, och utan träff hämtas de bara igen, så ingen ny
 infrastruktur eller rättighet behövs.
+Bygget rensar cachen efter hämtningen (T385, ägarens beslut 2026-12-28): katalogerna
+`<namn>/<nyckel>` som ingen bild i bildlistan har tas bort, så att borttagna bilder och gamla
+beskärningar försvinner, och `<namn>`-kataloger som blir tomma tas bort. Vad som används räknas
+från bildlistan, så att bredder som väntar på AVIF ligger kvar till nästa bygge.
+Ett tillfälligt fel från bild-API:t stoppar inte publiceringen (T387, ägarens beslut
+2026-12-28): WebP och JPEG hämtas högst tre gånger med 5 s mellan försöken vid HTTP 5xx, 429,
+tidsgräns och nätverksfel (också en anslutning som stängs medan svaret läses), medan 404 och andra 4xx fallerar direkt med bildens namn. Ett fel på
+en fråga efter AVIF räknas som att AVIF inte är klar än och syns bara i varningen om bredder
+utan AVIF.
 Kundernas logotyper (`fakta.kunder[].logotyp`) beskärs inte: de hämtas hela med `w` och
 `fit=max`, heter `<bild-id>-<bredd>.<format>` och visas med sina egna proportioner
 (huvudagentens val inom T111, 2026-12-28). Varningen för en bild smalare än 1 200 px gäller också
