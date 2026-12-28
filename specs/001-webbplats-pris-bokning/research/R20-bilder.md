@@ -20,9 +20,13 @@ statiska bilder).
 **Ändring 2026-12-28** (ägarens beslut, T102, T111): formaten och bredderna följer de statiska
 bilderna i `static/bilder/`: AVIF, WebP och JPEG (reserven i `<picture>`) i 640, 1 024, 1 600 och
 2 400 px, aldrig bredare än originalet, beskurna till sidans format (16:9 för bakgrundsbilden,
-4:3 för DJ-foton) med redaktörens hotspot. Filnamnen är `<bild-id>-<bredd>.<format>`, så att samma
-mallar och `bildkallor` används för båda källorna. AVIF hämtas med `auto=format` om bild-API:t
-ger det. Cachen är en katalog som `actions/cache` sparar mellan körningarna av `publicera.yml`,
+4:3 för DJ-foton och 16:9 för tillvalens foton) med redaktörens hotspot. Filnamnen är
+`<bildens namn>-<bredd>.<format>`, där bildens namn är `<bild-id>-16x9` (eller `-4x3`), och
+med åtta tecken av cachens nyckel till, `<bild-id>-16x9-<nyckel>`, när redaktören har beskurit
+bilden eller satt en hotspot, så att samma tillgång med olika utsnitt inte skriver över sig
+själv (förgranskningen av #218). Samma mallar och `bildkallor` används för båda källorna. AVIF
+hämtas med `auto=format` om bild-API:t ger det, och väntan på AVIF är gemensam för hela bygget
+(högst 40 s), så att flera bilder utan AVIF inte förlänger publiceringen var för sig. Cachen är en katalog som `actions/cache` sparar mellan körningarna av `publicera.yml`,
 inte en bucket i S3: bilderna är få, och utan träff hämtas de bara igen, så ingen ny
 infrastruktur eller rättighet behövs.
 Kundernas logotyper (`fakta.kunder[].logotyp`) beskärs inte: de hämtas hela med `w` och
