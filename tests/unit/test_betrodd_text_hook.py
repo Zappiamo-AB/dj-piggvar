@@ -318,6 +318,29 @@ def test_002_us6_s10_falten_och_flytten_pa_boarden_tillats(kommando: str) -> Non
     assert skript.skal_att_neka(_bash(kommando)) is None
 
 
+# --- Scenario 12: kortets status på boarden (T392, R48 punkt 2) ---------------------------
+# Hooken nekar fortfarande korten på boarden, och hänvisningen nämner underkommandot
+# `status <issue>`, som ger kortets id och värdet i fältet Status.
+
+STATUSKOMMANDOT = "scripts/betrodd_text.py status <issue>"
+
+
+@pytest.mark.scenario("002", "us6_s12")
+@pytest.mark.parametrize("kommando", NEKADE_PROJEKTKOMMANDON)
+def test_002_us6_s12_hanvisningen_vid_kort_namner_statuskommandot(kommando: str) -> None:
+    skalet = skript.skal_att_neka(_bash(kommando))
+
+    assert skalet is not None
+    assert STATUSKOMMANDOT in skalet
+
+
+@pytest.mark.scenario("002", "us6_s12")
+def test_002_us6_s12_statuskommandot_tillats() -> None:
+    kommandot = "uv run python scripts/betrodd_text.py status 12"
+
+    assert skript.skal_att_neka(_bash(kommandot)) is None
+
+
 # --- Skrivande `gh api`-anrop (T322, research R48 punkt 5) ----------------------------------
 # GitHubs svar på en skrivning har hela objektet med titel och text. Ett skrivande anrop mot
 # issues och PR:er tillåts bara med `--silent`, `--jq` eller `-q`. Ett anrop är skrivande med
