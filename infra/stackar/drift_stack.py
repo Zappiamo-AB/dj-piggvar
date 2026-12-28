@@ -3,7 +3,8 @@
 Budgeten skapas med scripts/skapa_budget.sh.
 
 OIDC-rollen får bara driftsätta via CDK:s bootstrap-roller, synka sajternas buckets och
-invalidera distributionerna i båda stegen (research R29, T151), och bara från main i repot.
+invalidera distributionerna i båda stegen (research R29, T151), läsa sajtstackarnas utdata för
+publiceringen (T116), och bara från main i repot.
 GitHub anger repot med organisationens och repots id-nummer (`Organisation@id/repo@id`), som
 inte går att återanvända om repot döps om eller tas bort. `github_oidc_repo` i cdk.json har
 det formatet.
@@ -11,6 +12,11 @@ det formatet.
 SES-identiteten gäller hela kontot i regionen och skapas därför här, en gång, och inte i
 ApiStack, som finns i både test och produktion (research R4, R6, T188). Easy DKIM signerar för
 domänen, och den egna MAIL FROM-domänen gör att domänens SPF-post inte behöver ändras.
+
+OIDC-rollen får också skicka publiceringens felmejl via identiteten, men bara från företagets
+adress i config/foretag.toml (US4-5, T116). Mottagarna begränsas inte, så att repo-variablerna
+`PUBLICERING_MOTTAGARE` och `PUBLICERING_MOTTAGARE_TEST` kan ändras utan driftsättning
+(ägarens beslut 2026-12-27).
 
 Larmen på SES-kontots rykte ligger här av samma skäl (research R51 punkt 5, T329). Trösklarna
 är de som AWS rekommenderar för larm, under nivåerna där AWS granskar eller pausar kontot.
@@ -25,6 +31,7 @@ from aws_cdk import aws_sns as sns
 from aws_cdk import aws_sns_subscriptions as prenumerationer
 from constructs import Construct
 
+from stackar.mejlutskick import foretagets_adress
 from stackar.site_stack import SiteStack
 from stackar.steg_installningar import DRIFTSATTNINGSROLL, LARMAMNE
 
@@ -88,6 +95,13 @@ class DriftStack(Stack):
                 resources=[self._distributionens_arn(sajt) for sajt in sajter],
             )
         )
+        self.driftsattningsroll.add_to_policy(
+            iam.PolicyStatement(
+                sid="SajtstackarnasUtdata",
+                actions=["cloudformation:DescribeStacks"],
+                resources=[self._stackens_arn(sajt) for sajt in sajter],
+            )
+        )
 
     def _larma_om_ses_ryktet(self) -> None:
         """Larm när andelen studsar eller klagomål når tröskeln (T329)."""
@@ -107,6 +121,12 @@ class DriftStack(Stack):
                 treat_missing_data=cloudwatch.TreatMissingData.NOT_BREACHING,
             )
             larm.add_alarm_action(cloudwatch_atgarder.SnsAction(self.larm))
+
+    def _stackens_arn(self, sajt: SiteStack) -> str:
+        """Publiceringen läser sajtstackens utdata med describe-stacks (T116, ägarens beslut)."""
+        return self.format_arn(
+            service="cloudformation", resource="stack", resource_name=f"{sajt.stack_name}/*"
+        )
 
     def _distributionens_arn(self, sajt: SiteStack) -> str:
         distribution_id = sajt.distribution.distribution_id
@@ -131,6 +151,27 @@ class SesIdentitet(Construct):
             mail_from_behavior_on_mx_failure=ses.MailFromBehaviorOnMxFailure.USE_DEFAULT_VALUE,
         )
         self._visa_dkim_poster()
+        self._ge_publiceringen_felmejlet(doman)
+
+    def _ge_publiceringen_felmejlet(self, doman: str) -> None:
+        """OIDC-rollen får skicka felmejlet från företagets adress (T116).
+
+        SES v2 med rått innehåll prövas mot `ses:SendRawEmail`, så satsen har båda åtgärderna
+        (T261). Konstruktionen läggs i DriftStack av app.py, och där finns rollen.
+        """
+        stack = Stack.of(self)
+        if not isinstance(stack, DriftStack):
+            raise TypeError("SesIdentitet ska ligga i DriftStack")
+        stack.driftsattningsroll.add_to_policy(
+            iam.PolicyStatement(
+                sid="Publiceringsfel",
+                actions=["ses:SendEmail", "ses:SendRawEmail"],
+                resources=[
+                    stack.format_arn(service="ses", resource="identity", resource_name=doman)
+                ],
+                conditions={"StringEquals": {"ses:FromAddress": foretagets_adress(doman)}},
+            )
+        )
 
     def _visa_dkim_poster(self) -> None:
         """Utdata direkt i stacken, så att namnen blir SesDkim1Namn och inte får ett suffix."""

@@ -5,6 +5,10 @@ SANITY_PROJEKT_ID med `--innehall sanity`) och företagsuppgifter, läser prisre
 gitloggen och IndexNow-nyckeln ur config/indexnow.toml, och kompilerar TypeScript.
 Företagsuppgifterna kan pekas om med miljövariabeln DJPIGGVAR_FORETAG (används av CI med
 testdata tills config/foretag.toml är ifylld).
+
+Vid ett fel i innehållet skrivs meddelandet, med dokumentets namn och fältets etikett, till
+build/innehallsfel.txt i arbetskatalogen, och kommandot avslutas med felkod. Publiceringen
+skickar meddelandet i felmejlet med scripts/publiceringsfel.py (T115, US4-5, FR-029).
 """
 
 import argparse
@@ -21,12 +25,14 @@ from djpiggvar.foretaget import las_foretagsuppgifter
 from djpiggvar.forfragningar import FALTREGLER
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
 from djpiggvar.ingangar.sokvagar import BAS_URL, projektrot
-from djpiggvar.innehall import InnehallsKalla, SanityKalla, las_ogonblicksbild
+from djpiggvar.innehall import FelIInnehall, InnehallsKalla, SanityKalla, las_ogonblicksbild
 from djpiggvar.prissattning import las_prisregler
 from djpiggvar.webbplats.tillampning.bygg import Kallor, bygg_sajt
 
 PRISREGLERNA = Path("config") / "prisregler.toml"
 INDEXNOW = Path("config") / "indexnow.toml"
+INNEHALLSFELET = Path("build") / "innehallsfel.txt"
+"""Relativt arbetskatalogen, som i publicera.yml är repots rot."""
 GILTIG_INDEXNOW_NYCKEL = re.compile(r"[A-Za-z0-9-]{8,128}")
 """Nyckelns form enligt IndexNow. Nyckeln blir också ett filnamn i dist/."""
 
@@ -138,12 +144,22 @@ def main() -> None:
     tolk.add_argument("--ut", type=Path, default=rot / "dist")
     argument = tolk.parse_args()
     foretag = Path(os.environ.get("DJPIGGVAR_FORETAG", rot / "config" / "foretag.toml"))
-    sidor = bygg_fran_kallan(
-        utkatalog=argument.ut,
-        innehall=_innehallskallan(argument.innehall, rot),
-        foretag_fil=foretag,
-    )
+    try:
+        sidor = bygg_fran_kallan(
+            utkatalog=argument.ut,
+            innehall=_innehallskallan(argument.innehall, rot),
+            foretag_fil=foretag,
+        )
+    except FelIInnehall as fel:
+        _spara_innehallsfelet(fel)
+        raise SystemExit(f"Fel i innehållet: {fel}") from fel
     print(f"Byggde {len(sidor)} sidor till {argument.ut}")
+
+
+def _spara_innehallsfelet(fel: FelIInnehall) -> None:
+    """Meddelandet till felmejlet i publiceringen (T115)."""
+    INNEHALLSFELET.parent.mkdir(parents=True, exist_ok=True)
+    INNEHALLSFELET.write_text(f"{fel}\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

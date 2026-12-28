@@ -9,6 +9,7 @@ version av schema.org (research R54 punkt 6).
 import hashlib
 import html
 import json
+import os
 import re
 from collections.abc import Callable, Iterator
 from datetime import date
@@ -17,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from sajtkatalog import las_foretaget
 
 from djpiggvar.gemensamt.adaptrar.mallar import datum
 
@@ -91,16 +93,19 @@ KRAVDA_EGENSKAPER = {
 """Egenskaper som Google kräver eller rekommenderar per typ, och de som research R12 och T095
 anger för verksamheten (research R12 punkt 3)."""
 
+FORETAGET = las_foretaget(os.environ)
+ADRESSEN = FORETAGET["postadress"]
 FORETAGSUPPGIFTER = [
-    pytest.param(("legalName",), "Exempelbolaget AB", id="legalName"),
-    pytest.param(("vatID",), "SE556677889901", id="vatID"),
-    pytest.param(("taxID",), "556677-8899", id="taxID"),
-    pytest.param(("email",), "djpiggvar@exempel.se", id="email"),
-    pytest.param(("address", "streetAddress"), "Exempelgatan 1", id="streetAddress"),
-    pytest.param(("address", "postalCode"), "582 22", id="postalCode"),
-    pytest.param(("address", "addressLocality"), "Linköping", id="addressLocality"),
+    pytest.param(("legalName",), FORETAGET["bolagsnamn"], id="legalName"),
+    pytest.param(("vatID",), FORETAGET["momsregistreringsnummer"], id="vatID"),
+    pytest.param(("taxID",), FORETAGET["organisationsnummer"], id="taxID"),
+    pytest.param(("email",), FORETAGET["epost"], id="email"),
+    pytest.param(("address", "streetAddress"), ADRESSEN["gata"], id="streetAddress"),
+    pytest.param(("address", "postalCode"), ADRESSEN["postnummer"], id="postalCode"),
+    pytest.param(("address", "addressLocality"), ADRESSEN["ort"], id="addressLocality"),
 ]
-"""Verksamhetens uppgifter ur tests/data/foretag.toml (research R12, FR-044)."""
+"""Verksamhetens uppgifter ur filen som sajten byggdes med, `tests/data/foretag.toml` eller
+`config/foretag.toml` (`sajtkatalog.py`, research R12, FR-044)."""
 
 PRISER_PA_PRIS_OCH_BOKA = [4000, 1000, 1250, 625]
 """Grundpaketet 4 000 kr, en extra timme 1 000 kr, toppar 1 250 kr och baslåda 625 kr,

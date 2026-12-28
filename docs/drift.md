@@ -515,7 +515,28 @@ Kontaktsidan visar den.
 - [ ] Driftsätt schemat till testprojektet (`npx sanity schema deploy` i `cms/` med
       `SANITY_STUDIO_PROJEKT_ID=7r3tatui`, kräver `npx sanity login`). Testerna behöver det inte,
       eftersom Sanity inte kräver ett schema för att lagra dokument.
-- [ ] Webhooken mot `publicera.yml` med miljön `test` (PR C).
+- [x] Repo-variablerna som `publicera.yml` läser (T114, T115, Settings → Secrets and variables →
+      Actions → Variables): `SANITY_PROJEKT_ID_TEST` = `7r3tatui`, `SANITY_PROJEKT_ID_PRODUKTION`
+      (efter T104; så länge den saknas hoppar produktionen och nattkörningen över sig med ett
+      meddelande), `PUBLICERING_MOTTAGARE` (felmejlets mottagare, åtskilda med kommatecken) och
+      `PUBLICERING_MOTTAGARE_TEST` = `success@simulator.amazonses.com`. Satta 2026-12-27 utom
+      `SANITY_PROJEKT_ID_PRODUKTION`, och `PUBLICERING_MOTTAGARE` = `djpiggvar@zappiamo.se` (R19).
+- [x] Webhooken mot `publicera.yml` med miljön `test` (T154, T159, research R19 punkt 2).
+      Krävs för att T159 ska kunna bli grön efter merge av PR C:
+      1. GitHub → Settings → Developer settings → Fine-grained tokens → *Generate new token*:
+         namn `sanity-webhook-test`, ägare Zappiamo-AB, bara repot `dj-piggvar`, behörigheten
+         *Actions: Read and write* och inget annat, giltig i ett år. Spara den i 1Password.
+      2. sanity.io/manage → `djpiggvar-test` → API → Webhooks → *Create webhook*:
+         - URL `https://api.github.com/repos/Zappiamo-AB/dj-piggvar/actions/workflows/publicera.yml/dispatches`
+         - Dataset `production`, Trigger on *Create*, *Update* och *Delete*, ingen filter,
+           *Drafts* och *Versions* avstängda, så att bara publicerade ändringar startar den
+         - Projection `{"ref": "main", "inputs": {"miljo": "test"}}`
+         - HTTP method `POST`, API version den senaste
+         - HTTP headers `Authorization: Bearer <tokenen>`, `Accept: application/vnd.github+json`
+           och `X-GitHub-Api-Version: 2022-11-28`
+      3. Publicera en ändring i `https://djpiggvar-test.sanity.studio` och kontrollera att
+         webhookens logg visar svaret 204 och att en körning av *Publicering* med `test` startar.
+         Tokenen förnyas en gång per år (R19).
 - [ ] Produktionsprojektet `djpiggvar` (T104).
 
 Testinnehållet laddas upp med `SANITY_PROJEKT_ID=7r3tatui SANITY_TEST_TOKEN=... uv run python
@@ -567,3 +588,6 @@ scripts/ladda_testinnehall.py`. Gamla testdokument tas bort med
 | 2026-12-22 | Prenumerationen på `djpiggvar-larm` | Claude och Jonas | T271. Skapad för hand med `Subscribe`, bekräftad i Google-gruppens moderering. Provmeddelandet kom fram direkt, se §4 och §7 |
 | 2026-12-25 | Google-gruppen *Ekonomi* | Jonas | T141. `ekonomi@zappiamo.se` via domänaliaset, testmejl framme. Alias `faktura@zappiamo.se` gick inte, se §8 |
 | 2026-12-25 | Search Console och Bing Webmaster Tools | Jonas | T100. Domänegenskapen `zappiamo.se` fanns redan, webbplatskartan inskickad, Bing importerad från Search Console, se §9 |
+| 2026-12-27 | Boundaryn `djpiggvar-cdk-grans` version v3 | Claude | T116, ägarens ja. `cloudformation:DescribeStacks` tillagd ur `infra/policyer/grans.json`, så att publiceringen kan läsa sajtstackarnas utdata. Exekveringspolicyn oförändrad, ingen ny bootstrap |
+| 2026-12-27 | Repo-variablerna för publiceringen | Claude | T114, T115, ägarens ja. `SANITY_PROJEKT_ID_TEST`, `PUBLICERING_MOTTAGARE_TEST` och `PUBLICERING_MOTTAGARE` med `gh variable set` |
+| 2026-12-27 | Webhooken *Publicera testmiljön* i `djpiggvar-test` | Jonas | T154, T159. Finkornig token `sanity-webhook-test` med bara *Actions: Read and write*, i 1Password. Svaret 204 prövas efter merge av #216 |

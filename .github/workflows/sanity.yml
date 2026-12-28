@@ -1,6 +1,8 @@
 # Testerna mot testprojektet i Sanity (T160, research R31): integrationstesterna i
 # tests/sanity (T158) på PR:er som ändrar innehållskedjan, varje natt och manuellt. Testerna mot
-# testmiljön (T159) läggs till med publiceringen i PR C (ägarens beslut 2026-12-26).
+# testmiljön (T159) körs bara varje natt och manuellt, eftersom de publicerar i testprojektet och
+# väntar på publicera.yml på main. De läser körningarna via Actions API med GITHUB_TOKEN och
+# actions: read.
 #
 # Arbetsflödet är inte ett krav i grenskyddet, eftersom det har sökvägsfilter och hemligheter
 # (research R31 punkt 4). Ett fel syns i PR:en och i den nattliga körningen. Hemligheterna finns
@@ -45,8 +47,13 @@ jobs:
       github.triggering_actor != 'dj-piggvar-agent[bot]' &&
       github.event.pull_request.user.login != 'dj-piggvar-agent[bot]'
     runs-on: ubuntu-latest
-    timeout-minutes: 20  # yttre gräns om pytest hänger (T255)
+    # Yttre gräns om pytest hänger (T255). T159 har en egen gräns på 30 minuter.
+    timeout-minutes: 60
     environment: sanity-test
+    # actions: read för att T159 ska kunna läsa körningarna av publicera.yml.
+    permissions:
+      contents: read
+      actions: read
     env:
       SANITY_PROJEKT_ID: ${{ vars.SANITY_PROJEKT_ID }}
       SANITY_TEST_TOKEN: ${{ secrets.SANITY_TEST_TOKEN }}
@@ -77,7 +84,13 @@ jobs:
       # Fixturen laddar upp testinnehållet med scripts/ladda_testinnehall.py (T375) innan den
       # bygger sajten med --innehall sanity.
       - name: Integrationstester (T158)
-        run: uv run pytest tests/sanity
+        run: uv run pytest tests/sanity --ignore=tests/sanity/test_us4_testmiljo.py
+      # Publicerar i testprojektet, och webhooken startar publicera.yml med miljo=test (T154).
+      - name: Tester mot testmiljön (T159)
+        if: github.event_name != 'pull_request'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: uv run pytest tests/sanity/test_us4_testmiljo.py
 
   # Larmet har bara GITHUB_TOKEN och kör ingen kod från grenen. issues: write ges här och inte
   # i jobbet med tokenen till Sanity.

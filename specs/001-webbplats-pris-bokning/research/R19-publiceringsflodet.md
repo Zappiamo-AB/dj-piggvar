@@ -15,6 +15,10 @@ Del av [research för 001-webbplats-pris-bokning](../research.md).
 4. GitHub Actions `concurrency: publicera` utan `cancel-in-progress`: en körning åt gången, och
    bara den senaste väntande körningen behålls. Den hämtar det senaste innehållet, så ingen
    publicering försvinner (kantfallet "många publiceringar i snabb följd").
+   *Ändring 2026-12-27 (förgranskningen av #216, ägarens beslut):* en grupp per miljö,
+   `publicera-test` och `publicera-produktion`. Med en gemensam grupp kunde testprojektets
+   webhooks ersätta en väntande publicering i produktionen, som då syntes först efter
+   nattkörningen.
 5. Om en kontroll fallerar driftsätts inget och föregående version ligger kvar. Arbetsflödet
    skickar ett mejl via SES till adresserna i GitHub-variabeln `PUBLICERING_MOTTAGARE` (som
    standard djpiggvar@zappiamo.se), med vilken sida och vilket fält som är fel, på svenska.
