@@ -9,6 +9,7 @@ GitHub, inte på commitens författare, som går att förfalska.
     uv run python scripts/betrodd_text.py pr 12      # PR:en med commits, kommentarer, granskningar
     python3 scripts/betrodd_text.py granskas 12      # 0 när all text är betrodd, annars 3 och skäl
     uv run python scripts/betrodd_text.py kort 12    # id:t för issuens kort på projektboarden
+    uv run python scripts/betrodd_text.py status 12  # kortets id och fältet Status på boarden
     python3 scripts/betrodd_text.py hook             # PreToolUse-hook, anropet som JSON på stdin
 
 Listan läses bredvid skriptet (`LISTAN`), så jobbet `granska` får listan från `main` när det
@@ -280,11 +281,6 @@ def _gh(*argument: str) -> str:
     return subprocess.run(("gh", *argument), check=True, capture_output=True, text=True).stdout
 
 
-def _ett_svar(sokvag: str) -> dict[str, Any]:
-    svaret: dict[str, Any] = json.loads(_gh("api", f"{REPOT}/{sokvag}"))
-    return svaret
-
-
 def _alla_sidor(sokvag: str) -> list[dict[str, Any]]:
     """Alla sidor från `gh api --paginate --slurp`, ihopslagna till en lista."""
     sidorna = json.loads(_gh("api", "--paginate", "--slurp", f"{REPOT}/{sokvag}"))
@@ -293,14 +289,14 @@ def _alla_sidor(sokvag: str) -> list[dict[str, Any]]:
 
 def hamta_issue(nummer: int) -> IssueSvaren:
     return IssueSvaren(
-        issue=_ett_svar(f"issues/{nummer}"),
+        issue=json.loads(_gh("api", f"{REPOT}/issues/{nummer}")),
         kommentarer=_alla_sidor(f"issues/{nummer}/comments"),
     )
 
 
 def hamta_pr(nummer: int) -> PrSvaren:
     return PrSvaren(
-        pr=_ett_svar(f"pulls/{nummer}"),
+        pr=json.loads(_gh("api", f"{REPOT}/pulls/{nummer}")),
         kommentarer=_alla_sidor(f"issues/{nummer}/comments"),
         granskningar=_alla_sidor(f"pulls/{nummer}/reviews"),
         radkommentarer=_alla_sidor(f"pulls/{nummer}/comments"),
@@ -311,22 +307,40 @@ def hamta_pr(nummer: int) -> PrSvaren:
 # --- Kortet på boarden (R48 punkt 2, *Kortets id på boarden*) ------------------------
 
 
-def _ar_issuens_kort(kortet: dict[str, Any], issue: int) -> bool:
-    innehallet = kortet.get("content") or {}
-    return (
-        innehallet.get("type") == "Issue"
-        and innehallet.get("number") == issue
-        and innehallet.get("repository") == REPOTS_NAMN
-    )
+# Svaret är det som `gh project item-list --format json` ger. Funktionerna nedan läser bara
+# kortets id och fältet Status, aldrig titeln eller texten, och ger `ValueError` när issuen
+# inte har något kort på boarden.
+
+
+# Issuens kort: kortet vars innehåll är issuen i det här repot.
+def _issuens_kort(svaret: dict[str, Any], issue: int) -> dict[str, Any]:
+    issuen = ("Issue", issue, REPOTS_NAMN)
+    korten: list[dict[str, Any]] = svaret.get("items", [])
+    for kortet in korten:
+        innehallet = kortet.get("content") or {}
+        typ_nummer_repo = (
+            innehallet.get("type"),
+            innehallet.get("number"),
+            innehallet.get("repository"),
+        )
+        if typ_nummer_repo == issuen:
+            return kortet
+    raise ValueError(f"Issue #{issue} har inget kort på projektboarden.")
 
 
 def kortets_id(svaret: dict[str, Any], issue: int) -> str:
-    """Id:t för issuens kort i svaret från `gh project item-list --format json`, och ingen
-    text ur kortet. `ValueError` när issuen inte har något kort."""
-    for kortet in svaret.get("items", []):
-        if _ar_issuens_kort(kortet, issue):
-            return str(kortet["id"])
-    raise ValueError(f"Issue #{issue} har inget kort på projektboarden.")
+    return str(_issuens_kort(svaret, issue)["id"])
+
+
+# Kortets id och värdet i fältet Status (T392). `gh` skriver fältet som nyckeln `status`, som
+# saknas när kortet inte har någon status.
+def kortets_status(svaret: dict[str, Any], issue: int) -> str:
+    kortet = _issuens_kort(svaret, issue)
+    return f"{kortet['id']} Status: {kortet.get('status', 'saknas')}"
+
+
+# Underkommandona som läser issuens kort på boarden, och funktionen som ger raden de skriver.
+LAS_KORTET = {"kort": kortets_id, "status": kortets_status}
 
 
 def hamta_boarden() -> dict[str, Any]:
@@ -343,7 +357,8 @@ HANVISNINGEN = (
     "eller `uv run python scripts/betrodd_text.py pr <nummer>`, som utelämnar text från andra "
     "än ägaren och projektets botar. `gh pr view` och `gh issue view` med `--json` och fält "
     "som inte är text, till exempel `number,state,headRefName`, går också. Kortets id på "
-    "projektboarden ger `uv run python scripts/betrodd_text.py kort <issue>`."
+    "projektboarden ger `uv run python scripts/betrodd_text.py kort <issue>`, och kortets id "
+    "och status `uv run python scripts/betrodd_text.py status <issue>`."
 )
 SKALET_VID_SKRIVNING = (
     "GitHubs svar på ett skrivande `gh api`-anrop mot en issue eller PR har hela objektet, med "
@@ -968,9 +983,10 @@ def _kor_granskas(nummer: int) -> int:
     return OBETRODD
 
 
-def _kor_kort(issue: int) -> int:
+# Skriver raden som underkommandot ger för issuens kort, eller felet när kortet saknas.
+def _kor_boarden(kommandot: str, issue: int) -> int:
     try:
-        print(kortets_id(hamta_boarden(), issue))
+        print(LAS_KORTET[kommandot](hamta_boarden(), issue))
     except ValueError as felet:
         print(felet, file=sys.stderr)
         return 1
@@ -985,6 +1001,7 @@ def tolken() -> argparse.ArgumentParser:
         ("pr", "PR:en med commits, kommentarer och granskningar"),
         ("granskas", "0 när all text i PR:en är betrodd, annars 3 och skälet"),
         ("kort", "id:t för issuens kort på projektboarden"),
+        ("status", "id:t och fältet Status för issuens kort på projektboarden"),
     ):
         kommandon.add_parser(namn, help=hjalp).add_argument("nummer", type=int)
     kommandon.add_parser("hook", help="PreToolUse-hook, anropet som JSON på standard in")
@@ -995,12 +1012,9 @@ def main(argv: list[str] | None = None) -> int:
     args = tolken().parse_args(argv)
     if args.kommandot == "hook":
         return _kor_hook()
-    kor = {
-        "issue": _kor_issue,
-        "pr": _kor_pr,
-        "granskas": _kor_granskas,
-        "kort": _kor_kort,
-    }[args.kommandot]
+    if args.kommandot in LAS_KORTET:
+        return _kor_boarden(args.kommandot, args.nummer)
+    kor = {"issue": _kor_issue, "pr": _kor_pr, "granskas": _kor_granskas}[args.kommandot]
     return kor(args.nummer)
 
 
