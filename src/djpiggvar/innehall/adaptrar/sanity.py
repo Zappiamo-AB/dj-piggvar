@@ -11,9 +11,14 @@ Det som skiljer Sanitys form från ögonblicksbildens:
 - `_id` är sidans id, och `_updatedAt` blir `uppdaterad`, datumet i Sverige.
 - Rik text är block (Portable Text), som blir HTML. Sektionernas text blir ett stycke med hela
   textens HTML, som de andra rika texterna.
-- En slug är `{current}`, en referens `{_ref}` och en bild `{asset: {_ref}, alt}`. Bildens
-  `fil` är tills vidare tillgångens id, eftersom bilderna från Sanity kommer med T111.
+- En slug är `{current}`, en referens `{_ref}` och en bild `{asset: {_ref}, crop, hotspot, alt}`.
+  Bildens `fil` är bildens namn i `dist/bilder/`, tillgångens id och formatet som sidan visar
+  bilden i, till exempel `<id>-16x9` (T111, `bilder.py`).
 - Poster i listor har `_key`, som inte hör till innehållet.
+
+`hamta_innehallet` hämtar allt publicerat innehåll på en gång, i ögonblicksbildens form, och
+bilderna i det. Bygget sparar innehållet i `build/innehall/` och bygger sajten från det, så att
+sajttesterna jämför med samma innehåll som bygget använde (T383 (a)).
 """
 
 import json
@@ -25,6 +30,7 @@ from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from djpiggvar.innehall.adaptrar.bilder import Bildformat, Sanitybild, sanitybild
 from djpiggvar.innehall.adaptrar.dokumentkalla import Dokument, Dokumentkalla
 from djpiggvar.innehall.adaptrar.portabel_text import som_html
 
@@ -33,6 +39,12 @@ DATASET = "production"
 UTKAST = "drafts."
 TIDSGRANS_SEKUNDER = 30
 SVERIGE = ZoneInfo("Europe/Stockholm")
+SEXTON_NIO: Bildformat = (16, 9)
+FYRA_TRE: Bildformat = (4, 3)
+LISTOR = ("sida", "eventtyp", "omrade", "fraga", "dj", "tillval_text")
+"""Dokumenttyperna med flera dokument, en lista per typ i ögonblicksbilden."""
+ENSKILDA = ("installningar", "bokningsvillkor", "fakta")
+"""Dokumenttyperna med ett dokument, som har typens namn som id."""
 
 Omvandling = Callable[[Any], Any]
 
@@ -62,11 +74,11 @@ def _sektionens_stycken(sektion: dict[str, Any]) -> list[dict[str, str]]:
     return [{"sv": som_html(block)}] if block else []
 
 
-def _bild(bild: dict[str, Any]) -> dict[str, Any] | None:
-    """Bilden med tillgångens id som `fil`. En bild utan tillgång är ingen bild."""
+def _bild(bild: dict[str, Any], bildformat: Bildformat = SEXTON_NIO) -> dict[str, Any] | None:
+    """Bilden med bildens namn i formatet som `fil`. En bild utan tillgång är ingen bild."""
     if "asset" not in bild:
         return None
-    return {"fil": bild["asset"]["_ref"], "alt": bild.get("alt")}
+    return {"fil": sanitybild(bild, bildformat).namn, "alt": bild.get("alt")}
 
 
 def _referenser(referenser: list[dict[str, str]]) -> list[str]:
@@ -90,7 +102,18 @@ def _utan_systemfalt(dokument: dict[str, Any]) -> dict[str, Any]:
     return {falt: varde for falt, varde in dokument.items() if not falt.startswith("_")}
 
 
-SIDANS_FALT: Mapping[str, Omvandling] = {"bild": _bild, "sektioner": _sektioner}
+BILDFALTEN: Mapping[str, Mapping[str, Bildformat]] = {
+    "sida": {"bild": SEXTON_NIO},
+    "eventtyp": {"bild": SEXTON_NIO},
+    "omrade": {"bild": SEXTON_NIO},
+    "dj": {"foto": FYRA_TRE},
+    "tillval_text": {"foto": SEXTON_NIO},
+}
+"""Bildfälten per dokumenttyp och formatet som sidan visar bilden i: bakgrundsbilden
+(`templates/delar/hero.html.j2`) och utrustningens foton (`utrustning.html.j2`) i 16:9, och
+DJ:ns foto (`dj_foto.html.j2`) i 4:3. Kundernas logotyper i fakta visas i 16:9 (`fakta.html.j2`)."""
+
+SIDANS_FALT: Mapping[str, Omvandling] = {"sektioner": _sektioner}
 
 OMVANDLINGAR: Mapping[str, Mapping[str, Omvandling]] = {
     "sida": SIDANS_FALT,
@@ -99,17 +122,24 @@ OMVANDLINGAR: Mapping[str, Mapping[str, Omvandling]] = {
     "fraga": {"svar": _rik_text, "omraden": _referenser},
     "dj": {
         "slug": _slug,
-        "foto": _bild,
         "presentation": _rik_text,
         "eventtyper": _referenser,
         "sociala_lankar": _utan_nycklar,
     },
-    "tillval_text": {"foto": _bild},
+    "tillval_text": {},
     "installningar": {"sociala_lankar": _utan_nycklar},
     "bokningsvillkor": {"text": _rik_text},
     "fakta": {"kunder": _kunder},
 }
-"""Fälten som har en annan form i Sanity, per dokumenttyp, och hur de görs om."""
+"""Fälten utom bilderna som har en annan form i Sanity, per dokumenttyp, och hur de görs om."""
+
+
+def _bilderna_som_filer(typ: str, data: dict[str, Any]) -> dict[str, Any]:
+    """Bildfälten i dokumentet med bildens namn i sidans format som `fil`."""
+    falten = BILDFALTEN.get(typ, {})
+    return {
+        falt: _bild(data[falt], bildformat) for falt, bildformat in falten.items() if falt in data
+    }
 
 
 def som_ogonblicksbild(typ: str, dokument: dict[str, Any]) -> Dokument:
@@ -118,11 +148,45 @@ def som_ogonblicksbild(typ: str, dokument: dict[str, Any]) -> Dokument:
     for falt, omvandling in OMVANDLINGAR[typ].items():
         if falt in data:
             data[falt] = omvandling(data[falt])
-    return {**data, "id": dokument["_id"], "uppdaterad": _datum_i_sverige(dokument["_updatedAt"])}
+    datum = _datum_i_sverige(dokument["_updatedAt"])
+    return {**data, **_bilderna_som_filer(typ, data), "id": dokument["_id"], "uppdaterad": datum}
+
+
+def sanitybilder(typ: str, dokument: dict[str, Any]) -> list[Sanitybild]:
+    """Bilderna i Sanity-dokumentet, i formatet som sidan visar dem i. En bild utan tillgång
+    är ingen bild."""
+    bildfalten = BILDFALTEN.get(typ, {})
+    falten = [(dokument.get(falt, {}), format_) for falt, format_ in bildfalten.items()]
+    logotyper = [(kund.get("logotyp", {}), SEXTON_NIO) for kund in dokument.get("kunder", [])]
+    return [sanitybild(bild, format_) for bild, format_ in falten + logotyper if "asset" in bild]
 
 
 def _ar_publicerat(dokument: dict[str, Any]) -> bool:
     return not str(dokument["_id"]).startswith(UTKAST)
+
+
+@dataclass(frozen=True)
+class HamtatInnehall:
+    """Innehållet som bygget hämtade: dokumenten i ögonblicksbildens form, en lista per typ i
+    `LISTOR` och ett dokument per typ i `ENSKILDA` som finns, och bilderna i dem."""
+
+    dokument: Mapping[str, list[Dokument] | Dokument]
+    bilder: tuple[Sanitybild, ...]
+
+
+def _hamtat_innehall(publicerade: Mapping[str, list[dict[str, Any]]]) -> HamtatInnehall:
+    """Sanity-dokumenten per typ som hämtat innehåll. En enskild typ utan dokument utelämnas,
+    som i ögonblicksbilden."""
+    som_listor = {
+        typ: [som_ogonblicksbild(typ, d) for d in dokumenten]
+        for typ, dokumenten in publicerade.items()
+    }
+    dokument: dict[str, list[Dokument] | Dokument] = {typ: som_listor[typ] for typ in LISTOR}
+    dokument |= {typ: som_listor[typ][0] for typ in ENSKILDA if som_listor[typ]}
+    bilder = (
+        bild for typ, lista in publicerade.items() for d in lista for bild in sanitybilder(typ, d)
+    )
+    return HamtatInnehall(dokument=dokument, bilder=tuple(bilder))
 
 
 @dataclass(frozen=True)
@@ -140,15 +204,28 @@ class SanityKalla(Dokumentkalla):
         with urllib.request.urlopen(adress, timeout=TIDSGRANS_SEKUNDER) as svar:
             return json.loads(svar.read())["result"]
 
-    def _hamta(self, typ: str, villkor: str = "") -> list[Dokument]:
-        """De publicerade dokumenten av typen i ögonblicksbildens form."""
+    def _publicerade(self, typ: str, villkor: str = "") -> list[dict[str, Any]]:
+        """De publicerade dokumenten av typen i Sanitys form."""
         resultat = self._fraga(f'*[_type == "{typ}"{villkor}]')
-        return [som_ogonblicksbild(typ, d) for d in resultat if _ar_publicerat(d)]
+        return [d for d in resultat if _ar_publicerat(d)]
+
+    def _publicerat_enskilt(self, typ: str) -> list[dict[str, Any]]:
+        """Det enskilda dokumentet, som har typens namn som id, i en lista som är tom när det
+        saknas (contracts/innehallsmodell.md)."""
+        dokumenten = self._publicerade(typ, f' && _id == "{typ}"')
+        return [d for d in dokumenten if d["_id"] == typ][:1]
+
+    def hamta_innehallet(self) -> HamtatInnehall:
+        """Allt publicerat innehåll i ögonblicksbildens form och bilderna i det (T111, T383)."""
+        publicerade = {typ: self._publicerade(typ) for typ in LISTOR}
+        publicerade |= {typ: self._publicerat_enskilt(typ) for typ in ENSKILDA}
+        return _hamtat_innehall(publicerade)
 
     def _dokumenten(self, typ: str) -> list[Dokument]:
-        return self._hamta(typ)
+        """De publicerade dokumenten av typen i ögonblicksbildens form."""
+        return [som_ogonblicksbild(typ, d) for d in self._publicerade(typ)]
 
     def _enskilt(self, typ: str) -> Dokument | None:
         """Det enskilda dokumentet har typens namn som id (contracts/innehallsmodell.md)."""
-        dokumenten = self._hamta(typ, f' && _id == "{typ}"')
-        return next((d for d in dokumenten if d["id"] == typ), None)
+        dokumenten = self._publicerat_enskilt(typ)
+        return som_ogonblicksbild(typ, dokumenten[0]) if dokumenten else None

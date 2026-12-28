@@ -67,7 +67,7 @@ def bygg_sajt(kallor: Kallor, utkatalog: Path) -> list[Path]:
     IndexNow-nyckeln till `utkatalog` och returnerar de skrivna sidorna."""
     utkatalog.mkdir(parents=True, exist_ok=True)
     _kopiera_tillgangar(kallor, utkatalog)
-    miljo = _sidmiljo(kallor)
+    miljo = _sidmiljo(kallor, utkatalog / "bilder")
     villkor = kallor.innehall.bokningsvillkor()
     _skriv_villkorsdatum(villkor, utkatalog)
     sidkallor = Sidkallor(
@@ -80,12 +80,14 @@ def bygg_sajt(kallor: Kallor, utkatalog: Path) -> list[Path]:
     return [*filer, _rendera(_sidan_finns_inte(kallor, miljo), utkatalog / "404.html")]
 
 
-def _sidmiljo(kallor: Kallor) -> Environment:
+def _sidmiljo(kallor: Kallor, bildkatalog: Path) -> Environment:
+    """Mallarnas miljö. `bildkallor` letar efter varianterna i `bildkatalog`, dit de statiska
+    bilderna kopieras och där bilderna från CMS:et redan ligger (T111)."""
     miljo = skapa_sidmiljo(
         Sidunderlag(kallor.mallar, kallor.sprak, kallor.foretag, kallor.bas_url, kallor.faltregler)
     )
     miljo.globals["bildkallor"] = lambda fil, bildformat=(16, 9): bildkallor(
-        kallor.statiskt / "bilder", fil, bildformat
+        bildkatalog, fil, bildformat
     )
     miljo.filters["rik_text"] = som_html
     return miljo

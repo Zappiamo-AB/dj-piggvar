@@ -2,9 +2,14 @@
 
 Varje dokumenttyp har en fil, `<typ>.json`. Filerna har redan den form som `Dokumentkalla`
 gör om till värdeobjekt, så källan behöver bara läsa dem.
+
+`spara_ogonblicksbild` skriver dokument i samma form till en katalog. Bygget från Sanity sparar
+så det innehåll det hämtade i `build/innehall/` (T383 (a)).
 """
 
 import json
+import shutil
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -31,3 +36,14 @@ class Ogonblicksbild(Dokumentkalla):
 
 def las_ogonblicksbild(katalog: Path) -> Ogonblicksbild:
     return Ogonblicksbild(katalog)
+
+
+def spara_ogonblicksbild(katalog: Path, dokument: Mapping[str, Any]) -> None:
+    """Skriver dokumenten, `<typ>.json` per typ, till katalogen. Det som fanns i katalogen tas
+    bort först, så att ingen typ från ett tidigare bygge blir kvar."""
+    if katalog.exists():
+        shutil.rmtree(katalog)
+    katalog.mkdir(parents=True)
+    for typ, innehall in dokument.items():
+        text = json.dumps(innehall, ensure_ascii=False, indent=2)
+        (katalog / f"{typ}.json").write_text(text + "\n", encoding="utf-8")

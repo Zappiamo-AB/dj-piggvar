@@ -540,8 +540,17 @@ Kontaktsidan visar den.
 - [ ] Produktionsprojektet `djpiggvar` (T104).
 
 Testinnehållet laddas upp med `SANITY_PROJEKT_ID=7r3tatui SANITY_TEST_TOKEN=... uv run python
-scripts/ladda_testinnehall.py`. Gamla testdokument tas bort med
+scripts/ladda_testinnehall.py`. Skriptet laddar också upp bilderna, den bredaste JPEG-varianten
+i `static/bilder` (T383). Gamla testdokument tas bort med
 `uv run python tests/sanity/klient.py stada`.
+
+Bygget från Sanity (`--innehall sanity`) sparar innehållet det hämtade i `build/innehall/`, som
+sajttesterna jämför med, och hämtar bilderna från Sanitys bild-API till `dist/bilder/` (T111,
+T383, research R20). Bilderna sparas i bildcachen `build/bildcachen/`, som `actions/cache` i
+`publicera.yml` sparar mellan körningarna med en nyckel per miljö. En tom cache gör bara att
+bilderna hämtas igen. Raderna `::warning::` i byggsteget säger att en bild är smalare än 1 200 px
+eller att Sanity inte gav AVIF inom väntetiden; bygget fortsätter då utan de varianterna, och
+nästa körning försöker igen.
 
 ## Logg
 
