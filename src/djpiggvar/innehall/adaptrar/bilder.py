@@ -258,14 +258,15 @@ def _hamta_variant(variant: Variant, platsen: Platsen) -> None:
 
 
 def _forsok_avif(variant: Variant, platsen: Platsen) -> bool:
-    """AVIF ur cachen eller från bild-API:t. Falskt när svaret inte är AVIF än."""
+    """Sant när AVIF finns i cachen, efter en fråga till bild-API:t om den saknades. Ett svar
+    som inte är AVIF än sparas inte."""
     fil = platsen.i_cachen(variant)
-    if not fil.is_file():
-        innehall, innehallstyp = _ladda_ner(platsen.adress(variant), ACCEPT_AVIF)
-        if innehallstyp != "image/avif":
-            return False
-        _spara_i_cachen(fil, innehall)
-    shutil.copyfile(fil, platsen.katalog / variant.filnamn)
+    if fil.is_file():
+        return True
+    innehall, innehallstyp = _ladda_ner(platsen.adress(variant), ACCEPT_AVIF)
+    if innehallstyp != "image/avif":
+        return False
+    _spara_i_cachen(fil, innehall)
     return True
 
 
@@ -276,7 +277,9 @@ def _saknade_avif(varianter: list[Variant], platsen: Platsen) -> list[Variant]:
 def _hamta_avif(bilder: list[Sanitybild], platsen: Platsen) -> None:
     """AVIF för alla bilder i varje bredd. Alla bilder frågas först, och de varianter som
     Sanity inte har gett AVIF för än frågas igen tills den gemensamma väntetiden är slut. Sedan
-    byggs bilderna utan AVIF i de bredderna, med en varning per bild."""
+    läggs AVIF i katalogen för de bilder som har AVIF i alla bredder. En bild som saknar AVIF i
+    någon bredd byggs utan AVIF, med en varning, och de bredder som blev klara ligger kvar i
+    cachen till nästa bygge."""
     alla = [Variant(bild, bredd, AVIF) for bild in bilder for bredd in bild.bredder()]
     saknas = _saknade_avif(alla, platsen)
     sista_forsoket = time.monotonic() + AVIF_VANTAN_SEKUNDER
@@ -284,15 +287,27 @@ def _hamta_avif(bilder: list[Sanitybild], platsen: Platsen) -> None:
         time.sleep(MELLAN_FORSOKEN_SEKUNDER)
         saknas = _saknade_avif(saknas, platsen)
     _varna_om_saknad_avif(saknas)
+    _kopiera_hela_avif(alla, saknas, platsen)
+
+
+def _kopiera_hela_avif(alla: list[Variant], saknas: list[Variant], platsen: Platsen) -> None:
+    """Kopierar AVIF ur cachen för bilderna där ingen bredd saknas."""
+    ofullstandiga = {variant.bild for variant in saknas}
+    for variant in alla:
+        if variant.bild not in ofullstandiga:
+            shutil.copyfile(platsen.i_cachen(variant), platsen.katalog / variant.filnamn)
 
 
 def _varna_om_saknad_avif(saknas: list[Variant]) -> None:
-    """En varning per bild med bredderna som saknar AVIF."""
+    """En varning per bild med bredderna som saknar AVIF. Bilden byggs utan AVIF."""
     bredder: dict[str, list[str]] = {}
     for variant in saknas:
         bredder.setdefault(variant.bild.namn, []).append(str(variant.bredd))
     for namn, lista in bredder.items():
-        print(f"{VARNING}Bilden {namn}: Sanity gav ingen AVIF i bredderna {', '.join(lista)} px.")
+        print(
+            f"{VARNING}Bilden {namn}: Sanity gav ingen AVIF i bredderna {', '.join(lista)} px, "
+            "så bilden byggs utan AVIF."
+        )
 
 
 def _varna_om_smal_bild(bild: Sanitybild) -> None:
