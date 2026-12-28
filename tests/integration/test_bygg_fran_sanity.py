@@ -258,14 +258,55 @@ def test_us4_s3_faktan_visar_logotypen_i_dess_egna_proportioner(arbetskatalog: P
     assert f'alt="{LOGOTYPENS_ALT["sv"]}"' in img
 
 
-def _filerna_som_namner_sanity(dist: Path) -> list[str]:
+ADRESS = re.compile(r"""(?:https?:)?//[^\s"'<>()\[\]\\]+""")
+"""En absolut adress, med eller utan protokoll (`https://…`, `//…`). Hakparenteser tas inte
+med, så att `//[` i skript och stilmallar inte tolkas som en IPv6-adress."""
+SANITY = "sanity.io"
+
+
+def _vardnamnen(text: str) -> set[str]:
+    """Värdnamnen i alla adresser i texten, med små bokstäver."""
+    vardar = (urllib.parse.urlsplit(adress).hostname for adress in ADRESS.findall(text))
+    return {vard for vard in vardar if vard}
+
+
+def _ar_sanity(vard: str) -> bool:
+    return vard == SANITY or vard.endswith(f".{SANITY}")
+
+
+def _pekar_pa_sanity(text: str) -> bool:
+    return any(_ar_sanity(vard) for vard in _vardnamnen(text))
+
+
+def _filerna_som_pekar_pa_sanity(dist: Path) -> list[str]:
     filerna = (fil for fil in dist.rglob("*") if fil.is_file())
-    return [str(fil.relative_to(dist)) for fil in filerna if b"sanity.io" in fil.read_bytes()]
+    return [
+        str(fil.relative_to(dist))
+        for fil in filerna
+        if _pekar_pa_sanity(fil.read_bytes().decode("utf-8", errors="ignore"))
+    ]
+
+
+@pytest.mark.parametrize(
+    ("text", "pekar_pa_sanity"),
+    [
+        ('<img src="https://cdn.sanity.io/images/abc/production/a-1x1.jpg">', True),
+        ('<link href="//cdn.sanity.io/x.css">', True),
+        ("https://SANITY.IO/", True),
+        ('<img src="https://cdn.sanity.io.example.com/a.jpg">', False),
+        ('<a href="https://example.com/?u=cdn.sanity.io">', False),
+        ('<img src="/bilder/a-640.jpg">', False),
+    ],
+    ids=["cdn", "utan_protokoll", "versaler", "annan_doman", "i_fragan", "lokal"],
+)
+def test_adresser_till_sanity_kanns_igen_pa_vardnamnet(text: str, pekar_pa_sanity: bool) -> None:
+    """Hjälparen i FR-040-testet tittar på adressernas värdnamn, inte på texten var som helst."""
+    assert _pekar_pa_sanity(text) is pekar_pa_sanity
 
 
 def test_fr_040_ingen_fil_i_dist_pekar_pa_sanity(arbetskatalog: Path) -> None:
     """Besökarens webbläsare kontaktar aldrig `cdn.sanity.io` (research R20)."""
-    assert _filerna_som_namner_sanity(arbetskatalog / "dist") == []
+    assert _filerna_som_pekar_pa_sanity(arbetskatalog / "dist") == []
 
 
 @pytest.mark.scenario("001", "us4_s3")
