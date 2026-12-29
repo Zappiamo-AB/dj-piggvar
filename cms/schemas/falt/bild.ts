@@ -1,20 +1,54 @@
 // Bilden: en Sanity-bild med alternativtext `{sv, en}` (contracts/innehallsmodell.md, *Bild*).
 // Svensk alternativtext är obligatorisk (FR-030). En bild smalare än 1 200 px ger en varning.
-import { type Image, defineField, defineType } from "sanity";
+// SVG går inte att använda i något bildfält. Kundernas logotyper har egna regler: PNG eller WebP,
+// och en varning under 96 px höjd (T388, research R20).
+import { type Image, type Rule, defineField, defineType } from "sanity";
 import { type Svar, langd } from "./regler.ts";
 
 const MINSTA_BREDD = 1200;
+const LOGOTYPENS_MINSTA_HOJD = 96;
+const LOGOTYPENS_FORMAT = ["png", "webp"];
 
-// Bildens bredd ur tillgångens id, `image-<hash>-<bredd>x<höjd>-<format>`.
-export function bredd(bild: Image | undefined): number | undefined {
-  const traff = /-(\d+)x\d+-[a-z]+$/.exec(bild?.asset?._ref ?? "");
-  return traff?.[1] === undefined ? undefined : Number(traff[1]);
+type Bildfil = { bredd: number; hojd: number; format: string };
+
+// Bildfilens storlek och format ur tillgångens id, `image-<hash>-<bredd>x<höjd>-<format>`.
+function bildfilen(bild: Image | undefined): Bildfil | undefined {
+  const traff = /-(\d+)x(\d+)-([a-z]+)$/.exec(bild?.asset?._ref ?? "");
+  if (traff === null) return undefined;
+  const [, bredd, hojd, format = ""] = traff;
+  return { bredd: Number(bredd), hojd: Number(hojd), format };
+}
+
+function inteSvg(bild: Image | undefined): Svar {
+  if (bildfilen(bild)?.format !== "svg") return true;
+  return "SVG går inte att använda. Använd JPEG, PNG eller WebP.";
 }
 
 function tillrackligtBred(bild: Image | undefined): Svar {
-  const pixlar = bredd(bild);
-  if (pixlar === undefined || pixlar >= MINSTA_BREDD) return true;
-  return `Bilden är ${pixlar} px bred. Använd en bild som är minst ${MINSTA_BREDD} px bred.`;
+  const fil = bildfilen(bild);
+  if (fil === undefined || fil.bredd >= MINSTA_BREDD) return true;
+  return `Bilden är ${fil.bredd} px bred. Använd en bild som är minst ${MINSTA_BREDD} px bred.`;
+}
+
+function logotypensFormat(bild: Image | undefined): Svar {
+  const fil = bildfilen(bild);
+  if (fil === undefined || LOGOTYPENS_FORMAT.includes(fil.format)) return true;
+  return "Logotypen ska vara PNG eller WebP, så att genomskinligheten finns kvar.";
+}
+
+function tillrackligtHog(bild: Image | undefined): Svar {
+  const fil = bildfilen(bild);
+  if (fil === undefined || fil.hojd >= LOGOTYPENS_MINSTA_HOJD) return true;
+  return `Logotypen är ${fil.hojd} px hög. Använd en som är minst ${LOGOTYPENS_MINSTA_HOJD} px hög.`;
+}
+
+// Reglerna för en kunds logotyp. Ett fälts egna regler ersätter bildtypens regler, så varningen
+// vid 1 200 px gäller inte logotyper.
+export function logotypensRegler(regel: Rule): Rule[] {
+  return [
+    regel.required().custom<Image>(logotypensFormat),
+    regel.custom<Image>(tillrackligtHog).warning(),
+  ];
 }
 
 // En typ, inte ett gränssnitt, eftersom Sanitys regler kräver en typ med indexsignatur.
@@ -49,5 +83,8 @@ export const bild = defineType({
       validation: (regel) => regel.custom<Alternativtext>(svenskAlternativtext),
     }),
   ],
-  validation: (regel) => regel.custom<Image>(tillrackligtBred).warning(),
+  validation: (regel) => [
+    regel.custom<Image>(inteSvg),
+    regel.custom<Image>(tillrackligtBred).warning(),
+  ],
 });

@@ -15,7 +15,9 @@ Det här kontraktet gäller mellan redigerarna, Sanity Studio (`cms/schemas/`) o
 (nivå **fel**). Engelska är valfritt och visas inte förrän engelska publiceras (FR-024).
 
 **Bild.** En Sanity-bild med `alt: {sv, en}`. Svensk alternativtext är obligatorisk (FR-030).
-Bilden måste vara minst 1 200 px bred, annars ges en **varning**.
+Bilden måste vara minst 1 200 px bred, annars ges en **varning**. Den regeln gäller inte kundernas
+logotyper, som har egna regler under `fakta`. SVG går inte att använda i något bildfält
+(**fel** i Studio och i bygget, ägarens beslut 2026-12-29, research R20).
 
 **Social länk.**
 
@@ -37,7 +39,9 @@ HTML (`p`, `strong`, `a`, `ul`, `li`). Länkar får gå till sajten (adresser so
 och till `mailto:`. Studio och bygget följer samma regel (**fel**). Sektionernas text är också
 begränsad rik text och visas med fetstil, länkar och punktlistor (ägarens beslut 2026-12-27). I
 ögonblicksbilden är en sektions text `stycken: [{sv: <html>}]`, som de andra rika texterna.
-Sektionens bild visas först med bildhanteringen (T111). Slug är `{_type: "slug", current}`, en referens `{_ref}` och en
+Sektionens bild är valfri och visas i 16:9 under sektionens text, med redaktörens beskärning och
+hotspot (T384, ägarens beslut 2026-12-29). I ögonblicksbilden är den `bild: {fil, alt}`, som
+sidans bild. Slug är `{_type: "slug", current}`, en referens `{_ref}` och en
 bild `{asset: {_ref}, alt}`.
 
 **Enskilda dokument.** `installningar`, `bokningsvillkor` och `fakta` finns i ett exemplar, med
@@ -201,11 +205,17 @@ Priset skrivs aldrig som belopp här. Platshållarna under `fraga` får stå i `
 
 | Fält | Typ | Regel |
 |------|-----|-------|
-| `siffror` | lista av `{varde, etikett}` | Till exempel `{varde: "120", etikett: "bröllop sedan 2015"}`. Högst 4 |
-| `kunder` | lista av `{namn, logotyp, tillstand}` | `tillstand` måste vara sant (**fel**): "Kunden har godkänt att logotypen visas" |
+| `siffror` | lista av `{varde, etikett}` | Till exempel `{varde: "120", etikett: "bröllop sedan 2015"}`. Båda fälten är obligatoriska (**fel**). Högst 4 (**fel**) |
+| `kunder` | lista av `{namn, logotyp, tillstand}` | `namn` och `logotyp` är obligatoriska (**fel**). `tillstand` måste vara sant (**fel**): "Kunden har godkänt att logotypen visas" |
 | `uppdaterad` | datum | `_updatedAt` i Sanity, `uppdaterad` i ögonblicksbilden. Start och Om oss dateras också efter faktan när de visar den (FR-052, T355) |
 
 Studio visar texten "Ange bara verkliga uppgifter" vid fälten.
+
+**Logotypen** är en PNG eller WebP, så att genomskinligheten finns kvar. Andra format, till exempel
+JPEG och SVG, ger **fel** i Studio och i bygget. En logotyp lägre än 96 px ger en **varning**,
+eftersom den visas 32 px hög, också på skärmar med tredubbel upplösning. Sajten har mörk bakgrund,
+så Studios hjälptext vid fältet säger att kunden ska lämna en version för mörk bakgrund (T388,
+ägarens beslut 2026-12-29).
 
 ## Vad bygget hämtar
 
@@ -216,6 +226,11 @@ gammalt svar ur CDN:ets cache (research R19, ändring 2026-12-28). Svaret görs 
 frysta dataclasses i `src/djpiggvar/innehall/doman/modeller.py`. Fält som saknas eller är fel ger ett
 byggfel med dokumentets namn och fältets svenska etikett, så att felmejlet (research R19) går
 att förstå för en redigerare.
+
+Felet börjar med dokumentets namn, som `Sidan 'start'`, `Eventtypen 'brollop'`, `Området 'goteborgsregionen'`,
+`DJ:n 'DJ Stig'`, `Tillvalstexten 'rokmaskin'`, `Frågan med ordning 3`, `Kunden 'Exempel AB'` eller
+`Fakta`, till exempel `DJ:n 'DJ Stig': Presentation saknas.` (T379). En kund utan namn anges med sin
+plats i listan, `Kund nummer 2: Namn saknas.` (T352).
 
 ## Det som aldrig finns i CMS:et
 

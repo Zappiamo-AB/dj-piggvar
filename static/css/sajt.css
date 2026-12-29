@@ -4,6 +4,9 @@
 /* Långa svenska ord i rubrikerna, som Personuppgiftsbiträden, avstavas i smala fönster. */
 .sajt-sektion h2 { hyphens: auto; }
 .sajt-sektion p, .sajt-sektion li { color: var(--ink-muted); }
+/* Sektionens bild under texten, i hela sektionens bredd (T384). */
+.sajt-sektion__bild { display: block; margin-top: var(--space-5); }
+.sajt-sektion__bild img { display: block; width: 100%; height: auto; border-radius: var(--radius-md); }
 .sajt-sidrubrik { margin-top: var(--space-8); max-width: 68ch; }
 .sajt-sidrubrik .lead { color: var(--ink-muted); }
 /* Kalkylatorn på Pris och boka (designsystemets Calculator). */

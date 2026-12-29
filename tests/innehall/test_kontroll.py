@@ -719,6 +719,16 @@ def test_fr_051_bygget_stoppas_nar_en_kund_i_fakta_saknar_tillstand(tmp_path: Pa
     assert "Tillstånd" in str(fel.value)
 
 
+@pytest.mark.scenario("001", "us4_s5")
+def test_us4_s5_felet_om_tillstandet_borjar_med_kundens_namn(tmp_path: Path) -> None:
+    """Felet börjar med dokumentets namn (T379, contracts/innehallsmodell.md, *Vad bygget
+    hämtar*)."""
+    with pytest.raises(FelIInnehall) as fel:
+        _bygg_med_fakta(tmp_path, _fakta(tillstand=False))
+
+    assert str(fel.value).startswith(f"Kunden '{KUND}': Tillstånd måste vara sant")
+
+
 @pytest.mark.parametrize("sida", SIDOR_MED_FAKTA, ids=str)
 def test_fr_051_sidan_visar_fakta_och_kunden_med_tillstand(sida: Path, tmp_path: Path) -> None:
     text = _html(_bygg_med_fakta(tmp_path, _fakta(tillstand=True)) / sida)

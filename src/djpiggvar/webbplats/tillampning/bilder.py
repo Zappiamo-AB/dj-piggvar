@@ -1,10 +1,13 @@
-"""Bildkällor för `<picture>`: AVIF, WebP och JPEG i de bredder som finns (research R20)."""
+"""Bildkällor för `<picture>`: AVIF och WebP, och JPEG eller PNG som reserv, i de bredder som
+finns (research R20)."""
 
 import re
 from dataclasses import dataclass
 from pathlib import Path
 
-FORMAT = ("avif", "webp", "jpg")
+FORMAT = ("avif", "webp", "jpg", "png")
+RESERVFORMAT = ("jpg", "png")
+"""Formaten som alla webbläsare visar. Kundernas logotyper har PNG, som kan vara genomskinlig."""
 FALLBACK_BREDD = 1600
 
 
@@ -18,26 +21,33 @@ class Bildkallor:
     hojd: int
 
 
-def bildkallor(bildkatalog: Path, fil: str, bildformat: tuple[int, int] = (16, 9)) -> Bildkallor:
-    """Letar upp varianterna `<fil>-<bredd>.<format>` i bildkatalogen: de statiska, som
-    scripts/bildvarianter.py skapar, och bilderna från CMS:et (T111)."""
-    monster = re.compile(rf"^{re.escape(fil)}-(\d+)\.(avif|webp|jpg)$")
+def _bredder_per_format(bildkatalog: Path, fil: str) -> dict[str, list[int]]:
+    """Bredderna som finns av varianterna `<fil>-<bredd>.<format>`, per format."""
+    monster = re.compile(rf"^{re.escape(fil)}-(\d+)\.({'|'.join(FORMAT)})$")
     bredder: dict[str, list[int]] = {typ: [] for typ in FORMAT}
     for varian in bildkatalog.glob(f"{fil}-*"):
         traff = monster.match(varian.name)
         if traff:
             bredder[traff.group(2)].append(int(traff.group(1)))
-    if not bredder["jpg"]:
+    return bredder
+
+
+def bildkallor(bildkatalog: Path, fil: str, bildformat: tuple[int, int] = (16, 9)) -> Bildkallor:
+    """Letar upp varianterna i bildkatalogen: de statiska, som scripts/bildvarianter.py skapar,
+    och bilderna från CMS:et (T111). Reserven är JPEG, eller PNG när JPEG saknas (T388)."""
+    bredder = _bredder_per_format(bildkatalog, fil)
+    reservformat = next((typ for typ in RESERVFORMAT if bredder[typ]), None)
+    if reservformat is None:
         raise FileNotFoundError(f"Bilden '{fil}' saknas i {bildkatalog}.")
     srcset = {
         typ: ", ".join(f"/bilder/{fil}-{b}.{typ} {b}w" for b in sorted(lista))
         for typ, lista in bredder.items()
         if lista
     }
-    reserv = min(bredder["jpg"], key=lambda b: abs(b - FALLBACK_BREDD))
+    reserv = min(bredder[reservformat], key=lambda b: abs(b - FALLBACK_BREDD))
     return Bildkallor(
         srcset=srcset,
-        src=f"/bilder/{fil}-{reserv}.jpg",
+        src=f"/bilder/{fil}-{reserv}.{reservformat}",
         bredd=reserv,
         hojd=round(reserv * bildformat[1] / bildformat[0]),
     )

@@ -52,8 +52,11 @@ class Bild:
 
 @dataclass(frozen=True)
 class Sektion:
+    """En sektion på en sida. Bilden är valfri och visas under texten (T384)."""
+
     rubrik: Text
     stycken: tuple[Text, ...]
+    bild: Bild | None = None
 
 
 @dataclass(frozen=True)
@@ -69,8 +72,18 @@ class Sida:
     sektioner: tuple[Sektion, ...]
     bild: Bild | None = None
 
+    @classmethod
+    def dokumentets_namn(cls, id_: str) -> str:
+        """Dokumentets namn i felen (contracts/innehallsmodell.md, *Vad bygget hämtar*)."""
+        return f"Sidan '{id_}'"
+
     def _dokument(self) -> str:
-        return f"Sidan '{self.id}'"
+        return self.dokumentets_namn(self.id)
+
+    def _bilderna(self) -> tuple[Bild, ...]:
+        """Sidans bild och sektionernas bilder, de som finns."""
+        bilder = (self.bild, *(sektion.bild for sektion in self.sektioner))
+        return tuple(bild for bild in bilder if bild is not None)
 
     def __post_init__(self) -> None:
         dokument = self._dokument()
@@ -79,8 +92,8 @@ class Sida:
         _langd(dokument, "Rubrik", self.rubrik, 1, 80)
         if self.ingress is not None:
             _langd(dokument, "Ingress", self.ingress, 0, 300)
-        if self.bild is not None:
-            _alternativtext(dokument, self.bild)
+        for bild in self._bilderna():
+            _alternativtext(dokument, bild)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -90,8 +103,9 @@ class Eventtyp(Sida):
 
     kort_text: Text = field()
 
-    def _dokument(self) -> str:
-        return f"Eventtypen '{self.id}'"
+    @classmethod
+    def dokumentets_namn(cls, id_: str) -> str:
+        return f"Eventtypen '{id_}'"
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -105,8 +119,9 @@ class Omrade(Sida):
 
     lokalt: Text | None = None
 
-    def _dokument(self) -> str:
-        return f"Området '{self.id}'"
+    @classmethod
+    def dokumentets_namn(cls, id_: str) -> str:
+        return f"Området '{id_}'"
 
 
 @dataclass(frozen=True)
@@ -204,6 +219,19 @@ class Kund:
     logotyp: Bild
     tillstand: bool
 
+    @classmethod
+    def dokumentets_namn(cls, namn: str) -> str:
+        """Kundens namn i felen (contracts/innehallsmodell.md, *Vad bygget hämtar*)."""
+        return f"Kunden '{namn}'"
+
+    def __post_init__(self) -> None:
+        _alternativtext(self.dokumentets_namn(self.namn), self.logotyp)
+
+
+FAKTA = "Fakta"
+"""Dokumentets namn i felen."""
+HOGST_ANTAL_SIFFROR = 4
+
 
 @dataclass(frozen=True)
 class Fakta:
@@ -214,6 +242,13 @@ class Fakta:
     siffror: tuple[Siffra, ...]
     kunder: tuple[Kund, ...]
     uppdaterad: date
+
+    def __post_init__(self) -> None:
+        antal = len(self.siffror)
+        if antal > HOGST_ANTAL_SIFFROR:
+            raise FelIInnehall(
+                f"{FAKTA}: Siffror får vara högst {HOGST_ANTAL_SIFFROR}, är {antal}."
+            )
 
     def har_innehall(self) -> bool:
         return bool(self.siffror or self.kunder)

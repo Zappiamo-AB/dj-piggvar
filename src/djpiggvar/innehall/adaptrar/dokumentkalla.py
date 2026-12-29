@@ -7,12 +7,13 @@ här, så att det gäller oavsett källa (T374).
 """
 
 import abc
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import date
 from typing import Any
 
 from djpiggvar.innehall.doman.modeller import (
     BOKNINGSVILLKOREN,
+    FAKTA,
     Bild,
     Bokningsvillkor,
     DjProfil,
@@ -50,19 +51,60 @@ def _text(varde: dict[str, Any] | None) -> Text | None:
     return Text(sv=sv.strip(), en=en.strip() if en is not None else None)
 
 
+def _saknas(dokument: str, etikett: str) -> FelIInnehall:
+    """Felet börjar med dokumentets namn och har fältets etikett (T379, FR-029)."""
+    return FelIInnehall(f"{dokument}: {etikett} saknas.")
+
+
 def _kravd_text(varde: dict[str, Any] | None, dokument: str, etikett: str) -> Text:
+    """Språkfältets text. `dokument` är dokumentets namn, till exempel "Sidan 'start'"."""
     text = _text(varde)
     if text is None:
-        raise FelIInnehall(f"Sidan '{dokument}': {etikett} saknas.")
+        raise _saknas(dokument, etikett)
+    return text
+
+
+def _ifylld_text(varde: dict[str, Any] | None, dokument: str, etikett: str) -> Text:
+    """Som `_kravd_text`, men en text med bara blanksteg saknas också."""
+    text = _kravd_text(varde, dokument, etikett)
+    if not text.sv:
+        raise _saknas(dokument, etikett)
     return text
 
 
 def _kravt_falt(data: Dokument, falt: str, dokument: str, etikett: str) -> Any:
-    """Fältets värde. Ett fält som saknas eller är tomt ger fel med dokumentet och etiketten."""
+    """Fältets värde, en text utan blanksteg först och sist. Ett fält som saknas eller är tomt
+    ger fel med dokumentet och etiketten."""
     varde = data.get(falt)
+    if isinstance(varde, str):
+        varde = varde.strip()
     if not varde:
-        raise FelIInnehall(f"{dokument}: {etikett} saknas.")
+        raise _saknas(dokument, etikett)
     return varde
+
+
+def _djens_namn(data: Dokument) -> str:
+    return f"DJ:n '{data['namn'].strip()}'"
+
+
+def _tillvalstextens_namn(data: Dokument) -> str:
+    return f"Tillvalstexten '{data['tillval_id']}'"
+
+
+DOKUMENTENS_NAMN: Mapping[str, Callable[[Dokument], str]] = {
+    "sida": lambda data: Sida.dokumentets_namn(data["id"]),
+    "eventtyp": lambda data: Eventtyp.dokumentets_namn(data["id"]),
+    "omrade": lambda data: Omrade.dokumentets_namn(data["id"]),
+    "dj": _djens_namn,
+    "tillval_text": _tillvalstextens_namn,
+}
+"""Dokumentets namn i felen, för dokumenttyperna med bildfält (T379)."""
+
+
+def kundens_namn(data: dict[str, Any], nummer: int) -> str:
+    """Kundens namn i felen. En kund utan namn anges med sin plats i listan (T352)."""
+    namn = (data.get("namn") or "").strip()
+    return Kund.dokumentets_namn(namn) if namn else f"Kund nummer {nummer}"
 
 
 def _bild(data: dict[str, Any] | None, dokument: str) -> Bild | None:
@@ -75,14 +117,14 @@ def _sektion(data: dict[str, Any], dokument: str) -> Sektion:
     return Sektion(
         rubrik=_kravd_text(data.get("rubrik"), dokument, "Sektionsrubrik"),
         stycken=tuple(_kravd_text(t, dokument, "Stycke") for t in data.get("stycken", [])),
+        bild=_bild(data.get("bild"), dokument),
     )
 
 
-def _sidfalt(data: Dokument) -> dict[str, Any]:
+def _sidfalt(data: Dokument, dokument: str) -> dict[str, Any]:
     """Fälten som `Sida`, `Eventtyp` och `Omrade` har gemensamt."""
-    dokument = data["id"]
     return {
-        "id": dokument,
+        "id": data["id"],
         "uppdaterad": date.fromisoformat(data["uppdaterad"]),
         "titel": _kravd_text(data.get("titel"), dokument, "Titel"),
         "beskrivning": _kravd_text(data.get("beskrivning"), dokument, "Beskrivning"),
@@ -94,16 +136,18 @@ def _sidfalt(data: Dokument) -> dict[str, Any]:
 
 
 def _sida(data: Dokument) -> Sida:
-    return Sida(**_sidfalt(data))
+    return Sida(**_sidfalt(data, Sida.dokumentets_namn(data["id"])))
 
 
 def _eventtyp(data: Dokument) -> Eventtyp:
-    kort_text = _kravd_text(data.get("kort_text"), data["id"], "Kort text")
-    return Eventtyp(**_sidfalt(data), kort_text=kort_text)
+    dokument = Eventtyp.dokumentets_namn(data["id"])
+    kort_text = _kravd_text(data.get("kort_text"), dokument, "Kort text")
+    return Eventtyp(**_sidfalt(data, dokument), kort_text=kort_text)
 
 
 def _omrade(data: Dokument) -> Omrade:
-    return Omrade(**_sidfalt(data), lokalt=_text(data.get("lokalt")))
+    falten = _sidfalt(data, Omrade.dokumentets_namn(data["id"]))
+    return Omrade(**falten, lokalt=_text(data.get("lokalt")))
 
 
 def _bokningsvillkor(data: Dokument) -> Bokningsvillkor:
@@ -127,20 +171,25 @@ def _datum(data: Dokument, falt: str, etikett: str) -> date:
 def _fakta(data: Dokument) -> Fakta:
     return Fakta(
         siffror=tuple(_siffra(siffra) for siffra in data.get("siffror", [])),
-        kunder=tuple(_kund(kund) for kund in data.get("kunder", [])),
+        kunder=tuple(_kund(kund, nr) for nr, kund in enumerate(data.get("kunder", []), start=1)),
         uppdaterad=date.fromisoformat(data["uppdaterad"]),
     )
 
 
 def _siffra(data: dict[str, Any]) -> Siffra:
-    return Siffra(varde=data["varde"], etikett=_kravd_text(data.get("etikett"), "fakta", "Etikett"))
+    return Siffra(
+        varde=_kravt_falt(data, "varde", FAKTA, "Värde"),
+        etikett=_ifylld_text(data.get("etikett"), FAKTA, "Etikett"),
+    )
 
 
-def _kund(data: dict[str, Any]) -> Kund:
-    dokument = f"Kunden '{data['namn']}'"
-    logotyp = data["logotyp"]
+def _kund(data: dict[str, Any], nummer: int) -> Kund:
+    """Kunden på plats `nummer` i listan, räknat från 1."""
+    dokument = kundens_namn(data, nummer)
+    namn = _kravt_falt(data, "namn", dokument, "Namn")
+    logotyp = _kravt_falt(data, "logotyp", dokument, "Logotyp")
     return Kund(
-        namn=data["namn"],
+        namn=namn,
         logotyp=Bild(
             fil=logotyp["fil"],
             alt=_kravd_text(logotyp.get("alt"), dokument, "Alternativtext"),
@@ -152,7 +201,7 @@ def _kund(data: dict[str, Any]) -> Kund:
 
 
 def _tillvalstext(data: Dokument) -> Tillvalstext:
-    dokument = f"Tillvalstexten '{data['tillval_id']}'"
+    dokument = _tillvalstextens_namn(data)
     return Tillvalstext(
         tillval_id=data["tillval_id"],
         beskrivning=_kravd_text(data.get("beskrivning"), dokument, "Beskrivning"),
@@ -173,10 +222,9 @@ def _fraga(data: Dokument) -> Fraga:
 
 
 def _dj(data: Dokument) -> DjProfil:
-    namn = data["namn"].strip()
-    dokument = f"DJ:n '{namn}'"
+    dokument = _djens_namn(data)
     return DjProfil(
-        namn=namn,
+        namn=data["namn"].strip(),
         slug=_kravt_falt(data, "slug", dokument, "Slug"),
         uppdaterad=date.fromisoformat(data["uppdaterad"]),
         kort_presentation=_kravd_text(data.get("kort_presentation"), dokument, "Kort presentation"),

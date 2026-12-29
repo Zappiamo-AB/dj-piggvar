@@ -15,7 +15,9 @@ Det som skiljer Sanitys form från ögonblicksbildens:
   textens HTML, som de andra rika texterna.
 - En slug är `{current}`, en referens `{_ref}` och en bild `{asset: {_ref}, crop, hotspot, alt}`.
   Bildens `fil` är bildens namn i `dist/bilder/`, tillgångens id och formatet som sidan visar
-  bilden i, till exempel `<id>-16x9` (T111, `bilder.py`).
+  bilden i, till exempel `<id>-16x9` (T111, `bilder.py`). Bildens filformat syns bara i
+  Sanitys form, så källan stoppar själv SVG i alla bildfält och en logotyp som inte är PNG eller
+  WebP, med samma början på felet som `Dokumentkalla` (T388).
 - Poster i listor har `_key`, som inte hör till innehållet.
 
 `hamta_innehallet` hämtar allt publicerat innehåll på en gång, i ögonblicksbildens form, och
@@ -33,8 +35,14 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from djpiggvar.innehall.adaptrar.bilder import Bildformat, Sanitybild, sanitybild
-from djpiggvar.innehall.adaptrar.dokumentkalla import Dokument, Dokumentkalla
+from djpiggvar.innehall.adaptrar.dokumentkalla import (
+    DOKUMENTENS_NAMN,
+    Dokument,
+    Dokumentkalla,
+    kundens_namn,
+)
 from djpiggvar.innehall.adaptrar.portabel_text import som_html
+from djpiggvar.innehall.doman.modeller import FelIInnehall
 
 API_VERSION = "v2025-02-19"
 DATASET = "production"
@@ -43,6 +51,9 @@ TIDSGRANS_SEKUNDER = 30
 SVERIGE = ZoneInfo("Europe/Stockholm")
 SEXTON_NIO: Bildformat = (16, 9)
 FYRA_TRE: Bildformat = (4, 3)
+SVG = "svg"
+LOGOTYPENS_ANDELSER = ("png", "webp")
+"""Filformaten för en logotyp, de som kan ha genomskinlig bakgrund (research R20)."""
 LISTOR = ("sida", "eventtyp", "omrade", "fraga", "dj", "tillval_text")
 """Dokumenttyperna med flera dokument, en lista per typ i ögonblicksbilden."""
 ENSKILDA = ("installningar", "bokningsvillkor", "fakta")
@@ -62,10 +73,14 @@ def _rik_text(varde: dict[str, Any]) -> dict[str, str]:
 
 
 def _sektioner(sektioner: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Sektionerna med den svenska texten som HTML i ett stycke. Engelska visas inte än
-    (FR-024), och stycket har ingen engelsk text."""
+    """Sektionerna med den svenska texten som HTML i ett stycke och bilden i 16:9 (T384).
+    Engelska visas inte än (FR-024), och stycket har ingen engelsk text."""
     return [
-        {"rubrik": sektion.get("rubrik"), "stycken": _sektionens_stycken(sektion)}
+        {
+            "rubrik": sektion.get("rubrik"),
+            "stycken": _sektionens_stycken(sektion),
+            "bild": _bild(sektion.get("bild", {}), SEXTON_NIO),
+        }
         for sektion in sektioner
     ]
 
@@ -127,8 +142,9 @@ BILDFALTEN: Mapping[str, Mapping[str, Bildformat]] = {
 }
 """Bildfälten per dokumenttyp och formatet som sidan visar bilden i: bakgrundsbilden
 (`templates/delar/hero.html.j2`) och utrustningens foton (`utrustning.html.j2`) i 16:9, och
-DJ:ns foto (`dj_foto.html.j2`) i 4:3. Kundernas logotyper i fakta beskärs inte, utan visas hela
-med sina egna proportioner (`_logotyp`, `fakta.html.j2`)."""
+DJ:ns foto (`dj_foto.html.j2`) i 4:3. Bilderna i listor står inte här: sektionernas bilder visas i
+16:9 (`_sektioner`, `sektioner.html.j2`), och kundernas logotyper i fakta beskärs inte, utan visas
+hela med sina egna proportioner (`_logotyp`, `fakta.html.j2`)."""
 
 SIDANS_FALT: Mapping[str, Omvandling] = {"sektioner": _sektioner}
 
@@ -159,8 +175,47 @@ def _bilderna_som_filer(typ: str, data: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _andelsen(bild: dict[str, Any]) -> str | None:
+    """Bildfilens ändelse i Sanity, eller `None` för en bild utan tillgång."""
+    return sanitybild(bild, None).tillgang.andelse if "asset" in bild else None
+
+
+def _bilder_med_etikett(typ: str, dokument: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+    """Dokumentets bilder utom logotyperna, med fältets etikett i felen."""
+    falten = [(falt.capitalize(), dokument.get(falt, {})) for falt in BILDFALTEN.get(typ, {})]
+    sektionernas = [
+        ("Sektionens bild", sektion.get("bild", {})) for sektion in dokument.get("sektioner", [])
+    ]
+    return falten + sektionernas
+
+
+def _stoppa_svg(typ: str, dokument: dict[str, Any]) -> None:
+    """SVG går inte att använda i något bildfält (ägarens beslut 2026-12-29, research R20)."""
+    for etikett, bild in _bilder_med_etikett(typ, dokument):
+        if _andelsen(bild) == SVG:
+            namnet = DOKUMENTENS_NAMN[typ]({**dokument, "id": dokument["_id"]})
+            raise FelIInnehall(
+                f"{namnet}: {etikett} får inte vara SVG. Använd JPEG, PNG eller WebP."
+            )
+
+
+def _prova_logotyperna(dokument: dict[str, Any]) -> None:
+    """En logotyp är PNG eller WebP, så att genomskinligheten finns kvar (T388). En logotyp utan
+    bild stoppas av `Dokumentkalla`."""
+    for nummer, kund in enumerate(dokument.get("kunder", []), start=1):
+        andelse = _andelsen(kund.get("logotyp", {}))
+        if andelse not in (None, *LOGOTYPENS_ANDELSER):
+            raise FelIInnehall(
+                f"{kundens_namn(kund, nummer)}: Logotyp ska vara PNG eller WebP, "
+                f"är {andelse.upper()}."
+            )
+
+
 def som_ogonblicksbild(typ: str, dokument: dict[str, Any]) -> Dokument:
-    """Sanity-dokumentet i ögonblicksbildens form."""
+    """Sanity-dokumentet i ögonblicksbildens form. En bild i ett filformat som inte går att
+    använda ger fel med dokumentets namn."""
+    _stoppa_svg(typ, dokument)
+    _prova_logotyperna(dokument)
     data = _utan_systemfalt(dokument)
     for falt, omvandling in OMVANDLINGAR[typ].items():
         if falt in data:
@@ -176,8 +231,10 @@ def sanitybilder(typ: str, dokument: dict[str, Any]) -> list[Sanitybild]:
     falten: list[tuple[dict[str, Any], Bildformat | None]] = [
         (dokument.get(falt, {}), format_) for falt, format_ in bildfalten.items()
     ]
+    sektionernas = [(s.get("bild", {}), SEXTON_NIO) for s in dokument.get("sektioner", [])]
     logotyper = [(kund.get("logotyp", {}), None) for kund in dokument.get("kunder", [])]
-    return [sanitybild(bild, format_) for bild, format_ in falten + logotyper if "asset" in bild]
+    alla = [*falten, *sektionernas, *logotyper]
+    return [sanitybild(bild, format_) for bild, format_ in alla if "asset" in bild]
 
 
 def _ar_publicerat(dokument: dict[str, Any]) -> bool:

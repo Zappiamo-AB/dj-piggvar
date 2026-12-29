@@ -113,6 +113,6 @@ def fakta_att_visa(fakta: Fakta | None) -> Fakta | None:
 def _kontrollera_tillstandet(kund: Kund) -> None:
     if not kund.tillstand:
         raise FelIInnehall(
-            f"Fakta, kunden '{kund.namn}': Tillstånd måste vara sant "
+            f"Kunden '{kund.namn}': Tillstånd måste vara sant "
             "(kunden har godkänt att logotypen visas)."
         )

@@ -12,6 +12,10 @@ Studios paket, som installeras med `npm ci --prefix cms`.
 Länkarna i begränsad rik text får gå till sajten (börja med `/`, men inte `//`), till
 `https://` och till `mailto:`. Studio och bygget följer samma regel (contracts/innehallsmodell.md,
 *Begränsad rik text*).
+
+SVG går inte att använda i något bildfält, och en logotyp är PNG eller WebP. En logotyp lägre
+än 96 px ger en varning, och varningen vid 1 200 px gäller inte logotyper (T388, ägarens beslut
+2026-12-29, contracts/innehallsmodell.md, *Bild* och *fakta*).
 """
 
 import json
@@ -26,28 +30,33 @@ import pytest
 ROT = Path(__file__).resolve().parents[2]
 CMS = ROT / "cms"
 DOKUMENTEN = ROT / "tests" / "data" / "sanity"
+FAKTAN = CMS / "schemas" / "fakta.ts"
+
+Sokvagar = dict[str, list[list[Any]]]
+"""Sökvägarna till de markerade fälten per dokument."""
 
 
 @dataclass(frozen=True)
 class Resultat:
-    """Valideringens slutstatus och felmarkeringarna per dokument."""
+    """Valideringens slutstatus, och felen och varningarna per dokument."""
 
     status: int
-    fel: dict[str, list[list[Any]]]
+    fel: Sokvagar
+    varningar: Sokvagar
 
     def sokvagar(self, dokument: str) -> list[list[Any]]:
         """Sökvägarna till fälten med fel i dokumentet."""
         return self.fel.get(dokument, [])
 
 
-def _felens_sokvagar(rad: dict[str, Any]) -> list[list[Any]]:
-    return [list(m["path"]) for m in rad.get("markers", []) if m.get("level") == "error"]
+def _nivans_sokvagar(rad: dict[str, Any], niva: str) -> list[list[Any]]:
+    return [list(m["path"]) for m in rad.get("markers", []) if m.get("level") == niva]
 
 
-def _fel_per_dokument(utdata: str) -> dict[str, list[list[Any]]]:
+def _per_dokument(utdata: str, niva: str) -> Sokvagar:
     rader = [json.loads(rad) for rad in utdata.splitlines() if rad.startswith("{")]
-    fel = {rad["documentId"]: _felens_sokvagar(rad) for rad in rader}
-    return {dokument: sokvagar for dokument, sokvagar in fel.items() if sokvagar}
+    markerade = {rad["documentId"]: _nivans_sokvagar(rad, niva) for rad in rader}
+    return {dokument: sokvagar for dokument, sokvagar in markerade.items() if sokvagar}
 
 
 def _validera(filnamn: str) -> Resultat:
@@ -59,7 +68,11 @@ def _validera(filnamn: str) -> Resultat:
     korning = subprocess.run(
         [*kommando, str(DOKUMENTEN / filnamn)], capture_output=True, text=True, check=False
     )
-    return Resultat(korning.returncode, _fel_per_dokument(korning.stdout))
+    return Resultat(
+        korning.returncode,
+        fel=_per_dokument(korning.stdout, "error"),
+        varningar=_per_dokument(korning.stdout, "warning"),
+    )
 
 
 @pytest.fixture(scope="module")
@@ -125,3 +138,63 @@ def test_en_lank_som_bygget_inte_godkanner_underkanns(ogiltiga: Resultat, dokume
 
 def test_en_lank_till_sajten_godkanns(giltiga: Resultat) -> None:
     assert giltiga.sokvagar("dj-lank-pa-sajten") == []
+
+
+# --- Bildernas format och storlek (T388) ---------------------------------------------------------
+
+
+def _kundens_logotyp(kund: str) -> list[Any]:
+    """Sökvägen till logotypen hos kunden med nyckeln `kund` i faktan."""
+    return ["kunder", {"_key": kund}, "logotyp"]
+
+
+def _finns_under(sokvagar: list[list[Any]], falt: list[Any]) -> bool:
+    """Sant när fältet eller något under det är markerat."""
+    return any(sokvag[: len(falt)] == falt for sokvag in sokvagar)
+
+
+@pytest.mark.scenario("001", "us4_s3")
+@pytest.mark.parametrize(
+    ("dokument", "falt"),
+    [
+        pytest.param("dj-foto-i-svg", ["foto"], id="foto"),
+        pytest.param("om-oss", ["bild"], id="sidans_bild"),
+        pytest.param("om-oss", ["sektioner", {"_key": "s1"}, "bild"], id="sektionens_bild"),
+        pytest.param("fakta", _kundens_logotyp("svg"), id="logotyp"),
+    ],
+)
+def test_us4_s3_svg_i_ett_bildfalt_underkanns(
+    ogiltiga: Resultat, dokument: str, falt: list[Any]
+) -> None:
+    assert _finns_under(ogiltiga.sokvagar(dokument), falt), ogiltiga.sokvagar(dokument)
+
+
+@pytest.mark.scenario("001", "us4_s3")
+def test_us4_s3_en_logotyp_i_jpeg_underkanns(ogiltiga: Resultat) -> None:
+    sokvagar = ogiltiga.sokvagar("fakta")
+
+    assert _finns_under(sokvagar, _kundens_logotyp("jpeg")), sokvagar
+
+
+@pytest.mark.scenario("001", "us4_s3")
+def test_us4_s3_bara_en_logotyp_lagre_an_96_px_ger_en_varning(giltiga: Resultat) -> None:
+    """Logotyperna i PNG och WebP är smalare än 1 200 px, och en är precis 96 px hög."""
+    varningar = giltiga.varningar.get("fakta", [])
+    varnade = [k for k in ("png", "webp", "lag") if _finns_under(varningar, _kundens_logotyp(k))]
+
+    assert varnade == ["lag"]
+
+
+@pytest.mark.scenario("001", "us4_s3")
+def test_us4_s3_ett_foto_smalare_an_1200_px_ger_en_varning(giltiga: Resultat) -> None:
+    varningar = giltiga.varningar.get("dj-smalt-foto", [])
+
+    assert _finns_under(varningar, ["foto"]), varningar
+
+
+def test_logotypens_hjalptext_ber_om_en_version_for_mork_bakgrund() -> None:
+    """Hjälptexten syns inte i valideringen, så den läses ur schemat, utan kommentarerna."""
+    rader = FAKTAN.read_text(encoding="utf-8").splitlines()
+    schemat = " ".join(rad for rad in rader if not rad.lstrip().startswith("//"))
+
+    assert "mörk bakgrund" in schemat

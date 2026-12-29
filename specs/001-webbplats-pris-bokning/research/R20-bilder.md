@@ -42,3 +42,20 @@ Kundernas logotyper (`fakta.kunder[].logotyp`) beskärs inte: de hämtas hela me
 `fit=max`, heter `<bild-id>-<bredd>.<format>` och visas med sina egna proportioner
 (huvudagentens val inom T111, 2026-12-28). Varningen för en bild smalare än 1 200 px gäller också
 logotyper, som kontraktet säger för alla bilder.
+
+**Ändring 2026-12-29** (ägarens beslut, T384 och T388):
+
+1. **Sektionernas bilder** visas i 16:9 under sektionens text, med redaktörens beskärning och
+   hotspot, i samma format och bredder som de andra bilderna.
+2. **Kundernas logotyper** hämtas som WebP med PNG som reserv (`fm=png`), i en enda bredd: 640 px,
+   eller originalets bredd om den är mindre. JPEG har ingen genomskinlighet, så den hämtas inte.
+   AVIF hämtas inte heller, eftersom vinsten är liten för en bild som visas 32 px hög och bygget
+   annars väntar på den. Varningen vid 1 200 px gäller inte längre logotyper (ersätter det sista
+   stycket ovan). I stället varnar Studio och bygget för en logotyp lägre än 96 px.
+3. **Logotyper ska vara PNG eller WebP.** Sajten visar bara temat `klubb`, som är mörkt. Kunden
+   lämnar därför en version för mörk bakgrund. En ljus platta bakom logotyperna valdes bort,
+   eftersom den ändrar designsystemet. Visas temat `dag` senare behövs en andra version.
+4. **SVG stoppas i alla bildfält.** Sanitys dokumentation nämner inte SVG bland formaten som kan
+   omvandlas, och utfallet är inte prövat. En SVG kan också innehålla skript och skulle ligga på
+   sajtens egen domän. Bildfälten är till för foton, och en logotyp visas så liten att en PNG är
+   skarp. SVG-filer i repot, som DJ Piggvars logotyp, berörs inte, eftersom de granskas i en PR.

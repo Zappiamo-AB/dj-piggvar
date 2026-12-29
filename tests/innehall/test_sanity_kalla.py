@@ -336,7 +336,11 @@ def test_faktans_kunder_lases(natet: LatsadSanity) -> None:
     kund = {
         "_key": "k1",
         "namn": "Linköpings bryggeri",
-        "logotyp": {**BILD_UTAN_ALT, "alt": {"sv": "Linköpings bryggeris logotyp"}},
+        "logotyp": {
+            "_type": "image",
+            "asset": {"_type": "reference", "_ref": "image-a1-2000x500-png"},
+            "alt": {"sv": "Linköpings bryggeris logotyp"},
+        },
         "tillstand": True,
     }
     natet.dokument.append(

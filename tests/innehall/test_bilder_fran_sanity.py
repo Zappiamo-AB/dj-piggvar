@@ -24,7 +24,10 @@ research R20 *Ändring 2026-12-28*).
   varning (`::warning::`).
 - Cachen är en katalog, som `actions/cache` sparar mellan körningarna av `publicera.yml`. En
   träff i cachen hämtar inte bilden igen.
-- En bild smalare än 1 200 px ger en varning men stoppar inte bygget.
+- En bild smalare än 1 200 px ger en varning men stoppar inte bygget. Det gäller inte kundernas
+  logotyper, som ger en varning när de är lägre än 96 px (ägarens beslut 2026-12-29, T388).
+- Kundernas logotyper hämtas som WebP med PNG som reserv, utan AVIF och JPEG, i en enda bredd:
+  640 px, eller originalets bredd om den är mindre (research R20 *Ändring 2026-12-29*).
 
 Modulen `djpiggvar.innehall.adaptrar.bilder` har `sanitybild(falt, bildformat)`, som gör en bild
 ur Sanitys bildfält och sidans format, och `hamta_bilder(bilder, projekt_id=, katalog=, cache=)`,
@@ -53,7 +56,7 @@ ALT = {"sv": "DJ Stig bakom DJ-bordet en sommarkväll med ljusslingor i taket"}
 SEXTON_NIO = (16, 9)
 FYRA_TRE = (4, 3)
 FILFORMAT = ("avif", "webp", "jpg")
-INNEHALLSTYP = {"jpg": "image/jpeg", "webp": "image/webp", "avif": "image/avif"}
+INNEHALLSTYP = {"jpg": "image/jpeg", "webp": "image/webp", "avif": "image/avif", "png": "image/png"}
 BESKARNING = {
     "_type": "sanity.imageCrop",
     "top": 0.125,
@@ -549,14 +552,27 @@ def test_us4_s3_fokuspunkten_ar_hotspotens_mitt_i_redaktorens_beskarning(
 
 LOGO_ID = "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432"
 LOGOTYP = f"image-{LOGO_ID}-2000x500-png"
-"""En logotyp i proportionerna 4:1, som räcker till 1 600 px utan att skalas upp."""
+"""En logotyp i proportionerna 4:1, bredare än 640 px."""
+LOGOTYPENS_FORMAT = ("webp", "png")
 HELA_BILDEN = None
 """Bildformatet för en bild som visas hel, utan beskärning: kundernas logotyper i fakta
 (huvudagentens beslut inom T111 och R20)."""
 
 
-def _logotypen(**extra: Any) -> Any:
-    return _sanitybild(_falt(LOGOTYP, **extra), HELA_BILDEN)
+def _logotypen(tillgang: str = LOGOTYP, **extra: Any) -> Any:
+    return _sanitybild(_falt(tillgang, **extra), HELA_BILDEN)
+
+
+def _logotyp_med_storlek(storlek: str, andelse: str = "png") -> Any:
+    return _logotypen(f"image-{LOGO_ID}-{storlek}-{andelse}")
+
+
+def _hamta_logotypen(logotypen: Any, tmp_path: Path) -> Path:
+    return _hamta([logotypen], tmp_path / "bilder", tmp_path / "cache")
+
+
+def _logotypens_varianter(bredd: int) -> set[str]:
+    return {f"{LOGO_ID}-{bredd}.{filformat}" for filformat in LOGOTYPENS_FORMAT}
 
 
 @pytest.mark.scenario("001", "us4_s3")
@@ -565,11 +581,53 @@ def test_us4_s3_logotypens_namn_ar_bild_id_utan_format() -> None:
 
 
 @pytest.mark.scenario("001", "us4_s3")
+@pytest.mark.parametrize(
+    ("storlek", "bredd"),
+    [("2000x500", 640), ("640x160", 640), ("500x125", 500)],
+    ids=["bredare", "precis_640", "smalare"],
+)
+@pytest.mark.parametrize("andelse", ["png", "webp"])
 @pytest.mark.usefixtures("api")
-def test_us4_s3_logotypens_varianter_ar_aldrig_bredare_an_originalet(tmp_path: Path) -> None:
-    katalog = _hamta([_logotypen()], tmp_path / "bilder", tmp_path / "cache")
+def test_us4_s3_logotypen_finns_som_webp_och_png_i_hogst_640_px(
+    andelse: str, storlek: str, bredd: int, tmp_path: Path
+) -> None:
+    """En enda bredd, och aldrig bredare än originalet."""
+    katalog = _hamta_logotypen(_logotyp_med_storlek(storlek, andelse), tmp_path)
 
-    assert _filerna(katalog) == _varianterna(LOGO_ID, (640, 1024, 1600))
+    assert _filerna(katalog) == _logotypens_varianter(bredd)
+
+
+@pytest.mark.scenario("001", "us4_s3")
+def test_us4_s3_logotypen_hamtas_med_fm_utan_fraga_efter_avif(
+    api: LatsatBildApi, tmp_path: Path
+) -> None:
+    """Bygget väntar inte på AVIF för en bild som visas 32 px hög."""
+    _hamta_logotypen(_logotypen(), tmp_path)
+
+    assert {fragan.get("fm") for fragan in api.fragorna()} == set(LOGOTYPENS_FORMAT)
+
+
+@pytest.mark.scenario("001", "us4_s3")
+@pytest.mark.parametrize("storlek", ["800x200", "384x96"], ids=["smal", "precis_96_hog"])
+@pytest.mark.usefixtures("api")
+def test_us4_s3_en_logotyp_smalare_an_1200_px_ger_ingen_varning(
+    storlek: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _hamta_logotypen(_logotyp_med_storlek(storlek), tmp_path)
+
+    assert VARNING not in capsys.readouterr().out
+
+
+@pytest.mark.scenario("001", "us4_s3")
+@pytest.mark.usefixtures("api")
+def test_us4_s3_en_logotyp_lagre_an_96_px_ger_en_varning_om_hojden(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Logotypen är bredare än 1 200 px, så varningen gäller bara höjden."""
+    _hamta_logotypen(_logotyp_med_storlek("1300x95"), tmp_path)
+
+    varningarna = _varningarna_om(LOGO_ID, capsys.readouterr().out)
+    assert ["96 px" in varningen for varningen in varningarna] == [True], varningarna
 
 
 @pytest.mark.scenario("001", "us4_s3")
@@ -580,7 +638,7 @@ def test_us4_s3_logotypen_hamtas_hel_utan_beskarning(api: LatsatBildApi, tmp_pat
 
     _hamta([logotypen], tmp_path / "bilder", tmp_path / "cache")
 
-    assert {int(fragan["w"]) for fragan in api.fragorna()} == {640, 1024, 1600}
+    assert {int(fragan["w"]) for fragan in api.fragorna()} == {640}
     assert {fragan.get("fit") for fragan in api.fragorna()} == {"max"}
     assert _beskarningens_parametrar(api) == set()
 

@@ -44,7 +44,7 @@ sys.path.insert(0, str(ROT / "scripts"))
 import publiceringsfel as skript  # noqa: E402
 
 MOTTAGARNA = ["redigerare@exempel.se", "agare@exempel.se"]
-INNEHALLSFEL = "Sidan 'DJ:n 'DJ Stig'': Presentation saknas."
+INNEHALLSFEL = "DJ:n 'DJ Stig': Presentation saknas."
 STEGET = "Lighthouse på en sida per sidtyp"
 KONTROLLSTEGEN = ["Bygget från Sanity", "Sajttester", "Lighthouse på en sida per sidtyp"]
 DRIFTSATTNINGEN = "Driftsätt sajten"
