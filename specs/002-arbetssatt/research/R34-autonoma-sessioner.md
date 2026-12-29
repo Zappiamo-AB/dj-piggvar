@@ -169,7 +169,8 @@ En worktree har sina git-data i huvudrepots `.git`, som delas med alla andra ses
      mönstret kan träffa, utan att läsa disken: kan det träffa något skyddat, eller en katalog
      som ska stå kvar, nekas kommandot. `*` och `?` räknas
      också som en punkt först i namnet, och ett intervall (`{a..z}`) räknas som `*`. I git går
-     `*` också över `/`. När `cp` kopierar
+     `*` också över `/`. Går mönstret inte att pröva nekas kommandot: `..` efter ett led med
+     jokertecken, fler än 64 alternativ i ett ord, eller en prövning som tar mer än fem sekunder. När `cp` kopierar
      innehållet i en katalog (`src/.` eller `src/`) räknas namnen i målet som `*`. Det är ett
      tillägg till mallen (ägarens beslut 2026-12-29). Proven i en riktig sandlåda körs
      lokalt. De hoppas över i CI, som saknar nono, och i en autonom session, eftersom nono inte
