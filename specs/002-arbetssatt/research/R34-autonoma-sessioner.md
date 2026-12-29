@@ -157,6 +157,30 @@ En worktree har sina git-data i huvudrepots `.git`, som delas med alla andra ses
      och täckningsgränsen i `pyproject.toml`, `biome.json`, `frontend/tsconfig.json` och
      `Makefile`, samt beroendena i `package.json`) nekas med beskedet att fråga ägaren. Agenten kan alltså inte ändra ett
      krav eller sänka en grind för att bli klar.
+   - **Håller kvar katalogerna ovanför det skyddade** (T408, ägarens beslut 2026-12-29, issue
+     #229): katalogerna ovanför de skyddade filerna och katalogerna hör till skyddet.
+     Hooken nekar att de flyttas, byts ut eller tas bort, också `specs/` och varje specs katalog.
+     Sandlådan nekar detsamma för katalogerna i listan och för worktreens rot. Bara katalogen
+     själv skyddas, inte innehållet, så oskyddade filer i den går att skriva som förut. En sådan
+     katalog som saknas skapas av ägaren, inte av en session. Listan räknas fram på ett ställe
+     (`scripts/agentskyddat.py`) ur hookens skyddade filer och kataloger, och hooken och profilen
+     använder samma lista. Förs över från projektmallen 1.19.0.
+     `git checkout`, `git restore` och `git reset` får inte hämta en sådan katalog, eller
+     worktreens rot, från en annan version än `HEAD` och indexet (agentgranskningen av #233).
+     `git restore .` och `git checkout HEAD -- config` går alltså.
+     Proven i en riktig sandlåda körs lokalt. De hoppas över i CI, som saknar nono, och i en
+     autonom session, eftersom nono inte startar inne i nono (prövat 2026-12-29, nono 0.84.0).
+   - **Prövar jokertecken** (T408, ägarens beslut 2026-12-29, ett tillägg till mallen): en
+     sökväg med `*`, `?`, `[…]` eller klamrar (`{a,b}`) jämförs med det skyddade som mönster,
+     utan att läsa disken. Kan mönstret träffa något skyddat, eller en katalog som ska stå kvar,
+     nekas kommandot. `*` och `?` räknas också som en punkt först i namnet, och ett intervall
+     (`{a..z}`) räknas som `*`. När `cp` kopierar innehållet i en katalog (`src/.` eller `src/`)
+     räknas namnen i målet som `*`. I git går jokertecknen också över `/`, och ett argument med
+     gits egen skrivning (`:` först, eller bakstreck) nekas.
+     Det som inte går att pröva nekas: `..` efter ett led med jokertecken, `cd` till ett
+     jokertecken, ett ord följt av en parentes (men inte `$(…)`), fler än 64 alternativ i ett ord och en prövning
+     som tar mer än fem sekunder. Regeln gäller de här formerna. Hooken är fortfarande ett
+     skyddsräcke och inte en tolk för hela skalet (acceptansnivån från T199).
    - **Begränsar MCP**: bara CodeScene-MCP:n är tillåten i en autonom session. Anslutningarna
      från claude.ai (Gmail, Drive, Calendar, Docs) körs i molnet och ser inte sandlådan, så de
      stängs av i profilen och nekas dessutom på verktygsnamn (`mcp__claude_ai_*`).

@@ -12,9 +12,11 @@ skriptet för hand skriver det profilen som JSON på stdout:
 - Skrivrätt: sessionens worktree och sessionens egen katalog, som starten skapar ny varje
   gång. Den gemensamma katalogen ovanför är inte skrivbar. I huvudrepots `.git` bara det git
   behöver skriva: objekt, referenser, loggar och sessionens egen gitdata.
-- Skrivskyddat: `.claude/`, `.github/`, `agent/`, skripten som skyddar sessionen och allt
+- Skrivskyddat: sandlådans kataloger och filer i `scripts/agentskyddat.py` och allt
   annat i `.git`, till exempel `config`, `hooks` och pekarfilerna. Inget eget repo kan
   skapas under worktreen.
+- Står kvar: katalogerna ovanför det skyddade och worktreens rot (T408). De går inte att flytta,
+  byta ut, ta bort eller skapa som länk, men det oskyddade i dem är skrivbart.
 - Nätverk: bara värdarna i `VARDAR`. GitHub och Anthropic nås genom nonos proxy, som lägger på
   inloggningen. Sessionen ser bara en skenbar token.
 - GitHub: bara anropen i `github_anrop`. Merge, rulesets och GraphQL är inte med.
@@ -34,6 +36,8 @@ import posixpath
 import sys
 from dataclasses import dataclass
 
+import agentskyddat
+
 REPO = "/repos/Zappiamo-AB/dj-piggvar"
 SYSTEMETS_PYTHON = "/usr/bin/python3"
 MONSTERTECKEN = frozenset(".^$*+?()[]{}|")
@@ -46,26 +50,8 @@ ARGUMENT = (
     "hem",
     "claude-token",
 )
-SKYDDADE_KATALOGER = (".claude", ".github", "agent")
-SKYDDADE_FILER = (
-    ".mcp.json",
-    "scripts/agenttoken.py",
-    "scripts/agentprofil.py",
-    "scripts/agentstart.py",
-    "scripts/agentskydd.py",
-    "scripts/agentbetrodda.py",
-    "scripts/agentflaggor.py",
-    "scripts/agentkedja.py",
-    "scripts/agentsession.py",
-    "scripts/agentstopp.py",
-    "scripts/subagentskydd.py",
-    "scripts/omradesskydd.py",
-    "config/arkitektur-baslinje.json",  # spärrhaken för arkitekturgrinden (research R42)
-    "config/tackning-baslinje.json",  # spärrhaken för täckningen (research R43 punkt 4)
-    "config/kravmatris-baslinje.json",  # kända luckor i kravmatrisen (research R43 punkt 18)
-    "docs/matt/historik.json",  # måttens trend efter varje merge (research R43 punkt 14)
-    ".codescene/custom-quality-gates.json",  # CodeScenes grindar (research R58 punkt 4)
-)
+SKYDDADE_KATALOGER = agentskyddat.SANDLADANS_KATALOGER
+SKYDDADE_FILER = agentskyddat.SANDLADANS_FILER
 VARDAR = (
     "api.anthropic.com",
     "api.github.com",
@@ -167,7 +153,8 @@ def _skrivskydda_katalog(sokvag: str) -> str:
     return f'(deny file-write* (subpath "{kontrollera_sokvag(sokvag)}"))'
 
 
-def _skrivskydda_fil(sokvag: str) -> str:
+def _skrivskydda_sokvagen(sokvag: str) -> str:
+    """Gäller bara sökvägen själv: en fil, eller en katalog men inte innehållet i den."""
     return f'(deny file-write* (literal "{kontrollera_sokvag(sokvag)}"))'
 
 
@@ -220,17 +207,29 @@ def _skydda_worktreens_git(session: Session) -> list[str]:
     """
     worktree = bokstavligt(kontrollera_sokvag(session.worktree))
     return [
-        _skrivskydda_fil(f"{session.worktree}/.git"),
+        _skrivskydda_sokvagen(f"{session.worktree}/.git"),
         f'(deny file-write* (regex #"^{worktree}/(.+/)?\\.git(/.*)?$"))',
     ]
 
 
+def _skydda_overkatalogerna(session: Session) -> list[str]:
+    """Worktreens rot och katalogerna ovanför det skyddade, utan innehållet i dem."""
+    over = [f"{session.worktree}/{namn}" for namn in agentskyddat.OVERKATALOGER]
+    return [_skrivskydda_sokvagen(sokvag) for sokvag in (session.worktree, *over)]
+
+
 def skrivskydd(session: Session) -> list[str]:
-    """Seatbelt-regler som gör skydden läsbara men inte skrivbara."""
+    """Seatbelt-regler som gör skydden läsbara men inte skrivbara, och som håller kvar
+    katalogerna ovanför skydden. Reglerna för gits data står sist, se `skydda_git`."""
     kataloger = [f"{session.worktree}/{namn}" for namn in SKYDDADE_KATALOGER]
     filer = [f"{session.worktree}/{namn}" for namn in SKYDDADE_FILER]
-    regler = [_skrivskydda_katalog(k) for k in kataloger] + [_skrivskydda_fil(f) for f in filer]
-    return regler + _skydda_worktreens_git(session) + skydda_git(session)
+    return [
+        *(_skrivskydda_katalog(katalog) for katalog in kataloger),
+        *(_skrivskydda_sokvagen(fil) for fil in filer),
+        *_skydda_overkatalogerna(session),
+        *_skydda_worktreens_git(session),
+        *skydda_git(session),
+    ]
 
 
 def _mach_namn(prefix: str) -> list[str]:

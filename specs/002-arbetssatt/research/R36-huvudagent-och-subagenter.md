@@ -228,7 +228,7 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
     subagentens kontext och sparar därför inga token. Vinsten är en källa i stället för
     flera. Agentdefinitionerna är kortade där de upprepade `CLAUDE.md` eller en skill.
     `.claude/skills/` och `.claude/agents/` var redan skyddade: hela `.claude/` står i
-    `SKYDDADE_KATALOGER` i `scripts/agentprofil.py` och `scripts/agentskydd.py`, i
+    `SKYDDADE_KATALOGER` och `SANDLADANS_KATALOGER` i `scripts/agentskyddat.py`, i
     `STYRANDE_DOKUMENT` i `scripts/omradesskydd.py` och i `docs/autonomt.md`.
 12. **Lärdomar som gäller Zappiamo utöver det här repot** sparas i företagets gemensamma
     kunskapsbank på Google Drive med skillen `zappiamo-bibliotekarie`. Bara huvudagenten

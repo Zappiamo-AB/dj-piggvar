@@ -15,9 +15,11 @@ Används av `scripts/agentskydd.py` (hooken före varje verktygsanrop) och `scri
 from __future__ import annotations
 
 import json
+import signal
 import sys
 import time
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -55,6 +57,28 @@ def sekunder_kvar(plats: Plats, nu: float) -> float | None:
     if borjade is None or not plats.worktree.startswith("/"):
         return None
     return borjade + GRANS_MINUTER * 60 - nu
+
+
+class TogForLangTid(Exception):
+    """Det som stod i `tidsgrans` blev inte klart i tid."""
+
+
+def _avbryt(_signal: int, _ram: object) -> None:
+    raise TogForLangTid
+
+
+@contextmanager
+def tidsgrans(sekunder: int) -> Iterator[None]:
+    """Avbryter det som står i `with`-satsen med `TogForLangTid` efter så många sekunder.
+    Signalhanteraren och klockan från tidigare gäller igen efteråt."""
+    hanteraren = signal.signal(signal.SIGALRM, _avbryt)
+    klockan = signal.setitimer(signal.ITIMER_REAL, sekunder)
+    try:
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, hanteraren)
+        signal.setitimer(signal.ITIMER_REAL, *klockan)
 
 
 def las_anrop() -> dict[str, Any]:

@@ -48,7 +48,7 @@ koden i `src/` Python, och grimp, som import-linter bygger på, ger samma grafer
    bättre skriver grinden det och föreslår att baslinjen uppdateras, men ändrar den inte själv.
 3. **Baslinjen ändras bara med motivering.** Baslinjen ligger i
    `config/arkitektur-baslinje.json` och läggs till bland de skyddade filerna i båda
-   listorna, `scripts/agentprofil.py` (sandlådan) och `scripts/agentskydd.py` (hooken), och i
+   listorna i `scripts/agentskyddat.py` (hookens och sandlådans), och i
    `docs/autonomt.md`, så att en autonom session inte kan sänka ribban (R34). En PR som
    försämrar baslinjen säger varför i beskrivningen.
 4. **Tröskeln för historiken.** Ett par räknas som sammankopplat när filerna har ändrats i
