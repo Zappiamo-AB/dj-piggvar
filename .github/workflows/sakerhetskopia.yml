@@ -1,0 +1,117 @@
+# Säkerhetskopian av innehållet i Sanity (T117, research R24). Alla redigerare är administratörer
+# och kan radera innehåll, och gratisplanens historik är kort. Därför exporteras datasetet
+# production varje natt, med utkast och bilder, till en egen bucket i AWS. Återställningen görs
+# för hand (docs/drift.md §10, Säkerhetskopian).
+#
+# Projektets id, rollens ARN, bucketens namn och läs-token finns i GitHub-miljön sakerhetskopia,
+# som bara main får använda. Saknas något av dem fallerar jobbet i stället för att hoppa över sig
+# självt, eftersom kopiorna annars skulle utebli utan larm.
+#
+# Varje körning ger en ny fil. Rollen får bara lägga till filer, inte läsa, ta bort eller skriva
+# över en kopia. Kopian innehåller utkast och ska därför aldrig bli en artefakt i GitHub, som
+# alla kan hämta i ett publikt repo.
+#
+# Lyckas inte kopieringen öppnar jobbet larm en issue med etiketten sakerhetskopia, eller
+# kommenterar den som redan är öppen.
+name: Säkerhetskopia
+
+on:
+  schedule:
+    - cron: "23 3 * * *"  # varje natt, 04.23 svensk vintertid
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# En kopiering åt gången. Den som pågår avbryts inte.
+concurrency:
+  group: sakerhetskopia
+  cancel-in-progress: false
+
+jobs:
+  kopiera:
+    name: Kopiera innehållet från Sanity till S3
+    runs-on: ubuntu-latest
+    timeout-minutes: 30  # yttre gräns om exporten hänger (T255)
+    environment: sakerhetskopia
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      SANITY_PROJEKT_ID: ${{ vars.SANITY_PROJEKT_ID }}
+      SAKERHETSKOPIA_ROLL_ARN: ${{ vars.SAKERHETSKOPIA_ROLL_ARN }}
+      SAKERHETSKOPIA_BUCKET: ${{ vars.SAKERHETSKOPIA_BUCKET }}
+    steps:
+      - name: Kontrollera att miljöns variabler finns
+        run: |
+          : "${SANITY_PROJEKT_ID:?saknas i miljön sakerhetskopia (docs/drift.md §10)}"
+          : "${SAKERHETSKOPIA_ROLL_ARN:?saknas i miljön sakerhetskopia (docs/drift.md §10)}"
+          : "${SAKERHETSKOPIA_BUCKET:?saknas i miljön sakerhetskopia (docs/drift.md §10)}"
+      - name: Hämta koden
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Installera Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: cms/package-lock.json
+      - name: Installera npm-beroendena för Sanitys kommando
+        run: npm ci --prefix cms
+      - name: Exportera datasetet production
+        working-directory: cms
+        env:
+          SANITY_AUTH_TOKEN: ${{ secrets.SANITY_LAS_TOKEN }}
+        run: |
+          : "${SANITY_AUTH_TOKEN:?hemligheten SANITY_LAS_TOKEN saknas (docs/drift.md §10)}"
+          npx --no-install sanity datasets export production "$RUNNER_TEMP/kopian.tar.gz" \
+            --project "$SANITY_PROJEKT_ID"
+      # tar läser hela arkivet, så ett avhugget arkiv fallerar här. Listan går via en fil, eftersom
+      # grep -q slutar läsa vid första träffen och då skulle avbryta tar i en pipe.
+      - name: Kontrollera att arkivet är helt och har dokumenten
+        run: |
+          tar -tzf "$RUNNER_TEMP/kopian.tar.gz" > "$RUNNER_TEMP/filerna.txt"
+          if ! grep -q '/data\.ndjson$' "$RUNNER_TEMP/filerna.txt"; then
+            echo "::error::Arkivet från Sanity saknar data.ndjson och laddas inte upp."
+            exit 1
+          fi
+      # Efter exporten, så att npm-paketen inte körs med rollens inloggning i miljön.
+      - name: Logga in i AWS med säkerhetskopians roll (OIDC)
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.SAKERHETSKOPIA_ROLL_ARN }}
+          aws-region: eu-north-1
+      # If-None-Match gör att S3 nekar en nyckel som redan finns, och rollen kräver huvudet.
+      - name: Ladda upp kopian
+        run: |
+          nyckeln="production/$(date -u +%F)-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.tar.gz"
+          storleken=$(($(wc -c < "$RUNNER_TEMP/kopian.tar.gz") / 1024))
+          aws s3api put-object --bucket "$SAKERHETSKOPIA_BUCKET" --key "$nyckeln" \
+            --body "$RUNNER_TEMP/kopian.tar.gz" --if-none-match "*"
+          echo "Säkerhetskopian \`$nyckeln\` är uppladdad ($storleken kB)." >> "$GITHUB_STEP_SUMMARY"
+
+  # Larmet har bara GITHUB_TOKEN och kör ingen kod från repot. always() behövs för att larmet ska
+  # gå också när kopieringen avbryts vid tidsgränsen, då failure() inte är sant.
+  larm:
+    name: Larma om kopieringen inte lyckades
+    needs: kopiera
+    if: always() && needs.kopiera.result != 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      KORNINGEN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Öppna eller kommentera issuen med etiketten sakerhetskopia
+        run: |
+          meddelande="Säkerhetskopian av innehållet i Sanity lyckades inte: $KORNINGEN"
+          oppen=$(gh issue list --label sakerhetskopia --state open --limit 1 --json number --jq '.[0].number // empty')
+          if [ -n "$oppen" ]; then
+            gh issue comment "$oppen" --body "$meddelande"
+          else
+            gh issue create --label sakerhetskopia --title "Säkerhetskopian av innehållet fallerar" --body "$meddelande"
+          fi
