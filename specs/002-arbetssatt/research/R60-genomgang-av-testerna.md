@@ -34,6 +34,9 @@ upptäcker. Alla prov gjordes i kopior utanför repot.
    Issuen beskriver ett annat fel (`4 000 kr` visades aldrig), som inte har återskapats.
 4. **Dubbletter och speglingar tas bort** (T397). Ett test tas bort när ett annat test eller en
    grind i CI fångar samma fel, eller när det bara vaktar en lösning som inte finns längre.
+   `test_ekosystemet_har_en_grupp` är ett undantag: inget annat märker om grupperna i
+   `.github/dependabot.yml` försvinner, men testet speglade bara filen, och felet syns som fler
+   PR:er från Dependabot.
 5. **Dyra tester slås ihop** (T398), och likadana kontroller blir ett test för alla mål i
    `Makefile` (T399, issue #180) och alla utcheckningar (T400).
 6. **Utcheckningens token** (T400): `deploy.yml` sparade jobbets token i `.git/config` i det
@@ -41,7 +44,10 @@ upptäcker. Alla prov gjordes i kopior utanför repot.
    som fortfarande sparar token står som undantag med skäl i testet, så att en ny inte kommer
    till av misstag.
 7. **Sanity-testerna stannar direkt** (T402 i spec 001, issue #217) när publiceringen har
-   fallerat, och felet länkar till körningen.
+   fallerat, och felet länkar till körningen. En körning som står i kö heter `Publicering` i
+   Actions API tills den startar, eftersom `run-name` inte är uträknat än. En sådan körning
+   räknas som väntande, så att testet inte stannar för tidigt (förgranskningen av #227). Ett
+   tillfälligt nätverksfel mot Actions API fäller inte testet.
 
 **Alternativ som övervägdes**:
 
