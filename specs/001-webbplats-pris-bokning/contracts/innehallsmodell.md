@@ -137,7 +137,7 @@ ger det **fel**, så att ingen platshållare publiceras som rå text (T340).
 
 | Fält | Typ | Regel |
 |------|-----|-------|
-| `namn` | text | 1–60 (**fel**) |
+| `namn` | text | 1–47 (**fel**), eftersom DJ-sidans titel är `<namn> \| DJ Piggvar` och får ha högst 60 tecken (`contracts/sajt.md`). Unikt bland DJ:arna (**fel**), utan skillnad på gemener och versaler och utan blanksteg först och sist (T412) |
 | `slug` | slug från namnet | Unik, `[a-z0-9-]`. **Varning** om den ändras efter publicering (R21) |
 | `foto` | bild | Valfritt. Utan foto visas vinylplatshållaren |
 | `kort_presentation` | språkfält | 1–155 (**fel**). Används på Om oss och som meta-beskrivning, som har högst 155 tecken (`contracts/sajt.md`, T370) |
@@ -240,6 +240,11 @@ eftersom Sanity inte lämnar DJ:arna i samma ordning som Studio visar dem (T404)
 
 Ett namn eller en slug med bara blanksteg saknas också. Felet om SVG börjar på samma sätt:
 `DJ:n med slug 'stig': Foto får inte vara SVG. Använd JPEG, PNG eller WebP.`
+
+Ett för långt namn, eller samma namn som en annan DJ, stoppar bygget (T412). `DJ Ture` och `dj ture`
+är samma namn. Har två DJ:ar både samma namn och samma slug gäller felet namnet:
+
+- `DJ:n 'dj ture': Namnet finns redan hos en annan DJ.`
 
 En DJ eller en fråga utan ordning stoppar bygget (T405). Frågan anges då med sin text, eftersom
 ordningen saknas. Ordningen 0 är giltig:
