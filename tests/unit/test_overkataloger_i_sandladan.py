@@ -2,7 +2,8 @@
 
 Sandlådan nekar att en överkatalog, eller worktreens rot, flyttas, byts ut, tas bort eller
 skapas som länk. Vanligt arbete i katalogerna fungerar. Varje prov gör ett försök i en egen
-worktree i en temporär katalog. Proven hoppas över där nono saknas, till exempel i CI.
+worktree i en temporär katalog. Proven hoppas över där nono saknas, till exempel i CI, och när
+de redan körs i en nono-sandlåda, som i en autonom session: nono startar inte inne i nono.
 """
 
 from __future__ import annotations
@@ -23,10 +24,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import agentprofil as skript
 
 NONO = shutil.which("nono")
+NONOS_VARIABEL = "NONO_CAP_FILE"  # nono sätter den i miljön för det som körs i sandlådan
 TOLKEN = "/usr/bin/python3"  # datorns egen, Python 3.9 på macOS
 pytestmark = [
     pytest.mark.skipif(sys.platform != "darwin", reason="skrivskydden bygger på Seatbelt"),
     pytest.mark.skipif(NONO is None, reason="nono är inte installerat"),
+    pytest.mark.skipif(
+        NONOS_VARIABEL in os.environ,
+        reason="körs redan i en nono-sandlåda, och nono startar inte inne i nono",
+    ),
 ]
 
 # För hand, samma lista som i test_overkataloger.py.
@@ -152,6 +158,13 @@ def _forbered(atgard: str, mal: Path) -> None:
     shutil.rmtree(mal)
     if atgard != "lanka":
         mal.mkdir()
+
+
+def test_nono_satter_variabeln_som_overhoppningen_laser(sandlada: Sandlada) -> None:
+    """Slutar en ny version av nono med det hoppas proven inte längre över i en sandlåda."""
+    svar = sandlada.kor("/usr/bin/printenv", NONOS_VARIABEL)
+    assert svar.returncode == 0, svar.stdout + svar.stderr
+    assert svar.stdout.strip()
 
 
 ATGARDER = ("flytta", "byt-plats", "ersatt", "ta-bort", "lanka")

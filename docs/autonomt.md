@@ -199,7 +199,7 @@ Hooken är ett skyddsräcke som ger ett tydligt besked. Gränserna är sandlåda
 | Utanför sessionen | `orca`, `op`, `aws`, `claude`, `nono`, `cdk` utom `synth`, `ls` och `doctor` | stanna och fråga ägaren |
 | Beroenden | `uv add`, `uv remove`, `npm install <paket>`, `npm uninstall` och npm:s alias för dem | stanna och fråga ägaren |
 | Skyddade filer | skrivning med filverktygen, `>`, `tee`, `sed -i`, `cp` och `ln` till filen, `mv`, `rm`, `git checkout` med flera till `specs/*/spec.md`, konstitutionen, `config/prisregler.toml`, `config/arkitektur-baslinje.json`, `config/tackning-baslinje.json`, `config/kravmatris-baslinje.json`, `docs/matt/historik.json`, `docs/doman/ordlista.md`, `infra/`, `.github/`, `.claude/`, `agent/`, skyddsskripten (`scripts/agent*.py` och `scripts/subagentskydd.py`), listan över betrodda avsändare (`config/betrodda.toml`) och skriptet som läser den (`scripts/betrodd_text.py`), `pyproject.toml`, `package.json`, `biome.json`, `frontend/tsconfig.json` och `Makefile` | stanna och fråga ägaren |
-| Kataloger ovanför skyddade filer | `mv`, `rm`, `git mv` och `git rm` på till exempel `config/`, `docs/`, `scripts/` eller `specs/<spec>/` | flytta eller ta bort enskilda filer, eller stanna och fråga ägaren |
+| Kataloger ovanför skyddade filer | `mv`, `rm`, `git mv` och `git rm` på till exempel `config/`, `docs/`, `scripts/` eller `specs/<spec>/`, och `mv`, `cp` och `ln` som lägger något med samma namn på dess plats | flytta eller ta bort enskilda filer, eller stanna och fråga ägaren |
 | MCP | alla MCP-verktyg utom CodeScenes fem granskningsverktyg | – |
 | Efter 30 minuter | allt utom `git add`, `git commit`, `git push`, `git status`, `gh api` och kommandot `fraga` | lämna över: pusha och öppna ett utkast till PR som säger vad som återstår |
 
@@ -225,8 +225,8 @@ tar ett värde (`-t`, `-S`) prövas alla argument.
 vanlig PR. Listorna över det skyddade står i `scripts/agentskyddat.py`. Ändringarna gäller när
 ägaren har mergat. Katalogerna ovanför det skyddade har sina tester i
 `tests/unit/test_overkataloger.py` och, i en riktig sandlåda, i
-`tests/unit/test_overkataloger_i_sandladan.py`. Kör den senare lokalt på en Mac med nono, för CI
-hoppar över den. Stop-hooken har sina tester i
+`tests/unit/test_overkataloger_i_sandladan.py`. Kör den senare lokalt på en Mac med nono. Den
+hoppas över i CI och i en autonom session, eftersom nono inte startar inne i nono. Stop-hooken har sina tester i
 `tests/unit/test_agentstopp.py` och revisionsspåret i `tests/unit/test_agentsession.py`.
 
 ## Så slutar en session

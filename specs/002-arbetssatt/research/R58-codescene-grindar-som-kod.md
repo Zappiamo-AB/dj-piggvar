@@ -45,8 +45,8 @@ hotspots, och inga mål för teknisk skuld. Repot har ingen CODEOWNERS.
    som granskas, så en PR som skapades före mergen får grindarna först när den ombaseras på
    `main`.
 4. **Filen är skyddad för autonoma sessioner**: hooken nekar skrivningar (`SKYDDADE_FILER` i
-   `scripts/agentskydd.py`), och sandlådan skrivskyddar filen som grindarnas baslinjer
-   (`SKYDDADE_FILER` i `scripts/agentprofil.py`).
+   `scripts/agentskyddat.py`), och sandlådan skrivskyddar filen som grindarnas baslinjer
+   (`SANDLADANS_FILER` i samma fil).
    CodeScene läser filen från PR:ens gren, så en PR kan ändra sina egna grindar: en session som
    inte får sin kod till 10,0 skulle kunna stänga av en grind och ändra testet i samma PR. En
    ändring av grindarna är ägarens beslut, och agentgranskningen ska se efter om filen har
