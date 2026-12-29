@@ -321,6 +321,60 @@ def test_hooken_tillater_arbete_i_en_overkatalog(kommando: str, projekt: Path) -
     assert _bash(kommando, projekt) is None
 
 
+# --- En annan version i git ------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "git checkout main -- config",
+        "git checkout HEAD~5 -- .",
+        "git checkout main config",
+        "git checkout abc123 -- src docs/",
+        "git checkout main -- specs/001-webbplats",
+        "git restore --source=HEAD~5 .specify",
+        "git restore --source HEAD~5 config",
+        "git restore -s main .",
+        "git restore -smain config",
+        "git restore --staged --source=main config",
+        "git -C docs checkout main -- matt",
+        "git reset main -- config",
+        "git reset HEAD~1 config",
+        "git reset main -- config/prisregler.toml",
+    ],
+)
+def test_en_overkatalog_hamtas_inte_fran_en_annan_version(kommando: str, projekt: Path) -> None:
+    skal = _bash(kommando, projekt)
+    assert skal is not None
+    assert "fråga ägaren" in skal
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "git restore .",
+        "git restore config",
+        "git restore --staged config",
+        "git restore --source=HEAD config",
+        "git checkout -- config",
+        "git checkout HEAD -- config",
+        "git checkout main",
+        "git checkout -b docs",
+        "git checkout -b docs origin/main",
+        "git checkout main -- src/a.py",
+        "git checkout main -- docs/drift.md",
+        "git restore --source=main src",
+        "git reset",
+        "git reset HEAD -- config",
+        "git reset -- config",
+        "git reset --soft HEAD~1",
+        "git reset main -- src",
+    ],
+)
+def test_head_och_oskyddade_sokvagar_i_git_gar(kommando: str, projekt: Path) -> None:
+    assert _bash(kommando, projekt) is None
+
+
 # --- Filer och kataloger direkt i specs ------------------------------------------------------
 
 
