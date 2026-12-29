@@ -7,6 +7,9 @@ dem är klar. En körning som avbröts, till exempel för att en senare väntand
 den i miljöns concurrency-grupp (`publicera-test`, och `publicera-produktion` för
 produktionen), räknas inte.
 
+Ett test som väntar på att en ändring ska synas på sajten använder `Publicering`, som stannar
+direkt med länken till körningen när publiceringen har fallerat (T402).
+
 Kräver `GITHUB_TOKEN` och `GITHUB_REPOSITORY`, som GitHub Actions sätter. Tokenen behöver
 `actions: read`. Bara `urllib` i standardbiblioteket (research R17).
 """
@@ -16,9 +19,12 @@ import os
 import time
 import urllib.parse
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
+
+from klient import vanta_tills
 
 API = "https://api.github.com"
 ARBETSFLODET = "publicera.yml"
@@ -26,6 +32,7 @@ MILJOVARIABLER = ("GITHUB_TOKEN", "GITHUB_REPOSITORY")
 TIDSGRANS_SEKUNDER = 30
 KLAR = "completed"
 AVBRUTEN = "cancelled"
+FALLERADE = ("failure", "timed_out", "startup_failure")
 
 
 def saknade_github_variabler() -> list[str]:
@@ -73,6 +80,16 @@ class Korning:
     def ar_avslutad(self) -> bool:
         """Klar och inte avbruten av en senare körning."""
         return self.status == KLAR and self.slutsats != AVBRUTEN
+
+    def har_fallerat(self) -> bool:
+        return self.status == KLAR and self.slutsats in FALLERADE
+
+
+def senaste_som_inte_avbrots(korningar: list[Korning]) -> Korning | None:
+    """Den senaste körningen, också om den väntar eller pågår. GitHub anger tiden i hela
+    sekunder, så id:t avgör ordningen när två körningar skapades samma sekund."""
+    kvar = [korning for korning in korningar if korning.slutsats != AVBRUTEN]
+    return max(kvar, key=lambda korning: (korning.skapad, korning.id_), default=None)
 
 
 @dataclass(frozen=True)
@@ -132,6 +149,35 @@ class Actions:
             for jobb in svar["jobs"]
             for steg in jobb.get("steps", [])
         ]
+
+
+class PubliceringenFallerade(AssertionError):
+    """Publiceringen som skulle visa ändringen på sajten har fallerat."""
+
+
+@dataclass(frozen=True)
+class Publicering:
+    """Publiceringen av en ändring: körningarna med namnet `titel` sedan ändringen gjordes."""
+
+    actions: Actions
+    sedan: datetime
+    titel: str
+
+    def vanta_tills(self, villkor: Callable[[], bool], sekunder: float, intervall: float) -> None:
+        """Väntar tills ändringen syns på sajten, eller stannar när publiceringen fallerat."""
+
+        def syns() -> bool:
+            if villkor():
+                return True
+            self._stanna_om_den_har_fallerat()
+            return False
+
+        vanta_tills(syns, sekunder, intervall)
+
+    def _stanna_om_den_har_fallerat(self) -> None:
+        senaste = senaste_som_inte_avbrots(self.actions.korningar(self.sedan, self.titel))
+        if senaste is not None and senaste.har_fallerat():
+            raise PubliceringenFallerade(f"{ARBETSFLODET} fallerade: {senaste.adress}")
 
 
 def actions_ur_miljon() -> Actions:
