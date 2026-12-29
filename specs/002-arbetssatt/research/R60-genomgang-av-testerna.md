@@ -43,6 +43,10 @@ upptäcker. Alla prov gjordes i kopior utanför repot.
    arbetsflöde som driftsätter till AWS. Den får `persist-credentials: false`. De utcheckningar
    som fortfarande sparar token står som undantag med skäl i testet, så att en ny inte kommer
    till av misstag.
+   *Ändring 2026-12-29 (T406, issue #228, ägarens beslut):* `agarens-godkannande.yml`,
+   `konflikter.yml` och jobbet `framdrift` i `bocka-av.yml` sparar inte heller token. Deras
+   skript anropar bara `gh`, som får sin token i `GH_TOKEN`. Kvar som undantag är de tre
+   utcheckningar vars jobb pushar med git.
 7. **Sanity-testerna stannar direkt** (T402 i spec 001, issue #217) när publiceringen har
    fallerat, och felet länkar till körningen. En körning som står i kö heter `Publicering` i
    Actions API tills den startar, eftersom `run-name` inte är uträknat än. En sådan körning
