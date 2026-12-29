@@ -13,6 +13,8 @@ LARMAMNE = "djpiggvar-larm"
 # OIDC-rollen i DriftStack har ett fast namn, så att varje sajtstack kan ge den rätten i sin
 # egen KeyValueStore utan att DriftStack importerar något från sajtstackarna (research R21).
 DRIFTSATTNINGSROLL = "djpiggvar-github-driftsattning"
+# Utfärdaren av GitHub Actions inloggning, som rollerna i DriftStack litar på (OIDC).
+GITHUB_OIDC = "token.actions.githubusercontent.com"
 SES_SIMULATORN = "*@simulator.amazonses.com"
 # Teststegets DJ-mejl går till simulatorn, inte till DJ Piggvars grupp (T268, research R29).
 DJ_MOTTAGARE_I_TEST = "success@simulator.amazonses.com"

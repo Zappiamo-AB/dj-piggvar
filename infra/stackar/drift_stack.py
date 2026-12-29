@@ -18,6 +18,8 @@ adress i config/foretag.toml (US4-5, T116). Mottagarna begränsas inte, så att 
 `PUBLICERING_MOTTAGARE` och `PUBLICERING_MOTTAGARE_TEST` kan ändras utan driftsättning
 (ägarens beslut 2026-12-27).
 
+Säkerhetskopiorna av innehållet har en egen bucket och en egen roll (`sakerhetskopia.py`, T117).
+
 Larmen på SES-kontots rykte ligger här av samma skäl (research R51 punkt 5, T329). Trösklarna
 är de som AWS rekommenderar för larm, under nivåerna där AWS granskar eller pausar kontot.
 """
@@ -32,10 +34,10 @@ from aws_cdk import aws_sns_subscriptions as prenumerationer
 from constructs import Construct
 
 from stackar.mejlutskick import foretagets_adress
+from stackar.sakerhetskopia import Sakerhetskopia
 from stackar.site_stack import SiteStack
-from stackar.steg_installningar import DRIFTSATTNINGSROLL, LARMAMNE
+from stackar.steg_installningar import DRIFTSATTNINGSROLL, GITHUB_OIDC, LARMAMNE
 
-GITHUB_OIDC = "token.actions.githubusercontent.com"
 # Mätvärdet i SES och tröskeln för larm (research R51 punkt 5).
 SES_RYKTE = (
     ("Studsar", "Reputation.BounceRate", 0.05),
@@ -102,6 +104,7 @@ class DriftStack(Stack):
                 resources=[self._stackens_arn(sajt) for sajt in sajter],
             )
         )
+        Sakerhetskopia(self, "Sakerhetskopia", github=leverantor, github_oidc_repo=github_oidc_repo)
 
     def _larma_om_ses_ryktet(self) -> None:
         """Larm när andelen studsar eller klagomål når tröskeln (T329)."""

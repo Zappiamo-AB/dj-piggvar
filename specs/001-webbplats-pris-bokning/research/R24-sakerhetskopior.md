@@ -24,9 +24,10 @@ samma leverantör), att checka in exporten i Git (personuppgifter och bilder i e
    släpper bara in `main`. Rollen får bara göra `s3:PutObject` i kopiornas bucket, och bara med
    villkoret `If-None-Match`, så att den inte kan skriva över en kopia. Den kan inte läsa, lista
    eller ta bort.
-2. **Larm.** Fallerar jobbet öppnas en issue med etiketten `sakerhetskopia`, eller så kommenteras
-   den som redan är öppen, som för nattestet mot Sanity (R31). Kopiorna raderas efter hand, så ett
-   jobb som står still obemärkt skulle till slut lämna en tom bucket.
+2. **Larm.** Lyckas inte kopieringen, också när jobbet avbryts vid tidsgränsen, öppnas en issue
+   med etiketten `sakerhetskopia`, eller så kommenteras den som redan är öppen, som för nattestet
+   mot Sanity (R31). Kopiorna raderas efter hand, så ett jobb som står still obemärkt skulle till
+   slut lämna en tom bucket.
 3. **Återställningen** provas en gång för hand i testprojektet efter merge, och sedan laddas
    testinnehållet upp igen.
 4. **Lagringstid.** Uppgifter om en DJ som har tagits bort får finnas kvar i kopiorna tills de
@@ -42,6 +43,8 @@ Så fungerar det:
 - Projektets id, rollens ARN och bucketens namn är variabler i miljön `sakerhetskopia`. Id:t står
   inte i repo-variabeln `SANITY_PROJEKT_ID_PRODUKTION`, eftersom den startar produktionens bygge
   från Sanity (T118, T382).
+- Sanitys export utelämnar bilder som svarar 401, 403 eller 404, utan att fallera. Kopian kan
+  alltså sakna en bild som redan var borta i Sanity.
 - Saknas en variabel eller hemligheten fallerar jobbet. Det hoppar inte över sig självt, eftersom
   kopiorna då skulle utebli utan larm.
 
