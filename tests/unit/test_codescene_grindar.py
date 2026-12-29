@@ -6,15 +6,13 @@ Varje regelverk i `rule_sets` har ett sökvägsfilter `matching_content_path` (g
 alla grindar av. Regelverket som fångar alla sökvägar skrivs `**/*`.
 
 Proven läser filen som den ligger i repot. De visar att det sista regelverket fångar alla
-sökvägar, att varje grind där har läget i tabellen i R58 punkt 1, och att inget regelverk före
-det har andra grindar, så att samma grindar gäller vilket regelverk som än matchar först.
+sökvägar, och att varje regelverk har precis grindarna och lägena i tabellen i R58 punkt 1, så
+att samma grindar gäller vilket regelverk som än matchar först.
 """
 
 import json
 from pathlib import Path
 from typing import Any
-
-import pytest
 
 ROT = Path(__file__).resolve().parents[2]
 GRINDFILEN = ROT / ".codescene" / "custom-quality-gates.json"
@@ -47,10 +45,6 @@ def _sista_regelverket() -> dict[str, Any]:
     return _regelverken()[-1]
 
 
-def test_grindfilen_finns() -> None:
-    assert GRINDFILEN.is_file()
-
-
 def test_grindfilen_ar_json_med_usage_och_regelverk() -> None:
     grindfilen = _grindfilen()
 
@@ -61,15 +55,6 @@ def test_grindfilen_ar_json_med_usage_och_regelverk() -> None:
 
 def test_sista_regelverket_galler_alla_sokvagar() -> None:
     assert _sista_regelverket()["matching_content_path"] == ALLA_SOKVAGAR
-
-
-@pytest.mark.parametrize(("grind", "lage"), GRINDARNA.items())
-def test_grinden_har_laget_i_r58(grind: str, lage: bool) -> None:
-    assert _sista_regelverket()["quality_gates"].get(grind) is lage
-
-
-def test_regelverket_har_bara_grindarna_i_r58() -> None:
-    assert set(_sista_regelverket()["quality_gates"]) == set(GRINDARNA)
 
 
 def test_inget_regelverk_har_andra_grindar_an_r58() -> None:

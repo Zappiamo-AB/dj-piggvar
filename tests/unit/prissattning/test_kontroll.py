@@ -55,6 +55,8 @@ def test_datum_mer_an_24_manader_fram(kontrollera: Kontroll, fraga: Fraga, idag:
     [
         (date(2027, 3, 1), date(2029, 3, 1)),
         (date(2028, 2, 29), date(2030, 2, 28)),  # skottdagen finns inte om två år
+        (date(2027, 4, 29), date(2029, 4, 29)),  # den 29:e i en annan månad flyttas inte
+        (date(2027, 2, 15), date(2029, 2, 15)),  # inte heller en annan dag i februari
         (date(2027, 12, 31), date(2029, 12, 31)),
     ],
 )

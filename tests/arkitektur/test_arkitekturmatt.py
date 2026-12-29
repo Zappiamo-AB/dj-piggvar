@@ -65,12 +65,10 @@ def rapporten(kor_skript: KorSkript, orort_matprojekt: Path) -> dict[str, Any]:
     return _rapport(kor_skript, orort_matprojekt)
 
 
-@pytest.mark.parametrize("kontext", sorted(KONTEXTERNA))
-@pytest.mark.parametrize("matt", ["fan_in", "fan_out", "instabilitet"])
 def test_rapporten_har_fan_in_fan_out_och_instabilitet_per_kontext(
-    kontext: str, matt: str, rapporten: dict[str, Any]
+    rapporten: dict[str, Any],
 ) -> None:
-    assert rapporten["kontexter"][kontext][matt] == KONTEXTERNA[kontext][matt]
+    assert rapporten["kontexter"] == KONTEXTERNA
 
 
 def test_kompositionsroten_ar_ingen_kontext_men_listas_separat(

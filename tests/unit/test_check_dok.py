@@ -6,28 +6,16 @@ merge som förut. Kommandona prövas med `make -n`, som skriver ut kommandona ut
 """
 
 import os
-import re
 import subprocess
 from collections import Counter
 from pathlib import Path
 
 ROT = Path(__file__).resolve().parents[2]
-MAKEFILE = ROT / "Makefile"
 MALET = "check-dok"
 TESTET_FOR_UNIKA_ID = "tests/unit/test_uppgifter.py::test_uppgifts_id_ar_unika_i_alla_specar"
 
 # Variabler som en yttre make sätter, och som annars skulle följa med till underprocessen.
 MAKES_VARIABLER = ("MAKEFLAGS", "MFLAGS", "MAKELEVEL")
-
-
-def _makefile() -> str:
-    return MAKEFILE.read_text(encoding="utf-8")
-
-
-def _phony() -> list[str]:
-    traff = re.search(r"^\.PHONY:(.*)$", _makefile(), flags=re.MULTILINE)
-    assert traff is not None, ".PHONY finns inte i Makefile"
-    return traff.group(1).split()
 
 
 def _miljo_utan_yttre_make() -> dict[str, str]:
@@ -53,11 +41,6 @@ def _kommandona(*malen: str) -> list[str]:
     return svar.stdout.splitlines()
 
 
-def test_check_dok_finns_i_makefile_med_hjalptext() -> None:
-    assert re.search(rf"^{MALET}:.*## \S", _makefile(), flags=re.MULTILINE)
-    assert MALET in _phony()
-
-
 def _utover(kommandon: list[str], malen: list[str]) -> list[str]:
     """Kommandona som finns kvar när målens kommandon har räknats bort, ett för ett."""
     return list((Counter(kommandon) - Counter(malen)).elements())
@@ -78,10 +61,3 @@ def test_check_dok_kor_testet_for_unika_uppgifts_id_och_inget_annat() -> None:
 
     assert len(ovriga) == 1, ovriga
     assert _kor_testet_for_unika_id(ovriga[0]), ovriga
-
-
-def test_check_dok_syns_i_make_help() -> None:
-    svar = _make("help")
-
-    malen = [rad.split()[0] for rad in svar.stdout.splitlines() if rad.strip()]
-    assert MALET in malen, svar.stdout

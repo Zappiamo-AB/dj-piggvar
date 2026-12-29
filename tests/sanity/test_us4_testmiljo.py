@@ -29,8 +29,14 @@ from typing import Any
 
 import pytest
 import yaml
-from klient import Klient, klient_ur_miljon, korningens_prefix, vanta_tills
-from korningar import Actions, Korning, actions_ur_miljon, saknade_github_variabler
+from klient import Klient, klient_ur_miljon, korningens_prefix
+from korningar import (
+    Actions,
+    Korning,
+    Publicering,
+    actions_ur_miljon,
+    saknade_github_variabler,
+)
 
 ROT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROT / "scripts"))
@@ -141,6 +147,21 @@ def _skapa_och_publicera(klient: Klient, dokument: dict[str, Any]) -> None:
     klient.publicera(str(dokument["_id"]))
 
 
+def _publicera_yml() -> dict[Any, Any]:
+    flodet: dict[Any, Any] = yaml.safe_load(PUBLICERA.read_text(encoding="utf-8"))
+    return flodet
+
+
+def _testmiljons_titel() -> str:
+    """Körningens namn (`run-name`) när webhooken startar publicera.yml med `miljo=test`."""
+    return uttryck.fyll_i(_publicera_yml()["run-name"], {"inputs": {"miljo": "test"}})
+
+
+def _publicering_fran_nu(actions: Actions) -> Publicering:
+    """Publiceringen av ändringen som testet strax gör. Fallerar den stannar väntan (T402)."""
+    return Publicering(actions, datetime.now(UTC), _testmiljons_titel())
+
+
 @pytest.fixture(scope="module")
 def klient() -> Klient:
     return klient_ur_miljon()
@@ -159,12 +180,17 @@ def testinnehallet() -> None:
 
 
 @pytest.fixture(scope="module")
-def publicerad_dj(klient: Klient, testinnehallet: None) -> Iterator[DjITestmiljon]:
+def publicerad_dj(
+    klient: Klient, actions: Actions, testinnehallet: None
+) -> Iterator[DjITestmiljon]:
     """En DJ som är publicerad och syns i testmiljön. Tas bort efteråt."""
     dj = _dj_i_testmiljon(korningens_prefix(), "publicerad")
+    publicering = _publicering_fran_nu(actions)
     _skapa_och_publicera(klient, dj.dokument())
     try:
-        vanta_tills(lambda: _syns(dj.slug, dj.kort_presentation), TIO_MINUTER, INTERVALL)
+        publicering.vanta_tills(
+            lambda: _syns(dj.slug, dj.kort_presentation), TIO_MINUTER, INTERVALL
+        )
         yield dj
     finally:
         klient.ta_bort(dj.id_)
@@ -193,11 +219,6 @@ def ogiltig_publicering(klient: Klient, testinnehallet: None) -> Iterator[Ogilti
         klient.ta_bort(dj.id_)
 
 
-def _publicera_yml() -> dict[Any, Any]:
-    flodet: dict[Any, Any] = yaml.safe_load(PUBLICERA.read_text(encoding="utf-8"))
-    return flodet
-
-
 def _stegets_namn(kommando: str) -> str:
     """Namnet på steget i publicera.yml vars kommando innehåller texten. Steget hittas via sitt
     kommando, och namnet används bara för att jämföra med stegen i Actions API:ts svar."""
@@ -207,11 +228,6 @@ def _stegets_namn(kommando: str) -> str:
     return str(steg["name"])
 
 
-def _testmiljons_titel() -> str:
-    """Körningens namn (`run-name`) när webhooken startar publicera.yml med `miljo=test`."""
-    return uttryck.fyll_i(_publicera_yml()["run-name"], {"inputs": {"miljo": "test"}})
-
-
 def _stegets_slutsats(actions: Actions, korning: Korning, namn: str) -> str | None:
     (steg,) = [steg for steg in actions.stegen(korning) if steg.namn == namn]
     return steg.slutsats
@@ -219,15 +235,16 @@ def _stegets_slutsats(actions: Actions, korning: Korning, namn: str) -> str | No
 
 @pytest.mark.scenario("001", "us4_s1")
 def test_us4_s1_publicering_syns_inom_10_minuter(
-    klient: Klient, publicerad_dj: DjITestmiljon
+    klient: Klient, actions: Actions, publicerad_dj: DjITestmiljon
 ) -> None:
     dj = publicerad_dj
     ny_text = f"Ändrad presentation av {dj.namn}, publicerad {datetime.now(UTC).isoformat()}."
+    publicering = _publicering_fran_nu(actions)
     start = time.monotonic()
     klient.andra_utkast(dj.id_, {"kort_presentation": {"sv": ny_text}})
     klient.publicera(dj.id_)
 
-    vanta_tills(lambda: _syns(dj.slug, ny_text), TIO_MINUTER, INTERVALL)
+    publicering.vanta_tills(lambda: _syns(dj.slug, ny_text), TIO_MINUTER, INTERVALL)
 
     sekunder = time.monotonic() - start
     print(f"Ändringen syntes i testmiljön efter {sekunder:.0f} sekunder.")
@@ -250,10 +267,13 @@ def test_us4_s5_innehallsfel_stoppar_publiceringen(
 
 
 @pytest.mark.scenario("001", "us4_s7")
-def test_us4_s7_avpublicerad_dj_omdirigeras(klient: Klient, publicerad_dj: DjITestmiljon) -> None:
+def test_us4_s7_avpublicerad_dj_omdirigeras(
+    klient: Klient, actions: Actions, publicerad_dj: DjITestmiljon
+) -> None:
     sidan = _djsidan(publicerad_dj.slug)
+    publicering = _publicering_fran_nu(actions)
     klient.avpublicera(publicerad_dj.id_)
 
-    vanta_tills(lambda: _hamta(sidan).status == 301, TIO_MINUTER, INTERVALL)
+    publicering.vanta_tills(lambda: _hamta(sidan).status == 301, TIO_MINUTER, INTERVALL)
 
     assert _hamta(sidan).plats == OM_OSS

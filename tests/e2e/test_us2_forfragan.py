@@ -394,7 +394,9 @@ def test_us2_s9_nej_behaller_den_forsta_med_javascript(
 ) -> None:
     _med_js_till_sista_steget(med_js, epost)
     _skicka(med_js)
-    forsta_referens = med_js.locator("[data-kvitto] [data-referens]").inner_text()
+    forsta = med_js.locator("[data-kvitto] [data-referens]")
+    expect(forsta).to_have_text(REFERENS)
+    forsta_referens = forsta.inner_text()
 
     _skicka_igen_med_js(med_js, bas_url, epost)
     med_js.get_by_role("button", name="Nej, behåll den första").click()

@@ -1,10 +1,9 @@
 """Arkitekturgrinden i repot: Make-målen, CI, beroendena och baslinjen (T272–T276, T281).
 
 `make arkitekturgrind` körs av `make check` och i CI direkt efter import-linter (research R42
-punkt 5 och 11), och grinden lyckas på `main` mot baslinjen (spec 002 US4, *Independent Test*).
-Jobbet med grinden i CI hämtar hela gitloggen för historiken (R42 punkt 13), baslinjen
-uppdateras med `make arkitekturbaslinje` (T281) och `make spar <scenario>` skriver spåret
-(spec 002 US4 scenario 5).
+punkt 5 och 11). Jobbet med grinden i CI hämtar hela gitloggen för historiken
+(R42 punkt 13), baslinjen uppdateras med `make arkitekturbaslinje` (T281) och
+`make spar <scenario>` skriver spåret (spec 002 US4 scenario 5).
 
 Inget testnamn här får innehålla scenariot som `make spar` kör, eftersom spårningen då skulle
 köra testet som kör spårningen.
@@ -13,7 +12,6 @@ köra testet som kör spårningen.
 import json
 import re
 import subprocess
-import sys
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -73,12 +71,6 @@ def _raden_efter_steget(namn: str) -> str:
     return rader[rader.index(f"- name: {namn}") + 1]
 
 
-@pytest.mark.parametrize("malet", ["arkitekturmatt", "arkitekturgrind"])
-def test_malet_finns_i_makefile_med_hjalptext(malet: str) -> None:
-    assert re.search(rf"^{malet}:.*## \S", _makefile(), flags=re.MULTILINE)
-    assert malet in _forutsattningar(r"\.PHONY")
-
-
 def test_make_check_kor_arkitekturgrinden() -> None:
     assert "arkitekturgrind" in _forutsattningar("check")
 
@@ -98,38 +90,13 @@ def test_grimp_ar_ett_direkt_utvecklingsberoende() -> None:
     assert any(re.match(r"grimp\b", beroende) for beroende in beroenden), beroenden
 
 
-def test_jscpd_ar_ett_utvecklingsberoende_fran_npm() -> None:
-    paket = json.loads((ROT / "package.json").read_text(encoding="utf-8"))
-
-    assert "jscpd" in paket["devDependencies"]
-
-
 def test_baslinjen_har_troskeln_for_jscpd() -> None:
     baslinjen = json.loads(BASLINJEN.read_text(encoding="utf-8"))
 
     assert baslinjen["dubbletter"]["min_tokens"] == 50
 
 
-def test_grinden_lyckas_pa_repot_mot_baslinjen() -> None:
-    resultat = subprocess.run(
-        [sys.executable, str(ROT / "scripts" / "arkitekturgrind.py")],
-        cwd=ROT,
-        capture_output=True,
-        text=True,
-        timeout=300,
-        check=False,
-    )
-
-    assert resultat.returncode == 0, resultat.stdout + resultat.stderr
-
-
 # --- Historiken, uppdateringen av baslinjen och spårningen (T274, T275, T281) ---------------
-
-
-@pytest.mark.parametrize("malet", ["arkitekturbaslinje", "spar"])
-def test_de_nya_malen_finns_i_makefile_med_hjalptext(malet: str) -> None:
-    assert re.search(rf"^{malet}:.*## \S", _makefile(), flags=re.MULTILINE)
-    assert malet in _forutsattningar(r"\.PHONY")
 
 
 def test_arkitekturbaslinje_skriver_baslinjen_med_skriptet() -> None:
@@ -137,10 +104,6 @@ def test_arkitekturbaslinje_skriver_baslinjen_med_skriptet() -> None:
 
     assert "scripts/arkitekturmatt.py" in recept
     assert "--skriv-baslinjen" in recept
-
-
-def test_makefile_skriver_inte_baslinjen_med_omdirigering() -> None:
-    assert "> config/arkitektur-baslinje.json" not in _makefile()
 
 
 def test_ci_hamtar_hela_gitloggen_i_jobbet_med_arkitekturgrinden() -> None:

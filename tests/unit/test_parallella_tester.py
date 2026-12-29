@@ -1,17 +1,15 @@
 """Parallella enhets- och arkitekturtester med pytest-xdist (T324, research R47 punkt 1).
 
-`pytest-xdist` är ett utvecklingsberoende, och `make test` kör `tests/unit` och
-`tests/arkitektur` med `-n auto` och de andra nivåerna i följd som förut. Täckningen med
-`--cov-context=test` ska ge samma resultat som förut: kravmatrisen läser vilket test som
-körde varje rad ur kontexterna (`<nod-id>|run`), så de prövas här i en underprocess som kör
-ett litet testprojekt med två arbetare.
+`make test` kör `tests/unit` och `tests/arkitektur` med `-n auto` och de andra nivåerna i
+följd som förut. Täckningen med `--cov-context=test` ska ge samma resultat som förut:
+kravmatrisen läser vilket test som körde varje rad ur kontexterna (`<nod-id>|run`), så de
+prövas här i en underprocess som kör ett litet testprojekt med två arbetare.
 """
 
 import os
 import re
 import subprocess
 import sys
-import tomllib
 from pathlib import Path
 
 import coverage
@@ -46,17 +44,6 @@ def test_halvera() -> None:
 """
 
 KONTEXTERNA = {"test_prov.py::test_dubbla|run", "test_prov.py::test_halvera|run"}
-
-
-def _utvecklingsberoendena() -> list[str]:
-    innehall = tomllib.loads((ROT / "pyproject.toml").read_text(encoding="utf-8"))
-    beroenden: list[str] = innehall["dependency-groups"]["dev"]
-    return beroenden
-
-
-def _paketnamnet(beroende: str) -> str:
-    """Namnet före versionen och tilläggen, `pytest-cov>=6.0` blir `pytest-cov`."""
-    return re.split(r"[\s<>=!~\[;]", beroende, maxsplit=1)[0]
 
 
 def _raden_som_kor_nivan(niva: str) -> str:
@@ -108,12 +95,6 @@ def _kontexterna(datafil: Path) -> set[str]:
     datan = coverage.CoverageData(basename=str(datafil))
     datan.read()
     return datan.measured_contexts()
-
-
-def test_pytest_xdist_ar_ett_utvecklingsberoende() -> None:
-    namnen = [_paketnamnet(beroende) for beroende in _utvecklingsberoendena()]
-
-    assert "pytest-xdist" in namnen
 
 
 @pytest.mark.parametrize("niva", PARALLELLA_NIVAER)

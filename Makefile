@@ -24,7 +24,7 @@ KRAV_CMS_NODE_MODULES = @test -d cms/node_modules || { echo 'cms/node_modules sa
 PLAYWRIGHTS_CHROMIUM = uv run python -c 'from playwright.sync_api import sync_playwright; p = sync_playwright().start(); print(p.chromium.executable_path); p.stop()'
 
 help:  ## Visa kommandona
-	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
+	@grep -E '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
 
 install:  ## Installera Python- och Node-beroenden (också Studio i cms/) och Chromium, Firefox och WebKit för Playwright
 	uv sync

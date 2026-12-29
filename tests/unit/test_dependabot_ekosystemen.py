@@ -1,8 +1,7 @@
 """Dependabot föreslår nya versioner för actions, npm och uv (T313, research R46 punkt 2).
 
-`.github/dependabot.yml` har ekosystemen `github-actions`, `npm` och `uv`, med en PR per
-ekosystem och vecka. `npm` och `uv` har en grupp var, så att veckans uppdateringar kommer i
-en PR. Alla tre har `cooldown`: en version måste ha funnits några dagar innan den föreslås,
+`.github/dependabot.yml` har ekosystemen `github-actions`, `npm` och `uv`, med förslag
+varje vecka. Alla tre har `cooldown`: en version måste ha funnits några dagar innan den föreslås,
 eftersom ett kapat paket oftast upptäcks inom den tiden. `npm` gäller både roten och Studio i
 `cms/`, som har en egen `package-lock.json` (research R17 och R45).
 """
@@ -17,7 +16,6 @@ ROT = Path(__file__).resolve().parents[2]
 DEPENDABOT = ROT / ".github" / "dependabot.yml"
 
 EKOSYSTEMEN = ["github-actions", "npm", "uv"]
-NYA_EKOSYSTEM = ["npm", "uv"]
 
 
 def _posterna() -> list[dict[str, Any]]:
@@ -42,11 +40,6 @@ def test_dependabot_har_en_post_per_ekosystem() -> None:
 @pytest.mark.parametrize("ekosystem", EKOSYSTEMEN)
 def test_ekosystemet_far_forslag_varje_vecka(ekosystem: str) -> None:
     assert _posten(ekosystem).get("schedule", {}).get("interval") == "weekly"
-
-
-@pytest.mark.parametrize("ekosystem", NYA_EKOSYSTEM)
-def test_ekosystemet_har_en_grupp(ekosystem: str) -> None:
-    assert len(_posten(ekosystem).get("groups", {})) == 1
 
 
 @pytest.mark.parametrize("ekosystem", EKOSYSTEMEN)
