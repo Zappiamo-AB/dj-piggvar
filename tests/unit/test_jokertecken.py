@@ -112,6 +112,25 @@ def test_ett_intervall_i_klamrar_raknas_som_en_stjarna(kommando: str, projekt: P
     _nekas_med_fraga(kommando, projekt)
 
 
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        "rm src/**/../a.md",
+        "rm src/.*/../a.md",
+        "rm src/?/../a.md",
+        "rm src/[ab]/../a.md",
+        "rm src/{a,*}/../b.md",
+        "touch src/*/../b.py",
+        "mv src/*/../a.md dist/",
+        "cp x src/*/../a.md",
+        "echo x > src/*/../a.md",
+        "git rm 'src/*/../a.md'",
+    ],
+)
+def test_tva_punkter_efter_ett_led_med_jokertecken_nekas(kommando: str, projekt: Path) -> None:
+    _nekas_med_fraga(kommando, projekt)
+
+
 # --- Kommandona som skriver ------------------------------------------------------------------
 
 
@@ -167,7 +186,7 @@ def test_en_overkatalog_som_monstret_kan_traffa_star_kvar(kommando: str, projekt
     _nekas_med_fraga(kommando, projekt)
 
 
-@pytest.mark.parametrize("start", ["*", "s*", "conf*", "docs/*", "{src,config}"])
+@pytest.mark.parametrize("start", ["*", "s*", "conf*", "docs/*", "{src,config}", "src/*/.."])
 def test_find_som_tar_bort_borjar_inte_i_nagot_skyddat(start: str, projekt: Path) -> None:
     assert _bash(f"find {start} -name '*.pyc' -delete", projekt) is not None
 
@@ -218,6 +237,11 @@ def test_innehallet_i_en_katalog_kopieras_inte_till_en_overkatalog(
         "rm config/egen*.toml",
         "rm specs/*/plan.md",
         "rm src/[ab].py",
+        "rm src/../src/*.pyc",
+        "rm src/a..b*",
+        "rm src/a*/..b.md",
+        "ls src/*/..",
+        "cd src && rm ../dist/*",
         "rm -r docs/{nytt,gammalt}",
         "cd src && rm -r *",
         "touch src/{a,b}.py",
