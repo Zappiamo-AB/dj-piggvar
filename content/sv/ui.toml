@@ -350,6 +350,12 @@ steg = "Steget ”{steg}” fallerade. Felet ligger troligen inte i innehållet,
 korningen = "Körningen i GitHub: {lank}"
 amne_driftsattning = "Publiceringen fallerade under driftsättningen – sajten kan vara delvis uppdaterad"
 driftsattning = "Publiceringen av {varumarke}s webbplats klarade kontrollerna men fallerade när sajten driftsattes. Sajten kan vara delvis uppdaterad, så ägaren behöver läsa körningen."
+# En driftsättning av kod när det senaste innehållet inte fungerar (T409, research R61 punkt 3).
+amne_reserv = "Driftsättningen använde reserven – den senaste innehållsändringen syns inte på sajten"
+reserv = "En kodändring på {varumarke}s webbplats är driftsatt, men sajten visar det senast fungerande innehållet. Den senaste innehållsändringen syns alltså inte."
+amne_ingen = "Driftsättningen uppdaterade inte sidorna – inget innehåll gick att bygga"
+ingen = "Servern för {varumarke}s webbplats är uppdaterad, men sidorna är inte det, eftersom inget innehåll gick att bygga. En rättelse i sidorna har alltså inte nått ut."
+steg_reserv = "Steget ”{steg}” fallerade. Antingen svarade Sanity inte, eller så gick en kontroll inte igenom, så ägaren behöver läsa körningen."
 
 # Platshållarna i redaktionell text (contracts/innehallsmodell.md, T339). Svarstiden står bara
 # här, och forfragan.svarstid och mejl.svarstid byggs av den.

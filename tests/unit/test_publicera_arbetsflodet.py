@@ -4,8 +4,9 @@ US4-1, US4-5, FR-029, research R19).
 Ägarens beslut 2026-12-27 för PR C, som testerna prövar:
 
 - `workflow_dispatch` med indatat `miljo` (`produktion` eller `test`) och en nattlig körning.
-- En concurrency-grupp per miljö, `publicera-test` och `publicera-produktion`, skild från
-  `deploy.yml`, utan `cancel-in-progress` (R19 punkt 4, *Ändring 2026-12-27*).
+- En concurrency-grupp per miljö på arbetsflödesnivå, `publicera-test` och
+  `publicera-produktion`, utan `cancel-in-progress` (R19 punkt 4, *Ändring 2026-12-27*). Kön per
+  sajt, som jobbet delar med `deploy.yml`, prövas i `test_driftsattning_med_reserv.py` (T382).
 - Inga GitHub-miljöer, eftersom de ändrar OIDC-claimet `sub` som rollen litar på.
 - Bygget med Sanity-källan, med projekt-id:t ur repo-variablerna `SANITY_PROJEKT_ID_TEST` och
   `SANITY_PROJEKT_ID_PRODUKTION`, och utan token, eftersom testprojektets dataset är publikt.
@@ -47,7 +48,7 @@ DEPLOY = arbetsfloden.ARBETSFLODEN / "deploy.yml"
 MILJOERNA = {"produktion", "test"}
 BYGGET_MED_SANITY = ("djpiggvar.ingangar.bygg --innehall sanity", "INNEHALL=sanity")
 SAJTTESTERNA = ("tests/sajt", "make sajttest")
-LIGHTHOUSE = ("lhci", "make lighthouse")
+LIGHTHOUSE = ("scripts/lighthouse.sh",)
 SYNKEN = "synka_sajt.sh"
 SKRIV_OMDIRIGERINGAR = "cloudfront-keyvaluestore update-keys"
 INDEXNOW = "indexnow.py skicka"
@@ -87,15 +88,8 @@ def _forsta_kommandot_med(texter: tuple[str, ...]) -> int:
 
 
 def _alla_nivaer() -> list[dict[str, Any]]:
-    """Arbetsflödet och varje jobb, där `permissions` och `concurrency` kan stå."""
+    """Arbetsflödet och varje jobb, där `permissions` och `env` kan stå."""
     return [_flodet(), *_jobben().values()]
-
-
-def _concurrency(niva: dict[str, Any]) -> dict[str, Any]:
-    varde = niva.get("concurrency") or {}
-    if isinstance(varde, str):
-        return {"group": varde}
-    return dict(varde)
 
 
 def _stegen_med_jobb_i(fil: Path) -> list[tuple[dict[str, Any], dict[str, Any]]]:
@@ -182,9 +176,9 @@ def _kontexten(miljo: str, variabler: dict[str, str] | None = None) -> dict[str,
 
 
 def _gruppen() -> dict[str, Any]:
-    grupperna = [_concurrency(niva) for niva in _alla_nivaer() if _concurrency(niva)]
-    assert len(grupperna) == 1, f"väntade en concurrency-grupp, fick {grupperna}"
-    return grupperna[0]
+    """Arbetsflödets egen grupp (research R61 punkt 6)."""
+    gruppen: dict[str, Any] = _flodet()["concurrency"]
+    return gruppen
 
 
 @pytest.mark.parametrize(("miljo", "grupp"), [*GRUPPERNA, ("", "publicera-produktion")])

@@ -1,7 +1,7 @@
 """Bilder på sidorna: format, storlekar, alternativtext och snabb laddning (FR-030, SC-005).
 
 Bilderna som testerna väntar sig läses ur innehållet som sajten byggdes med (`sajtkatalog.py`,
-T383 (a)): startsidans bakgrundsbild och DJ Stigs foto. I ögonblicksbilden heter de
+T383 (a), T411): startsidans bakgrundsbild och DJ:arnas foton. I ögonblicksbilden heter de
 `start-hero` och `dj-stig`, och från Sanity har namnen bild-id:t och formatet (T111). Testerna
 av bakgrundsbilden hoppas över när startsidan inte har någon bild i innehållet.
 """
@@ -15,9 +15,10 @@ import pytest
 from sajtkatalog import las_innehallet
 
 START = next(sida for sida in las_innehallet(os.environ, "sida") if sida["id"] == "start")
-STIG = next(dj for dj in las_innehallet(os.environ, "dj") if dj["slug"] == "stig")
 BAKGRUNDSBILD: dict[str, Any] | None = START.get("bild")
-FOTO: dict[str, Any] | None = STIG.get("foto")
+FOTON: list[dict[str, Any]] = [
+    dj["foto"] for dj in las_innehallet(os.environ, "dj") if dj.get("foto")
+]
 MED_BAKGRUNDSBILD = pytest.mark.skipif(
     BAKGRUNDSBILD is None, reason="startsidan har ingen bild i innehållet"
 )
@@ -80,8 +81,8 @@ def test_bildernas_readme_publiceras_inte(dist: Path) -> None:
 
 
 def _bildernas_namn_i_innehallet() -> list[str]:
-    """Namnen på bakgrundsbilden och DJ Stigs foto, de som innehållet har."""
-    return [bild["fil"] for bild in (BAKGRUNDSBILD, FOTO) if bild is not None]
+    """Namnen på bakgrundsbilden och DJ:arnas foton, de som innehållet har."""
+    return [bild["fil"] for bild in (BAKGRUNDSBILD, *FOTON) if bild is not None]
 
 
 def test_bilderna_som_sidorna_visar_finns_i_dist(dist: Path, html_sidor: dict[str, str]) -> None:

@@ -23,6 +23,10 @@ Det som skiljer Sanitys form från ögonblicksbildens:
 `hamta_innehallet` hämtar allt publicerat innehåll på en gång, i ögonblicksbildens form, och
 bilderna i det. Bygget sparar innehållet i `build/innehall/` och bygger sajten från det, så att
 sajttesterna jämför med samma innehåll som bygget använde (T383 (a)).
+
+Hämtningen är delad i två, så att bygget kan spara svaren från Sanity och senare bygga från dem
+utan att fråga Sanity (innehållsreserven, T409, research R61 punkt 4): `hamta_svaren` hämtar dem
+och `tolka_svaren` gör om dem, med samma felregler för nya och sparade svar.
 """
 
 import json
@@ -31,6 +35,7 @@ import urllib.request
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -62,6 +67,9 @@ ENSKILDA = ("installningar", "bokningsvillkor", "fakta")
 """Dokumenttyperna med ett dokument, som har typens namn som id."""
 
 Omvandling = Callable[[Any], Any]
+
+Svaren = Mapping[str, list[dict[str, Any]]]
+"""De publicerade dokumenten per typ i `LISTOR` och `ENSKILDA`, i Sanitys form."""
 
 
 def _datum_i_sverige(tidpunkt: str) -> str:
@@ -196,7 +204,7 @@ def _namnet_i_felen(typ: str, dokument: dict[str, Any]) -> str:
     if typ == "dj":
         return djens_namn(dokument.get("namn"), _slug(dokument.get("slug", {})))
     if typ == "tillval_text":
-        return tillvalstextens_namn(dokument["tillval_id"])
+        return tillvalstextens_namn(dokument.get("tillval_id"), dokument.get("beskrivning"))
     return sidans_namn(typ, dokument["_id"])
 
 
@@ -261,19 +269,29 @@ class HamtatInnehall:
     bilder: tuple[Sanitybild, ...]
 
 
-def _hamtat_innehall(publicerade: Mapping[str, list[dict[str, Any]]]) -> HamtatInnehall:
-    """Sanity-dokumenten per typ som hämtat innehåll. En enskild typ utan dokument utelämnas,
-    som i ögonblicksbilden."""
+def tolka_svaren(svaren: Svaren) -> HamtatInnehall:
+    """Svaren från Sanity som hämtat innehåll. En enskild typ utan dokument utelämnas, som i
+    ögonblicksbilden."""
     som_listor = {
-        typ: [som_ogonblicksbild(typ, d) for d in dokumenten]
-        for typ, dokumenten in publicerade.items()
+        typ: [som_ogonblicksbild(typ, d) for d in dokumenten] for typ, dokumenten in svaren.items()
     }
     dokument: dict[str, list[Dokument] | Dokument] = {typ: som_listor[typ] for typ in LISTOR}
     dokument |= {typ: som_listor[typ][0] for typ in ENSKILDA if som_listor[typ]}
-    bilder = (
-        bild for typ, lista in publicerade.items() for d in lista for bild in sanitybilder(typ, d)
-    )
+    bilder = (bild for typ, lista in svaren.items() for d in lista for bild in sanitybilder(typ, d))
     return HamtatInnehall(dokument=dokument, bilder=tuple(bilder))
+
+
+def spara_svaren(fil: Path, svaren: Svaren) -> None:
+    """Sparar svaren som de kom från Sanity (T409)."""
+    fil.parent.mkdir(parents=True, exist_ok=True)
+    fil.write_text(json.dumps(svaren, ensure_ascii=False), encoding="utf-8")
+
+
+def las_svaren(fil: Path) -> Svaren:
+    """Svaren som `spara_svaren` sparade. Filen kan vara skriven av en äldre version av koden, så
+    en dokumenttyp som inte fanns då har inga dokument, och en borttagen typ utelämnas."""
+    sparade = json.loads(fil.read_text(encoding="utf-8"))
+    return {typ: sparade.get(typ, []) for typ in (*LISTOR, *ENSKILDA)}
 
 
 @dataclass(frozen=True)
@@ -302,11 +320,14 @@ class SanityKalla(Dokumentkalla):
         dokumenten = self._publicerade(typ, f' && _id == "{typ}"')
         return [d for d in dokumenten if d["_id"] == typ][:1]
 
+    def hamta_svaren(self) -> Svaren:
+        """Allt publicerat innehåll som Sanity svarade, utan utkast (T409)."""
+        svaren = {typ: self._publicerade(typ) for typ in LISTOR}
+        return svaren | {typ: self._publicerat_enskilt(typ) for typ in ENSKILDA}
+
     def hamta_innehallet(self) -> HamtatInnehall:
         """Allt publicerat innehåll i ögonblicksbildens form och bilderna i det (T111, T383)."""
-        publicerade = {typ: self._publicerade(typ) for typ in LISTOR}
-        publicerade |= {typ: self._publicerat_enskilt(typ) for typ in ENSKILDA}
-        return _hamtat_innehall(publicerade)
+        return tolka_svaren(self.hamta_svaren())
 
     def _dokumenten(self, typ: str) -> list[Dokument]:
         """De publicerade dokumenten av typen i ögonblicksbildens form."""

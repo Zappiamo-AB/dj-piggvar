@@ -5,6 +5,7 @@ testet följer prisreglerna (contracts/sajt.md: "beloppen i `llms.txt` stämmer 
 """
 
 import html
+import os
 import re
 import tomllib
 import xml.etree.ElementTree as ET
@@ -13,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from sajtkatalog import djarnas_adresser
 
 from djpiggvar.gemensamt.adaptrar.mallar import datum
 
@@ -39,10 +41,10 @@ ALLA_ADRESSER = [
     "/vanliga-fragor/",
     "/kontakt/",
     "/integritet/",
-    "/dj/stig/",
+    *djarnas_adresser(os.environ),
 ]
-"""Sidorna i contracts/sajt.md (research R54 punkt 1) och DJ-sidan för DJ:n i ögonblicksbilden
-(US4-4, FR-021, FR-052)."""
+"""Sidorna i contracts/sajt.md (research R54 punkt 1) och DJ-sidan för varje DJ i innehållet som
+sajten byggdes med (US4-4, FR-021, FR-052, T411)."""
 AVSNITT = ["## Priser (inkl. 25 % moms)", "## Serviceområde och resa", "## Sidor"]
 """Rubrikerna i formatet i contracts/sajt.md. DJ:arna hör till US4."""
 SERVICEOMRADET = ["Linköping", "Östergötland", "Göteborgsregionen"]

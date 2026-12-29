@@ -19,6 +19,11 @@ och mejlet säger att den föregående versionen ligger kvar (`inledning` och `a
 uppdaterad. Då anropas skriptet med `--driftsattningen`, och mejlet har texten `driftsattning`
 i stället för inledningen och ett annat ämne än `amne` (agentgranskningen av cbb75f9 i #216).
 
+En driftsättning av kod kan använda innehållsreserven, eller inget innehåll alls (T409, research
+R61 punkt 3). Då anropas skriptet med `--reserv reserv` eller `--reserv ingen`, och mejlet har
+ämnet `amne_reserv` eller `amne_ingen` och texten `reserv` eller `ingen` i stället för `amne` och
+inledningen, och innehållsfelet eller steget som vanligt.
+
 `build/innehallsfel.txt` läses från arbetskatalogen, som i arbetsflödet är repots rot.
 Skriptet skapar SES-klienten med `boto3.client("sesv2")`, som testerna byter mot en klient
 med en botocore-stubbe, så inget skickas.
@@ -243,3 +248,56 @@ def test_us4_s5_fel_i_driftsattningen_har_en_egen_text(ses: LatsadSes) -> None:
 
     assert _texterna()["driftsattning"].format(varumarke=VARUMARKE) in mejlet.text
     assert KORNINGEN in mejlet.text
+
+
+# --- Reserven vid en driftsättning (T409, research R61 punkt 3) ---
+
+RESERVERNA = pytest.mark.parametrize("reserven", ["reserv", "ingen"])
+
+
+def _driftsattningen_med(ses: LatsadSes, reserven: str) -> Mejl:
+    return _skicka(ses, "--steg", STEGET, "--reserv", reserven)
+
+
+@RESERVERNA
+def test_felmejlet_sager_vilken_reserv_driftsattningen_anvande(
+    reserven: str, ses: LatsadSes
+) -> None:
+    mejlet = _driftsattningen_med(ses, reserven)
+
+    assert mejlet.amne == _texterna()[f"amne_{reserven}"]
+    assert _texterna()[reserven].format(varumarke=VARUMARKE) in mejlet.text
+
+
+@RESERVERNA
+def test_felmejlet_om_reserven_sager_inte_att_inget_andrades(reserven: str, ses: LatsadSes) -> None:
+    """Kodändringen, eller åtminstone servern, har driftsatts."""
+    assert _inledningen() not in _driftsattningen_med(ses, reserven).text
+
+
+@RESERVERNA
+def test_felmejlet_om_reserven_har_innehallsfelet_och_korningen(
+    reserven: str, ses: LatsadSes, miljon: Path
+) -> None:
+    _skriv_innehallsfel(miljon)
+
+    mejlet = _driftsattningen_med(ses, reserven)
+
+    assert INNEHALLSFEL in mejlet.text
+    assert KORNINGEN in mejlet.text
+
+
+@RESERVERNA
+def test_felmejlet_om_reserven_utan_innehallsfel_sager_vilket_steg_som_fallerade(
+    reserven: str, ses: LatsadSes
+) -> None:
+    assert STEGET in _driftsattningen_med(ses, reserven).text
+
+
+def test_felmejlens_amnen_och_texter_skiljer_sig_at() -> None:
+    texterna = _texterna()
+    amnena = [texterna[f"amne{slut}"] for slut in ("", "_driftsattning", "_reserv", "_ingen")]
+    inledningarna = [texterna[n] for n in ("inledning", "driftsattning", "reserv", "ingen")]
+
+    assert len(set(amnena)) == len(amnena)
+    assert len(set(inledningarna)) == len(inledningarna)

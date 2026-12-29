@@ -35,6 +35,9 @@ from djpiggvar.innehall.doman.modeller import (
 Dokument = dict[str, Any]
 """Ett dokument i ögonblicksbildens form, som det står i en JSON-fil i tests/data/innehall/."""
 
+BESKRIVNINGENS_BORJAN = 40
+"""Högsta antalet tecken av beskrivningen i felen om en tillvalstext utan id."""
+
 
 def _text(varde: dict[str, Any] | None) -> Text | None:
     """Språkfältet utan blanksteg och radbrytningar först och sist (T374).
@@ -112,9 +115,16 @@ def djens_namn(namn: str | None, slug: str | None) -> str:
     return "En DJ utan namn och slug"
 
 
-def tillvalstextens_namn(tillval_id: str) -> str:
-    """Tillvalstextens namn i felen."""
-    return f"Tillvalstexten '{tillval_id}'"
+def tillvalstextens_namn(tillval_id: str | None, beskrivning: dict[str, Any] | None) -> str:
+    """Tillvalstextens namn i felen. En tillvalstext utan id anges med början av sin beskrivning,
+    som Studio visar under namnet (T407). Ett id med bara blanksteg saknas också."""
+    id_ = (tillval_id or "").strip()
+    if id_:
+        return f"Tillvalstexten '{id_}'"
+    text = _text(beskrivning)
+    if text is None or not text.sv:
+        return "En tillvalstext utan id och beskrivning"
+    return f"Tillvalstexten som börjar '{text.sv[:BESKRIVNINGENS_BORJAN].rstrip()}'"
 
 
 def _fragans_namn(data: Dokument) -> str:
@@ -228,9 +238,9 @@ def _kund(data: dict[str, Any], nummer: int) -> Kund:
 
 
 def _tillvalstext(data: Dokument) -> Tillvalstext:
-    dokument = tillvalstextens_namn(data["tillval_id"])
+    dokument = tillvalstextens_namn(data.get("tillval_id"), data.get("beskrivning"))
     return Tillvalstext(
-        tillval_id=data["tillval_id"],
+        tillval_id=_kravt_falt(data, "tillval_id", dokument, "Tillvalets id"),
         beskrivning=_kravd_text(data.get("beskrivning"), dokument, "Beskrivning"),
         uppdaterad=date.fromisoformat(data["uppdaterad"]),
         foto=_bild(data.get("foto"), dokument),

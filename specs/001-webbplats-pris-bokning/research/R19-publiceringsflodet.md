@@ -64,3 +64,6 @@ behövs en ny undersökning.
 *Alternativ som övervägdes:* ett filter i webhooken med `delta::changedAny` på ett märkfält.
 Avböjdes, eftersom det kräver en ändring för hand i Sanity och ett fält som bara testerna
 använder, och Sanity garanterar inte hur funktionen beter sig när ett dokument skapas.
+
+**Ändring 2026-12-29** (ägarens beslut): `deploy.yml` och `publicera.yml` delar en kö per sajt, och
+en publicering hämtar `main` när jobbet startar. Se R61.

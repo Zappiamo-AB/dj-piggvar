@@ -98,6 +98,13 @@ kör `tests/smoke` mot teststegets CloudFront-adress och driftsätter produktion
 röktesterna går igenom. För hand:
 `uv run pytest tests/smoke --base-url https://test.djpiggvar.zappiamo.se --testmiljo`.
 
+**Innehållet vid en driftsättning** (T382, T409, research R61): teststeget byggs från Sanity.
+Produktionen byggs från ögonblicksbilden tills repo-variabeln `SANITY_PROJEKT_ID_PRODUKTION` är
+inlagd (T118), och därefter också från Sanity. Klarar det senaste innehållet inte kontrollerna
+används det senast fungerande, och går inte heller det att bygga driftsätts bara servern. Ett felmejl säger vilket. Rätta då innehållet i Studio och publicera, eller
+kör om *Driftsättning* under Actions. Är körningen röd i jobbet sist har sidorna inte uppdaterats,
+så en säkerhetsrättelse i sidorna har inte nått ut.
+
 Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7DEC`
 (`delkodtg3ccwo.cloudfront.net`), bucket `djpiggvarsite-sajtbucket2728c516-l6a3covsa1nd`.
 Teststeget: HTTP API `8493e275m6`, tabell `djpiggvar-test`, CloudFront `E3C2Z1SA22HUIP`
@@ -535,17 +542,25 @@ Kontaktsidan visar den.
 - Studio för testprojektet: `https://djpiggvar-test.sanity.studio`. Produktionens Studio blir
   `https://djpiggvar.sanity.studio` (T118, ägarens beslut 2026-12-27). Namnen väljs första gången
   `npx sanity deploy` körs i `cms/` och kan inte bytas utan en ny driftsättning.
-- [ ] Studio för testprojektet är inte driftsatt (adressen ger 404, 2026-12-28). Tills den är det
-      körs Studio lokalt mot testprojektet: `SANITY_STUDIO_PROJEKT_ID=7r3tatui npx sanity dev` i
-      `cms/`, öppna `http://localhost:3333` och logga in med ett konto som är medlem i
-      `djpiggvar-test` (T383).
-- [ ] Driftsätt schemat till testprojektet (`npx sanity schema deploy` i `cms/` med
-      `SANITY_STUDIO_PROJEKT_ID=7r3tatui`, kräver `npx sanity login`). Testerna behöver det inte,
-      eftersom Sanity inte kräver ett schema för att lagra dokument.
+- [x] Studio och schemat för testprojektet är driftsatta (2026-12-29), med app-id
+      `mctrwo6wjeqlmcc2mjd2ou5i`. Samma kommando driftsätter båda, i `cms/` och inloggad med
+      `npx --no-install sanity login --provider google`:
+
+      ```bash
+      SANITY_STUDIO_PROJEKT_ID=7r3tatui SANITY_STUDIO_APP_ID=mctrwo6wjeqlmcc2mjd2ou5i \
+        npx --no-install sanity deploy --no-auto-updates --schema-required
+      ```
+
+      Den första gången angavs i stället `--url djpiggvar-test --title "DJ Piggvar (test)"` utan
+      app-id, som Sanity då skapade (T410).
+
+      Studio kan också köras lokalt mot testprojektet: `SANITY_STUDIO_PROJEKT_ID=7r3tatui npx
+      --no-install sanity dev` i `cms/`, på `http://localhost:3333`.
 - [x] Repo-variablerna som `publicera.yml` läser (T114, T115, Settings → Secrets and variables →
       Actions → Variables): `SANITY_PROJEKT_ID_TEST` = `7r3tatui`, `SANITY_PROJEKT_ID_PRODUKTION`
-      (efter T104; så länge den saknas hoppar produktionen och nattkörningen över sig med ett
-      meddelande), `PUBLICERING_MOTTAGARE` (felmejlets mottagare, åtskilda med kommatecken) och
+      (efter T118; så länge den saknas hoppar produktionen och nattkörningen i `publicera.yml` över
+      sig med ett meddelande, och `deploy.yml` bygger produktionen från ögonblicksbilden. När den
+      läggs in byter produktionen till innehållet i Sanity vid nästa driftsättning eller publicering), `PUBLICERING_MOTTAGARE` (felmejlets mottagare, åtskilda med kommatecken) och
       `PUBLICERING_MOTTAGARE_TEST` = `success@simulator.amazonses.com`. Satta 2026-12-27 utom
       `SANITY_PROJEKT_ID_PRODUKTION`, och `PUBLICERING_MOTTAGARE` = `djpiggvar@zappiamo.se` (R19).
 - [x] Webhooken mot `publicera.yml` med miljön `test` (T154, T159, research R19 punkt 2).
@@ -620,17 +635,17 @@ bort i Sanity finns alltså kvar i kopiorna så länge.**
       gh variable set SANITY_PROJEKT_ID --env sakerhetskopia --body f43iy1ga
       ```
 
-- [ ] Token med läsrätt (ägaren). Den behövs före merge, annars larmar den första nattkörningen.
+- [x] Token med läsrätt (ägaren, 2026-12-29). Den behövs före merge, annars larmar den första nattkörningen.
       Skapa den på sanity.io/manage → `djpiggvar` → API → Tokens → *Add API token*, med namnet
       `github-sakerhetskopia`, giltig i ett år, rollen *Viewer* och valet *All documents, including
       drafts*, så att kopian får med utkasten. Spara den i 1Password och lägg in den med
       `gh secret set SANITY_LAS_TOKEN --env sakerhetskopia`, som frågar efter värdet. Den går ut
       2027-12-29. Förnya den före dess, annars fallerar kopieringen.
-- [ ] Efter driftsättningen av `DjPiggvarDrift`: lägg in stackens utdata som variabler i miljön,
+- [x] Efter driftsättningen av `DjPiggvarDrift` (2026-12-29): lägg in stackens utdata som variabler i miljön,
       `SAKERHETSKOPIA_ROLL_ARN` (utdata `SakerhetskopiaRollArn`) och `SAKERHETSKOPIA_BUCKET` (utdata
       `SakerhetskopiaBucketNamn`), med `gh variable set <namn> --env sakerhetskopia`.
-- [ ] Starta *Säkerhetskopia* för hand och kontrollera att filen finns i bucketen.
-- [ ] Prova återställningen i testprojektet, enligt *Prova återställningen* nedan.
+- [x] Starta *Säkerhetskopia* för hand och kontrollera att filen finns i bucketen (2026-12-29).
+- [x] Prova återställningen i testprojektet, enligt *Prova återställningen* nedan (2026-12-29).
 - [ ] Efter T118, när produktionen har innehåll: kontrollera att en ny kopia har dokumenten och
       bilderna, innan redigerarna bjuds in.
 
@@ -728,3 +743,6 @@ Importen startar webhooken, så varje dokument kan starta en körning av `public
 | 2026-12-27 | Webhooken *Publicera testmiljön* i `djpiggvar-test` | Jonas | T154, T159. Finkornig token `sanity-webhook-test` med bara *Actions: Read and write*, i 1Password. Svaret 204 prövas efter merge av #216 |
 | 2026-12-28 | Webhooken prövad och rättad | Jonas | T159, T383. Svaret var 401 tills `Bearer ` lades till före tokenen i headern. Därefter startade en publicering i Studio (lokalt) körningen 52262538210 |
 | 2026-12-29 | GitHub-miljön `sakerhetskopia` | Claude | T117, ägarens ja. Bara `main`, variabeln `SANITY_PROJEKT_ID` och etiketten `sakerhetskopia`. Token och utdata från `DjPiggvarDrift` återstår |
+| 2026-12-29 | Första säkerhetskopian | Claude | T117. Körningen 52611988565 lade `production/2026-12-29-52611988565-1.tar.gz` i bucketen. Arkivet är helt men har inga dokument, eftersom produktionen är tom till T118 |
+| 2026-12-29 | Återställningen prövad i `djpiggvar-test` | Claude, Jonas | T117, ägarens ja. DJ Stig, fotot och ett utkast togs bort och en ingress ändrades. Efter importen med `--replace` var alla 43 dokument och båda bilderna lika med exporten, utom `_rev` och `_updatedAt`. Provets utkast och filer är borttagna |
+| 2026-12-29 | Studio och schemat för `djpiggvar-test` | Claude | T154, ägarens ja. `https://djpiggvar-test.sanity.studio` svarar. Inloggningen och en publicering därifrån provas av ägaren |

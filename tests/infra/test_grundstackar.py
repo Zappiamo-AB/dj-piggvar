@@ -320,9 +320,11 @@ def test_t116_oidc_rollens_felmejl_har_inget_villkor_pa_mottagarna(
 
 
 # T116: publicera.yml läser sajtstackens utdata med `aws cloudformation describe-stacks`, utan
-# att köra `cdk deploy` (ägarens beslut 2026-12-27). Rollen får bara läsa de två sajtstackarna.
+# att köra `cdk deploy` (ägarens beslut 2026-12-27). Rollen får bara läsa de två sajtstackarna, och
+# driftstacken, som har namnet på innehållsreservens bucket i sina utdata (T409, research R61
+# punkt 5). Driftstacken heter Drift i testerna (conftest.py).
 
-SAJTSTACKARNA = ["DjPiggvarSite", "DjPiggvarTestSite"]
+LASBARA_STACKAR = ["DjPiggvarSite", "DjPiggvarTestSite", "Drift"]
 DESCRIBE_STACKS = "cloudformation:DescribeStacks"
 
 
@@ -338,23 +340,26 @@ def _resurserna(sats: dict[str, Any]) -> list[Any]:
 
 
 def _pekar_pa_stacken(resurs: Any, stack: str) -> bool:
-    """Resursen är stackens ARN, som text (`stack/<namn>/...`) eller som stackens export."""
+    """Resursen är stackens ARN, som text (`stack/<namn>/...`), som stackens export eller, för
+    driftstacken, som stackens eget id."""
     text = json.dumps(resurs)
+    if stack == "Drift" and "AWS::StackId" in text:
+        return True
     return f"stack/{stack}/" in text or f'"{stack}:' in text
 
 
-def test_t116_oidc_rollen_far_bara_lasa_sajtstackarna(mallar: dict[str, Template]) -> None:
+def test_t116_oidc_rollen_far_inte_lasa_alla_stackar(mallar: dict[str, Template]) -> None:
     sats = _describe_stacks_satsen(mallar["drift"])
 
     assert _som_lista(sats["Action"]) == [DESCRIBE_STACKS]
     assert "*" not in _resurserna(sats)
 
 
-@pytest.mark.parametrize("stack", SAJTSTACKARNA)
-def test_t116_oidc_rollen_far_lasa_sajtstackens_utdata(
+@pytest.mark.parametrize("stack", LASBARA_STACKAR)
+def test_t116_oidc_rollen_far_bara_lasa_sajtstackarnas_och_driftstackens_utdata(
     mallar: dict[str, Template], stack: str
 ) -> None:
     resurser = _resurserna(_describe_stacks_satsen(mallar["drift"]))
 
-    assert len(resurser) == len(SAJTSTACKARNA)
+    assert len(resurser) == len(LASBARA_STACKAR)
     assert [r for r in resurser if _pekar_pa_stacken(r, stack)] != [], resurser

@@ -91,7 +91,8 @@ def _actionens_steg(steg: Steg) -> list[Steg]:
     return [_utskrivet_steg(inre, varden) for inre in action["runs"]["steps"]]
 
 
-def _skriv_ut(steg: Steg) -> list[Steg]:
+def skriv_ut(steg: Steg) -> list[Steg]:
+    """Stegen i repots egen action, eller steget självt när det inte är en sådan."""
     if ar_egen_action(steg):
         return _actionens_steg(steg)
     return [steg]
@@ -103,7 +104,7 @@ def stegen(fil: Path) -> list[Steg]:
         utskrivet
         for jobb in jobben(fil).values()
         for steg in jobb.get("steps", [])
-        for utskrivet in _skriv_ut(steg)
+        for utskrivet in skriv_ut(steg)
     ]
 
 

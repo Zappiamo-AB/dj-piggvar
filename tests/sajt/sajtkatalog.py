@@ -18,14 +18,17 @@ innehåll det hämtade i ögonblicksbildens format, och annars ögonblicksbilden
 `tests/data/innehall`. Saknas `build/innehall/` för en katalog i `SAJT_DIST` blir det fel, så
 att testerna inte jämför med fel innehåll.
 
+Miljövariabeln `SAJT_INNEHALL` pekar ut en annan katalog med innehållet, så att flera byggen kan
+prövas samtidigt utan att dela `build/innehall/` (T411). Testerna läser namn, adresser och texter
+ur innehållet, så att de godtar allt innehåll som en redigerare får publicera.
+
 Stycken jämförs med sidan som text (T390, ägarens beslut 2026-12-28): bygget från Sanity
 sparar rik text som HTML, med entiteter och flera `<p>` i ett stycke, medan ögonblicksbilden
 har oformaterad text. `stycken_som_text` delar upp ett stycke i sina `<p>` och `som_text` tar
 bort taggarna och avkodar entiteterna, för både innehållet och sidan.
 
-Om oss kan ha fler DJ:er än DJ Stig, till exempel test-DJ:n utan foto som T159 publicerar i
-testprojektet (T391). `djkortet_med_fotot` tar därför fram kortet för en viss DJ, med
-alternativtexten för DJ:ns foto, så att testerna inte prövar hela sidan.
+Om oss kan ha flera DJ:ar, en eller ingen (T391, T411). `djkortet_till` tar fram kortet för en
+viss DJ, med länken till DJ:ns sida, så att testerna inte prövar hela sidan.
 """
 
 import html
@@ -38,6 +41,7 @@ from typing import Any
 
 MILJOVARIABEL = "SAJT_DIST"
 FORETAG_VARIABEL = "DJPIGGVAR_FORETAG"
+INNEHALL_VARIABEL = "SAJT_INNEHALL"
 ROT = Path(__file__).resolve().parents[2]
 BYGGETS_FORETAG = ROT / "config" / "foretag.toml"
 TESTDATANS_FORETAG = ROT / "tests" / "data" / "foretag.toml"
@@ -78,18 +82,46 @@ def las_foretaget(miljo: Mapping[str, str]) -> dict[str, Any]:
 
 def innehallets_katalog(miljo: Mapping[str, str], byggets: Path = BYGGETS_INNEHALL) -> Path:
     """Katalogen med innehållet som sajten byggdes med, i ögonblicksbildens format. `byggets`
-    är katalogen där bygget sparar innehållet det hämtade."""
+    är katalogen där bygget sparar innehållet det hämtade. `SAJT_INNEHALL` går före den."""
     if not miljo.get(MILJOVARIABEL):
         return TESTDATANS_INNEHALL
-    if not byggets.is_dir():
-        raise FileNotFoundError(f"{MILJOVARIABEL} är satt, men {byggets} finns inte.")
-    return byggets
+    katalog = Path(miljo.get(INNEHALL_VARIABEL) or byggets).resolve()
+    if not katalog.is_dir():
+        raise FileNotFoundError(f"{MILJOVARIABEL} är satt, men {katalog} finns inte.")
+    return katalog
+
+
+def utan_blanksteg_runt(varde: Any) -> Any:
+    """Värdet med varje text utan blanksteg och radbrytningar först och sist, som bygget
+    publicerar dem (contracts/innehallsmodell.md, *Blanksteg runt texten*)."""
+    if isinstance(varde, str):
+        return varde.strip()
+    if isinstance(varde, list):
+        return [utan_blanksteg_runt(del_) for del_ in varde]
+    if isinstance(varde, dict):
+        return {falt: utan_blanksteg_runt(del_) for falt, del_ in varde.items()}
+    return varde
 
 
 def las_innehallet(miljo: Mapping[str, str], typ: str) -> Any:
     """Dokumenten av typen, `<typ>.json`, i innehållet som sajten byggdes med."""
     fil = innehallets_katalog(miljo) / f"{typ}.json"
-    return json.loads(fil.read_text(encoding="utf-8"))
+    return utan_blanksteg_runt(json.loads(fil.read_text(encoding="utf-8")))
+
+
+def las_ogonblicksbilden(typ: str) -> Any:
+    """Dokumenten av typen i ögonblicksbilden, för tester som bygger en egen sajt från den."""
+    return json.loads((TESTDATANS_INNEHALL / f"{typ}.json").read_text(encoding="utf-8"))
+
+
+def djens_adress(dj: Mapping[str, Any]) -> str:
+    """DJ-sidans adress (contracts/sajt.md)."""
+    return f"/dj/{dj['slug']}/"
+
+
+def djarnas_adresser(miljo: Mapping[str, str]) -> list[str]:
+    """Adressen till varje DJ-sida, tom när innehållet inte har någon DJ."""
+    return [djens_adress(dj) for dj in las_innehallet(miljo, "dj")]
 
 
 def som_text(markup: str) -> str:
@@ -114,4 +146,11 @@ def djkortet_med_fotot(markup: str, alternativtext: str) -> str:
     `html.unescape`, som sidorna i sajttesterna."""
     korten = [kort for kort in djkorten(markup) if f'alt="{alternativtext}"' in kort]
     assert len(korten) == 1, f"hittade {len(korten)} DJ-kort med fotot {alternativtext!r}"
+    return korten[0]
+
+
+def djkortet_till(markup: str, adress: str) -> str:
+    """Det enda DJ-kortet med en länk till DJ-sidan."""
+    korten = [kort for kort in djkorten(markup) if f'href="{adress}"' in kort]
+    assert len(korten) == 1, f"hittade {len(korten)} DJ-kort med länk till {adress}"
     return korten[0]

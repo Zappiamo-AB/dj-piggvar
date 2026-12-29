@@ -27,10 +27,12 @@ def drift(mallar: dict[str, Template]) -> Template:
 
 
 def _bucketen(mall: Template) -> tuple[str, Data]:
-    """Det logiska id:t och resursen för stackens enda bucket, kopiornas."""
-    bucketar = mall.find_resources("AWS::S3::Bucket")
-    assert len(bucketar) == 1, f"DriftStack ska ha en bucket, kopiornas: {list(bucketar)}"
-    return next(iter(bucketar.items()))
+    """Det logiska id:t och resursen för kopiornas bucket, den med versionshantering.
+    Innehållsreservens bucket har ingen (T409, test_innehallsreserv.py)."""
+    alla = mall.find_resources("AWS::S3::Bucket").items()
+    bucketar = [(id_, b) for id_, b in alla if "VersioningConfiguration" in b["Properties"]]
+    assert len(bucketar) == 1, f"DriftStack ska ha en bucket för kopiorna: {bucketar}"
+    return bucketar[0]
 
 
 def _rollen(mall: Template, namn: str) -> tuple[str, Data]:

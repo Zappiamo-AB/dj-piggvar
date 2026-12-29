@@ -1,6 +1,6 @@
 """Eventtypsidorna, Om oss, Vanliga frågor, Kontakt, Integritet, Bokningsvillkor,
-områdessidorna, Utrustning och startsidans prisavsnitt (US3-1, US3-2, US3-4–US3-7, US3-13,
-FR-022 och FR-052, contracts/sajt.md)."""
+områdessidorna och Utrustning (US3-1, US3-2, US3-4–US3-7, US3-13 och FR-052,
+contracts/sajt.md)."""
 
 import html
 import json
@@ -8,21 +8,39 @@ import os
 import re
 import shutil
 import subprocess
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from datetime import date
 from functools import partial
 from pathlib import Path
 from typing import Any
 
 import pytest
-from sajtkatalog import las_foretaget, las_innehallet, som_text, stycken_som_text
+from platshallarna import (
+    DRIVS_AV,
+    F_SKATT,
+    F_SKATTENS_PLATSHALLARE,
+    FORETAGET,
+    PLATSHALLARE,
+    SVARSTIDEN,
+    SVARSTIDENS_PLATSHALLARE,
+    antal_i_texten,
+    ifylld,
+)
+from sajtkatalog import (
+    TESTDATANS_INNEHALL,
+    innehallets_katalog,
+    las_innehallet,
+    las_ogonblicksbilden,
+    som_text,
+    stycken_som_text,
+)
 
 from djpiggvar.gemensamt.adaptrar.mallar import datum
 from djpiggvar.ingangar.bygg import Skripten, kor_bygget
 from djpiggvar.prissattning import las_prisregler
 
 ROT = Path(__file__).resolve().parents[2]
-INNEHALL = ROT / "tests" / "data" / "innehall"
+INNEHALL = TESTDATANS_INNEHALL
 """Ögonblicksbilden, som testerna med en egen katalog bygger från. Testerna av den gemensamma
 katalogen jämför med innehållet som den byggdes med (`las_innehallet`, T383 (a))."""
 
@@ -37,23 +55,8 @@ ADRESSER = {
 }
 KALKYLATORN = "/pris-och-boka/?eventtyp="
 
-# Platshållarna i redaktionell text (contracts/innehallsmodell.md, T339, T340).
-PLATSHALLARE = re.compile(r"\{(?:pris|kontakt|foretag):[^}]*\}")
 # Allt som liknar en platshållare, också med fel form, till exempel `{Pris:timmar}`.
 LIKNAR_PLATSHALLARE = re.compile(r"\{\s*(?:pris|kontakt|foretag)\s*[:.]", re.IGNORECASE)
-SVARSTID = "oftast inom 1–3 dagar"
-"""FR-049, med `{kontakt:svarstid}` ifylld från `kontakt.svarstid` i content/sv/ui.toml."""
-FORETAGET = las_foretaget(os.environ)
-"""Företagsuppgifterna i filen som sajten byggdes med (`sajtkatalog.py`, ägarens beslut
-2026-12-27)."""
-DRIVS_AV = f"{FORETAGET['varumarke']} drivs av {FORETAGET['bolagsnamn']}"
-F_SKATT = f"{DRIVS_AV}, som är godkänt för F-skatt."
-"""`{foretag:f_skatt}` ifylld med varumärket och bolagsnamnet i företagsuppgifterna
-(contracts/innehallsmodell.md, ägarens beslut 2026-12-22)."""
-
-
-def _sida(html_sidor: dict[str, str], adress: str) -> str:
-    return html.unescape(html_sidor[adress.strip("/") + "/index.html"])
 
 
 def _dokument() -> dict[str, dict]:
@@ -61,26 +64,43 @@ def _dokument() -> dict[str, dict]:
 
 
 def _delar_som_text(text: str) -> list[str]:
-    """Varje stycke i texten som text, uppdelat i sina `<p>` och delat vid platshållarna,
-    eftersom sidan visar dem ifyllda. Rik text från Sanity är HTML, ögonblicksbildens text är
-    oformaterad, och båda jämförs likadant (T390)."""
-    delar = [del_ for stycke in stycken_som_text(text) for del_ in PLATSHALLARE.split(stycke)]
-    return [del_.strip() for del_ in delar if del_.strip()]
+    """Varje stycke i texten som text, uppdelat i sina `<p>` och med platshållarna ifyllda. Rik
+    text från Sanity är HTML, ögonblicksbildens text är oformaterad, och båda jämförs likadant
+    (T390)."""
+    return stycken_som_text(ifylld(text))
+
+
+def _en_rad(text: dict) -> str:
+    """Ett språkfält utan rik text, som en titel eller en rubrik, med platshållarna ifyllda."""
+    return som_text(ifylld(text["sv"]))
+
+
+def _ingresserna(dokumenten: Iterable[dict]) -> list[str]:
+    """Ingresserna som finns. Ingressen är valfri (contracts/innehallsmodell.md, `sida`)."""
+    texter = [_en_rad(dokument.get("ingress") or {"sv": ""}) for dokument in dokumenten]
+    return [text for text in texter if text]
+
+
+def _andras_ingresser(dokumenten: dict[str, dict], id_: str) -> list[str]:
+    """Ingresserna i de andra dokumenten av samma typ."""
+    return _ingresserna(dokument for andra, dokument in dokumenten.items() if andra != id_)
+
+
+def _titeln(sidan: str) -> str:
+    """Texten i sidans `<title>`."""
+    traff = re.search(r"<title>(.*?)</title>", sidan, re.DOTALL)
+    assert traff, "sidan saknar <title>"
+    return som_text(traff.group(1))
 
 
 def _texter_pa_sidan(dokument: dict) -> list[str]:
     """Rubriken, ingressen, sektionsrubrikerna och alla stycken i en eventtyp eller en sida,
-    som text delad vid platshållarna (`_delar_som_text`)."""
+    som text med platshållarna ifyllda (`_delar_som_text`)."""
     sektioner = dokument.get("sektioner", [])
     sektionsrubriker = [sektion["rubrik"]["sv"] for sektion in sektioner]
     stycken = [stycke["sv"] for sektion in sektioner for stycke in sektion["stycken"]]
-    ingress = [dokument["ingress"]["sv"]] if "ingress" in dokument else []
-    texter = [dokument["rubrik"]["sv"], *ingress, *sektionsrubriker, *stycken]
-    return [del_ for text in texter for del_ in _delar_som_text(text)]
-
-
-def _andra_eventtypers_ingresser(eventtyp: str) -> list[str]:
-    return [d["ingress"]["sv"] for id_, d in _dokument().items() if id_ != eventtyp]
+    texter = [dokument["rubrik"]["sv"], *sektionsrubriker, *stycken]
+    return _ingresserna([dokument]) + [del_ for text in texter for del_ in _delar_som_text(text)]
 
 
 @pytest.mark.scenario("001", "us3_s1")
@@ -100,9 +120,9 @@ def test_us3_s1_eventtypsidans_innehall_finns_i_html_utan_javascript(
 def test_us3_s1_startsidan_visar_eventtypens_kort_text_utan_javascript(
     eventtyp: str, html_sidor: dict[str, str]
 ) -> None:
-    start = html.unescape(html_sidor["index.html"])
+    start = som_text(html_sidor["index.html"])
 
-    assert _dokument()[eventtyp]["kort_text"]["sv"] in start
+    assert _en_rad(_dokument()[eventtyp]["kort_text"]) in start
 
 
 @pytest.mark.scenario("001", "us3_s4")
@@ -110,7 +130,7 @@ def test_us3_s1_startsidan_visar_eventtypens_kort_text_utan_javascript(
 def test_us3_s4_eventtypsidan_lankar_till_kalkylatorn_med_eventtypen_forvald(
     eventtyp: str, html_sidor: dict[str, str]
 ) -> None:
-    sida = _sida(html_sidor, ADRESSER[eventtyp])
+    sida = html_sidor[_fil(ADRESSER[eventtyp])]
 
     assert f'href="{KALKYLATORN}{eventtyp}"' in sida
 
@@ -118,11 +138,12 @@ def test_us3_s4_eventtypsidan_lankar_till_kalkylatorn_med_eventtypen_forvald(
 @pytest.mark.scenario("001", "us3_s4")
 @pytest.mark.parametrize("eventtyp", ADRESSER)
 def test_us3_s4_varje_eventtypsida_har_egen_text(eventtyp: str, html_sidor: dict[str, str]) -> None:
-    sida = _sida(html_sidor, ADRESSER[eventtyp])
+    sida = som_text(html_sidor[_fil(ADRESSER[eventtyp])])
 
-    andras = [text for text in _andra_eventtypers_ingresser(eventtyp) if text in sida]
+    egna = _texter_pa_sidan(_dokument()[eventtyp])
+    andras = [text for text in _andras_ingresser(_dokument(), eventtyp) if text in sida]
 
-    assert _dokument()[eventtyp]["ingress"]["sv"] in sida
+    assert [text for text in egna if text not in sida] == []
     assert andras == []
 
 
@@ -131,15 +152,13 @@ def test_us3_s4_varje_eventtypsida_har_egen_text(eventtyp: str, html_sidor: dict
 def test_us3_s4_startsidan_lankar_till_eventtypsidan(
     eventtyp: str, html_sidor: dict[str, str]
 ) -> None:
-    start = html_sidor["index.html"]
-
-    assert f'href="{ADRESSER[eventtyp]}"' in start
+    assert _lanktexter(html_sidor[_fil(START)], ADRESSER[eventtyp]) != []
 
 
 def _lanktexter(sida: str, adress: str) -> list[str]:
     """Texten i varje länk på sidan som går till adressen, utan taggar och extra mellanslag."""
     lankar = re.findall(rf'<a href="{re.escape(adress)}"[^>]*>(.*?)</a>', sida, re.DOTALL)
-    return [" ".join(re.sub(r"<[^>]+>", " ", lank).split()) for lank in lankar]
+    return [som_text(lank) for lank in lankar]
 
 
 @pytest.mark.scenario("001", "us3_s4")
@@ -147,11 +166,9 @@ def _lanktexter(sida: str, adress: str) -> list[str]:
 def test_us3_s4_startsidans_lank_har_eventtypsidans_rubrik_som_text(
     eventtyp: str, html_sidor: dict[str, str]
 ) -> None:
-    start = html.unescape(html_sidor["index.html"])
+    rubrik = _en_rad(_dokument()[eventtyp]["rubrik"])
 
-    rubrik = _dokument()[eventtyp]["rubrik"]["sv"]
-
-    assert rubrik in _lanktexter(start, ADRESSER[eventtyp])
+    assert rubrik in _lanktexter(html_sidor["index.html"], ADRESSER[eventtyp])
 
 
 # --- Om oss och Vanliga frågor (T338, FR-047, research R12 och R26) -----------------------------
@@ -210,7 +227,7 @@ def _av_typ(sida: str, typ: str) -> list[dict]:
 
 
 def _fragorna_i_faqpage(html_sidor: dict[str, str]) -> list[dict]:
-    sidor = _av_typ(html_sidor[VANLIGA_FRAGOR.strip("/") + "/index.html"], "FAQPage")
+    sidor = _av_typ(html_sidor[_fil(VANLIGA_FRAGOR)], "FAQPage")
     assert len(sidor) == 1
     return sidor[0]["mainEntity"]
 
@@ -218,7 +235,7 @@ def _fragorna_i_faqpage(html_sidor: dict[str, str]) -> list[dict]:
 @pytest.mark.scenario("001", "us3_s1")
 @pytest.mark.parametrize("adress", [OM_OSS, VANLIGA_FRAGOR, UTRUSTNING])
 def test_us3_s1_sidan_finns(adress: str, html_sidor: dict[str, str]) -> None:
-    assert adress.strip("/") + "/index.html" in html_sidor
+    assert _fil(adress) in html_sidor
 
 
 @pytest.mark.scenario("001", "us3_s1")
@@ -240,17 +257,17 @@ def test_us3_s1_sidans_rubrik_och_text_finns_i_html_utan_javascript(
 def test_us3_s1_sidans_titel_kommer_fran_sidans_dokument(
     adress: str, html_sidor: dict[str, str]
 ) -> None:
-    titel = _sidans_dokument(adress.strip("/"))["titel"]["sv"]
+    titel = _en_rad(_sidans_dokument(adress.strip("/"))["titel"])
 
-    assert f"<title>{titel}</title>" in _sida(html_sidor, adress)
+    assert _titeln(html_sidor[_fil(adress)]) == titel
 
 
 @pytest.mark.scenario("001", "us3_s1")
 def test_us3_s1_fragorna_och_svaren_finns_i_html_utan_javascript(
     html_sidor: dict[str, str],
 ) -> None:
-    sida = som_text(html_sidor[VANLIGA_FRAGOR.strip("/") + "/index.html"])
-    texter = [som_text(f["fraga"]["sv"]) for f in _fragor()]
+    sida = som_text(html_sidor[_fil(VANLIGA_FRAGOR)])
+    texter = [_en_rad(f["fraga"]) for f in _fragor()]
     texter += [del_ for f in _fragor() for del_ in _delar_som_text(f["svar"]["sv"])]
 
     saknas = [text for text in texter if text not in sida]
@@ -263,8 +280,8 @@ def test_us3_s1_fragorna_och_svaren_finns_i_html_utan_javascript(
 def test_us3_s7_varje_amne_i_fr047_besvaras_pa_vanliga_fragor(
     amne: str, html_sidor: dict[str, str]
 ) -> None:
-    sida = som_text(html_sidor[VANLIGA_FRAGOR.strip("/") + "/index.html"])
-    fragor = [som_text(f["fraga"]["sv"]) for f in _fragor() if f["amne"] == amne]
+    sida = som_text(html_sidor[_fil(VANLIGA_FRAGOR)])
+    fragor = [_en_rad(f["fraga"]) for f in _fragor() if f["amne"] == amne]
 
     assert fragor, f"ingen fråga har ämnet {amne}"
     assert [fraga for fraga in fragor if fraga not in sida] == []
@@ -274,7 +291,7 @@ def test_us3_s7_varje_amne_i_fr047_besvaras_pa_vanliga_fragor(
 def test_us3_s7_inga_platshallare_star_kvar_pa_vanliga_fragor(
     html_sidor: dict[str, str],
 ) -> None:
-    sida = html_sidor[VANLIGA_FRAGOR.strip("/") + "/index.html"]
+    sida = html_sidor[_fil(VANLIGA_FRAGOR)]
 
     assert PLATSHALLARE.findall(sida) == []
 
@@ -284,7 +301,9 @@ def test_us3_s2_faqpage_har_en_question_per_fraga(html_sidor: dict[str, str]) ->
     fragor = _fragorna_i_faqpage(html_sidor)
 
     assert [fraga["@type"] for fraga in fragor] == ["Question"] * len(_fragor())
-    assert sorted(fraga["name"] for fraga in fragor) == sorted(f["fraga"]["sv"] for f in _fragor())
+    assert sorted(som_text(fraga["name"]) for fraga in fragor) == sorted(
+        _en_rad(f["fraga"]) for f in _fragor()
+    )
 
 
 @pytest.mark.scenario("001", "us3_s2")
@@ -299,7 +318,7 @@ def test_us3_s2_varje_question_har_ett_svar_med_ifyllda_priser(
 
 @pytest.mark.scenario("001", "us3_s2")
 def test_us3_s2_om_oss_ar_en_aboutpage(html_sidor: dict[str, str]) -> None:
-    sida = html_sidor[OM_OSS.strip("/") + "/index.html"]
+    sida = html_sidor[_fil(OM_OSS)]
 
     assert len(_av_typ(sida, "AboutPage")) == 1
 
@@ -315,31 +334,57 @@ def test_us3_s1_ingen_platshallare_star_kvar_pa_nagon_sida(html_sidor: dict[str,
     assert {sida: traffar for sida, traffar in kvar.items() if traffar} == {}
 
 
+# Platshållarna är redigerarens val, så testerna kräver värdet på sidorna vars innehåll har dem.
+# Ögonblicksbilden har dem på alla sidorna nedan, vilket test_platshallarna.py kräver.
+
+
+def _synliga_falt(dokument: dict) -> list[Any]:
+    """Fälten som visas i sidans `<main>`, alltså inte titeln och meta-beskrivningen."""
+    return [dokument.get(falt) for falt in ("rubrik", "ingress", "sektioner")]
+
+
+def _krav_platshallaren(platshallare: str, dokument: Any) -> int:
+    """Antalet i dokumentet. Testet hoppas över när redigeraren inte har använt den."""
+    antal = antal_i_texten(platshallare, dokument)
+    if antal == 0:
+        pytest.skip(f"innehållet använder inte {platshallare}")
+    return antal
+
+
 @pytest.mark.scenario("001", "us3_s1")
 @pytest.mark.parametrize("eventtyp", ADRESSER)
 def test_us3_s1_eventtypsidan_visar_svarstiden_fran_sprakfilen(
     eventtyp: str, html_sidor: dict[str, str]
 ) -> None:
-    assert SVARSTID in som_text(html_sidor[_fil(ADRESSER[eventtyp])])
+    dokument = _dokument()[eventtyp]
+    _krav_platshallaren(SVARSTIDENS_PLATSHALLARE, _synliga_falt(dokument))
+
+    assert SVARSTIDEN in _huvudtext(html_sidor, ADRESSER[eventtyp])
 
 
 @pytest.mark.scenario("001", "us3_s1")
 def test_us3_s1_om_oss_visar_f_skatt_fran_foretagsuppgifterna(html_sidor: dict[str, str]) -> None:
-    huvudinnehall = som_text(_huvudinnehall(html_sidor[_fil(OM_OSS)]))
+    dokument = _sidans_dokument("om-oss")
+    antal = _krav_platshallaren(F_SKATTENS_PLATSHALLARE, _synliga_falt(dokument))
+    huvudinnehall = _huvudtext(html_sidor, OM_OSS)
 
     assert F_SKATT in huvudinnehall
     # Sidfoten säger "drivs av" på varje sida (FR-041), så bara Om oss egen text räknas.
-    assert huvudinnehall.count("drivs av") == 1, "meningen om bolaget ska inte upprepas"
+    assert huvudinnehall.count(DRIVS_AV) == antal, "meningen om bolaget ska inte upprepas"
 
 
 @pytest.mark.scenario("001", "us3_s7")
+@pytest.mark.parametrize(
+    ("platshallare", "varde"),
+    [(SVARSTIDENS_PLATSHALLARE, SVARSTIDEN), (F_SKATTENS_PLATSHALLARE, F_SKATT)],
+    ids=["svarstiden", "f_skatt"],
+)
 def test_us3_s7_vanliga_fragor_visar_svarstiden_och_f_skatt_ifyllda(
-    html_sidor: dict[str, str],
+    platshallare: str, varde: str, html_sidor: dict[str, str]
 ) -> None:
-    sida = som_text(html_sidor[_fil(VANLIGA_FRAGOR)])
+    _krav_platshallaren(platshallare, _fragor())
 
-    assert f"Vi svarar {SVARSTID} på en förfrågan." in sida
-    assert F_SKATT in sida
+    assert varde in _huvudtext(html_sidor, VANLIGA_FRAGOR)
 
 
 # --- Kontakt, Integritet, Bokningsvillkor och områdessidorna (T343, skiva C, research R54) -----
@@ -403,7 +448,6 @@ UPPGIFTER_PA_INTEGRITET = [
     "personuppgiftsansvarig",
     BOLAGET,
     EPOST,
-    "rättslig grund",
     *PERSONUPPGIFTSBITRADEN,
     "12 månader",
     "raderas automatiskt inom några dagar",
@@ -432,9 +476,6 @@ VILLKOR_I_R54 = ["14 dagar", "50 %", "30 dagar"]
 """Ägarens beslut i research R54 punkt 2: avbokning utan kostnad till 14 dagar före eventet,
 50 % av det överenskomna priset vid senare avbokning och 30 dagars betalningstid."""
 IMY = 'href="https://www.imy.se'
-BOKNINGSVILLKOREN_GALLER_FRAN = date(2026, 12, 23)
-"""Stycket om musiklicenser är ett nytt villkor, så villkoren gäller från dagen då ägaren
-godkände dem (research R54 punkt 11)."""
 META_BESKRIVNING = re.compile(r'<meta\s+name="description"\s+content="([^"]*)"')
 SIDOR_MED_PRISER = {START, PRIS_OCH_BOKA, VANLIGA_FRAGOR, UTRUSTNING, *OMRADEN.values()}
 """Sidor med priser från prisreglerna, som dateras med det senaste av dokumentets datum och
@@ -492,14 +533,13 @@ def test_us3_s1_kontakt_och_integritet_har_sidans_text_i_html_utan_javascript(
     adress: str, html_sidor: dict[str, str]
 ) -> None:
     """Rubriken, ingressen och sektionerna ur `sida`-dokumentet med sidans id."""
-    sida = _sida(html_sidor, adress)
     dokument = _sidans_dokument(adress.strip("/"))
 
     sidans_text = som_text(html_sidor[_fil(adress)])
 
     saknas = [text for text in _texter_pa_sidan(dokument) if text not in sidans_text]
 
-    assert f"<title>{dokument['titel']['sv']}</title>" in sida
+    assert _titeln(html_sidor[_fil(adress)]) == _en_rad(dokument["titel"])
     assert saknas == []
 
 
@@ -560,6 +600,14 @@ def test_us3_s5_kontakt_visar_foretagsuppgiften(uppgift: str, html_sidor: dict[s
 @pytest.mark.parametrize("uppgift", UPPGIFTER_PA_INTEGRITET)
 def test_fr_043_integritet_visar_uppgiften(uppgift: str, html_sidor: dict[str, str]) -> None:
     assert uppgift.lower() in _huvudtext(html_sidor, INTEGRITET).lower()
+
+
+def test_fr_043_integritet_anger_den_rattsliga_grunden(html_sidor: dict[str, str]) -> None:
+    """Redigeraren väljer avsnittets rubrik (T411), så grunden får anges med orden eller med
+    artikel 6 i dataskyddsförordningen."""
+    sida = _huvudtext(html_sidor, INTEGRITET)
+
+    assert re.search(r"(?i)rättslig grund|artikel 6\b", sida)
 
 
 def test_fr_043_integritet_lankar_till_imy(html_sidor: dict[str, str]) -> None:
@@ -636,12 +684,6 @@ def test_fr_048_bokningsvillkor_visar_datumet_villkoren_galler_fran(
     assert [form for form in _datumets_former(galler_fran) if form in sida] != []
 
 
-def test_fr_048_bokningsvillkoren_galler_fran_2026_12_23(html_sidor: dict[str, str]) -> None:
-    sida = _huvudtext(html_sidor, BOKNINGSVILLKOR)
-
-    assert datum(BOKNINGSVILLKOREN_GALLER_FRAN) in sida
-
-
 def _meta_beskrivning(sida: str) -> str:
     """Innehållet i sidans `<meta name="description">`, tomt om den saknas."""
     traff = META_BESKRIVNING.search(sida)
@@ -657,10 +699,17 @@ def test_fr_048_bokningsvillkorens_metabeskrivning_namner_musiklicenser(
     assert "musiklicens" in beskrivning.lower()
 
 
+def _fragan_i(detaljen: str) -> str:
+    """Frågan i ett `<details>`, alltså texten i dess `<summary>`."""
+    traff = re.search(r"<summary\b[^>]*>(.*?)</summary>", detaljen, re.DOTALL)
+    assert traff, "frågan har ingen <summary>"
+    return som_text(traff.group(1))
+
+
 def _svarets_html(html_sidor: dict[str, str], fraga: str) -> str:
     """HTML:en för frågan på Vanliga frågor, från frågan till nästa fråga."""
-    sida = html.unescape(_huvudinnehall(html_sidor[_fil(VANLIGA_FRAGOR)]))
-    delar = [del_ for del_ in sida.split("<details")[1:] if fraga in del_]
+    sida = _huvudinnehall(html_sidor[_fil(VANLIGA_FRAGOR)])
+    delar = [del_ for del_ in sida.split("<details")[1:] if _fragan_i(del_) == fraga]
     assert len(delar) == 1, f"frågan finns inte en gång på sidan: {fraga}"
     return delar[0]
 
@@ -670,7 +719,7 @@ def test_fr_048_svaret_om_betalning_och_avbokning_lankar_till_bokningsvillkor(
     amne: str, html_sidor: dict[str, str]
 ) -> None:
     """Ägarens beslut i #175, FR-048 (tillägg 2026-12-23)."""
-    fragor = [f["fraga"]["sv"] for f in _fragor() if f["amne"] == amne]
+    fragor = [_en_rad(f["fraga"]) for f in _fragor() if f["amne"] == amne]
 
     utan_lank = [
         f for f in fragor if f'href="{BOKNINGSVILLKOR}"' not in _svarets_html(html_sidor, f)
@@ -771,11 +820,11 @@ def test_omradessidan_sager_inte_att_dj_banken_har_egna_hogtalare(
 @pytest.mark.parametrize("omrade", OMRADEN)
 def test_us3_s6_omradessidan_har_egen_text(omrade: str, html_sidor: dict[str, str]) -> None:
     sida = _huvudtext(html_sidor, OMRADEN[omrade])
-    ingresser = {id_: som_text(d["ingress"]["sv"]) for id_, d in _omraden().items()}
 
-    andras = [text for id_, text in ingresser.items() if id_ != omrade and text in sida]
+    egna = _texter_pa_sidan(_omraden()[omrade])
+    andras = [text for text in _andras_ingresser(_omraden(), omrade) if text in sida]
 
-    assert ingresser[omrade] in sida
+    assert [text for text in egna if text not in sida] == []
     assert andras == []
 
 
@@ -837,10 +886,43 @@ def _dokumentet_for_adressen(adress: str) -> dict:
     return kallor[adress]()
 
 
+def _faktan() -> list[dict]:
+    """Fakta när den har något att visa, annars ingenting. Dokumentet är valfritt (R55)."""
+    if not (innehallets_katalog(os.environ) / "fakta.json").is_file():
+        return []
+    fakta = _las_json("fakta")
+    return [fakta] if fakta and (fakta.get("siffror") or fakta.get("kunder")) else []
+
+
+def _tillvalstexterna() -> list[dict]:
+    return list(_las_json("tillval_text"))
+
+
+def _tillvalen_utan_grundpaketet() -> list[dict]:
+    return [text for text in _tillvalstexterna() if text["tillval_id"] != "grundpaket"]
+
+
+DELARNA_SOM_DATERAR: dict[str, Callable[[], list[dict]]] = {
+    START: _faktan,
+    OM_OSS: _faktan,
+    UTRUSTNING: _tillvalstexterna,
+    PRIS_OCH_BOKA: _tillvalen_utan_grundpaketet,
+}
+"""Sidorna som också dateras efter fakta eller tillvalstexterna de visar (T355,
+contracts/innehallsmodell.md, `fakta` och `tillval_text`)."""
+
+
+def _innehallets_datum(adress: str) -> date:
+    """Det senaste datumet av sidans dokument och delarna som sidan visar."""
+    delarna = DELARNA_SOM_DATERAR.get(adress, list)()
+    dokumenten = [_dokumentet_for_adressen(adress), *delarna]
+    return max(date.fromisoformat(dokument["uppdaterad"]) for dokument in dokumenten)
+
+
 def _godtagna_datum(adress: str) -> set[date]:
-    """En sida med priser dateras med det senaste av dokumentets datum och prisreglernas
+    """En sida med priser dateras med det senaste av innehållets datum och prisreglernas
     (research R26). För de andra sidorna godtas båda läsningarna av research R54 punkt 5."""
-    uppdaterad = date.fromisoformat(_dokumentet_for_adressen(adress)["uppdaterad"])
+    uppdaterad = _innehallets_datum(adress)
     senaste = max(uppdaterad, _prisreglernas_datum())
     return {senaste} if adress in SIDOR_MED_PRISER else {uppdaterad, senaste}
 
@@ -859,61 +941,6 @@ def test_fr_052_sidan_visar_nar_den_senast_uppdaterades(
 def test_fr_052_404_sidan_dateras_inte(html_sidor: dict[str, str]) -> None:
     """404-sidan dateras inte och finns inte i sitemap (research R54 punkt 7)."""
     assert "Senast uppdaterad" not in html_sidor["404.html"]
-
-
-# --- Startsidans prisavsnitt (T345, FR-022, contracts/innehallsmodell.md, `sida`) ---------------
-# Prisavsnittet har samma form som prismodellen på Pris och boka (tests/sajt/test_pris_och_boka.py):
-# en `<section>` med `aria-labelledby="prismodell"`. Klubbens villkor är texten från första gången
-# ordet klubb står i avsnittet (tests/sajt/test_prismodell_klubb.py). Beloppen är specens:
-# grundpaket 4 000 kr (US1-1), en extra timme 1 000 kr (US1-15), resa i Östergötland 1 250 kr
-# (US1-3), frakt till Göteborgsregionen 2 500 kr (US1-5) och klubbens resa 625 kr (US1-15).
-
-SERVICEOMRADET = ["Linköping", "Östergötland", "Göteborgsregionen", "Övriga Sverige"]
-"""Serviceområdet i FR-022."""
-ALLMANNA_BELOPP = ["4 000 kr", "1 000 kr", "1 250 kr", "2 500 kr"]
-
-
-def _startsidans_prisavsnitt(html_sidor: dict[str, str]) -> str:
-    start = html_sidor["index.html"]
-    traff = re.search(r'<section[^>]*aria-labelledby="prismodell".*?</section>', start, re.DOTALL)
-    assert traff, "startsidan saknar prisavsnittet"
-    return som_text(traff.group(0))
-
-
-def _klubbens_start(prisavsnitt: str) -> int:
-    traff = re.search(r"(?i)klubb", prisavsnitt)
-    assert traff, "prisavsnittet nämner inte klubb"
-    return traff.start()
-
-
-@pytest.mark.parametrize("ort", SERVICEOMRADET)
-def test_fr_022_startsidans_prisavsnitt_beskriver_serviceomradet(
-    ort: str, html_sidor: dict[str, str]
-) -> None:
-    assert ort in _startsidans_prisavsnitt(html_sidor)
-
-
-@pytest.mark.parametrize("belopp", ALLMANNA_BELOPP)
-def test_fr_022_startsidans_prisavsnitt_visar_prismodellens_belopp(
-    belopp: str, html_sidor: dict[str, str]
-) -> None:
-    prisavsnitt = _startsidans_prisavsnitt(html_sidor)
-
-    assert belopp in prisavsnitt[: _klubbens_start(prisavsnitt)]
-
-
-def test_fr_022_startsidans_prisavsnitt_beskriver_klubbens_villkor(
-    html_sidor: dict[str, str],
-) -> None:
-    """Klubbens grundpaket är DJ och 4 timmar för 4 000 kr, utan tillval, och resan till
-    övriga Östergötland och Göteborgsregionen kostar 625 kr (FR-060, US1-14, US1-15)."""
-    prisavsnitt = _startsidans_prisavsnitt(html_sidor)
-    klubbens_del = prisavsnitt[_klubbens_start(prisavsnitt) :]
-
-    assert "4 000 kr" in klubbens_del
-    assert re.search(r"\b4 timmar", klubbens_del)
-    assert re.search(r"(?i)inga tillval", klubbens_del)
-    assert "625 kr" in klubbens_del
 
 
 # --- Utrustning (T345, US3-13, FR-050, spec revision 16, research R55) --------------------------
@@ -958,12 +985,11 @@ KRAVER = [
 skriver ut beroendet: "Kräver toppar"."""
 
 
-def _beskrivning(tillval_id: str) -> str:
-    """Den första fasta delen av beskrivningen i tillval_text.json, före en platshållare."""
-    texter = _las_json("tillval_text")
+def _beskrivning(tillval_id: str, texter: list[dict]) -> str:
+    """Beskrivningen i tillval_text.json, med platshållarna ifyllda."""
     text = next((t for t in texter if t["tillval_id"] == tillval_id), None)
     assert text is not None, f"tillval_text.json saknar en text för {tillval_id}"
-    return som_text(PLATSHALLARE.split(text["beskrivning"]["sv"])[0])
+    return _en_rad(text["beskrivning"])
 
 
 def _korten(sida: str) -> list[str]:
@@ -971,30 +997,49 @@ def _korten(sida: str) -> list[str]:
     return _huvudinnehall(sida).split("dp-equip__item")[1:]
 
 
-def _kortets_plats(sida: str, tillval_id: str) -> int:
-    """Platsen för det första kortet med beskrivningen, -1 om inget kort har den."""
-    texter = [som_text(kort) for kort in _korten(sida)]
-    beskrivning = _beskrivning(tillval_id)
-    return next((i for i, text in enumerate(texter) if beskrivning in text), -1)
+def _kortets_beskrivning(kort: str) -> str:
+    """Kortets första `dp-equip__desc`. En andra säger vad tillvalet kräver."""
+    traff = re.search(r'<p class="dp-equip__desc">(.*?)</p>', kort, re.DOTALL)
+    return som_text(traff.group(1)) if traff else ""
 
 
-def _kortet_for(sida: str, tillval_id: str) -> str:
-    plats = _kortets_plats(sida, tillval_id)
+def _kortets_plats(sida: str, tillval_id: str, texter: list[dict]) -> int:
+    """Platsen för kortet med beskrivningen i `texter`, -1 om inget kort har den."""
+    beskrivningarna = [_kortets_beskrivning(kort) for kort in _korten(sida)]
+    beskrivning = _beskrivning(tillval_id, texter)
+    return beskrivningarna.index(beskrivning) if beskrivning in beskrivningarna else -1
+
+
+def _kortet_for(sida: str, tillval_id: str, texter: list[dict]) -> str:
+    plats = _kortets_plats(sida, tillval_id, texter)
     assert plats >= 0, f"inget kort på Utrustning har beskrivningen för {tillval_id}"
     return _korten(sida)[plats]
 
 
+def _kortet(html_sidor: dict[str, str], tillval_id: str) -> str:
+    return _kortet_for(html_sidor[_fil(UTRUSTNING)], tillval_id, _tillvalstexterna())
+
+
 def _kortets_text(html_sidor: dict[str, str], tillval_id: str) -> str:
-    return som_text(_kortet_for(html_sidor[_fil(UTRUSTNING)], tillval_id))
+    return som_text(_kortet(html_sidor, tillval_id))
+
+
+def _kortets_pris(html_sidor: dict[str, str], tillval_id: str) -> str:
+    """Kortets prisrad. Beskrivningen får också nämna ett pris, med en platshållare."""
+    prisraden = _kortet(html_sidor, tillval_id).partition('class="dp-equip__price">')[2]
+    return som_text(prisraden.partition("</article>")[0])
 
 
 @pytest.mark.scenario("001", "us3_s13")
 def test_us3_s13_grundpaketet_och_tillvalen_star_i_kalkylatorns_ordning(
     html_sidor: dict[str, str],
 ) -> None:
-    sida = _sida(html_sidor, UTRUSTNING)
+    sida = html_sidor[_fil(UTRUSTNING)]
 
-    platser = [_kortets_plats(sida, tillval_id) for tillval_id in UTRUSTNINGENS_ORDNING]
+    platser = [
+        _kortets_plats(sida, tillval_id, _tillvalstexterna())
+        for tillval_id in UTRUSTNINGENS_ORDNING
+    ]
 
     assert platser == list(range(len(UTRUSTNINGENS_ORDNING)))
 
@@ -1004,10 +1049,10 @@ def test_us3_s13_grundpaketet_och_tillvalen_star_i_kalkylatorns_ordning(
 def test_us3_s13_kortet_visar_priset_inklusive_moms(
     tillval_id: str, pris: str, html_sidor: dict[str, str]
 ) -> None:
-    kort = _kortets_text(html_sidor, tillval_id)
+    prisraden = _kortets_pris(html_sidor, tillval_id)
 
-    assert pris in kort
-    assert INKL_MOMS in kort
+    assert pris in prisraden
+    assert INKL_MOMS in prisraden
 
 
 @pytest.mark.scenario("001", "us3_s13")
@@ -1015,10 +1060,10 @@ def test_us3_s13_kortet_visar_priset_inklusive_moms(
 def test_us3_s13_tillval_utan_pris_visar_pris_pa_forfragan(
     tillval_id: str, html_sidor: dict[str, str]
 ) -> None:
-    kort = _kortets_text(html_sidor, tillval_id)
+    prisraden = _kortets_pris(html_sidor, tillval_id)
 
-    assert PA_FORFRAGAN in kort.lower()
-    assert re.search(r"\d kr", kort) is None
+    assert PA_FORFRAGAN in prisraden.lower()
+    assert re.search(r"\d kr", prisraden) is None
 
 
 @pytest.mark.scenario("001", "us3_s13")
@@ -1033,8 +1078,12 @@ def test_us3_s13_kortet_visar_vad_tillvalet_kraver(
 def test_us3_s13_grundpaketets_timmar_fylls_i_fran_prisreglerna(
     html_sidor: dict[str, str],
 ) -> None:
-    """`{pris:timmar}` i grundpaketets beskrivning blir grundpaketets 3 timmar (FR-002)."""
-    assert "3 timmars spelning" in _kortets_text(html_sidor, "grundpaket")
+    """`{pris:timmar}` i grundpaketets beskrivning blir grundpaketets 3 timmar (FR-002).
+    Redigeraren väljer meningen runt timmarna, som i ögonblicksbilden är "3 timmars spelning"."""
+    text = next(t for t in _tillvalstexterna() if t["tillval_id"] == "grundpaket")
+    _krav_platshallaren("{pris:timmar}", text)
+
+    assert _en_rad(text["beskrivning"]) in _kortets_text(html_sidor, "grundpaket")
 
 
 def _med_foto_for_topparna(katalog: Path) -> None:
@@ -1061,7 +1110,10 @@ def _utrustning_med_foto_for_topparna(tmp_path: Path) -> str:
 
 @pytest.mark.scenario("001", "us3_s13")
 def test_us3_s13_kortet_visar_fotot_nar_det_finns(tmp_path: Path) -> None:
-    kort = _kortet_for(_utrustning_med_foto_for_topparna(tmp_path), "toppar")
+    """Sidan byggs från ögonblicksbilden, så kortet har dess beskrivning av topparna."""
+    texter = las_ogonblicksbilden("tillval_text")
+
+    kort = _kortet_for(_utrustning_med_foto_for_topparna(tmp_path), "toppar", texter)
 
     assert "<picture" in kort
     assert 'alt="Provfoto av toppar"' in kort

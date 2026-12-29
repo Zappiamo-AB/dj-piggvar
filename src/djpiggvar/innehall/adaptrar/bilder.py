@@ -38,12 +38,12 @@ Ett nätverksfel är alla fel från anslutningen, också när svaret läses: en 
 återställs, eller som stängs före eller mitt i svaret (`NATVERKSFEL`).
 
 Varianterna sparas i bildcachen, en katalog som `actions/cache` sparar mellan körningarna av
-`publicera.yml`. Cachens nyckel är bildens namn och en kontrollsumma av tillgången, beskärningen
-och fokuspunkten, så att en ny beskärning hämtas igen. En variant som finns i cachen hämtas inte
-igen. Efter hämtningen tar bygget bort katalogerna `<namn>/<nyckel>` som ingen bild i bildlistan
-har, och `<namn>`-kataloger som blir tomma, så att cachen inte växer utan gräns (T385). Bredder
-som väntar på AVIF ligger kvar, eftersom bilden finns i bildlistan. Bara `urllib` i
-standardbiblioteket (research R17).
+`publicera.yml` och `deploy.yml`. Cachens nyckel är bildens namn och en kontrollsumma av
+tillgången, beskärningen och fokuspunkten, så att en ny beskärning hämtas igen. En variant som
+finns i cachen hämtas inte igen. Efter hämtningen tar bygget bort katalogerna `<namn>/<nyckel>`
+som ingen bild i bildlistan har, och `<namn>`-kataloger som blir tomma, så att cachen inte växer
+utan gräns (T385). Bredder som väntar på AVIF ligger kvar, eftersom bilden finns i bildlistan.
+Bara `urllib` i standardbiblioteket (research R17).
 """
 
 import hashlib

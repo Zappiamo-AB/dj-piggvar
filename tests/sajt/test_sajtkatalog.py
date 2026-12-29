@@ -5,19 +5,24 @@ som bygget använde (T383 (a), ägarens beslut 2026-12-28). Stycken jämförs so
 bygget från Sanity sparar rik text som HTML (T390). DJ-kortet för en DJ tas fram med
 alternativtexten för DJ:ns foto, eftersom Om oss kan ha fler DJ:er (T391)."""
 
+import json
 from pathlib import Path
 
 import pytest
 from sajtkatalog import (
     BYGGETS_FORETAG,
     FORETAG_VARIABEL,
+    INNEHALL_VARIABEL,
     MILJOVARIABEL,
     TESTDATANS_FORETAG,
     TESTDATANS_INNEHALL,
     byggd_katalog,
+    djarnas_adresser,
     djkortet_med_fotot,
+    djkortet_till,
     foretagets_fil,
     innehallets_katalog,
+    las_innehallet,
     som_text,
     stycken_som_text,
 )
@@ -118,3 +123,38 @@ def test_djkortet_med_fotot_ar_kortet_med_alternativtexten() -> None:
 def test_djkortet_med_fotot_saknas_ger_fel() -> None:
     with pytest.raises(AssertionError, match="hittade 0 DJ-kort"):
         djkortet_med_fotot(KORTEN, "Någon annans foto")
+
+
+def test_sajt_innehall_pekar_ut_innehallet_som_katalogen_byggdes_med(tmp_path: Path) -> None:
+    """Går före byggets katalog, så att flera byggen kan prövas samtidigt (T411)."""
+    miljo = {MILJOVARIABEL: "dist", INNEHALL_VARIABEL: str(tmp_path)}
+
+    assert innehallets_katalog(miljo, byggets=tmp_path / "byggets") == tmp_path.resolve()
+
+
+def test_ett_sajt_innehall_som_inte_finns_ger_fel(tmp_path: Path) -> None:
+    miljo = {MILJOVARIABEL: "dist", INNEHALL_VARIABEL: str(tmp_path / "saknas")}
+
+    with pytest.raises(FileNotFoundError):
+        innehallets_katalog(miljo, byggets=tmp_path)
+
+
+def test_texterna_lases_utan_blanksteg_runt_och_djarna_far_sina_adresser(tmp_path: Path) -> None:
+    """Bygget publicerar texterna utan blanksteg först och sist (T374)."""
+    djar = [{"namn": " DJ Anna\n", "slug": "anna", "ordning": 1, "genrer": [" Pop "]}]
+    (tmp_path / "dj.json").write_text(json.dumps(djar), encoding="utf-8")
+    miljo = {MILJOVARIABEL: "dist", INNEHALL_VARIABEL: str(tmp_path)}
+
+    assert las_innehallet(miljo, "dj") == [
+        {"namn": "DJ Anna", "slug": "anna", "ordning": 1, "genrer": ["Pop"]}
+    ]
+    assert djarnas_adresser(miljo) == ["/dj/anna/"]
+
+
+def test_djkortet_till_ar_kortet_med_lanken_till_dj_sidan() -> None:
+    annas = '<article class="dp-card dp-dj"><a href="/dj/anna/">Anna</a></article>'
+    bos = '<article class="dp-card dp-dj"><a href="/dj/bo/">Bo</a></article>'
+
+    assert djkortet_till(annas + bos, "/dj/bo/") == bos
+    with pytest.raises(AssertionError):
+        djkortet_till(annas, "/dj/bo/")

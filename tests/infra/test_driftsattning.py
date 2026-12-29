@@ -1,8 +1,8 @@
 """deploy.yml driftsätter varje stack i infra/app.py (T150).
 
-deploy.yml räknar upp stackarna med --exclusively, i två steg: först teststeget och
-DjPiggvarDrift, sedan produktionen. En ny stack i app.py som inte läggs till där skulle
-aldrig driftsättas, och inget annat varnar för det.
+deploy.yml räknar upp stackarna med --exclusively, i två jobb (T382, research R61 punkt 7):
+`test` med teststeget och DjPiggvarDrift, och sedan `produktion`. En ny stack i app.py som inte
+läggs till där skulle aldrig driftsättas, och inget annat varnar för det.
 """
 
 import json
@@ -31,11 +31,12 @@ def _stackarna_i_appen(lambdapaket: Path, utkatalog: Path) -> set[str]:
     }
 
 
-def _stackarna_i_deploy_yml() -> list[list[str]]:
-    """Stackarna i varje `cdk deploy` i deploy.yml, i den ordning stegen körs."""
+def _stackarna_i_jobbet(jobbet: str) -> set[str]:
+    """Stackarna i jobbets enda `cdk deploy` i deploy.yml."""
     flode = yaml.safe_load((REPO / ".github/workflows/deploy.yml").read_text(encoding="utf-8"))
-    kommandon = [steg.get("run", "") for steg in flode["jobs"]["driftsatt"]["steps"]]
-    return [_stackar_efter_deploy(k) for k in kommandon if "npx --no-install cdk deploy" in k]
+    kommandon = [steg.get("run", "") for steg in flode["jobs"][jobbet]["steps"]]
+    (kommandot,) = [k for k in kommandon if "npx --no-install cdk deploy" in k]
+    return set(_stackar_efter_deploy(kommandot))
 
 
 def _stackar_efter_deploy(kommando: str) -> list[str]:
@@ -45,11 +46,12 @@ def _stackar_efter_deploy(kommando: str) -> list[str]:
 
 
 def test_deploy_yml_driftsatter_alla_stackar_i_appen(lambdapaket: Path, tmp_path: Path) -> None:
-    driftsatta = {stack for steg in _stackarna_i_deploy_yml() for stack in steg}
+    driftsatta = _stackarna_i_jobbet("test") | _stackarna_i_jobbet("produktion")
     assert driftsatta == _stackarna_i_appen(lambdapaket, tmp_path / "cdk.out")
 
 
 def test_teststeget_driftsatts_fore_produktionen() -> None:
-    forsta, andra = _stackarna_i_deploy_yml()
-    assert set(forsta) == {"DjPiggvarTestApi", "DjPiggvarTestSite", "DjPiggvarDrift"}
-    assert set(andra) == {"DjPiggvarApi", "DjPiggvarSite"}
+    """Att produktionen väntar på `test` prövas i test_driftsattning_med_reserv.py."""
+    teststeget = {"DjPiggvarTestApi", "DjPiggvarTestSite", "DjPiggvarDrift"}
+    assert _stackarna_i_jobbet("test") == teststeget
+    assert _stackarna_i_jobbet("produktion") == {"DjPiggvarApi", "DjPiggvarSite"}
