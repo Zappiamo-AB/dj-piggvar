@@ -221,6 +221,26 @@ def test_us4_s5_en_kund_utan_logotyp_eller_alternativtext_stoppar_bygget(
 
 
 @pytest.mark.scenario("001", "us4_s5")
+@pytest.mark.parametrize(
+    ("alt", "felet"),
+    [
+        (BLANKSTEG, "Alternativtext"),
+        ("För kort", "Alternativtext ska vara 10–160 tecken, är 8."),
+        ("x" * 161, "Alternativtext ska vara 10–160 tecken, är 161."),
+        ("Logotyp för {pris:grundpaket}", "Alternativtext får inte ha platshållare"),
+    ],
+    ids=["tom", "for_kort", "for_lang", "platshallare"],
+)
+def test_us4_s5_logotypen_kraver_en_giltig_alternativtext(
+    alt: str, felet: str, tmp_path: Path
+) -> None:
+    """Samma regler som för de andra bilderna (contracts/innehallsmodell.md, *Bild*)."""
+    kunder = [_med_andring(KUND, "logotyp", {"fil": "exempel", "alt": {"sv": alt}})]
+
+    assert _faktans_fel(tmp_path, kunder=kunder).startswith(f"Kunden 'Exempel AB': {felet}")
+
+
+@pytest.mark.scenario("001", "us4_s5")
 def test_us4_s5_fler_an_fyra_siffror_stoppar_bygget(tmp_path: Path) -> None:
     felet = _faktans_fel(tmp_path, siffror=[SIFFRA] * 5)
 
