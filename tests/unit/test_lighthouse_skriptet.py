@@ -35,9 +35,10 @@ SIDORNA = [
     "bokningsvillkor/index.html",
     "integritet/index.html",
     "404.html",
-    "dj/anna/index.html",
 ]
-"""En sida per sidtyp. DJ Anna kommer före DJ Stig."""
+"""En sida per sidtyp, utom DJ-sidan."""
+DJ_SIDORNA = ("dj/anna/index.html", "dj/stig/index.html")
+"""DJ Anna kommer före DJ Stig."""
 LATSAT_KOMMANDO = """#!{python}
 import json, os, sys
 from pathlib import Path
@@ -63,12 +64,12 @@ class Utfall:
         return [anrop for anrop in self.anropen if text in anrop[0]]
 
 
-def _skapa_arbetskatalogen(rot: Path) -> Path:
+def _skapa_arbetskatalogen(rot: Path, dj_sidorna: tuple[str, ...]) -> Path:
     arbetskatalog = rot / "arbete"
     (arbetskatalog / "scripts").mkdir(parents=True)
     assert SKRIPTET.is_file(), "scripts/lighthouse.sh saknas"
     shutil.copy(SKRIPTET, arbetskatalog / "scripts" / SKRIPTET.name)
-    for sida in (*SIDORNA, "dj/stig/index.html"):
+    for sida in (*SIDORNA, *dj_sidorna):
         fil = arbetskatalog / "dist" / sida
         fil.parent.mkdir(parents=True, exist_ok=True)
         fil.touch()
@@ -86,8 +87,8 @@ def _skapa_kommandona(rot: Path) -> Path:
     return katalog
 
 
-def _kor(rot: Path, fallerar: str = "") -> Utfall:
-    arbetskatalog = _skapa_arbetskatalogen(rot)
+def _kor(rot: Path, fallerar: str = "", dj_sidorna: tuple[str, ...] = DJ_SIDORNA) -> Utfall:
+    arbetskatalog = _skapa_arbetskatalogen(rot, dj_sidorna)
     loggen = rot / "logg"
     loggen.touch()
     svar = subprocess.run(
@@ -105,13 +106,30 @@ def _kor(rot: Path, fallerar: str = "") -> Utfall:
     return Utfall(svar.returncode, [tuple(json.loads(rad)) for rad in rader])
 
 
+def _adresserna(utfallet: Utfall) -> list[str]:
+    """Adresserna som Lighthouse mäter, i bokstavsordning. Tom när Lighthouse inte kördes."""
+    orden = [ord_ for anropet, _ in utfallet.med(MATNINGEN) for ord_ in anropet.split()]
+    return sorted(ord_ for ord_ in orden if ord_.startswith("--collect.url="))
+
+
+def _adresser_till(sidorna: list[str]) -> list[str]:
+    return sorted(f"--collect.url=http://localhost/{sida}" for sida in sidorna)
+
+
 def test_lighthouse_kors_pa_en_sida_per_sidtyp(tmp_path: Path) -> None:
     utfallet = _kor(tmp_path)
-    ((matningen, _),) = utfallet.med(MATNINGEN)
-    adresserna = [ord_ for ord_ in matningen.split() if ord_.startswith("--collect.url=")]
 
     assert utfallet.status == 0
-    assert sorted(adresserna) == sorted(f"--collect.url=http://localhost/{s}" for s in SIDORNA)
+    assert _adresserna(utfallet) == _adresser_till([*SIDORNA, DJ_SIDORNA[0]])
+
+
+def test_utan_dj_kors_lighthouse_pa_de_andra_sidorna(tmp_path: Path) -> None:
+    """När ingen DJ är publicerad finns inte dist/dj (T372). De andra elva sidorna mäts ändå, och
+    ingen tom adress (`http://localhost/`) står i stället för DJ-sidan."""
+    utfallet = _kor(tmp_path, dj_sidorna=())
+
+    assert _adresserna(utfallet) == _adresser_till(SIDORNA)
+    assert utfallet.status == 0
 
 
 def test_lighthouse_anvander_chromium_som_skriptet_installerar(tmp_path: Path) -> None:
