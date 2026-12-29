@@ -12,6 +12,10 @@ stället att kontrollerna gick igenom men att sajten kan vara delvis uppdaterad.
 körningen byggs av GitHubs miljövariabler `GITHUB_SERVER_URL`, `GITHUB_REPOSITORY` och
 `GITHUB_RUN_ID`. Texterna står i `content/sv/ui.toml`, avsnittet `[publiceringsfel]`.
 
+`deploy.yml` kör skriptet när en kodändring har driftsatts utan det senaste innehållet (T409,
+research R61 punkt 3): med `--reserv reserv` när sajten byggdes från innehållsreserven, och med
+`--reserv ingen` när bara servern driftsattes.
+
 `build/innehallsfel.txt` läses från arbetskatalogen, som i arbetsflödet är repots rot.
 """
 
@@ -19,6 +23,8 @@ import argparse
 import os
 import sys
 import tomllib
+from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +35,29 @@ TEXTERNA = ROT / "content" / "sv" / "ui.toml"
 FORETAGET = ROT / "config" / "foretag.toml"
 INNEHALLSFELET = Path("build") / "innehallsfel.txt"
 REGION = "eu-north-1"
+
+
+@dataclass(frozen=True)
+class Laget:
+    """Det som har hänt med sajten, med nycklarna till mejlets texter i `[publiceringsfel]`:
+    ämnet, inledningen och texten om steget som fallerade när inget innehållsfel finns. Utan
+    `steget` säger inledningen allt."""
+
+    amne: str
+    inledning: str
+    steget: str | None
+
+
+STOPPAD = "stoppad"
+DRIFTSATTNINGEN = "driftsattningen"
+LAGENA: Mapping[str, Laget] = {
+    STOPPAD: Laget("amne", "inledning", "steg"),
+    DRIFTSATTNINGEN: Laget("amne_driftsattning", "driftsattning", None),
+    "reserv": Laget("amne_reserv", "reserv", "steg_reserv"),
+    "ingen": Laget("amne_ingen", "ingen", "steg_reserv"),
+}
+"""En kontroll som fallerade innan något ändrades på sajten (`stoppad`), en driftsättning som
+fallerade, och källorna `reserv` och `ingen` från `scripts/bygg_med_reserv.sh`."""
 
 
 def _las_toml(fil: Path) -> dict[str, Any]:
@@ -48,33 +77,21 @@ def _korningen() -> str:
     return f"{server}/{repot}/actions/runs/{korning}"
 
 
-def _vad_som_ar_fel(texter: dict[str, str], steg: str) -> str:
+def _vad_som_ar_fel(texter: dict[str, str], textens_nyckel: str, steg: str) -> str:
     """Innehållsfelet från bygget, eller vilket steg som fallerade."""
     if not INNEHALLSFELET.is_file():
-        return texter["steg"].format(steg=steg)
+        return texter[textens_nyckel].format(steg=steg)
     felet = INNEHALLSFELET.read_text(encoding="utf-8").strip()
     return "\n\n".join([texter["innehallsfel"], felet, texter["atgard"]])
 
 
-def _stycken_for_kontrollerna(texter: dict[str, str], varumarke: str, steg: str) -> list[str]:
-    """En kontroll fallerade, så inget ändrades på sajten."""
-    return [texter["inledning"].format(varumarke=varumarke), _vad_som_ar_fel(texter, steg)]
-
-
-def mejlets_text(
-    texter: dict[str, str], varumarke: str, steg: str, *, driftsattningen: bool = False
-) -> str:
-    """Brödtexten. Fallerade driftsättningen kan sajten vara delvis uppdaterad."""
-    if driftsattningen:
-        stycken = [texter["driftsattning"].format(varumarke=varumarke)]
-    else:
-        stycken = _stycken_for_kontrollerna(texter, varumarke, steg)
+def mejlets_text(texter: dict[str, str], varumarke: str, laget: Laget, steg: str) -> str:
+    """Brödtexten: vad som har hänt med sajten, vad som är fel och länken till körningen."""
+    stycken = [texter[laget.inledning].format(varumarke=varumarke)]
+    if laget.steget is not None:
+        stycken.append(_vad_som_ar_fel(texter, laget.steget, steg))
     stycken.append(texter["korningen"].format(lank=_korningen()))
     return "\n\n".join(stycken) + "\n"
-
-
-def _amnet(texter: dict[str, str], *, driftsattningen: bool) -> str:
-    return texter["amne_driftsattning"] if driftsattningen else texter["amne"]
 
 
 def _skicka(avsandare: str, mottagare: list[str], amne: str, text: str) -> None:
@@ -91,15 +108,29 @@ def _skicka(avsandare: str, mottagare: list[str], amne: str, text: str) -> None:
     )
 
 
-def main(argument: list[str] | None = None) -> int:
+def _las_argumenten(argument: list[str] | None) -> argparse.Namespace:
     tolk = argparse.ArgumentParser(description="Skicka felmejlet när en publicering stoppas.")
-    tolk.add_argument("--steg", required=True, help="Steget i publicera.yml som fallerade")
-    tolk.add_argument(
+    tolk.add_argument("--steg", required=True, help="Steget i arbetsflödet som fallerade")
+    laget = tolk.add_mutually_exclusive_group()
+    laget.add_argument(
         "--driftsattningen",
-        action="store_true",
+        dest="laget",
+        action="store_const",
+        const=DRIFTSATTNINGEN,
         help="Driftsättningen fallerade, så sajten kan vara delvis uppdaterad",
     )
-    valen = tolk.parse_args(argument)
+    laget.add_argument(
+        "--reserv",
+        dest="laget",
+        choices=["reserv", "ingen"],
+        help="Koden är driftsatt med innehållsreserven, eller utan att sidorna uppdaterades",
+    )
+    tolk.set_defaults(laget=STOPPAD)
+    return tolk.parse_args(argument)
+
+
+def main(argument: list[str] | None = None) -> int:
+    valen = _las_argumenten(argument)
     mottagare = _mottagarna()
     if not mottagare:
         print("::error::PUBLICERING_MOTTAGARE saknas, så inget felmejl skickades.")
@@ -107,9 +138,9 @@ def main(argument: list[str] | None = None) -> int:
     texter = _las_toml(TEXTERNA)["publiceringsfel"]
     foretaget = _las_toml(FORETAGET)
     varumarke = str(foretaget["varumarke"])
-    text = mejlets_text(texter, varumarke, valen.steg, driftsattningen=valen.driftsattningen)
-    amne = _amnet(texter, driftsattningen=valen.driftsattningen)
-    _skicka(str(foretaget["epost"]), mottagare, amne, text)
+    laget = LAGENA[valen.laget]
+    text = mejlets_text(texter, varumarke, laget, valen.steg)
+    _skicka(str(foretaget["epost"]), mottagare, texter[laget.amne], text)
     print(f"Skickade felmejlet till {len(mottagare)} mottagare.")
     return 0
 

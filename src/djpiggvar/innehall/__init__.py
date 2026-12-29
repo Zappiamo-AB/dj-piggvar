@@ -2,7 +2,14 @@
 
 from djpiggvar.innehall.adaptrar.bilder import Sanitybild, hamta_bilder
 from djpiggvar.innehall.adaptrar.ogonblicksbild import las_ogonblicksbild, spara_ogonblicksbild
-from djpiggvar.innehall.adaptrar.sanity import HamtatInnehall, SanityKalla
+from djpiggvar.innehall.adaptrar.sanity import (
+    HamtatInnehall,
+    SanityKalla,
+    Svaren,
+    las_svaren,
+    spara_svaren,
+    tolka_svaren,
+)
 from djpiggvar.innehall.doman.modeller import (
     AMNEN,
     OVRIGT,
@@ -46,9 +53,13 @@ __all__ = [
     "Sida",
     "Siffra",
     "SocialLank",
+    "Svaren",
     "Text",
     "Tillvalstext",
     "hamta_bilder",
     "las_ogonblicksbild",
+    "las_svaren",
     "spara_ogonblicksbild",
+    "spara_svaren",
+    "tolka_svaren",
 ]

@@ -11,6 +11,10 @@ build/innehall/, och sajten byggs från det, så att sajttesterna i publicera.ym
 innehåll (T383 (a)). Bilderna hämtas från Sanitys bild-API till dist/bilder/, med bildcachen
 build/bildcachen/ som actions/cache sparar mellan körningarna (T111, research R20).
 
+Svaren från Sanity sparas som de kom i build/sanity-svaret.json. Driftsättningen lägger filen i
+innehållsreserven när sajten är synkad, och `--innehall reserv --reserv <fil>` bygger från en
+sådan fil utan att fråga Sanity om dokumenten (T409, research R61 punkt 4).
+
 Vid ett fel i innehållet skrivs meddelandet, med dokumentets namn och fältets etikett, till
 build/innehallsfel.txt i arbetskatalogen, och kommandot avslutas med felkod. Publiceringen
 skickar meddelandet i felmejlet med scripts/publiceringsfel.py (T115, US4-5, FR-029).
@@ -25,6 +29,7 @@ import re
 import shutil
 import subprocess
 import tomllib
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -37,9 +42,13 @@ from djpiggvar.innehall import (
     FelIInnehall,
     InnehallsKalla,
     SanityKalla,
+    Svaren,
     hamta_bilder,
     las_ogonblicksbild,
+    las_svaren,
     spara_ogonblicksbild,
+    spara_svaren,
+    tolka_svaren,
 )
 from djpiggvar.prissattning import las_prisregler
 from djpiggvar.webbplats.tillampning.bygg import Kallor, bygg_sajt
@@ -50,6 +59,8 @@ INNEHALLSFELET = Path("build") / "innehallsfel.txt"
 """Relativt arbetskatalogen, som i publicera.yml är repots rot."""
 BYGGETS_INNEHALL = Path("build") / "innehall"
 """Innehållet som bygget från Sanity hämtade, i ögonblicksbildens format (T383 (a))."""
+SANITYS_SVAR = Path("build") / "sanity-svaret.json"
+"""Svaren från Sanity som de kom, som blir innehållsreserven (T409)."""
 BILDCACHEN = Path("build") / "bildcachen"
 """Bilderna från Sanity, relativt arbetskatalogen. actions/cache i publicera.yml sparar
 katalogen mellan körningarna (research R20 *Ändring 2026-12-28*)."""
@@ -98,14 +109,41 @@ def bygg_fran_kallan(
 
 
 def bygg_fran_sanity(*, utkatalog: Path, projekt_id: str, foretag_fil: Path) -> list[Path]:
-    """Bygger sajten från Sanity-projektet: sparar innehållet i build/innehall/, hämtar
-    bilderna till utkatalogens bilder/ och bygger sajten från det sparade innehållet."""
-    hamtat = SanityKalla(projekt_id=projekt_id).hamta_innehallet()
+    """Bygger sajten från Sanity-projektet och sparar svaren i build/sanity-svaret.json."""
+    svaren = SanityKalla(projekt_id=projekt_id).hamta_svaren()
+    spara_svaren(SANITYS_SVAR, svaren)
+    return bygg_fran_svaren(
+        utkatalog=utkatalog, svaren=svaren, projekt_id=projekt_id, foretag_fil=foretag_fil
+    )
+
+
+def bygg_fran_svaren(
+    *, utkatalog: Path, svaren: Svaren, projekt_id: str, foretag_fil: Path
+) -> list[Path]:
+    """Bygger sajten från svaren från Sanity, nya eller sparade: sparar innehållet i
+    build/innehall/, hämtar bilderna till utkatalogens bilder/ och bygger sajten från det
+    sparade innehållet."""
+    hamtat = tolka_svaren(svaren)
     spara_ogonblicksbild(BYGGETS_INNEHALL, hamtat.dokument)
+    innehall = las_ogonblicksbild(BYGGETS_INNEHALL)
+    _prova_innehallet(innehall)
     _tom_utkatalog(utkatalog)
     bilder = utkatalog / "bilder"
     hamta_bilder(hamtat.bilder, projekt_id=projekt_id, katalog=bilder, cache=BILDCACHEN)
-    return _bygg_sajten(utkatalog, las_ogonblicksbild(BYGGETS_INNEHALL), foretag_fil, Skripten())
+    return _bygg_sajten(utkatalog, innehall, foretag_fil, Skripten())
+
+
+def _prova_innehallet(innehall: InnehallsKalla) -> None:
+    """Läser det innehåll som sajten byggs från, så att ett innehållsfel når felmejlet också när
+    en bild inte går att hämta. Sajten byggs först när bilderna finns (T409)."""
+    innehall.bokningsvillkor()
+    innehall.eventtyper()
+    innehall.omraden()
+    innehall.tillvalstexter()
+    innehall.sidor()
+    innehall.fragor()
+    innehall.fakta()
+    innehall.djar()
 
 
 def _tom_utkatalog(utkatalog: Path) -> None:
@@ -178,31 +216,78 @@ class Byggd:
     kallan: str
 
 
-def _bygg(val: str, utkatalog: Path, foretag_fil: Path, rot: Path) -> Byggd:
-    """Bygger från ögonblicksbilden i tests/data/innehall, eller från Sanity-projektet i
+@dataclass(frozen=True)
+class Bestallning:
+    """Det som kommandoraden och miljön säger om bygget. `reserven` är filen med sparade svar
+    från Sanity, som bara används med `--innehall reserv`."""
+
+    utkatalog: Path
+    foretag_fil: Path
+    reserven: Path | None = None
+
+
+def _bygg_ogonblicksbilden(bestallning: Bestallning) -> Byggd:
+    """Bygger från ögonblicksbilden i tests/data/innehall."""
+    sidor = kor_bygget(
+        utkatalog=bestallning.utkatalog,
+        innehall_katalog=projektrot() / "tests" / "data" / "innehall",
+        foretag_fil=bestallning.foretag_fil,
+    )
+    return Byggd(sidor, "ögonblicksbilden")
+
+
+def _bygg_sanity(bestallning: Bestallning) -> Byggd:
+    """Bygger från Sanity-projektet i SANITY_PROJEKT_ID."""
+    projekt_id = _projekt_id("sanity")
+    sidor = bygg_fran_sanity(
+        utkatalog=bestallning.utkatalog,
+        projekt_id=projekt_id,
+        foretag_fil=bestallning.foretag_fil,
+    )
+    return Byggd(sidor, f"Sanity-projektet {projekt_id}")
+
+
+def _bygg_reserven(bestallning: Bestallning) -> Byggd:
+    """Bygger från sparade svar. Bilder som saknas i bildcachen hämtas från Sanity-projektet i
     SANITY_PROJEKT_ID."""
-    if val != "sanity":
-        ogonblicksbilden = las_ogonblicksbild(rot / "tests" / "data" / "innehall")
-        sidor = bygg_fran_kallan(
-            utkatalog=utkatalog, innehall=ogonblicksbilden, foretag_fil=foretag_fil
-        )
-        return Byggd(sidor, "ögonblicksbilden")
+    if bestallning.reserven is None:
+        raise SystemExit("--innehall reserv kräver filen med svaren från Sanity i --reserv.")
+    projekt_id = _projekt_id("reserv")
+    sidor = bygg_fran_svaren(
+        utkatalog=bestallning.utkatalog,
+        svaren=las_svaren(bestallning.reserven),
+        projekt_id=projekt_id,
+        foretag_fil=bestallning.foretag_fil,
+    )
+    return Byggd(sidor, f"innehållsreserven för Sanity-projektet {projekt_id}")
+
+
+def _projekt_id(val: str) -> str:
     projekt_id = os.environ.get("SANITY_PROJEKT_ID")
     if not projekt_id:
-        raise SystemExit("--innehall sanity kräver miljövariabeln SANITY_PROJEKT_ID.")
-    sidor = bygg_fran_sanity(utkatalog=utkatalog, projekt_id=projekt_id, foretag_fil=foretag_fil)
-    return Byggd(sidor, f"Sanity-projektet {projekt_id}")
+        raise SystemExit(f"--innehall {val} kräver miljövariabeln SANITY_PROJEKT_ID.")
+    return projekt_id
+
+
+KALLORNA: Mapping[str, Callable[[Bestallning], Byggd]] = {
+    "ogonblicksbild": _bygg_ogonblicksbilden,
+    "sanity": _bygg_sanity,
+    "reserv": _bygg_reserven,
+}
+"""Valen för `--innehall` och funktionen som bygger från källan."""
 
 
 def main() -> None:
     rot = projektrot()
     tolk = argparse.ArgumentParser(description="Bygg DJ Piggvars statiska sajt till dist/.")
-    tolk.add_argument("--innehall", choices=["ogonblicksbild", "sanity"], default="ogonblicksbild")
+    tolk.add_argument("--innehall", choices=list(KALLORNA), default="ogonblicksbild")
+    tolk.add_argument("--reserv", type=Path, help="Filen med sparade svar från Sanity")
     tolk.add_argument("--ut", type=Path, default=rot / "dist")
     argument = tolk.parse_args()
     foretag = Path(os.environ.get("DJPIGGVAR_FORETAG", rot / "config" / "foretag.toml"))
+    bestallning = Bestallning(argument.ut, foretag, argument.reserv)
     try:
-        byggd = _bygg(argument.innehall, argument.ut, foretag, rot)
+        byggd = KALLORNA[argument.innehall](bestallning)
     except FelIInnehall as fel:
         _spara_innehallsfelet(fel)
         raise SystemExit(f"Fel i innehållet: {fel}") from fel

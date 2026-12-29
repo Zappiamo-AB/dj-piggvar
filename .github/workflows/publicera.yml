@@ -11,9 +11,11 @@
 # föregående version ligger kvar, och scripts/publiceringsfel.py skickar ett felmejl till
 # PUBLICERING_MOTTAGARE (eller PUBLICERING_MOTTAGARE_TEST för test) med vad som är fel.
 #
-# Egna concurrency-grupper per miljö, skilda från deploy.yml. Överlapp med deploy.yml i
-# testmiljön accepteras tills T382 (ägarens beslut 2026-12-27). Inga GitHub-miljöer, eftersom
-# de ändrar OIDC-claimet sub som driftsättningsrollen litar på (bara main).
+# Jobbet publicera delar kö per sajt med deploy.yml (sajten-test och sajten-produktion), så att de
+# aldrig synkar till samma bucket samtidigt (T382, research R61 punkt 6). Efter en lyckad synk
+# sparas svaren från Sanity som innehållsreserv, som deploy.yml bygger från när det senaste
+# innehållet inte fungerar (T409). Publiceringen använder aldrig reserven själv. Inga
+# GitHub-miljöer, eftersom de ändrar OIDC-claimet sub som driftsättningsrollen litar på (bara main).
 name: Publicering
 # Miljön i körningens namn, så att körningarna för test och produktion skiljer sig åt.
 run-name: Publicering till ${{ inputs.miljo || 'produktion' }}
@@ -76,13 +78,20 @@ jobs:
     if: needs.projekt.outputs.id != ''
     runs-on: ubuntu-latest
     timeout-minutes: 30  # yttre gräns om ett steg hänger (T255)
+    # Med queue: max avbryts inte ett jobb som väntar när ett nytt ställer sig i kön.
+    concurrency:
+      group: sajten-${{ inputs.miljo || 'produktion' }}
+      queue: max
     env:
       SANITY_PROJEKT_ID: ${{ needs.projekt.outputs.id }}
     steps:
       # Hela gitloggen, eftersom bygget läser prisreglernas datum ur den (research R54 punkt 5).
+      # main när jobbet startar, och inte commiten från när publiceringen beställdes. Annars kan en
+      # publicering som har väntat på en driftsättning lägga tillbaka den äldre koden (R61 punkt 8).
       - name: Hämta koden med hela historiken
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          ref: main
           fetch-depth: 0
           persist-credentials: false
       - name: Installera uv
@@ -179,6 +188,8 @@ jobs:
           cdk-utdata: build/cdk-publicering.json
           stack: ${{ env.SAJT_STACK }}
           foregaende-sitemap: build/driftsatt-sitemap.xml
+      - name: Spara innehållsreserven
+        run: scripts/innehallsreserv.sh spara "$MILJO" build/sanity-svaret.json
       # Bara produktionen ger sökmotorerna besked. Ett fel från IndexNow blir en varning.
       - name: Ge sökmotorerna besked med IndexNow
         if: env.MILJO == 'produktion'
