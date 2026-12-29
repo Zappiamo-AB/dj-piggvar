@@ -21,6 +21,7 @@ from __future__ import annotations
 import dataclasses
 import os
 import re
+import shlex
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -29,10 +30,16 @@ from agentflaggor import utan_flaggor
 from agentskyddat import gar_uppat_efter_jokertecken, kan_traffa
 
 SKILJETECKEN = "();<>|&"
+LASER_EN_FIL = frozenset({"<", "<&"})
 OCH = "&&"
 FORE_CD_SOM_FLYTTAR = frozenset({"", ";", "&", OCH})
 
 VARIABEL = re.compile(r"\w+=.*", re.DOTALL)
+SKALETS_ORD = frozenset({"{", "!", "if", "then", "else", "elif", "do", "while", "until"})
+FORE_EN_GRUPP = SKALETS_ORD | {"time"}
+
+# Grupp 3 är resten av raden efter `<<EOF`, till exempel en omdirigering. Den behålls.
+HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n(?:.*?\n)?\s*\2\b", re.DOTALL)
 
 # De innersta klamrarna i ett ord, till exempel `{b,c}` i `{a,{b,c}}`.
 KLAMRAR = re.compile(r"\{([^{}]*)\}")
@@ -40,8 +47,8 @@ KLAMRAR = re.compile(r"\{([^{}]*)\}")
 VANLIGA_KLAMRAR = ("\ue000", "\ue001")
 FLEST_ALTERNATIV = 64
 FLEST_KLAMRAR = 1000
-# Mönstret för klamrar som inte går att pröva. Det träffar varje sökväg. Det står två gånger,
-# eftersom klamrarna kan ge både källan och målet för `cp`.
+# Mönstret för klamrar och parenteser som inte går att pröva. Det träffar varje sökväg. För
+# klamrar står det två gånger, eftersom de kan ge både källan och målet för `cp`.
 ALLA_SOKVAGAR = "/**"
 OPROVBARA_KLAMRAR = [ALLA_SOKVAGAR, ALLA_SOKVAGAR]
 
@@ -110,17 +117,25 @@ def monstret_kan_traffa(sokvag: str, session: Session, poster: Iterable[str]) ->
     return False
 
 
+def har_gits_skrivning(sokvag: str) -> bool:
+    """Sant om sökvägen är skriven på gits eget sätt: `:/x`, `:(top)x`, `:!x` eller med
+    bakstreck."""
+    return sokvag.startswith(":") or "\\" in sokvag
+
+
 def ar_omdirigering(ett: str) -> bool:
-    return ">" in ett and set(ett) <= set("<>&|")
+    """Sant för `>`, `2>&1` och `<`, men inte för `<<` och `<<<`."""
+    return ett in LASER_EN_FIL or (">" in ett and set(ett) <= set("<>&|"))
 
 
 def omdirigeringar(enkelt: list[str]) -> list[str]:
     """Filerna som kommandot skriver till med `>` och `>>`."""
-    return [enkelt[plats + 1] for plats, ett in enumerate(enkelt[:-1]) if ar_omdirigering(ett)]
+    skriver = [ar_omdirigering(ett) and ett not in LASER_EN_FIL for ett in enkelt]
+    return [enkelt[plats + 1] for plats in range(len(enkelt) - 1) if skriver[plats]]
 
 
 def utan_omdirigeringar(enkelt: list[str]) -> list[str]:
-    """Kommandot utan `> fil` och `2>&1`, så att det sista argumentet är målet för `mv`."""
+    """Kommandot utan `> fil`, `< fil` och `2>&1`, så att det sista argumentet är målet för `mv`."""
     kvar: list[str] = []
     hoppa_over = False
     for ett in enkelt:
@@ -138,11 +153,22 @@ def ar_skiljetecken(ett: str) -> bool:
     return bool(ett) and set(ett) <= set(SKILJETECKEN) and not ar_omdirigering(ett)
 
 
+def ar_ett_monster(enkelt: list[str], skiljetecknet: str) -> bool:
+    """Sant om en parentes efter de här orden kan vara ett mönster, som `(a|b)` i zsh. Efter
+    `$`, ett av skalets ord eller en variabel är den något annat: `$(...)`, `if (...)` och
+    `x=(...)`."""
+    vanliga = [ett for ett in enkelt if ett not in FORE_EN_GRUPP and not VARIABEL.fullmatch(ett)]
+    return skiljetecknet.startswith("(") and bool(vanliga) and not enkelt[-1].endswith("$")
+
+
 def dela(alla_ord: list[str]) -> list[list[str]]:
-    """Delar orden i enkla kommandon vid `;`, `&&`, `||`, `|`, `&` och parenteser."""
+    """Delar orden i enkla kommandon vid `;`, `&&`, `||`, `|`, `&` och parenteser. Ett kommando
+    med ett mönster i en parentes får ordet som träffar varje sökväg."""
     kommandon: list[list[str]] = [[]]
     for ett in alla_ord:
         if ar_skiljetecken(ett):
+            if ar_ett_monster(kommandon[-1], ett):
+                kommandon[-1].append(ALLA_SOKVAGAR)
             kommandon.append([])
         else:
             kommandon[-1].append(ett)
@@ -260,6 +286,24 @@ def dolj_for_tolken(kommando: str) -> str:
         resultat.append(for_tolken(kommando, plats, citat))
         forra = tecken
     return "".join(resultat)
+
+
+def forbered(kommando: str) -> str:
+    """Tar bort heredoc-texter och gör radbrytningar till `;`, så att varje rad blir ett
+    eget kommando. En rad som slutar med bakstreck fortsätter på nästa."""
+    utan_heredoc = HEREDOC.sub(r"\3 ", kommando)
+    return dolj_for_tolken(utan_heredoc.replace("\\\n", " ").replace("\n", " ; "))
+
+
+def ord_i(kommando: str) -> list[str] | None:
+    """Orden i kommandot med skaltecknen som egna ord, eller None om det inte går att tolka."""
+    tolk = shlex.shlex(forbered(kommando), posix=True, punctuation_chars=SKILJETECKEN)
+    tolk.whitespace_split = True
+    tolk.commenters = ""
+    try:
+        return list(tolk)
+    except ValueError:
+        return None
 
 
 def _kan_folja_avslutningen(resten: list[str]) -> bool:

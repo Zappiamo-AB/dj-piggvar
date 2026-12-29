@@ -145,20 +145,21 @@ INTE_SNEDSTRECK = frozenset({ETT, FLERA})
 
 JOKERTECKEN = frozenset("*?[")
 # `**/`, `*`, `?`, `[...]` (också med `[:lower:]` i) eller ett vanligt tecken. En `[` som inte
-# stängs före nästa `/` är ett vanligt tecken, som i skalet.
-DELAR = re.compile(
+# stängs före nästa `/` är ett vanligt tecken, som i skalet. I git får `/` stå i `[...]`.
+MONSTRETS_DELAR = (
     r"(?P<alla>\*\*+/?)|(?P<flera>\*)"
-    r"|(?P<ett>\?|\[[!^]?\]?(?:\[[:=.][^\]/]*[:=.]\]|[^\]/])*\])|.",
-    re.DOTALL,
+    r"|(?P<ett>\?|\[[!^]?\]?(?:\[[:=.][^\]/]*[:=.]\]|[^\]/])*\])|."
 )
+DELAR = re.compile(MONSTRETS_DELAR, re.DOTALL)
+DELAR_I_GIT = re.compile(MONSTRETS_DELAR.replace(r"\]/]", r"\]]"), re.DOTALL)
 I_SKALET = {"alla": ALLA, "flera": FLERA, "ett": ETT}
 I_GIT = {"alla": ALLA, "flera": ALLA, "ett": ETT_ELLER_SNEDSTRECK}
 
 
 def tecknen(monster: str, i_git: bool = False) -> tuple[str, ...]:
-    """Mönstret delat i tecken, med små bokstäver. I git går `*` och `?` också över `/`."""
-    betyder = I_GIT if i_git else I_SKALET
-    delar = DELAR.finditer(monster.casefold())
+    """Mönstret delat i tecken, med små bokstäver. I git går jokertecknen också över `/`."""
+    betyder, monstrets_delar = (I_GIT, DELAR_I_GIT) if i_git else (I_SKALET, DELAR)
+    delar = monstrets_delar.finditer(monster.casefold())
     return tuple(betyder.get(str(del_.lastgroup), del_.group()) for del_ in delar)
 
 

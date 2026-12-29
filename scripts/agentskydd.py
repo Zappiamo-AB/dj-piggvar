@@ -61,22 +61,23 @@ from pathlib import Path
 from typing import Any
 
 from agentbetrodda import skriver_betrodda
-from agentflaggor import KOPIERAR, flytten, korta_flaggor, langa_flaggor, utan_flaggor
+from agentflaggor import KOPIERAR, flytten, korta_flaggor, langa_flaggor, malkataloger, utan_flaggor
 from agentkedja import (
     ALLA_SOKVAGAR,
-    SKILJETECKEN,
+    SKALETS_ORD,
     Kedjan,
     Session,
     dela,
-    dolj_for_tolken,
     efter_kommandot,
     expanderade,
+    har_gits_skrivning,
     hela_sokvagar,
     i_katalogen,
     i_projektet,
     med_platserna,
     monstret_kan_traffa,
     omdirigeringar,
+    ord_i,
     relativt_projektet,
     som_i_skalet,
     tolkningar_av_exec,
@@ -132,8 +133,6 @@ SOKVAGSFALT = ("file_path", "notebook_path")
 # Det skyddade och katalogerna ovanför det (scripts/agentskyddat.py).
 SKYDDAT, HAR_SKYDDAT = skyddade_monster(SKYDDADE_FILER, SKYDDADE_KATALOGER)
 
-# Grupp 3 är resten av raden efter `<<EOF`, till exempel en omdirigering. Den behålls.
-HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n(?:.*?\n)?\s*\2\b", re.DOTALL)
 SKAL = frozenset({"bash", "sh", "zsh", "dash"})
 C_FLAGGA = re.compile(r"-\w*c\w*")
 # Ord som står framför ett annat program utan att ändra vad det gör.
@@ -141,14 +140,13 @@ KOR_ETT_ANNAT_PROGRAM = frozenset(
     {"env", "sudo", "command", "exec", "builtin", "nohup", "time", "timeout", "nice", "xargs"}
     | {"npx", "uv", "uvx"}
 )
-SKALETS_ORD = frozenset({"{", "!", "if", "then", "else", "elif", "do", "while", "until"})
 FORLED = KOR_ETT_ANNAT_PROGRAM | SKALETS_ORD
 PA_PLATS = re.compile(r"--in-place.*|-\w*i\S*")
 
 GIT_FLAGGOR_MED_VARDE = frozenset({"-C", "-c", "--git-dir", "--work-tree", "--namespace"})
 GIT_TVANG = frozenset({"--force", "--force-with-lease", "--force-if-includes", "--mirror"})
 GIT_TAR_BORT = frozenset({"--delete", "--prune"})
-GIT_SKRIVER_FILER = frozenset({"checkout", "restore", "apply"})
+GIT_SKRIVER_FILER = frozenset({"checkout", "restore", "apply", "rm", "mv"})
 GIT_LAMNAR_OVER = frozenset({"add", "commit", "push", "status"})
 GH_SKYDDAT = ("graphql", "rulesets", "secrets", "/merge")
 CDK_UTAN_AWS = frozenset({"synth", "synthesize", "ls", "list", "doctor"})
@@ -185,8 +183,12 @@ DELAT_FIND = (
 )
 RECEPTEN = "bara gh api fungerar i en autonom session, se recepten i docs/autonomt.md"
 KLAMRARNA = (
-    "klamrarna i kommandot går inte att pröva. Skriv sökvägarna var för sig, eller stanna och "
-    "fråga ägaren"
+    "klamrarna eller parenteserna i kommandot går inte att pröva. Skriv sökvägarna var för sig, "
+    "eller stanna och fråga ägaren"
+)
+GITS_SKRIVNING = (
+    "är skriven på gits eget sätt, med `:` först eller bakstreck, och går inte att pröva. Skriv "
+    "sökvägen som den är, eller stanna och fråga ägaren"
 )
 UPPAT_EFTER_JOKERTECKEN = (
     "har `..` efter ett jokertecken och går inte att pröva. Skriv sökvägen utan `..`, eller "
@@ -279,24 +281,6 @@ def skal_for_hela(
 # --- Tolka kommandot ------------------------------------------------------------------------
 
 
-def forbered(kommando: str) -> str:
-    """Tar bort heredoc-texter och gör radbrytningar till `;`, så att varje rad blir ett
-    eget kommando. En rad som slutar med bakstreck fortsätter på nästa."""
-    utan_heredoc = HEREDOC.sub(r"\3 ", kommando)
-    return dolj_for_tolken(utan_heredoc.replace("\\\n", " ").replace("\n", " ; "))
-
-
-def ord_i(kommando: str) -> list[str] | None:
-    """Orden i kommandot med skaltecknen som egna ord, eller None om det inte går att tolka."""
-    tolk = shlex.shlex(forbered(kommando), posix=True, punctuation_chars=SKILJETECKEN)
-    tolk.whitespace_split = True
-    tolk.commenters = ""
-    try:
-        return list(tolk)
-    except ValueError:
-        return None
-
-
 def program(enkelt: list[str]) -> str:
     """Programmets namn utan katalog, så att `/usr/bin/git` räknas som `git`."""
     return os.path.basename(enkelt[0]) if enkelt else ""
@@ -379,7 +363,8 @@ def skal_for_kopian(argument: list[str], session: Session, namn: str = "") -> st
     ar_fil = aldrig_en_fil if namn == "ln" else Path.is_file
     flytt = flytten(argument, kopierar_innehall=namn == "cp")
     if flytt is None:
-        return skal_for_hela(utan_flaggor(argument), session, ar_fil)
+        alla = [*malkataloger(argument), *utan_flaggor(argument)]
+        return skal_for_hela(alla, session, ar_fil)
     namnen = [skal_for_namnet(*paret, session, ar_fil) for paret in flytt.namnen_i_malet]
     return forsta_skalet([skal_for_skyddade(flytt.malet, session), *namnen])
 
@@ -460,13 +445,17 @@ def git_skyddade(argument: list[str], session: Session) -> str | None:
     """`git checkout`, `restore`, `apply`, `rm` och `mv` får inte peka på en skyddad fil. `rm`
     och `mv` får inte heller ta bort eller flytta en överkatalog."""
     underkommando = argument[0] if argument else ""
+    if underkommando not in GIT_SKRIVER_FILER:
+        return None
+    sokvagar = utan_flaggor(argument[1:])
+    gits = [sokvag for sokvag in sokvagar if har_gits_skrivning(sokvag)]
+    if gits:
+        return f"{gits[0]} {GITS_SKRIVNING}"
     if underkommando == "mv":
         return skal_for_flytten(argument[1:], session)
     if underkommando == "rm":
-        return skal_for_hela(utan_flaggor(argument[1:]), session)
-    if underkommando in GIT_SKRIVER_FILER:
-        return skal_for_skyddade(utan_flaggor(argument[1:]), session)
-    return None
+        return skal_for_hela(sokvagar, session)
+    return skal_for_skyddade(sokvagar, session)
 
 
 def i_gits_katalog(enkelt: list[str], session: Session) -> Session:
@@ -491,6 +480,8 @@ def regel_git(enkelt: list[str], session: Session) -> str | None:
 
 def regel_rm(enkelt: list[str], session: Session) -> str | None:
     mal = utan_flaggor(enkelt[1:])
+    if ALLA_SOKVAGAR in mal:
+        return KLAMRARNA
     rekursivt = "--recursive" in enkelt or bool(set(korta_flaggor(enkelt)) & {"r", "R"})
     if rekursivt and not all(stannar_i_projektet(ett, session) for ett in mal):
         return "rm -r utanför worktreen är inte tillåtet"
@@ -522,7 +513,8 @@ def regel_utanfor_sessionen(enkelt: list[str], _session: Session) -> str | None:
 
 
 def regel_skriver_filer(enkelt: list[str], session: Session) -> str | None:
-    return skal_for_skyddade(utan_flaggor(enkelt[1:]), session)
+    argument = enkelt[1:]
+    return skal_for_skyddade([*malkataloger(argument), *utan_flaggor(argument)], session)
 
 
 def regel_kopierar(enkelt: list[str], session: Session) -> str | None:
@@ -750,7 +742,8 @@ def skal_att_neka_bash(kommando: str, session: Session) -> str | None:
     kedjan = Kedjan(session, session)
     for enkelt, platsen in med_platserna(kommandon, ord_i(kommando) or []):
         skal.append(skal_att_neka_kommando(enkelt, kedjan.nu))
-        kedjan = efter_kommandot(kedjan, som_i_skalet(enkelt), platsen, efter_cd)
+        orden = utan_omdirigeringar(enkelt) or enkelt
+        kedjan = efter_kommandot(kedjan, som_i_skalet(orden), platsen, efter_cd)
     if len(kedjan.nu.efter_cd) > FLEST_KATALOGER:
         skal.append("för många cd i ett kommando. Dela upp det i flera anrop")
     return forsta_skalet(skal)
@@ -839,23 +832,25 @@ def installningar(skriptfil: Path, plats: Plats) -> dict[str, Any]:
     }
 
 
-def skal_inom_tiden(anrop: Mapping[str, Any], session: Session) -> str | None:
-    """Skälet att neka anropet. Ett anrop som tar för lång tid att pröva nekas också."""
+def skal_och_fraga(anrop: Mapping[str, Any], session: Session) -> tuple[str | None, str]:
+    """Skälet att neka anropet, och frågan till ägaren i ett anrop som får köras. De delar på
+    tiden, och ett anrop som tar för lång tid att pröva nekas."""
     try:
         with tidsgrans(PROVNING_TIDSGRANS):
-            return skal_att_neka_anrop(anrop, session)
+            skal = skal_att_neka_anrop(anrop, session)
+            return skal, "" if skal else fragan_i_anropet(anrop, session)
     except TogForLangTid:
-        return TOG_FOR_LANG_TID
+        return TOG_FOR_LANG_TID, ""
 
 
 def provar_anropet(plats: Plats) -> int:
     """Hooken: läser anropet på standard in och svarar 0 för att tillåta eller 2 för att neka."""
     anrop = las_anrop()
     session = las_session(anrop, plats.worktree, plats.start, time.time())
-    skal = OLASLIG_SESSION if session is None else skal_inom_tiden(anrop, session)
+    skal, fraga = skal_och_fraga(anrop, session) if session else (OLASLIG_SESSION, "")
     raden = rad(anrop, str(anrop.get("tool_name", "")), skal is None, skal or "")
-    if session is not None and skal is None:
-        raden["fraga"] = fragan_i_anropet(anrop, session)
+    if skal is None:
+        raden["fraga"] = fraga
     if not skriv_rad(plats.logg, raden):
         skal = skal or OSKRIVBAR_LOGG
     if skal is None:

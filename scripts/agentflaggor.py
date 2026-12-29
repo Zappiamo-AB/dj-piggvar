@@ -18,6 +18,8 @@ import re
 from dataclasses import dataclass
 
 KORT_FLAGGA = re.compile(r"-[A-Za-z]+")
+# Målkatalogen direkt efter flaggan: `--target-directory=x`, `--target=x`, `-tx` och `-rtx`.
+MALKATALOG = re.compile(r"(?:--t[^=]*=|-[A-Za-z]*?t)(.+)", re.DOTALL)
 KOPIERAR = frozenset({"cp", "ln"})
 PEKAR_PA_KATALOG = frozenset({".", ".."})
 KOPIERAR_KORTA_MED_VARDE = frozenset({"t", "S"})
@@ -38,11 +40,17 @@ def langa_flaggor(argument: list[str]) -> set[str]:
     return {ett.split("=")[0] for ett in argument if ett.startswith("--")}
 
 
+def malkataloger(argument: list[str]) -> list[str]:
+    """Målkatalogerna som står i samma ord som flaggan."""
+    traffar = [MALKATALOG.fullmatch(ett) for ett in argument]
+    return [traff[1] for traff in traffar if traff]
+
+
 def har_flagga_med_varde(argument: list[str]) -> bool:
     """Sant om `mv`, `cp` eller `ln` har en flagga som tar ett värde och kan flytta målet."""
     korta = KOPIERAR_KORTA_MED_VARDE & set(korta_flaggor(argument))
     langa = [ett for ett in langa_flaggor(argument) if ett.startswith(KOPIERAR_LANGA_MED_VARDE)]
-    return bool(korta) or bool(langa)
+    return any((korta, langa, malkataloger(argument)))
 
 
 def _namnet(sokvag: str) -> str:
