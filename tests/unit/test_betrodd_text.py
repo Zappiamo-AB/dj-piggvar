@@ -469,3 +469,87 @@ def test_002_us6_s10_bara_id_t_och_ingen_text() -> None:
 def test_en_issue_utan_kort_ger_ett_fel_som_namnger_issuen() -> None:
     with pytest.raises(ValueError, match="13"):
         skript.kortets_id(_boarden(), 13)
+
+
+# --- Scenario 12: kortets status på boarden (T392, R48 punkt 2, *Kortets id på boarden*) ---
+# `kortets_status(svaret, issue)` tar samma svar som `kortets_id` och ger raden som
+# underkommandot `status <issue>` skriver: kortets id och värdet i fältet Status, och ingen
+# titel eller text ur kortet. `gh project item-list --format json` har fältet Status som
+# nyckeln `status` i kortet, och nyckeln saknas när kortet inte har någon status. Utan kort
+# ger den ett `ValueError` som namnger issuen, som i scenario 10.
+
+STATUSKORTETS_TITEL = "[001] US4: redigera innehållet"
+
+
+def _kortet_med_status(id_: str, nummer: int, status: str | None) -> dict[str, Any]:
+    kortet = _kortet(id_, nummer, STATUSKORTETS_TITEL)
+    del kortet["status"]
+    if status:
+        kortet["status"] = status
+    return kortet
+
+
+def _boarden_med_status() -> dict[str, Any]:
+    kort = [
+        _kortet("PVTI_utkast", None, "Ett utkast"),
+        _kortet_med_status("PVTI_nitton", 19, "Review"),
+        _kortet_med_status("PVTI_tjugo", 20, None),
+    ]
+    return {"items": kort, "totalCount": len(kort)}
+
+
+@pytest.mark.scenario("002", "us6_s12")
+def test_002_us6_s12_kortets_id_och_status_for_issuen() -> None:
+    svaret = skript.kortets_status(_boarden_med_status(), 19)
+
+    assert svaret == "PVTI_nitton Status: Review"
+
+
+@pytest.mark.scenario("002", "us6_s12")
+def test_002_us6_s12_ingen_titel_eller_text_ur_kortet() -> None:
+    svaret = skript.kortets_status(_boarden_med_status(), 19)
+
+    assert STATUSKORTETS_TITEL not in svaret
+    assert INJEKTIONEN not in svaret
+
+
+@pytest.mark.scenario("002", "us6_s12")
+def test_002_us6_s12_ett_kort_utan_status_sags() -> None:
+    svaret = skript.kortets_status(_boarden_med_status(), 20)
+
+    assert svaret == "PVTI_tjugo Status: saknas"
+
+
+@pytest.mark.scenario("002", "us6_s12")
+def test_002_us6_s12_en_issue_utan_kort_ger_ett_fel_som_namnger_issuen() -> None:
+    with pytest.raises(ValueError, match="13"):
+        skript.kortets_status(_boarden_med_status(), 13)
+
+
+@pytest.fixture
+def boarden_utan_gh(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Underkommandot läser boarden ur `_boarden_med_status()` i stället för från `gh`."""
+    monkeypatch.setattr(skript, "hamta_boarden", _boarden_med_status)
+
+
+@pytest.mark.scenario("002", "us6_s12")
+@pytest.mark.usefixtures("boarden_utan_gh")
+def test_002_us6_s12_underkommandot_status_skriver_id_och_status(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    koden = skript.main(["status", "19"])
+    utskriften = capsys.readouterr().out
+
+    assert koden == 0
+    assert utskriften == "PVTI_nitton Status: Review\n"
+
+
+@pytest.mark.scenario("002", "us6_s12")
+@pytest.mark.usefixtures("boarden_utan_gh")
+def test_002_us6_s12_underkommandot_status_utan_kort_ger_ett_fel(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    koden = skript.main(["status", "13"])
+
+    assert koden != 0
+    assert "13" in capsys.readouterr().err

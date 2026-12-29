@@ -28,7 +28,9 @@ Flytta issuens kort till steget (Specify, Clarify, Plan, Tasks, Implement, Revie
 Projektet är nummer 1 hos `Zappiamo-AB` och har id:t `PVT_kwDOFe_kO84Bvl-b`. Hämta fältets,
 alternativets id med `gh project field-list` och kortets id med
 `uv run python scripts/betrodd_text.py kort <issue>` (research R48 punkt 2), ett
-kommando i taget, och sätt värdet med `gh project item-edit`. Status Done stänger
+kommando i taget, och sätt värdet med `gh project item-edit`. Läs sedan tillbaka statusen
+med `uv run python scripts/betrodd_text.py status <issue>` (T392) och skriv den under
+*Kontrollerat*. Status Done stänger
 issuen, så sätt Done bara när uppdraget säger att PR:en som gör fasen klar är mergad.
 
 ### `PR-beskrivning för #<pr>`
