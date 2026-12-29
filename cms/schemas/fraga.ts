@@ -48,7 +48,12 @@ export const fraga = defineType({
     }),
     referenser("omraden", "Områden", "omrade"),
     referenser("eventtyper", "Eventtyper", "eventtyp"),
-    defineField({ name: "ordning", title: "Ordning", type: "number" }),
+    defineField({
+      name: "ordning",
+      title: "Ordning",
+      type: "number",
+      validation: (regel) => regel.required(),
+    }),
   ],
   orderings: [{ title: "Ordning", name: "ordning", by: [{ field: "ordning", direction: "asc" }] }],
   preview: { select: { title: "fraga.sv", subtitle: "amne" } },

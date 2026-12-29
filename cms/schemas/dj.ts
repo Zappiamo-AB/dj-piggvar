@@ -77,7 +77,12 @@ export const dj = defineType({
       of: [mix],
       validation: (regel) => regel.max(6),
     }),
-    defineField({ name: "ordning", title: "Ordning", type: "number" }),
+    defineField({
+      name: "ordning",
+      title: "Ordning",
+      type: "number",
+      validation: (regel) => regel.required(),
+    }),
   ],
   preview: { select: { title: "namn", subtitle: "slug.current", media: "foto" } },
 });

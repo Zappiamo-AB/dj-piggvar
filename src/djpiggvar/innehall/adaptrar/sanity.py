@@ -36,10 +36,12 @@ from zoneinfo import ZoneInfo
 
 from djpiggvar.innehall.adaptrar.bilder import Bildformat, Sanitybild, sanitybild
 from djpiggvar.innehall.adaptrar.dokumentkalla import (
-    DOKUMENTENS_NAMN,
     Dokument,
     Dokumentkalla,
+    djens_namn,
     kundens_namn,
+    sidans_namn,
+    tillvalstextens_namn,
 )
 from djpiggvar.innehall.adaptrar.portabel_text import som_html
 from djpiggvar.innehall.doman.modeller import FelIInnehall
@@ -189,11 +191,20 @@ def _bilder_med_etikett(typ: str, dokument: dict[str, Any]) -> list[tuple[str, d
     return falten + sektionernas
 
 
+def _namnet_i_felen(typ: str, dokument: dict[str, Any]) -> str:
+    """Namnet i felen för ett Sanity-dokument av en typ med bildfält (`BILDFALTEN`)."""
+    if typ == "dj":
+        return djens_namn(dokument.get("namn"), _slug(dokument.get("slug", {})))
+    if typ == "tillval_text":
+        return tillvalstextens_namn(dokument["tillval_id"])
+    return sidans_namn(typ, dokument["_id"])
+
+
 def _stoppa_svg(typ: str, dokument: dict[str, Any]) -> None:
     """SVG går inte att använda i något bildfält (ägarens beslut 2026-12-29, research R20)."""
     for etikett, bild in _bilder_med_etikett(typ, dokument):
         if _andelsen(bild) == SVG:
-            namnet = DOKUMENTENS_NAMN[typ]({**dokument, "id": dokument["_id"]})
+            namnet = _namnet_i_felen(typ, dokument)
             raise FelIInnehall(
                 f"{namnet}: {etikett} får inte vara SVG. Använd JPEG, PNG eller WebP."
             )

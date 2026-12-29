@@ -12,12 +12,13 @@ TACKNINGSDATA = $(CURDIR)/.tackning
 MED_TACKNING = --cov --cov-context=test --cov-report=
 MAKE_TEST_NIVAER = unit integration arkitektur infra innehall
 
-# Biome, tsc, CDK-klienten och Lighthouse CI hämtas aldrig från registret (T228, T313, research
-# R57 punkt 4): utan node_modules stannar målet med ett tydligt fel, i stället för att npm hämtar
-# ett paket med samma namn från registret.
+# Biome, tsc, Sanitys kommando, CDK-klienten och Lighthouse CI hämtas aldrig från registret (T228,
+# T313, T376, research R57 punkt 4): utan node_modules stannar målet med ett tydligt fel, i stället
+# för att npm hämtar ett paket med samma namn från registret.
 KRAV_NODE_MODULES = @test -d node_modules || { echo 'node_modules saknas: kör npm ci' >&2; exit 1; }
 # Sanity Studio i cms/ har egna npm-paket med egen lockfil (research R17). tsc behöver dem för
-# att pröva typerna i cms/, och tests/innehall kör kommandot validera där.
+# att pröva typerna i cms/, `sanity schema validate` kontrollerar schemat där (T376), och
+# tests/innehall kör kommandot validera där.
 KRAV_CMS_NODE_MODULES = @test -d cms/node_modules || { echo 'cms/node_modules saknas: kör npm ci --prefix cms' >&2; exit 1; }
 
 # Lighthouse mäter i Playwrights Chromium, samma webbläsare som i CI (T097).
@@ -38,12 +39,13 @@ lint:  ## ruff och Biome
 	$(KRAV_NODE_MODULES)
 	npx --no-install biome check frontend/src cms
 
-typecheck:  ## mypy --strict och tsc
+typecheck:  ## mypy --strict, tsc och kontrollen av Studios schema
 	uv run mypy
 	$(KRAV_NODE_MODULES)
 	npx --no-install tsc -p frontend/tsconfig.json --noEmit
 	$(KRAV_CMS_NODE_MODULES)
 	npx --no-install tsc -p cms/tsconfig.json --noEmit
+	cd cms && npx --no-install sanity schema validate
 
 arkitektur:  ## Arkitekturkontrollen (constitution VIII)
 	uv run lint-imports

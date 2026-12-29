@@ -8,6 +8,9 @@ Direkt efter att en förfrågan har sparats skickas bekräftelserna med `skicka_
 Lambdan gör via DynamoDB Streams i drift. Mejlen hamnar som `.eml`-filer i utkorgen
 (`dist-dev/utkorg/`). Datumet bokningsvillkoren gäller från läses ur `bokningsvillkor.json` i
 den byggda katalogen, så servern behöver inget nätverk (T078, T244).
+
+När servern startar skriver den ut vilken innehållskälla sajten byggdes från. Bygget lämnar
+uppgiften i build/innehallskalla.txt i arbetskatalogen (T380).
 """
 
 import argparse
@@ -21,7 +24,7 @@ from typing import Any
 from djpiggvar.forfragningar import ForfraganMottagen
 from djpiggvar.gemensamt.adaptrar.loggning import logga
 from djpiggvar.ingangar import lambda_api, lambda_utskick
-from djpiggvar.ingangar.sokvagar import BAS_URL, projektrot
+from djpiggvar.ingangar.sokvagar import BAS_URL, INNEHALLSKALLAN, projektrot
 from djpiggvar.utskick.adaptrar.filutkorg import FilUtkorg
 from djpiggvar.utskick.adaptrar.webbplats_villkor import SOKVAG, WebbplatsVillkor
 from djpiggvar.utskick.tillampning.portar import VillkorEjLasbart
@@ -150,6 +153,13 @@ def starta_i_bakgrunden(
     return server
 
 
+def _raden_om_innehallskallan() -> str:
+    """Raden om källan som sajten byggdes från. Servern startar också utan uppgiften."""
+    if not INNEHALLSKALLAN.is_file():
+        return f"Innehållskällan är okänd: {INNEHALLSKALLAN} saknas"
+    return f"Innehållet kommer från {INNEHALLSKALLAN.read_text(encoding='utf-8').strip()}"
+
+
 def main() -> None:
     tolk = argparse.ArgumentParser(description="Lokal server för DJ Piggvar.")
     tolk.add_argument("--port", type=int, default=8000)
@@ -158,6 +168,7 @@ def main() -> None:
     argument = tolk.parse_args()
     server = skapa_server(argument.dist, argument.port, argument.utkorg)
     print(f"DJ Piggvar körs på http://localhost:{argument.port} (Ctrl+C avslutar)")
+    print(_raden_om_innehallskallan())
     print(f"Mejlen sparas som .eml-filer i {argument.utkorg}")
     try:
         server.serve_forever()

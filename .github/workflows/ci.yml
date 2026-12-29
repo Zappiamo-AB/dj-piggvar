@@ -75,6 +75,10 @@ jobs:
           npx --no-install tsc -p frontend/tsconfig.json --noEmit
           npx --no-install tsc -p cms/tsconfig.json --noEmit
           npx --no-install biome check frontend/src cms
+      # Fångar fel i schemat som tsc inte ser. Behöver ingen inloggning i Sanity.
+      - name: Studios schema (T376)
+        working-directory: cms
+        run: npx --no-install sanity schema validate
       - name: Arkitekturkontroll (import-linter)
         run: uv run lint-imports
       - name: Arkitekturgrind

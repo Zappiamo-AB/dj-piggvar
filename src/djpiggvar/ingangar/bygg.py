@@ -14,6 +14,9 @@ build/bildcachen/ som actions/cache sparar mellan körningarna (T111, research R
 Vid ett fel i innehållet skrivs meddelandet, med dokumentets namn och fältets etikett, till
 build/innehallsfel.txt i arbetskatalogen, och kommandot avslutas med felkod. Publiceringen
 skickar meddelandet i felmejlet med scripts/publiceringsfel.py (T115, US4-5, FR-029).
+
+När bygget har lyckats säger kommandot vilken innehållskälla det använde, och skriver källan till
+build/innehallskalla.txt, som den lokala servern läser när den startar (T380).
 """
 
 import argparse
@@ -29,7 +32,7 @@ from pathlib import Path
 from djpiggvar.foretaget import las_foretagsuppgifter
 from djpiggvar.forfragningar import FALTREGLER
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
-from djpiggvar.ingangar.sokvagar import BAS_URL, projektrot
+from djpiggvar.ingangar.sokvagar import BAS_URL, INNEHALLSKALLAN, projektrot
 from djpiggvar.innehall import (
     FelIInnehall,
     InnehallsKalla,
@@ -159,24 +162,36 @@ def _kompilera_typescript(rot: Path, utkatalog: Path, *, source_maps: bool) -> N
     npx = shutil.which("npx")
     if npx is None:
         raise RuntimeError("npx saknas: installera Node.js 22 för att bygga skripten.")
-    kommando = [npx, "tsc", "-p", "frontend/tsconfig.json", "--outDir", str(utkatalog / "js")]
+    # Med --no-install hämtas tsc aldrig från registret om node_modules saknas (T377).
+    tsc = [npx, "--no-install", "tsc"]
+    kommando = [*tsc, "-p", "frontend/tsconfig.json", "--outDir", str(utkatalog / "js")]
     if source_maps:
         kommando.append("--sourceMap")
     subprocess.run(kommando, cwd=rot, check=True)
 
 
-def _bygg(val: str, utkatalog: Path, foretag_fil: Path, rot: Path) -> list[Path]:
+@dataclass(frozen=True)
+class Byggd:
+    """Sidorna som bygget skrev, och innehållskällan med namnet som visas för den som bygger."""
+
+    sidor: list[Path]
+    kallan: str
+
+
+def _bygg(val: str, utkatalog: Path, foretag_fil: Path, rot: Path) -> Byggd:
     """Bygger från ögonblicksbilden i tests/data/innehall, eller från Sanity-projektet i
     SANITY_PROJEKT_ID."""
     if val != "sanity":
         ogonblicksbilden = las_ogonblicksbild(rot / "tests" / "data" / "innehall")
-        return bygg_fran_kallan(
+        sidor = bygg_fran_kallan(
             utkatalog=utkatalog, innehall=ogonblicksbilden, foretag_fil=foretag_fil
         )
+        return Byggd(sidor, "ögonblicksbilden")
     projekt_id = os.environ.get("SANITY_PROJEKT_ID")
     if not projekt_id:
         raise SystemExit("--innehall sanity kräver miljövariabeln SANITY_PROJEKT_ID.")
-    return bygg_fran_sanity(utkatalog=utkatalog, projekt_id=projekt_id, foretag_fil=foretag_fil)
+    sidor = bygg_fran_sanity(utkatalog=utkatalog, projekt_id=projekt_id, foretag_fil=foretag_fil)
+    return Byggd(sidor, f"Sanity-projektet {projekt_id}")
 
 
 def main() -> None:
@@ -187,11 +202,18 @@ def main() -> None:
     argument = tolk.parse_args()
     foretag = Path(os.environ.get("DJPIGGVAR_FORETAG", rot / "config" / "foretag.toml"))
     try:
-        sidor = _bygg(argument.innehall, argument.ut, foretag, rot)
+        byggd = _bygg(argument.innehall, argument.ut, foretag, rot)
     except FelIInnehall as fel:
         _spara_innehallsfelet(fel)
         raise SystemExit(f"Fel i innehållet: {fel}") from fel
-    print(f"Byggde {len(sidor)} sidor till {argument.ut}")
+    _spara_kallan(byggd.kallan)
+    print(f"Byggde {len(byggd.sidor)} sidor till {argument.ut} från {byggd.kallan}")
+
+
+def _spara_kallan(kallan: str) -> None:
+    """Uppgiften till den lokala servern, som är en egen process (T380)."""
+    INNEHALLSKALLAN.parent.mkdir(parents=True, exist_ok=True)
+    INNEHALLSKALLAN.write_text(f"{kallan}\n", encoding="utf-8")
 
 
 def _spara_innehallsfelet(fel: FelIInnehall) -> None:
