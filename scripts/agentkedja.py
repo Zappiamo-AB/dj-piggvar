@@ -26,11 +26,13 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from agentflaggor import utan_flaggor
-from agentskyddat import kan_traffa
+from agentskyddat import gar_uppat_efter_jokertecken, kan_traffa
 
 SKILJETECKEN = "();<>|&"
 OCH = "&&"
 FORE_CD_SOM_FLYTTAR = frozenset({"", ";", "&", OCH})
+
+VARIABEL = re.compile(r"\w+=.*", re.DOTALL)
 
 # De innersta klamrarna i ett ord, till exempel `{b,c}` i `{a,{b,c}}`.
 KLAMRAR = re.compile(r"\{([^{}]*)\}")
@@ -95,7 +97,10 @@ def i_projektet(sokvag: str, session: Session) -> list[str | None]:
 
 def monstret_kan_traffa(sokvag: str, session: Session, poster: Iterable[str]) -> bool:
     """Sant om en sökväg med jokertecken kan träffa någon av posterna. En sökväg som börjar
-    utanför worktreen kan leda in i den, så den jämförs som hel sökväg."""
+    utanför worktreen kan leda in i den, så den jämförs som hel sökväg. Går den
+    inte att räkna ut är svaret ja."""
+    if gar_uppat_efter_jokertecken(sokvag):
+        return True
     for hel in hela_sokvagar(sokvag, session):
         relativ = relativt_projektet(hel, session.projekt)
         rot = str(session.projekt) if relativ is None else ""
@@ -107,6 +112,11 @@ def monstret_kan_traffa(sokvag: str, session: Session, poster: Iterable[str]) ->
 
 def ar_omdirigering(ett: str) -> bool:
     return ">" in ett and set(ett) <= set("<>&|")
+
+
+def omdirigeringar(enkelt: list[str]) -> list[str]:
+    """Filerna som kommandot skriver till med `>` och `>>`."""
+    return [enkelt[plats + 1] for plats, ett in enumerate(enkelt[:-1]) if ar_omdirigering(ett)]
 
 
 def utan_omdirigeringar(enkelt: list[str]) -> list[str]:
@@ -126,6 +136,17 @@ def utan_omdirigeringar(enkelt: list[str]) -> list[str]:
 def ar_skiljetecken(ett: str) -> bool:
     """Sant för `;`, `&&`, `|` och parenteser. Ett tomt ord (`''`) är ett vanligt argument."""
     return bool(ett) and set(ett) <= set(SKILJETECKEN) and not ar_omdirigering(ett)
+
+
+def dela(alla_ord: list[str]) -> list[list[str]]:
+    """Delar orden i enkla kommandon vid `;`, `&&`, `||`, `|`, `&` och parenteser."""
+    kommandon: list[list[str]] = [[]]
+    for ett in alla_ord:
+        if ar_skiljetecken(ett):
+            kommandon.append([])
+        else:
+            kommandon[-1].append(ett)
+    return [enkelt for enkelt in kommandon if enkelt]
 
 
 def alternativen(innehallet: str) -> list[str]:
@@ -175,6 +196,20 @@ def utan_klamrar(ordet: str) -> list[str]:
 def expanderade(enkelt: list[str]) -> list[str]:
     """Orden i kommandot efter att skalet har ersatt klamrarna."""
     return [nytt for ett in enkelt for nytt in utan_klamrar(ett)]
+
+
+def utan_variabler(enkelt: list[str]) -> list[str]:
+    """Kommandot utan variabler framför, som i `GIT_PAGER=cat git log`."""
+    plats = 0
+    while plats < len(enkelt) and VARIABEL.fullmatch(enkelt[plats]):
+        plats += 1
+    return enkelt[plats:]
+
+
+def som_i_skalet(enkelt: list[str]) -> list[str]:
+    """Orden när skalet har ersatt klamrarna. I variablerna framför programmet ersätts de inte."""
+    rest = utan_variabler(enkelt)
+    return [*enkelt[: len(enkelt) - len(rest)], *expanderade(rest)]
 
 
 def ar_citattecken(citat: str, tecken: str, forra: str) -> bool:

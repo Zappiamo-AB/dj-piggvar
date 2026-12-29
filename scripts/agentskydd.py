@@ -67,8 +67,7 @@ from agentkedja import (
     SKILJETECKEN,
     Kedjan,
     Session,
-    ar_omdirigering,
-    ar_skiljetecken,
+    dela,
     dolj_for_tolken,
     efter_kommandot,
     expanderade,
@@ -77,9 +76,12 @@ from agentkedja import (
     i_projektet,
     med_platserna,
     monstret_kan_traffa,
+    omdirigeringar,
     relativt_projektet,
+    som_i_skalet,
     tolkningar_av_exec,
     utan_omdirigeringar,
+    utan_variabler,
 )
 from agentsession import (
     GRANS_MINUTER,
@@ -98,6 +100,8 @@ from agentskyddat import (
     SKYDDADE_FILER,
     SKYDDADE_KATALOGER,
     SKYDDADE_POSTER,
+    gar_uppat_efter_jokertecken,
+    har_jokertecken,
     skyddade_monster,
 )
 
@@ -139,7 +143,6 @@ KOR_ETT_ANNAT_PROGRAM = frozenset(
 )
 SKALETS_ORD = frozenset({"{", "!", "if", "then", "else", "elif", "do", "while", "until"})
 FORLED = KOR_ETT_ANNAT_PROGRAM | SKALETS_ORD
-VARIABEL = re.compile(r"\w+=.*", re.DOTALL)
 PA_PLATS = re.compile(r"--in-place.*|-\w*i\S*")
 
 GIT_FLAGGOR_MED_VARDE = frozenset({"-C", "-c", "--git-dir", "--work-tree", "--namespace"})
@@ -184,6 +187,10 @@ RECEPTEN = "bara gh api fungerar i en autonom session, se recepten i docs/autono
 KLAMRARNA = (
     "klamrarna i kommandot går inte att pröva. Skriv sökvägarna var för sig, eller stanna och "
     "fråga ägaren"
+)
+UPPAT_EFTER_JOKERTECKEN = (
+    "har `..` efter ett jokertecken och går inte att pröva. Skriv sökvägen utan `..`, eller "
+    "stanna och fråga ägaren"
 )
 TOG_FOR_LANG_TID = "kommandot tar för lång tid att pröva. Dela upp det i flera anrop"
 # Claude Code avbryter hooken efter `HOOK_TIDSGRANS` sekunder. Prövningen slutar före det, så
@@ -253,7 +260,10 @@ def skal_for_skyddade(sokvagar: Iterable[str], session: Session) -> str | None:
     skyddade = [sokvag for sokvag in sokvagar if ar_skyddad(sokvag, session)]
     if ALLA_SOKVAGAR in skyddade:
         return KLAMRARNA
-    return f"{skyddade[0]} {FRAGA_AGAREN}" if skyddade else None
+    if not skyddade:
+        return None
+    gar_uppat = gar_uppat_efter_jokertecken(skyddade[0])
+    return f"{skyddade[0]} {UPPAT_EFTER_JOKERTECKEN if gar_uppat else FRAGA_AGAREN}"
 
 
 def skal_for_hela(
@@ -287,28 +297,9 @@ def ord_i(kommando: str) -> list[str] | None:
         return None
 
 
-def dela(alla_ord: list[str]) -> list[list[str]]:
-    """Delar orden i enkla kommandon vid `;`, `&&`, `||`, `|`, `&` och parenteser."""
-    kommandon: list[list[str]] = [[]]
-    for ett in alla_ord:
-        if ar_skiljetecken(ett):
-            kommandon.append([])
-        else:
-            kommandon[-1].append(ett)
-    return [enkelt for enkelt in kommandon if enkelt]
-
-
 def program(enkelt: list[str]) -> str:
     """Programmets namn utan katalog, så att `/usr/bin/git` räknas som `git`."""
     return os.path.basename(enkelt[0]) if enkelt else ""
-
-
-def utan_variabler(enkelt: list[str]) -> list[str]:
-    """Kommandot utan variabler framför, som i `GIT_PAGER=cat git log`."""
-    plats = 0
-    while plats < len(enkelt) and VARIABEL.fullmatch(enkelt[plats]):
-        plats += 1
-    return enkelt[plats:]
 
 
 def fran_forsta_bevakade(enkelt: list[str]) -> list[str]:
@@ -362,12 +353,9 @@ def enkla_kommandon(kommando: str) -> list[list[str]] | None:
         for enkelt in dela(alla_ord):
             resultat.append(enkelt)
             ko.extend(texter_i_andra_skal(enkelt))
+            orden = som_i_skalet(enkelt)
+            ko.extend(texter_i_andra_skal(orden) if orden != enkelt else [])
     return resultat
-
-
-def omdirigeringar(enkelt: list[str]) -> list[str]:
-    """Filerna som kommandot skriver till med `>` och `>>`."""
-    return [enkelt[plats + 1] for plats, ett in enumerate(enkelt[:-1]) if ar_omdirigering(ett)]
 
 
 # --- Flytta och kopiera ---------------------------------------------------------------------
@@ -594,14 +582,17 @@ def regel_find(enkelt: list[str], session: Session) -> str | None:
 
 
 def regel_cd(enkelt: list[str], _session: Session) -> str | None:
-    """`cd -`, `popd` och ett mål med en variabel går inte att följa. Då vet hooken inte
-    varifrån de följande sökvägarna räknas."""
+    """`cd -`, `popd` och ett mål med en variabel eller jokertecken går inte att följa. Då vet
+    hooken inte varifrån de följande sökvägarna räknas."""
     gar_att_folja = program(enkelt) in BYTER_KATALOG and not any(
-        ett == "-" or "$" in ett or "`" in ett for ett in enkelt[1:]
+        ett == "-" or "$" in ett or "`" in ett or har_jokertecken(ett) for ett in enkelt[1:]
     )
     if gar_att_folja:
         return None
-    return "cd -, popd och cd till en variabel går inte att följa. Skriv katalogen som den är"
+    return (
+        "cd -, popd och cd till en variabel eller ett jokertecken går inte att följa. Skriv "
+        "katalogen som den är, eller stanna och fråga ägaren"
+    )
 
 
 REGLER: dict[str, Regel] = {
@@ -641,6 +632,15 @@ def efter_cd(enkelt: list[str], session: Session) -> Session:
         return session
     mal = utan_flaggor(karna[1:])
     return i_katalogen(mal[0] if mal else "~", session)
+
+
+def skal_for_klamrar(enkelt: list[str]) -> str | None:
+    """Klamrar som inte går att pröva får inte stå där programmet står. Efter ett förled, till
+    exempel `env`, kan det vara vilket ord som helst utan blanksteg."""
+    utan = utan_variabler(enkelt)
+    kan_vara_program = utan if program(utan) in FORLED else utan[:1]
+    utan_blanksteg = [ett for ett in kan_vara_program if not re.search(r"\s", ett)]
+    return KLAMRARNA if ALLA_SOKVAGAR in expanderade(utan_blanksteg) else None
 
 
 def skal_for_delat_find(enkelt: list[str]) -> str | None:
@@ -716,20 +716,28 @@ def skal_for_tiden(enkelt: list[str], session: Session) -> str | None:
 # --- Anropet --------------------------------------------------------------------------------
 
 
-def skal_att_neka_kommando(enkelt: list[str], session: Session) -> str | None:
-    """Skälet att neka ett enkelt kommando, eller None om det får köras. Reglerna får orden som
-    skalet ger programmet: utan omdirigeringar och med klamrarna ersatta."""
-    orden = expanderade(utan_omdirigeringar(enkelt))
+def skal_for_orden(orden: list[str], session: Session) -> str | None:
+    """Skälet att neka programmet med de här argumenten."""
     karna = karnan(orden)
     regel = REGLER.get(program(karna), ingen_regel)
     return forsta_skalet(
+        [skal_for_beroenden(orden), skal_for_delat_find(orden), regel(karna, session)]
+    )
+
+
+def skal_att_neka_kommando(enkelt: list[str], session: Session) -> str | None:
+    """Skälet att neka ett enkelt kommando, eller None om det får köras. Orden prövas utan
+    omdirigeringar, både som de är skrivna och med klamrarna ersatta som i skalet. Hooken vet
+    inte om klamrarna står i citattecken."""
+    malen = omdirigeringar(enkelt)
+    orden = utan_omdirigeringar(enkelt)
+    return forsta_skalet(
         [
             skal_for_tiden(enkelt, session),
-            skal_for_skyddade(expanderade(omdirigeringar(enkelt)), session),
-            KLAMRARNA if orden[:1] == [ALLA_SOKVAGAR] else None,
-            skal_for_beroenden(orden),
-            skal_for_delat_find(orden),
-            regel(karna, session),
+            skal_for_skyddade([*malen, *expanderade(malen)], session),
+            skal_for_klamrar(orden),
+            skal_for_orden(orden, session),
+            skal_for_orden(som_i_skalet(orden), session),
         ]
     )
 
@@ -742,7 +750,7 @@ def skal_att_neka_bash(kommando: str, session: Session) -> str | None:
     kedjan = Kedjan(session, session)
     for enkelt, platsen in med_platserna(kommandon, ord_i(kommando) or []):
         skal.append(skal_att_neka_kommando(enkelt, kedjan.nu))
-        kedjan = efter_kommandot(kedjan, expanderade(enkelt), platsen, efter_cd)
+        kedjan = efter_kommandot(kedjan, som_i_skalet(enkelt), platsen, efter_cd)
     if len(kedjan.nu.efter_cd) > FLEST_KATALOGER:
         skal.append("för många cd i ett kommando. Dela upp det i flera anrop")
     return forsta_skalet(skal)

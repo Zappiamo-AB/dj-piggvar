@@ -69,13 +69,16 @@ def _avbryt(_signal: int, _ram: object) -> None:
 
 @contextmanager
 def tidsgrans(sekunder: int) -> Iterator[None]:
-    """Avbryter det som står i `with`-satsen med `TogForLangTid` efter så många sekunder."""
-    signal.signal(signal.SIGALRM, _avbryt)
-    signal.alarm(sekunder)
+    """Avbryter det som står i `with`-satsen med `TogForLangTid` efter så många sekunder.
+    Signalhanteraren och klockan från tidigare gäller igen efteråt."""
+    hanteraren = signal.signal(signal.SIGALRM, _avbryt)
+    klockan = signal.setitimer(signal.ITIMER_REAL, sekunder)
     try:
         yield
     finally:
-        signal.alarm(0)
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, hanteraren)
+        signal.setitimer(signal.ITIMER_REAL, *klockan)
 
 
 def las_anrop() -> dict[str, Any]:

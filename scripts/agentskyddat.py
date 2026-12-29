@@ -206,13 +206,24 @@ def kan_vara_samma(ena: tuple[str, ...], andra: tuple[str, ...]) -> bool:
     return False
 
 
+def har_jokertecken(text: str) -> bool:
+    return bool(JOKERTECKEN & set(text))
+
+
+def gar_uppat_efter_jokertecken(sokvag: str) -> bool:
+    """Sant om `..` står efter ett led med jokertecken. Då beror katalogen på vad jokertecknet
+    träffar, så sökvägen går inte att räkna ut."""
+    fore, uppat, _ = f"{sokvag}/".rpartition("/../")
+    return bool(uppat) and har_jokertecken(fore)
+
+
 def kan_traffa(monster: str, poster: Iterable[str], rot: str = "", i_git: bool = False) -> bool:
     """Sant om en sökväg med jokertecken kan träffa någon av posterna. Utan jokertecken är
     svaret nej, för då prövas sökvägen som den är (`skyddade_monster`).
 
     Är mönstret en hel sökväg är `rot` worktreen, annars räknas båda från worktreen.
     """
-    if not JOKERTECKEN & set(monster):
+    if not har_jokertecken(monster):
         return False
     monstret = tecknen(monster, i_git)
     roten = tuple(rot.casefold())
