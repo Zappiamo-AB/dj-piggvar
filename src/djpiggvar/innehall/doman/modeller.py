@@ -219,6 +219,14 @@ class Kund:
     logotyp: Bild
     tillstand: bool
 
+    @classmethod
+    def dokumentets_namn(cls, namn: str) -> str:
+        """Kundens namn i felen (contracts/innehallsmodell.md, *Vad bygget hämtar*)."""
+        return f"Kunden '{namn}'"
+
+    def __post_init__(self) -> None:
+        _alternativtext(self.dokumentets_namn(self.namn), self.logotyp)
+
 
 FAKTA = "Fakta"
 """Dokumentets namn i felen."""

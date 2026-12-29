@@ -104,7 +104,7 @@ DOKUMENTENS_NAMN: Mapping[str, Callable[[Dokument], str]] = {
 def kundens_namn(data: dict[str, Any], nummer: int) -> str:
     """Kundens namn i felen. En kund utan namn anges med sin plats i listan (T352)."""
     namn = (data.get("namn") or "").strip()
-    return f"Kunden '{namn}'" if namn else f"Kund nummer {nummer}"
+    return Kund.dokumentets_namn(namn) if namn else f"Kund nummer {nummer}"
 
 
 def _bild(data: dict[str, Any] | None, dokument: str) -> Bild | None:
