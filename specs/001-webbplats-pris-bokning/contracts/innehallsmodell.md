@@ -101,7 +101,7 @@ och i `llms.txt`.
 | `svar` | språkfält, begränsad rik text | Obligatoriskt (**fel**) |
 | `amne` | lista | Ett av ämnena i FR-047: `ingar`, `uppsattning`, `speltid`, `musik`, `formote`, `framforhallning`, `svarstid`, `betalning`, `avbokning`, `reserv`, `resor`, `onskelatar`, `ljus_och_ljud`, `publiken`, `forfragan`, `ovrigt` (**fel** om det saknas) |
 | `omraden`, `eventtyper` | referenser | Valfritt. Frågan visas också på de sidorna |
-| `ordning` | heltal | Sorteringsordning |
+| `ordning` | heltal | Obligatoriskt (**fel**). Sorteringsordning (T405) |
 
 Priser skrivs som platshållare, till exempel `{pris:grundpaket}`, `{pris:extra_timme}` och
 `{pris:tillval.toppar}`, och grundpaketets timmar som `{pris:timmar}`. Mallen fyller i dem
@@ -147,7 +147,7 @@ ger det **fel**, så att ingen platshållare publiceras som rå text (T340).
 | `spelar_sedan` | årtal | Valfritt, 1970–innevarande år. Visas som "DJ sedan 2009" (FR-034) |
 | `sociala_lankar` | lista av social länk | Valfritt |
 | `mixar` | lista av mix | Högst 6 |
-| `ordning` | heltal | Ordning på Om oss |
+| `ordning` | heltal | Obligatoriskt (**fel**). Ordning på Om oss (T405) |
 | `uppdaterad` | datum | `_updatedAt` i Sanity, `uppdaterad` i ögonblicksbilden. DJ-sidans "Senast uppdaterad", `dateModified` och `<lastmod>` (FR-052) |
 
 Fält för pris, tillgänglighet eller bokning av en enskild DJ finns inte (FR-035).
@@ -231,6 +231,22 @@ Felet börjar med dokumentets namn, som `Sidan 'start'`, `Eventtypen 'brollop'`,
 `DJ:n 'DJ Stig'`, `Tillvalstexten 'rokmaskin'`, `Frågan med ordning 3`, `Kunden 'Exempel AB'` eller
 `Fakta`, till exempel `DJ:n 'DJ Stig': Presentation saknas.` (T379). En kund utan namn anges med sin
 plats i listan, `Kund nummer 2: Namn saknas.` (T352).
+
+En DJ utan namn anges med sin slug, som Studio visar under namnet, och inte med en plats i listan,
+eftersom Sanity inte lämnar DJ:arna i samma ordning som Studio visar dem (T404):
+
+- `DJ:n med slug 'stig': Namn saknas.`
+- `En DJ utan namn och slug: Namn saknas.`
+
+Ett namn eller en slug med bara blanksteg saknas också. Felet om SVG börjar på samma sätt:
+`DJ:n med slug 'stig': Foto får inte vara SVG. Använd JPEG, PNG eller WebP.`
+
+En DJ eller en fråga utan ordning stoppar bygget (T405). Frågan anges då med sin text, eftersom
+ordningen saknas. Ordningen 0 är giltig:
+
+- `DJ:n 'DJ Stig': Ordning saknas.`
+- `Frågan 'Vad ingår i priset?': Ordning saknas.`
+- `En fråga utan text och ordning: Ordning saknas.`
 
 ## Det som aldrig finns i CMS:et
 
