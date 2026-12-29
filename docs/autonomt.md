@@ -220,7 +220,8 @@ målet är skyddat, eller när källans namn i en målkatalog är skyddat eller 
 under sig. För `mv` prövas också källan. En katalog ovanför det skyddade får vara målet, så
 `mv src/a.py scripts/` går. En skyddad fil får vara källan för `cp` och `ln`. Med en flagga som
 tar ett värde (`-t`, `-S`) prövas alla argument. Jokertecken (`*`, `?`, `[…]`) och klamrar
-(`{a,b}`) prövas mot allt som de kan träffa, oavsett vad som finns på disken. `rm src/*.pyc` och
+(`{a,b}`) prövas mot allt som de kan träffa, oavsett vad som finns på disken. `*` träffar också
+namn som börjar med punkt, ett intervall (`{a..z}`) räknas som `*`, och i git går `*` över `/`. `rm src/*.pyc` och
 `rm docs/*.tmp` går, men inte `rm -r docs/*`. `cp -r src/. dist/` går, men inte till en katalog
 ovanför det skyddade. Skriv då filerna med namn.
 
