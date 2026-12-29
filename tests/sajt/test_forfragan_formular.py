@@ -3,9 +3,17 @@ FR-048, FR-049, FR-055). Testet läser den byggda sidan, alltså det besökaren 
 JavaScript."""
 
 import re
+import tomllib
+from html import escape, unescape
+from pathlib import Path
 
 import pytest
 
+from djpiggvar.forfragningar.doman.varden import TELEFON_MONSTER
+from djpiggvar.gemensamt.doman.organisationsnummer import ORGANISATIONSNUMMER_MONSTER
+
+ROT = Path(__file__).resolve().parents[2]
+UI = tomllib.loads((ROT / "content" / "sv" / "ui.toml").read_text(encoding="utf-8"))
 PRIS_OCH_BOKA = "pris-och-boka/index.html"
 
 
@@ -24,6 +32,13 @@ def _tagg(formular: str, monster: str) -> str:
 
 def _falt(formular: str, namn: str) -> str:
     return _tagg(formular, rf'name="{namn}"')
+
+
+def _monster(formular: str, namn: str) -> str:
+    """Fältets `pattern`, som webbläsaren jämför med hela värdet."""
+    traff = re.search(r'pattern="([^"]*)"', _falt(formular, namn))
+    assert traff, f"{namn} saknar pattern"
+    return unescape(traff.group(1))
 
 
 def test_formularet_postar_till_forfragan_utan_webblasarens_validering(formular: str) -> None:
@@ -76,12 +91,12 @@ def test_serverns_regler_skrivs_ut_som_attribut_r38_punkt_5(formular: str) -> No
     assert 'maxlength="100"' in _falt(formular, "namn")
     assert "required" in _falt(formular, "namn")
     assert 'type="email"' in _falt(formular, "epost")
-    assert "pattern=" in _falt(formular, "telefon")
+    assert f"^{_monster(formular, 'telefon')}$" == TELEFON_MONSTER
     assert 'maxlength="300"' in _falt(formular, "fakturaadress")
     assert 'maxlength="2000"' in _falt(formular, "fritext")
     assert 'min="1"' in _falt(formular, "antal_gaster")
     assert 'max="2000"' in _falt(formular, "antal_gaster")
-    assert "pattern=" in _falt(formular, "organisationsnummer")
+    assert _monster(formular, "organisationsnummer") == ORGANISATIONSNUMMER_MONSTER
 
 
 def test_feltexterna_ligger_vid_falten_for_skriptet(formular: str) -> None:
@@ -91,8 +106,10 @@ def test_feltexterna_ligger_vid_falten_for_skriptet(formular: str) -> None:
 
 
 def test_fakturering_visas_alltid_med_hjalptext_fr045(formular: str) -> None:
-    assert re.search(r"<legend[^>]*>\s*Fakturering\s*</legend>", formular)
-    assert "Fylls i om du bokar som företag" in formular
+    texter = UI["forfragan"]
+    rubrik = re.escape(escape(texter["fakturering"]))
+    assert re.search(rf"<legend[^>]*>\s*{rubrik}\s*</legend>", formular)
+    assert escape(texter["fakturering_hjalp"]) in formular
 
 
 def test_honeypot_ligger_i_dp_hp_med_tabindex_och_aria_hidden(formular: str) -> None:

@@ -37,10 +37,32 @@ def test_for_lang_titel_ger_fel_med_svensk_etikett(tmp_path: Path) -> None:
         las_ogonblicksbild(katalog).sidor()
 
 
-def test_for_kort_beskrivning_ger_fel(tmp_path: Path) -> None:
-    katalog = _skriv_sida(tmp_path, beskrivning={"sv": "För kort."})
+@pytest.mark.parametrize("langd", [49, 156])
+def test_beskrivningen_ska_vara_50_till_155_tecken(tmp_path: Path, langd: int) -> None:
+    katalog = _skriv_sida(tmp_path, beskrivning={"sv": "x" * langd})
     with pytest.raises(FelIInnehall, match="Beskrivning"):
         las_ogonblicksbild(katalog).sidor()
+
+
+@pytest.mark.parametrize("langd", [50, 155])
+def test_beskrivningen_far_vara_50_och_155_tecken(tmp_path: Path, langd: int) -> None:
+    katalog = _skriv_sida(tmp_path, beskrivning={"sv": "x" * langd})
+
+    assert las_ogonblicksbild(katalog).sidor()["start"].beskrivning.sv == "x" * langd
+
+
+def test_ingressen_far_hogst_vara_300_tecken(tmp_path: Path) -> None:
+    katalog = _skriv_sida(tmp_path, ingress={"sv": "x" * 301})
+    with pytest.raises(FelIInnehall, match="Ingress"):
+        las_ogonblicksbild(katalog).sidor()
+
+
+def test_ingressen_far_vara_300_tecken(tmp_path: Path) -> None:
+    katalog = _skriv_sida(tmp_path, ingress={"sv": "x" * 300})
+    ingress = las_ogonblicksbild(katalog).sidor()["start"].ingress
+
+    assert ingress is not None
+    assert ingress.sv == "x" * 300
 
 
 def test_startsidan_har_en_bild_med_alternativtext() -> None:
@@ -116,9 +138,11 @@ def test_fr030_foto_utan_alternativtext_ger_fel(tmp_path: Path) -> None:
         las_ogonblicksbild(katalog).tillvalstexter()
 
 
-def test_tillvalstextens_datum_lases() -> None:
+def test_tillvalstextens_datum_lases(tmp_path: Path) -> None:
     """T355: `tillval_text` har ett datum, `uppdaterad` i ögonblicksbilden."""
-    assert las_ogonblicksbild(DATA).tillvalstexter()["toppar"].uppdaterad == date(2026, 12, 21)
+    katalog = _skriv_tillvalstexter(tmp_path, [_text("toppar", uppdaterad="2027-03-14")])
+
+    assert las_ogonblicksbild(katalog).tillvalstexter()["toppar"].uppdaterad == date(2027, 3, 14)
 
 
 def test_faktans_datum_lases(tmp_path: Path) -> None:
