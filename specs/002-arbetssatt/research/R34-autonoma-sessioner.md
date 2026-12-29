@@ -165,6 +165,9 @@ En worktree har sina git-data i huvudrepots `.git`, som delas med alla andra ses
      katalog som saknas skapas av ägaren, inte av en session. Listan räknas fram på ett ställe
      (`scripts/agentskyddat.py`) ur hookens skyddade filer och kataloger, och hooken och profilen
      använder samma lista. Förs över från projektmallen 1.19.0.
+     `git checkout`, `git restore` och `git reset` får inte hämta en sådan katalog, eller
+     worktreens rot, från en annan version än `HEAD` och indexet (agentgranskningen av #233).
+     `git restore .` och `git checkout HEAD -- config` går alltså.
      Proven i en riktig sandlåda körs lokalt. De hoppas över i CI, som saknar nono, och i en
      autonom session, eftersom nono inte startar inne i nono (prövat 2026-12-29, nono 0.84.0).
    - **Prövar jokertecken** (T408, ägarens beslut 2026-12-29, ett tillägg till mallen): en
