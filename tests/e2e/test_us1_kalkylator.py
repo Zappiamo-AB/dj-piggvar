@@ -8,7 +8,7 @@ Varje acceptanstest sparar en skärmbild som bevis i PR:ens granskningsunderlag 
 import re
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 from playwright.sync_api import Browser, Locator, Page, expect
@@ -372,31 +372,60 @@ def test_inga_fel_medan_besokaren_skriver_speltiden(sida: Page) -> None:
     expect(sida.locator("#fel-timmar")).to_have_count(0)
 
 
-LANGSAMT_API = """
+# API:t svarar som vanligt, men testet bestämmer när kalkylatorn får svaret. Kroppen är redan
+# läst då, så kalkylatorn hinner använda svaret innan testets nästa steg börjar. Svaret lämnas
+# ut också när anropet har avbrutits efter att svaret kom, för det är då ett gammalt pris kan
+# ritas ut.
+HALL_KVAR_SVAREN = """
 const vanlig = window.fetch.bind(window);
+window.svarSomVantar = [];
 window.fetch = async (...argument) => {
   const svar = await vanlig(...argument);
-  await new Promise((klar) => setTimeout(klar, 200));
-  return svar;
+  const kropp = await svar.json();
+  await new Promise((lamnaUt) => window.svarSomVantar.push(lamnaUt));
+  return { ok: svar.ok, status: svar.status, json: async () => kropp };
 };
 """
+LANGRE_AN_FORDROJNINGEN = 1000  # ms på sidans klocka, längre än fördröjningen på 250 ms
 
 
-def test_svar_for_gamla_val_ritas_inte_ut(page: Page, bas_url: str) -> None:
-    """FR-010: en ny ändring avbryter anropet för de förra valen, även inom fördröjningen."""
-    page.add_init_script(LANGSAMT_API)
+@pytest.fixture
+def sida_med_stoppad_klocka(page: Page, bas_url: str) -> Page:
+    """Pris och boka där sidans klocka bara går när testet säger det, och svaren hålls kvar."""
+    page.add_init_script(HALL_KVAR_SVAREN)
+    page.clock.install()
     page.goto(f"{bas_url}/pris-och-boka/")
-    _fyll_i(page, Val())
-    belopp = page.locator("[data-resultat] .dp-calc__amount")
+    page.clock.pause_at(datetime.now() + timedelta(hours=1))
+    return page
+
+
+def _vanta_pa_svaret(sida: Page) -> None:
+    """Låter fördröjningen gå, så att kalkylatorn frågar API:t, och väntar tills svaret finns."""
+    sida.clock.run_for(LANGRE_AN_FORDROJNINGEN)
+    sida.wait_for_function("window.svarSomVantar.length === 1")
+
+
+def _lamna_ut_svaret(sida: Page) -> None:
+    sida.evaluate("() => { window.svarSomVantar.shift()(); }")
+
+
+def test_svar_for_gamla_val_ritas_inte_ut(sida_med_stoppad_klocka: Page) -> None:
+    """FR-010: en ny ändring avbryter anropet för de förra valen, även inom fördröjningen."""
+    sida = sida_med_stoppad_klocka
+    belopp = sida.locator("[data-resultat] .dp-calc__amount")
+    _fyll_i(sida, Val())
+    _vanta_pa_svaret(sida)
+    _lamna_ut_svaret(sida)
     expect(belopp).to_have_text("4 000 kr")
-    # Tidslinje: anropet för "bara toppar" går vid 250 ms och svaret kommer vid ungefär 450 ms.
-    # Baslådan kryssas vid ungefär 300 ms, så nästa anrop går först vid 550 ms. Däremellan får
-    # svaret för "bara toppar" (5 250 kr) inte ritas ut.
-    _ruta(page, "Toppar").check()
-    page.wait_for_timeout(300)
-    _ruta(page, "Baslåda").check()
-    page.wait_for_timeout(250)
-    expect(belopp).not_to_have_text("5 250 kr", timeout=1)
+
+    _ruta(sida, "Toppar").check()
+    _vanta_pa_svaret(sida)
+    _ruta(sida, "Baslåda").check()  # klockan står, så anropet för de nya valen går inte än
+    _lamna_ut_svaret(sida)
+    expect(belopp).not_to_have_text("5 250 kr")  # priset för bara toppar
+
+    _vanta_pa_svaret(sida)
+    _lamna_ut_svaret(sida)
     expect(belopp).to_have_text("5 875 kr")
 
 
