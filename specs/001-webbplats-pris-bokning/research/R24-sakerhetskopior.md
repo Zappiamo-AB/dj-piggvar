@@ -14,3 +14,37 @@ inte kontrollerar.
 
 **Alternativ som övervägdes**: Bara Sanitys historik (för kort på gratisplanen och ligger hos
 samma leverantör), att checka in exporten i Git (personuppgifter och bilder i ett publikt repo).
+
+## Ändring 2026-12-29: roll, larm, lagringstid och återställning (T117)
+
+Ägarens beslut i planeringen av T117:
+
+1. **Egen roll.** Kopieringen använder rollen `djpiggvar-sakerhetskopia`, inte
+   driftsättningsrollen. Den litar bara på jobb i GitHub-miljön `sakerhetskopia`, och miljön
+   släpper bara in `main`. Rollen får bara göra `s3:PutObject` i kopiornas bucket, och bara med
+   villkoret `If-None-Match`, så att den inte kan skriva över en kopia. Den kan inte läsa, lista
+   eller ta bort.
+2. **Larm.** Fallerar jobbet öppnas en issue med etiketten `sakerhetskopia`, eller så kommenteras
+   den som redan är öppen, som för nattestet mot Sanity (R31). Kopiorna raderas efter hand, så ett
+   jobb som står still obemärkt skulle till slut lämna en tom bucket.
+3. **Återställningen** provas en gång för hand i testprojektet efter merge, och sedan laddas
+   testinnehållet upp igen.
+4. **Lagringstid.** Uppgifter om en DJ som har tagits bort får finnas kvar i kopiorna tills de
+   raderas. I en bucket med versionshantering gör livscykeln först kopian till en gammal version
+   efter 90 dagar, och tar sedan bort den gamla versionen efter 1 dag. S3 räknar från midnatt UTC
+   och raderar i efterhand, så en kopia finns i omkring 92 dagar.
+
+Så fungerar det:
+
+- Varje körning ger en ny fil, `production/<datum>-<körningens id>-<försök>.tar.gz`, med alla
+  dokument, även utkast, och bilderna. Jobbet kontrollerar att arkivet går att läsa och innehåller
+  `data.ndjson` innan det laddas upp.
+- Projektets id, rollens ARN och bucketens namn är variabler i miljön `sakerhetskopia`. Id:t står
+  inte i repo-variabeln `SANITY_PROJEKT_ID_PRODUKTION`, eftersom den startar produktionens bygge
+  från Sanity (T118, T382).
+- Saknas en variabel eller hemligheten fallerar jobbet. Det hoppar inte över sig självt, eftersom
+  kopiorna då skulle utebli utan larm.
+
+**Alternativ som övervägdes**: Driftsättningsrollen (den litar inte på jobb i en GitHub-miljö och
+får skriva i sajternas buckets), S3 Object Lock (hindrar också ägaren från att radera uppgifter i
+förtid), och en egen stack (en bucket och en roll motiverar inte det).

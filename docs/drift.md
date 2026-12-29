@@ -594,6 +594,61 @@ svaret läses) görs om, högst 3 gånger med
 5 s emellan. Fallerar den ändå, eller ger den 404 eller ett annat 4xx-fel, stoppas bygget med
 bildens namn och felet (T387). Kör då *Publicera* igen.
 
+### Säkerhetskopian (T117, research R24)
+
+`sakerhetskopia.yml` exporterar varje natt datasetet `production` i `djpiggvar`, med utkast och
+bilder, till en egen bucket. En kopia finns i omkring 92 dagar. **Uppgifter om en DJ som har tagits
+bort i Sanity finns alltså kvar i kopiorna så länge.** Begär en DJ att uppgifterna raderas direkt
+tas kopiorna bort för hand i S3, med alla versioner.
+
+- [ ] Miljön `sakerhetskopia` i GitHub, som bara `main` får använda, och etiketten med samma namn:
+
+      ```bash
+      R=repos/Zappiamo-AB/dj-piggvar
+      gh api -X PUT $R/environments/sakerhetskopia --input - <<'EOF'
+      {"deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}
+      EOF
+      gh api -X POST $R/environments/sakerhetskopia/deployment-branch-policies -f name=main -f type=branch
+      gh label create sakerhetskopia --description "Säkerhetskopian av innehållet fallerade"
+      gh variable set SANITY_PROJEKT_ID --env sakerhetskopia --body f43iy1ga
+      ```
+
+- [ ] Token med läsrätt (ägaren): sanity.io/manage → `djpiggvar` → API → Tokens → *Add API token*,
+      namn `github-sakerhetskopia`, rollen *Viewer*. Spara den i 1Password och lägg in den med
+      `gh secret set SANITY_LAS_TOKEN --env sakerhetskopia`, som frågar efter värdet. Den förnyas en
+      gång per år.
+- [ ] Efter driftsättningen av `DjPiggvarDrift`: lägg in stackens utdata som variabler i miljön,
+      `SAKERHETSKOPIA_ROLL_ARN` (utdata `SakerhetskopiaRollArn`) och `SAKERHETSKOPIA_BUCKET` (utdata
+      `SakerhetskopiaBucketNamn`), med `gh variable set <namn> --env sakerhetskopia`.
+- [ ] Starta *Säkerhetskopia* för hand och kontrollera att filen finns i bucketen.
+- [ ] Prova återställningen i testprojektet, enligt stegen nedan.
+
+**Larm:** fallerar jobbet öppnas en issue med etiketten `sakerhetskopia`. GitHub stänger av
+schemalagda arbetsflöden i publika repon efter 60 dagar utan aktivitet, och då kommer inget larm.
+Starta arbetsflödet igen under Actions om det händer.
+
+**Återställ:** en import med `--replace` skriver över dokument med samma id. Dokument som har
+tillkommit efter kopian finns kvar. Prova alltid i testprojektet (`7r3tatui`) först.
+
+1. Lista kopiorna och hämta en, med ägarens inloggning i AWS (rollen i GitHub kan inte läsa):
+
+   ```bash
+   aws s3 ls s3://<bucket>/production/ --profile zappiamo
+   aws s3 cp s3://<bucket>/production/<fil>.tar.gz . --profile zappiamo
+   ```
+
+2. Importera i `cms/`, inloggad med `npx sanity login`:
+
+   ```bash
+   npx --no-install sanity dataset import <fil>.tar.gz production --project 7r3tatui --replace
+   ```
+
+3. Kontrollera innehållet i Studio. Byt sedan till `--project f43iy1ga` för produktionen.
+4. Ladda upp testinnehållet igen efter ett prov: `scripts/ladda_testinnehall.py`, se ovan. Skriptet
+   tar inte bort dokument som bara finns i kopian, så ta bort dem i Studio.
+
+Importen startar webhooken, så varje dokument kan starta en körning av `publicera.yml`.
+
 ## Logg
 
 | Datum | Steg | Vem | Anteckning |
