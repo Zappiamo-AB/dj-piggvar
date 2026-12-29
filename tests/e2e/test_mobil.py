@@ -18,6 +18,7 @@ from typing import Any
 import pytest
 from PIL import Image
 from playwright.sync_api import Browser, BrowserContext, Locator, Page, Playwright, expect
+from typsnitt import vanta_pa_typsnitten
 
 pytestmark = pytest.mark.e2e
 
@@ -154,15 +155,14 @@ def iphone(request: pytest.FixtureRequest, playwright: Playwright) -> Iterator[M
 def test_sc012_inga_element_utanfor_skarmen(
     mobil: Mobil, bas_url: str, sidor: list[str], bredd: int
 ) -> None:
-    """Varje sida i startläget, båda temana."""
+    """Varje sida i startläget, båda temana. Sidan laddas en gång och byter tema (T394)."""
     kontext = mobil.ny_kontext(bredd)
     sida = kontext.new_page()
     fel = []
     for adress in sidor:
-        for tema in TEMAN:
-            resultat = _kontrollera(sida, f"{bas_url}{adress}", tema)
-            if resultat["rullar_i_sidled"] or resultat["utanfor"]:
-                fel.append(f"{adress} ({tema}): {', '.join(resultat['utanfor']) or 'rullar'}")
+        sida.goto(f"{bas_url}{adress}")
+        vanta_pa_typsnitten(sida)
+        fel += [f"{adress} ({tema}): {brist}" for tema in TEMAN for brist in _brister(sida, tema)]
     kontext.close()
     assert fel == [], f"{mobil.motor} i {bredd} px:\n" + "\n".join(fel)
 
@@ -233,11 +233,13 @@ def _har_annan_farg(bild: Image.Image, y: int, bakgrund: object) -> bool:
     return any(bild.getpixel((x, y)) != bakgrund for x in range(bild.width))
 
 
-def _kontrollera(sida: Page, url: str, tema: str) -> dict[str, Any]:
-    sida.goto(url)
-    sida.wait_for_load_state("networkidle")
+def _brister(sida: Page, tema: str) -> list[str]:
+    """Det som sticker ut på sidan som är öppen, i temat `tema`, eller en tom lista."""
     sida.evaluate("tema => document.documentElement.setAttribute('data-theme', tema)", tema)
-    return _mat(sida)
+    resultat = _mat(sida)
+    if resultat["rullar_i_sidled"] and not resultat["utanfor"]:
+        return ["rullar"]
+    return list(resultat["utanfor"])
 
 
 def _mat(sida: Page) -> dict[str, Any]:

@@ -18,6 +18,7 @@ from typing import Any
 
 import pytest
 from playwright.sync_api import Browser, Page, expect
+from typsnitt import vanta_pa_typsnitten
 
 pytestmark = pytest.mark.e2e
 
@@ -61,7 +62,7 @@ def test_wcag21aa_varje_sida(page: Page, bas_url: str, sidor: list[str], tema: s
     fel = []
     for adress in sidor:
         page.goto(f"{bas_url}{adress}")
-        page.wait_for_load_state("networkidle")
+        vanta_pa_typsnitten(page)
         fel += [f"{adress}: {brist}" for brist in brister(page, tema)]
     assert fel == [], f"Tema {tema}:\n" + "\n".join(fel)
 
