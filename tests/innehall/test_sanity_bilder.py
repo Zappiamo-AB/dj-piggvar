@@ -317,6 +317,29 @@ def test_us4_s5_svg_hos_en_dj_utan_namn_anges_med_djns_slug(
     assert felet == f"{djn}: {SVG_FELET}"
 
 
+TILLVAL_UTAN_ID = {
+    "beskrivning": (
+        {"beskrivning": {"sv": "Två toppar på stativ"}},
+        "Tillvalstexten som börjar 'Två toppar på stativ'",
+    ),
+    "utan_beskrivning": ({}, "En tillvalstext utan id och beskrivning"),
+}
+"""Fälten i Sanity för en tillvalstext utan `tillval_id`, och hur den anges i felet (T407)."""
+
+
+@pytest.mark.scenario("001", "us4_s5")
+@pytest.mark.parametrize(("falten", "texten"), TILLVAL_UTAN_ID.values(), ids=TILLVAL_UTAN_ID.keys())
+def test_us4_s5_svg_hos_en_tillvalstext_utan_id_anges_med_beskrivningen(
+    falten: dict[str, Any], texten: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    text = {"_id": "t-ny", "_type": "tillval_text", "_updatedAt": UPPDATERAD}
+    med_svg = {**text, "foto": _bildfalt(SVG), **falten}
+
+    felet = _felet_i_bygget(monkeypatch, tmp_path, _testinnehallet(med_svg))
+
+    assert felet == f"{texten}: {SVG_FELET}"
+
+
 @pytest.mark.scenario("001", "us4_s5")
 def test_us4_s5_svg_i_en_sektionsbild_stoppar_bygget(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path

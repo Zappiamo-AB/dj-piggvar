@@ -1,5 +1,5 @@
-"""Felen när ett fält i innehållet saknas eller är fel (T352, T379, T384, T404, T405, US4-5,
-FR-029).
+"""Felen när ett fält i innehållet saknas eller är fel (T352, T379, T384, T404, T405, T407,
+US4-5, FR-029).
 
 Felet börjar med dokumentets namn och har fältets svenska etikett, så att felmejlet går att
 förstå för en redigerare (contracts/innehallsmodell.md, *Vad bygget hämtar*). Testerna ändrar en
@@ -8,6 +8,7 @@ använder samma regler (`Dokumentkalla`).
 """
 
 import json
+import re
 import shutil
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -195,6 +196,49 @@ def test_ordningen_0_ar_giltig(typ: str, tmp_path: Path) -> None:
     (last,) = LASARNA[typ](las_ogonblicksbild(tmp_path))
 
     assert last.ordning == 0
+
+
+# --- En tillvalstext utan id (T407) ---------------------------------------------------------------
+
+KORT_BESKRIVNING = {"sv": "Två toppar på stativ"}
+LANG_BESKRIVNING = {
+    "sv": "Två toppar på stativ och en subbas, som räcker till en lokal för 80 gäster"
+}
+TILLVAL_UTAN_ID = "Tillvalstexten som börjar 'Två toppar på stativ': Tillvalets id saknas."
+TILLVAL_UTAN_ALLT = "En tillvalstext utan id och beskrivning: Tillvalets id saknas."
+TILLVAL = {
+    "id_saknas": ({"tillval_id": SAKNAS, "beskrivning": KORT_BESKRIVNING}, TILLVAL_UTAN_ID),
+    "id_none": ({"tillval_id": None, "beskrivning": KORT_BESKRIVNING}, TILLVAL_UTAN_ID),
+    "id_tomt": ({"tillval_id": BLANKSTEG, "beskrivning": KORT_BESKRIVNING}, TILLVAL_UTAN_ID),
+    "beskrivning_saknas": ({"tillval_id": SAKNAS, "beskrivning": SAKNAS}, TILLVAL_UTAN_ALLT),
+    "beskrivning_tom": (
+        {"tillval_id": SAKNAS, "beskrivning": {"sv": BLANKSTEG}},
+        TILLVAL_UTAN_ALLT,
+    ),
+}
+BORJAN = re.compile(r"Tillvalstexten som börjar '(.*)': Tillvalets id saknas\.")
+
+
+@pytest.mark.scenario("001", "us4_s5")
+@pytest.mark.parametrize(("falten", "felet"), TILLVAL.values(), ids=TILLVAL.keys())
+def test_us4_s5_en_tillvalstext_utan_id_anges_med_sin_beskrivning(
+    falten: Dokument, felet: str, tmp_path: Path
+) -> None:
+    andring = Andring("tillval_text", falten, felet)
+
+    assert _felet_i(tmp_path, andring.typ, andring.dokumentet()) == andring.felet
+
+
+@pytest.mark.scenario("001", "us4_s5")
+def test_us4_s5_en_lang_beskrivning_kortas_till_hogst_40_tecken(tmp_path: Path) -> None:
+    falten = {"tillval_id": SAKNAS, "beskrivning": LANG_BESKRIVNING}
+    dokument = Andring("tillval_text", falten, "").dokumentet()
+
+    traff = BORJAN.fullmatch(_felet_i(tmp_path, "tillval_text", dokument))
+
+    assert traff is not None
+    assert 20 < len(traff.group(1)) <= 40
+    assert LANG_BESKRIVNING["sv"].startswith(traff.group(1))
 
 
 # --- Sektionens bild (T384) ----------------------------------------------------------------------
