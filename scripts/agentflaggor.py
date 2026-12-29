@@ -7,6 +7,9 @@ källornas namn i den, så de räknas också. `ln` med bara en källa skriver l�
 kommandot står i. Med en flagga som tar ett värde (`-t`, `-S`, `--target-directory`, `--suffix`)
 går målet inte att peka ut, och då prövar hooken alla argument.
 
+`git checkout`, `git reset` och `git restore` kan hämta sökvägar från en annan version. Vilka det
+är läses ur argumenten (`fran_en_annan_version`, T408).
+
 Skriptet använder bara standardbiblioteket och körs med datorns egen `python3`.
 """
 
@@ -21,6 +24,13 @@ KORT_FLAGGA = re.compile(r"-[A-Za-z]+")
 # Målkatalogen direkt efter flaggan: `--target-directory=x`, `--target=x`, `-tx` och `-rtx`.
 MALKATALOG = re.compile(r"(?:--t[^=]*=|-[A-Za-z]*?t)(.+)", re.DOTALL)
 KOPIERAR = frozenset({"cp", "ln"})
+# Versionen för `git restore`: `--source=x`, `-sx` och `-Wsx`. Utan värde är den nästa ord.
+KALLVERSION = re.compile(r"--so[a-z]*(?:=(?P<lang>.*))?|-[A-Za-z]*?s(?P<kort>.*)", re.DOTALL)
+GIT_FLAGGOR_MED_VARDE = frozenset({"-C", "-c", "--git-dir", "--work-tree", "--namespace"})
+GIT_TVANG = frozenset({"--force", "--force-with-lease", "--force-if-includes", "--mirror"})
+GIT_TAR_BORT = frozenset({"--delete", "--prune"})
+GIT_HAMTAR = frozenset({"checkout", "restore", "reset"})
+SAMMA_VERSION = frozenset({"HEAD", "@"})
 PEKAR_PA_KATALOG = frozenset({".", ".."})
 KOPIERAR_KORTA_MED_VARDE = frozenset({"t", "S"})
 KOPIERAR_LANGA_MED_VARDE = ("--t", "--su")
@@ -94,3 +104,63 @@ def flytten(argument: list[str], kopierar_innehall: bool = False) -> Flytt | Non
     med_namn = [(kallan, _namnet_i_malet(kallan, kopierar_innehall)) for kallan in kallorna]
     namnen = [(kallan, os.path.join(*malet, namnet)) for kallan, namnet in med_namn if namnet]
     return Flytt(kallorna, malet, namnen)
+
+
+def git_argument(enkelt: list[str]) -> list[str]:
+    """Underkommandot och dess argument, utan gits egna flaggor före det (`-C`, `-c`)."""
+    rest = enkelt[1:]
+    while rest and rest[0].startswith("-"):
+        rest = rest[2:] if rest[0] in GIT_FLAGGOR_MED_VARDE else rest[1:]
+    return rest
+
+
+def tvingar_push(argument: list[str]) -> bool:
+    tvang = GIT_TVANG & langa_flaggor(argument) or "f" in korta_flaggor(argument)
+    return bool(tvang) or any(ett.startswith("+") for ett in argument)
+
+
+def push_tar_bort(argument: list[str]) -> bool:
+    tar_bort = GIT_TAR_BORT & langa_flaggor(argument) or "d" in korta_flaggor(argument)
+    return bool(tar_bort) or any(ett.startswith(":") for ett in argument)
+
+
+def _galler_hela_worktreen(flaggor: list[str]) -> bool:
+    """Sant när git inte får sökvägarna som argument: de står i en fil, eller väljs med `-p`."""
+    langa = any(ett.startswith(("--pathspec-fr", "--patc")) for ett in flaggor)
+    return langa or "p" in korta_flaggor(flaggor)
+
+
+def _kallversioner(argument: list[str]) -> list[str]:
+    """Versionerna som `git restore` hämtar från. Utan `--source` är det indexet eller HEAD."""
+    versioner = []
+    for plats, ett in enumerate(argument):
+        traff = KALLVERSION.fullmatch(ett)
+        if traff:
+            nasta = "".join(argument[plats + 1 : plats + 2])
+            versioner.append(traff["lang"] or traff["kort"] or nasta)
+    return versioner
+
+
+def _hamtade(fria: list[str], sokvagar: list[str]) -> tuple[list[str], list[str]]:
+    """Versionen och sökvägarna för `git checkout` och `reset`, som har versionen först. Utan
+    `--` kan det första ordet vara en sökväg, men finns det fler räknas det som en version."""
+    har_sokvagar = bool(sokvagar) or len(fria) > 1
+    return (fria[:1], [*fria[1:], *sokvagar]) if har_sokvagar else ([], [])
+
+
+def fran_en_annan_version(underkommando: str, argument: list[str]) -> list[str]:
+    """Sökvägarna som `git checkout`, `reset` eller `restore` hämtar från en annan version än
+    HEAD och indexet. `checkout -b` byter gren och hämtar inget."""
+    delning = argument.index("--") if "--" in argument else len(argument)
+    fore, sokvagar = argument[:delning], argument[delning + 1 :]
+    byter_gren = underkommando == "checkout" and bool({"b", "B"} & set(korta_flaggor(fore)))
+    if underkommando not in GIT_HAMTAR or byter_gren:
+        return []
+    # `-` är grenen som var utcheckad förut.
+    fria = [ett for ett in fore if ett == "-" or not ett.startswith("-")]
+    fria += ["."] if _galler_hela_worktreen(fore) else []
+    if underkommando == "restore":
+        versioner, sokvagar = _kallversioner(fore), [*fria, *sokvagar]
+    else:
+        versioner, sokvagar = _hamtade(fria, sokvagar)
+    return [] if set(versioner) <= SAMMA_VERSION else sokvagar

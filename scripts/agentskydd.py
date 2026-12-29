@@ -61,9 +61,21 @@ from pathlib import Path
 from typing import Any
 
 from agentbetrodda import skriver_betrodda
-from agentflaggor import KOPIERAR, flytten, korta_flaggor, langa_flaggor, malkataloger, utan_flaggor
+from agentflaggor import (
+    KOPIERAR,
+    flytten,
+    fran_en_annan_version,
+    git_argument,
+    korta_flaggor,
+    langa_flaggor,
+    malkataloger,
+    push_tar_bort,
+    tvingar_push,
+    utan_flaggor,
+)
 from agentkedja import (
     ALLA_SOKVAGAR,
+    SKAL,
     SKALETS_ORD,
     Kedjan,
     Session,
@@ -78,8 +90,10 @@ from agentkedja import (
     monstret_kan_traffa,
     omdirigeringar,
     ord_i,
+    program,
     relativt_projektet,
     som_i_skalet,
+    texter_till_skal,
     tolkningar_av_exec,
     utan_omdirigeringar,
     utan_variabler,
@@ -133,8 +147,6 @@ SOKVAGSFALT = ("file_path", "notebook_path")
 # Det skyddade och katalogerna ovanför det (scripts/agentskyddat.py).
 SKYDDAT, HAR_SKYDDAT = skyddade_monster(SKYDDADE_FILER, SKYDDADE_KATALOGER)
 
-SKAL = frozenset({"bash", "sh", "zsh", "dash"})
-C_FLAGGA = re.compile(r"-\w*c\w*")
 # Ord som står framför ett annat program utan att ändra vad det gör.
 KOR_ETT_ANNAT_PROGRAM = frozenset(
     {"env", "sudo", "command", "exec", "builtin", "nohup", "time", "timeout", "nice", "xargs"}
@@ -143,9 +155,6 @@ KOR_ETT_ANNAT_PROGRAM = frozenset(
 FORLED = KOR_ETT_ANNAT_PROGRAM | SKALETS_ORD
 PA_PLATS = re.compile(r"--in-place.*|-\w*i\S*")
 
-GIT_FLAGGOR_MED_VARDE = frozenset({"-C", "-c", "--git-dir", "--work-tree", "--namespace"})
-GIT_TVANG = frozenset({"--force", "--force-with-lease", "--force-if-includes", "--mirror"})
-GIT_TAR_BORT = frozenset({"--delete", "--prune"})
 GIT_SKRIVER_FILER = frozenset({"checkout", "restore", "apply", "rm", "mv"})
 GIT_LAMNAR_OVER = frozenset({"add", "commit", "push", "status"})
 GH_SKYDDAT = ("graphql", "rulesets", "secrets", "/merge")
@@ -170,6 +179,10 @@ FRAGA_AGAREN = "är skyddad i en autonom session. Stanna och fråga ägaren"
 HAR_SKYDDAT_UNDER_SIG = (
     "är en katalog med skyddade filer under sig. Ta enskilda filer i stället, eller stanna och "
     "fråga ägaren"
+)
+FRAN_EN_ANNAN_VERSION = (
+    "är en katalog med skyddade filer under sig och får inte hämtas från en annan version än "
+    "HEAD. Ta enskilda filer i stället, eller stanna och fråga ägaren"
 )
 TIDEN_AR_SLUT = (
     "Tiden är slut (30 minuter). Lämna över: git add, git commit, git push origin HEAD "
@@ -281,11 +294,6 @@ def skal_for_hela(
 # --- Tolka kommandot ------------------------------------------------------------------------
 
 
-def program(enkelt: list[str]) -> str:
-    """Programmets namn utan katalog, så att `/usr/bin/git` räknas som `git`."""
-    return os.path.basename(enkelt[0]) if enkelt else ""
-
-
 def fran_forsta_bevakade(enkelt: list[str]) -> list[str]:
     """Kommandot från det första program som har en regel. Tomt om inget har det."""
     platser = [plats for plats, ett in enumerate(enkelt) if os.path.basename(ett) in BEVAKADE]
@@ -296,18 +304,6 @@ def karnan(enkelt: list[str]) -> list[str]:
     """Kommandot utan variabler och förled, till exempel `git clean` i `sudo -n git clean`."""
     utan = utan_variabler(enkelt)
     return fran_forsta_bevakade(utan[1:]) if program(utan) in FORLED else utan
-
-
-def efter_c_flaggan(enkelt: list[str]) -> list[str]:
-    """Texten som ett skal kör med `-c`, också när flaggan står i en klunga som `-lc`."""
-    platser = [plats for plats, ett in enumerate(enkelt) if C_FLAGGA.fullmatch(ett)]
-    return enkelt[platser[0] + 1 : platser[0] + 2] if platser else []
-
-
-def texter_till_skal(enkelt: list[str]) -> list[str]:
-    """Texten efter `-c` för varje skal i kommandot, också bakom `find -exec` och `xargs`."""
-    platser = [plats for plats, ett in enumerate(enkelt) if os.path.basename(ett) in SKAL]
-    return [text for plats in platser for text in efter_c_flaggan(enkelt[plats:])]
 
 
 def texter_i_andra_skal(enkelt: list[str]) -> list[str]:
@@ -379,14 +375,6 @@ def skal_for_flytten(argument: list[str], session: Session) -> str | None:
 # --- Regler för git -------------------------------------------------------------------------
 
 
-def git_argument(enkelt: list[str]) -> list[str]:
-    """Underkommandot och dess argument, utan gits egna flaggor före det (`-C`, `-c`)."""
-    rest = enkelt[1:]
-    while rest and rest[0].startswith("-"):
-        rest = rest[2:] if rest[0] in GIT_FLAGGOR_MED_VARDE else rest[1:]
-    return rest
-
-
 def git_reset(argument: list[str]) -> str | None:
     if "--hard" in argument:
         return "git reset --hard förstör ändringar som inte är incheckade"
@@ -395,16 +383,6 @@ def git_reset(argument: list[str]) -> str | None:
 
 def git_clean(_argument: list[str]) -> str | None:
     return "git clean tar bort filer som inte går att få tillbaka"
-
-
-def tvingar_push(argument: list[str]) -> bool:
-    tvang = GIT_TVANG & langa_flaggor(argument) or "f" in korta_flaggor(argument)
-    return bool(tvang) or any(ett.startswith("+") for ett in argument)
-
-
-def push_tar_bort(argument: list[str]) -> bool:
-    tar_bort = GIT_TAR_BORT & langa_flaggor(argument) or "d" in korta_flaggor(argument)
-    return bool(tar_bort) or any(ett.startswith(":") for ett in argument)
 
 
 def git_push(argument: list[str]) -> str | None:
@@ -441,6 +419,17 @@ GIT_REGLER: dict[str, Callable[[list[str]], str | None]] = {
 }
 
 
+def skal_for_hamtade(sokvagar: list[str], session: Session) -> str | None:
+    """Skälet att neka git att hämta sökvägarna från en annan version än HEAD."""
+    gits = [f"{sokvag} {GITS_SKRIVNING}" for sokvag in sokvagar if har_gits_skrivning(sokvag)]
+    over = [
+        f"{sokvag} {FRAN_EN_ANNAN_VERSION}"
+        for sokvag in sokvagar
+        if ar_overkatalog(sokvag, session)
+    ]
+    return forsta_skalet([*gits, skal_for_skyddade(sokvagar, session), *over])
+
+
 def git_skyddade(argument: list[str], session: Session) -> str | None:
     """`git checkout`, `restore`, `apply`, `rm` och `mv` får inte peka på en skyddad fil. `rm`
     och `mv` får inte heller ta bort eller flytta en överkatalog."""
@@ -471,8 +460,15 @@ def regel_git(enkelt: list[str], session: Session) -> str | None:
     argument = git_argument(enkelt)
     underkommando = argument[0] if argument else ""
     forstorande = GIT_REGLER.get(underkommando)
-    skyddade = git_skyddade(argument, i_gits_katalog(enkelt, session))
-    return forsta_skalet([forstorande(argument[1:]) if forstorande else None, skyddade])
+    i_git = i_gits_katalog(enkelt, session)
+    hamtade = fran_en_annan_version(underkommando, argument[1:])
+    return forsta_skalet(
+        [
+            forstorande(argument[1:]) if forstorande else None,
+            git_skyddade(argument, i_git),
+            skal_for_hamtade(hamtade, i_git),
+        ]
+    )
 
 
 # --- Regler för andra program ---------------------------------------------------------------

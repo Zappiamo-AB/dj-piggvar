@@ -37,6 +37,8 @@ FORE_CD_SOM_FLYTTAR = frozenset({"", ";", "&", OCH})
 VARIABEL = re.compile(r"\w+=.*", re.DOTALL)
 SKALETS_ORD = frozenset({"{", "!", "if", "then", "else", "elif", "do", "while", "until"})
 FORE_EN_GRUPP = SKALETS_ORD | {"time"}
+SKAL = frozenset({"bash", "sh", "zsh", "dash"})
+C_FLAGGA = re.compile(r"-\w*c\w*")
 
 # Grupp 3 är resten av raden efter `<<EOF`, till exempel en omdirigering. Den behålls.
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n(?:.*?\n)?\s*\2\b", re.DOTALL)
@@ -224,6 +226,11 @@ def expanderade(enkelt: list[str]) -> list[str]:
     return [nytt for ett in enkelt for nytt in utan_klamrar(ett)]
 
 
+def program(enkelt: list[str]) -> str:
+    """Programmets namn utan katalog, så att `/usr/bin/git` räknas som `git`."""
+    return os.path.basename(enkelt[0]) if enkelt else ""
+
+
 def utan_variabler(enkelt: list[str]) -> list[str]:
     """Kommandot utan variabler framför, som i `GIT_PAGER=cat git log`."""
     plats = 0
@@ -304,6 +311,18 @@ def ord_i(kommando: str) -> list[str] | None:
         return list(tolk)
     except ValueError:
         return None
+
+
+def efter_c_flaggan(enkelt: list[str]) -> list[str]:
+    """Texten som ett skal kör med `-c`, också när flaggan står i en klunga som `-lc`."""
+    platser = [plats for plats, ett in enumerate(enkelt) if C_FLAGGA.fullmatch(ett)]
+    return enkelt[platser[0] + 1 : platser[0] + 2] if platser else []
+
+
+def texter_till_skal(enkelt: list[str]) -> list[str]:
+    """Texten efter `-c` för varje skal i kommandot, också bakom `find -exec` och `xargs`."""
+    platser = [plats for plats, ett in enumerate(enkelt) if os.path.basename(ett) in SKAL]
+    return [text for plats in platser for text in efter_c_flaggan(enkelt[plats:])]
 
 
 def _kan_folja_avslutningen(resten: list[str]) -> bool:
