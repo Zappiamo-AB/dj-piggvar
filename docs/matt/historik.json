@@ -910,5 +910,21 @@
       "par": 12,
       "dubbletter": 0
     }
+  },
+  {
+    "commit": "5bea4fd8d97911f3b8af8feda3482b96104eb1c1",
+    "datum": "2026-12-29",
+    "pr": 233,
+    "matt": {
+      "tackning": 94.9,
+      "tackning_typescript": 91.4,
+      "scenarier_med_test": 109,
+      "luckor": 4,
+      "avvikelser": 0,
+      "cykler": 0,
+      "beroenden": 11,
+      "par": 12,
+      "dubbletter": 0
+    }
   }
 ]
