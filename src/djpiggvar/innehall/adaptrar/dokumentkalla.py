@@ -285,6 +285,17 @@ def _sociala_lankar(lankar: list[dict[str, str]], dokument: str) -> tuple[Social
         raise FelIInnehall(f"{dokument}: {fel}") from fel
 
 
+def _unika_namn(djar: list[DjProfil]) -> None:
+    """Två DJ:ar med samma namn skulle få samma sidtitel. `DJ Ture` och `dj ture` är samma namn
+    (T412)."""
+    sedda: set[str] = set()
+    for dj in djar:
+        namn = dj.namn.lower()
+        if namn in sedda:
+            raise FelIInnehall(f"DJ:n '{dj.namn}': Namnet finns redan hos en annan DJ.")
+        sedda.add(namn)
+
+
 def _unika_slugar(djar: list[DjProfil]) -> None:
     """Två DJ:ar med samma slug skulle få samma adress (research R21)."""
     sedda: set[str] = set()
@@ -343,6 +354,7 @@ class Dokumentkalla(abc.ABC):
 
     def djar(self) -> tuple[DjProfil, ...]:
         djar = [_dj(data) for data in self._dokumenten("dj")]
+        _unika_namn(djar)
         _unika_slugar(djar)
         return tuple(sorted(djar, key=lambda dj: dj.ordning))
 

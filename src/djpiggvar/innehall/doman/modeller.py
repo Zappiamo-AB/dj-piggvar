@@ -12,6 +12,8 @@ SLUG = re.compile(r"[a-z0-9-]+")
 """En slug har bara `a-z`, `0-9` och `-` (contracts/innehallsmodell.md, `dj`)."""
 FORSTA_ARET = 1970
 """Det tidigaste årtalet för `spelar_sedan` (contracts/innehallsmodell.md, `dj`)."""
+DJNAMNETS_LANGD = 47
+"""DJ-sidans titel är `<namn> | DJ Piggvar` och får ha högst 60 tecken (contracts/sajt.md, T412)."""
 
 PLATSHALLARE = re.compile(r"\{[a-z_]+:[^{}]*\}")
 """Formen `{<sort>:<namn>}` för en platshållare (contracts/innehallsmodell.md). Vilka sorter
@@ -324,7 +326,7 @@ class DjProfil:
 
     def __post_init__(self) -> None:
         dokument = f"DJ:n '{self.namn}'"
-        _prova_langden(dokument, _Grans("Namn", 1, 60), Text(self.namn))
+        _prova_langden(dokument, _Grans("Namn", 1, DJNAMNETS_LANGD), Text(self.namn))
         if not SLUG.fullmatch(self.slug):
             raise FelIInnehall(f"{dokument}: Slug får bara ha a–z, 0–9 och -, är '{self.slug}'.")
         _prova_langden(dokument, _Grans("Kort presentation", 1, 155), self.kort_presentation)
