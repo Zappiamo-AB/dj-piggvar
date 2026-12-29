@@ -572,8 +572,11 @@ Kontaktsidan visar den.
 - [ ] Produktionsprojektet `djpiggvar` (T104).
 
 Testinnehållet laddas upp med `SANITY_PROJEKT_ID=7r3tatui SANITY_TEST_TOKEN=... uv run python
-scripts/ladda_testinnehall.py`. Skriptet laddar också upp bilderna, den bredaste JPEG-varianten
-i `static/bilder` (T383). Gamla testdokument tas bort med
+scripts/ladda_testinnehall.py`. Skriptet läser först testprojektet och skriver bara dokument som
+saknas eller har ändrats, och skriver ut antalet skrivna och oförändrade (T403, research R19).
+Varje skrivet dokument startar en körning av `publicera.yml`, så en uppladdning utan ändringar
+startar ingen. Skriptet laddar också upp bilderna, den bredaste JPEG-varianten i
+`static/bilder` (T383). Gamla testdokument tas bort med
 `uv run python tests/sanity/klient.py stada`.
 
 Bygget från Sanity (`--innehall sanity`) sparar innehållet det hämtade i `build/innehall/`, som
