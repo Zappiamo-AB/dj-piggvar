@@ -620,17 +620,17 @@ bort i Sanity finns alltså kvar i kopiorna så länge.**
       gh variable set SANITY_PROJEKT_ID --env sakerhetskopia --body f43iy1ga
       ```
 
-- [ ] Token med läsrätt (ägaren). Den behövs före merge, annars larmar den första nattkörningen.
+- [x] Token med läsrätt (ägaren, 2026-12-29). Den behövs före merge, annars larmar den första nattkörningen.
       Skapa den på sanity.io/manage → `djpiggvar` → API → Tokens → *Add API token*, med namnet
       `github-sakerhetskopia`, giltig i ett år, rollen *Viewer* och valet *All documents, including
       drafts*, så att kopian får med utkasten. Spara den i 1Password och lägg in den med
       `gh secret set SANITY_LAS_TOKEN --env sakerhetskopia`, som frågar efter värdet. Den går ut
       2027-12-29. Förnya den före dess, annars fallerar kopieringen.
-- [ ] Efter driftsättningen av `DjPiggvarDrift`: lägg in stackens utdata som variabler i miljön,
+- [x] Efter driftsättningen av `DjPiggvarDrift` (2026-12-29): lägg in stackens utdata som variabler i miljön,
       `SAKERHETSKOPIA_ROLL_ARN` (utdata `SakerhetskopiaRollArn`) och `SAKERHETSKOPIA_BUCKET` (utdata
       `SakerhetskopiaBucketNamn`), med `gh variable set <namn> --env sakerhetskopia`.
-- [ ] Starta *Säkerhetskopia* för hand och kontrollera att filen finns i bucketen.
-- [ ] Prova återställningen i testprojektet, enligt *Prova återställningen* nedan.
+- [x] Starta *Säkerhetskopia* för hand och kontrollera att filen finns i bucketen (2026-12-29).
+- [x] Prova återställningen i testprojektet, enligt *Prova återställningen* nedan (2026-12-29).
 - [ ] Efter T118, när produktionen har innehåll: kontrollera att en ny kopia har dokumenten och
       bilderna, innan redigerarna bjuds in.
 
@@ -728,3 +728,5 @@ Importen startar webhooken, så varje dokument kan starta en körning av `public
 | 2026-12-27 | Webhooken *Publicera testmiljön* i `djpiggvar-test` | Jonas | T154, T159. Finkornig token `sanity-webhook-test` med bara *Actions: Read and write*, i 1Password. Svaret 204 prövas efter merge av #216 |
 | 2026-12-28 | Webhooken prövad och rättad | Jonas | T159, T383. Svaret var 401 tills `Bearer ` lades till före tokenen i headern. Därefter startade en publicering i Studio (lokalt) körningen 52262538210 |
 | 2026-12-29 | GitHub-miljön `sakerhetskopia` | Claude | T117, ägarens ja. Bara `main`, variabeln `SANITY_PROJEKT_ID` och etiketten `sakerhetskopia`. Token och utdata från `DjPiggvarDrift` återstår |
+| 2026-12-29 | Första säkerhetskopian | Claude | T117. Körningen 52611988565 lade `production/2026-12-29-52611988565-1.tar.gz` i bucketen. Arkivet är helt men har inga dokument, eftersom produktionen är tom till T118 |
+| 2026-12-29 | Återställningen prövad i `djpiggvar-test` | Claude, Jonas | T117, ägarens ja. DJ Stig, fotot och ett utkast togs bort och en ingress ändrades. Efter importen med `--replace` var alla 43 dokument och båda bilderna lika med exporten, utom `_rev` och `_updatedAt`. Provets utkast och filer är borttagna |
