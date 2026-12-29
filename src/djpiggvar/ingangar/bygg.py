@@ -7,17 +7,19 @@ Företagsuppgifterna kan pekas om med miljövariabeln DJPIGGVAR_FORETAG (använd
 testdata tills config/foretag.toml är ifylld).
 
 Med `--innehall sanity` sparas innehållet som bygget hämtade i ögonblicksbildens format i
-build/innehall/, och sajten byggs från det, så att sajttesterna i publicera.yml jämför med samma
-innehåll (T383 (a)). Bilderna hämtas från Sanitys bild-API till dist/bilder/, med bildcachen
-build/bildcachen/ som actions/cache sparar mellan körningarna (T111, research R20).
+build/innehall/, och sajten byggs från det, så att sajttesterna i publicera.yml och deploy.yml
+jämför med samma innehåll (T383 (a)). Bilderna hämtas från Sanitys bild-API till
+dist/bilder/, med bildcachen build/bildcachen/ som actions/cache sparar mellan körningarna (T111,
+research R20).
 
 Svaren från Sanity sparas som de kom i build/sanity-svaret.json. Driftsättningen lägger filen i
 innehållsreserven när sajten är synkad, och `--innehall reserv --reserv <fil>` bygger från en
 sådan fil utan att fråga Sanity om dokumenten (T409, research R61 punkt 4).
 
 Vid ett fel i innehållet skrivs meddelandet, med dokumentets namn och fältets etikett, till
-build/innehallsfel.txt i arbetskatalogen, och kommandot avslutas med felkod. Publiceringen
-skickar meddelandet i felmejlet med scripts/publiceringsfel.py (T115, US4-5, FR-029).
+build/innehallsfel.txt i arbetskatalogen, och kommandot avslutas med felkod. Publiceringen och
+driftsättningen skickar meddelandet i felmejlet med scripts/publiceringsfel.py (T115, T409, US4-5,
+FR-029).
 
 När bygget har lyckats säger kommandot vilken innehållskälla det använde, och skriver källan till
 build/innehallskalla.txt, som den lokala servern läser när den startar (T380).
@@ -56,14 +58,14 @@ from djpiggvar.webbplats.tillampning.bygg import Kallor, bygg_sajt
 PRISREGLERNA = Path("config") / "prisregler.toml"
 INDEXNOW = Path("config") / "indexnow.toml"
 INNEHALLSFELET = Path("build") / "innehallsfel.txt"
-"""Relativt arbetskatalogen, som i publicera.yml är repots rot."""
+"""Relativt arbetskatalogen, som i publicera.yml och deploy.yml är repots rot."""
 BYGGETS_INNEHALL = Path("build") / "innehall"
 """Innehållet som bygget från Sanity hämtade, i ögonblicksbildens format (T383 (a))."""
 SANITYS_SVAR = Path("build") / "sanity-svaret.json"
 """Svaren från Sanity som de kom, som blir innehållsreserven (T409)."""
 BILDCACHEN = Path("build") / "bildcachen"
-"""Bilderna från Sanity, relativt arbetskatalogen. actions/cache i publicera.yml sparar
-katalogen mellan körningarna (research R20 *Ändring 2026-12-28*)."""
+"""Bilderna från Sanity, relativt arbetskatalogen. actions/cache i publicera.yml och
+deploy.yml sparar katalogen mellan körningarna (research R20 *Ändring 2026-12-28*)."""
 GILTIG_INDEXNOW_NYCKEL = re.compile(r"[A-Za-z0-9-]{8,128}")
 """Nyckelns form enligt IndexNow. Nyckeln blir också ett filnamn i dist/."""
 

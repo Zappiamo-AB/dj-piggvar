@@ -9,7 +9,9 @@
 # Innehållet (T382, T409, research R61): teststeget byggs från testprojektet i Sanity
 # (SANITY_PROJEKT_ID_TEST) och produktionen från produktionsprojektet
 # (SANITY_PROJEKT_ID_PRODUKTION). Så länge variabeln saknas byggs steget från ögonblicksbilden.
-# scripts/bygg_med_reserv.sh lämnar källan som användes:
+# Det senaste innehållet fungerar när bygget, sajttesterna och Lighthouse går igenom, som i
+# publicera.yml. Reserven prövas bara med bygget och sajttesterna, så att prestanda aldrig stoppar
+# en brådskande rättelse. scripts/bygg_med_reserv.sh lämnar källan som användes:
 #
 #   sanity  det senaste innehållet. Svaren från Sanity sparas som ny reserv efter synken.
 #   reserv  det senast fungerande innehållet, när det senaste inte fungerar. Ett felmejl skickas.
@@ -127,7 +129,7 @@ jobs:
           KALLAN: ${{ steps.bygget.outputs.kallan }}
         run: >-
           uv run python scripts/publiceringsfel.py
-          --steg "Bygget och sajttesterna med det senaste innehållet" --reserv "$KALLAN"
+          --steg "Bygget, sajttesterna och Lighthouse med det senaste innehållet" --reserv "$KALLAN"
           || echo "::warning::Felmejlet om reserven gick inte att skicka."
       - name: Röktester mot teststeget
         run: |
@@ -222,7 +224,7 @@ jobs:
           KALLAN: ${{ steps.bygget.outputs.kallan }}
         run: >-
           uv run python scripts/publiceringsfel.py
-          --steg "Bygget och sajttesterna med det senaste innehållet" --reserv "$KALLAN"
+          --steg "Bygget, sajttesterna och Lighthouse med det senaste innehållet" --reserv "$KALLAN"
           || echo "::warning::Felmejlet om reserven gick inte att skicka."
       # Ett fel från IndexNow blir en varning och stoppar inte driftsättningen.
       - name: Ge sökmotorerna besked med IndexNow
