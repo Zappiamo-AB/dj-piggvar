@@ -1,11 +1,14 @@
 """Prismodellen och sidfotens områden (FR-022, FR-046, spec revision 3, issue #43)."""
 
 import json
+import os
 import re
 import shutil
 from pathlib import Path
 
 import pytest
+from platshallarna import ifylld
+from sajtkatalog import las_innehallet, som_text
 
 from djpiggvar.ingangar.bygg import Skripten, kor_bygget
 
@@ -13,6 +16,13 @@ ROT = Path(__file__).resolve().parents[2]
 INNEHALL = ROT / "tests" / "data" / "innehall"
 
 PRIS_OCH_BOKA = "pris-och-boka/index.html"
+TILLVALEN = {
+    text["tillval_id"]: text
+    for text in las_innehallet(os.environ, "tillval_text")
+    if text["tillval_id"] != "grundpaket"
+}
+"""Tillvalens texter i innehållet som sajten byggdes med (T411). Grundpaketet är inget tillval."""
+UTAN_FOTO = [id_ for id_, text in TILLVALEN.items() if not text.get("foto")]
 
 
 def _del(html: str, monster: str) -> str:
@@ -79,13 +89,20 @@ def _tillvalsruta(html: str, tillval_id: str) -> str:
     )
 
 
+def _beskrivningen(ruta: str) -> str:
+    """Den första noten i tillvalets ruta. En andra not säger vad tillvalet kräver."""
+    return som_text(_del(ruta, r'<span class="dp-option__note">.*?</span>'))
+
+
 @pytest.mark.scenario("001", "us1_s12")
 def test_us1_s12_varje_tillval_visar_sin_beskrivning_fr050(html_sidor: dict[str, str]) -> None:
     html = html_sidor[PRIS_OCH_BOKA]
-    assert '<span class="dp-option__note">Baslåda.</span>' in _tillvalsruta(html, "baslada")
-    assert "Toppar, högtalarna som ger ljudet i lokalen." in _tillvalsruta(html, "toppar")
-    assert "Rökmaskin. Den hyrs in och bekräftas" in _tillvalsruta(html, "rokmaskin")
-    assert "Trådlös mikrofon och mygga (ett paket)." in _tillvalsruta(html, "mikrofon")
+    beskrivningar = {id_: som_text(ifylld(t["beskrivning"]["sv"])) for id_, t in TILLVALEN.items()}
+
+    visade = {id_: _beskrivningen(_tillvalsruta(html, id_)) for id_ in TILLVALEN}
+
+    assert beskrivningar != {}
+    assert visade == beskrivningar
 
 
 @pytest.mark.scenario("001", "us1_s12")
@@ -111,7 +128,10 @@ def test_us1_s12_tillvalet_med_foto_visar_fotot_med_alternativtext(tmp_path: Pat
 
 
 @pytest.mark.scenario("001", "us1_s12")
-def test_us1_s12_tillvalet_utan_foto_visar_bara_texten(html_sidor: dict[str, str]) -> None:
-    ruta = _tillvalsruta(html_sidor[PRIS_OCH_BOKA], "rokmaskin")
+@pytest.mark.parametrize("tillval_id", UTAN_FOTO)
+def test_us1_s12_tillvalet_utan_foto_visar_bara_texten(
+    tillval_id: str, html_sidor: dict[str, str]
+) -> None:
+    ruta = _tillvalsruta(html_sidor[PRIS_OCH_BOKA], tillval_id)
     assert "<picture" not in ruta
     assert "<img" not in ruta

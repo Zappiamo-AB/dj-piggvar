@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from sajtkatalog import las_foretaget
+from sajtkatalog import djarnas_adresser, las_foretaget
 
 from djpiggvar.gemensamt.adaptrar.mallar import datum
 
@@ -50,9 +50,9 @@ PRIS_OCH_BOKA = "/pris-och-boka/"
 KONTAKT = "/kontakt/"
 UTRUSTNING = "/utrustning/"
 """Sidan Utrustning (spec revision 16, research R55)."""
-DJ_SIDAN = "/dj/stig/"
-"""DJ-sidan för DJ:n i ögonblicksbilden (US4-4, FR-021: varje sida, även sidor som skapas i
-redigeringsverktyget, har relevant strukturerad data)."""
+DJ_SIDORNA = djarnas_adresser(os.environ)
+"""DJ-sidan för varje DJ i innehållet som sajten byggdes med (US4-4, T411, FR-021: varje sida,
+även sidor som skapas i redigeringsverktyget, har relevant strukturerad data)."""
 UTOM_START = [
     PRIS_OCH_BOKA,
     *EVENTTYPSIDOR.values(),
@@ -63,10 +63,10 @@ UTOM_START = [
     "/vanliga-fragor/",
     KONTAKT,
     "/integritet/",
-    DJ_SIDAN,
+    *DJ_SIDORNA,
 ]
 ALLA_ADRESSER = [START, *UTOM_START]
-"""Sidorna i contracts/sajt.md (research R54 punkt 1), med DJ-sidan för DJ:n i ögonblicksbilden."""
+"""Sidorna i contracts/sajt.md (research R54 punkt 1), med DJ-sidorna i innehållet."""
 
 KRAVDA_EGENSKAPER = {
     "EntertainmentBusiness": (

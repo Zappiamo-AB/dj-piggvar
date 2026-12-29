@@ -9,7 +9,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from sajtkatalog import las_innehallet
+from platshallarna import ifylld
+from sajtkatalog import las_innehallet, som_text
 
 ROT = Path(__file__).resolve().parents[2]
 SIDFOTENS_MALL = ROT / "templates" / "delar" / "sidfot.html.j2"
@@ -25,7 +26,7 @@ contracts/sajt.md (FR-046, research R54 punkt 10)."""
 
 def _omradets_rubrik(omrade: str) -> str:
     rubriker = {d["id"]: d["rubrik"]["sv"] for d in las_innehallet(os.environ, "omrade")}
-    return str(rubriker[omrade])
+    return som_text(ifylld(rubriker[omrade]))
 
 
 def _sprakfilens_texter(tabell: dict[str, Any]) -> set[str]:
@@ -44,7 +45,7 @@ def _sidfot(sida: str) -> str:
 def _lanktexter(sida: str, adress: str) -> list[str]:
     """Texten i varje länk på sidan som går till adressen, utan taggar och extra mellanslag."""
     lankar = re.findall(rf'<a href="{re.escape(adress)}"[^>]*>(.*?)</a>', sida, re.DOTALL)
-    return [" ".join(re.sub(r"<[^>]+>", " ", lank).split()) for lank in lankar]
+    return [som_text(lank) for lank in lankar]
 
 
 @pytest.mark.parametrize("omrade", OMRADEN)
