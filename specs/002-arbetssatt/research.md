@@ -30,3 +30,4 @@ Historiken före flytten finns i `git log -- specs/001-webbplats-pris-bokning/re
 - [R56. Tröskeln för en ändrad sida i antal pixlar (beslut 2026-12-23)](./research/R56-troskel-i-pixlar.md)
 - [R58. CodeScenes grindar som kod (beslut 2026-12-25)](./research/R58-codescene-grindar-som-kod.md)
 - [R59. CodeScene Community Edition efter Pro-trialen (beslut 2026-12-28)](./research/R59-codescene-community-edition.md)
+- [R60. Genomgång av testerna (beslut 2026-12-29)](./research/R60-genomgang-av-testerna.md)

@@ -37,9 +37,9 @@ hotspots, och inga mål för teknisk skuld. Repot har ingen CODEOWNERS.
    | `refactoring_goals`, `supervise_goals` | av | Projektet har inga mål i CodeScene |
    | `codeowners_for_critical_code` | av | Repot har ingen CODEOWNERS |
 
-2. **Ett test prövar filen** (`tests/unit/test_codescene_grindar.py`): att den finns, att den
-   går att tolka som JSON, att regelverket gäller alla sökvägar och att varje grind har läget i
-   tabellen. En ändring av en grind kräver då en ändring av testet och av tabellen.
+2. **Ett test prövar filen** (`tests/unit/test_codescene_grindar.py`): att den går att
+   tolka som JSON, att det sista regelverket gäller alla sökvägar och att varje regelverk har
+   exakt grindarna och lägena i tabellen. En ändring av en grind kräver då en ändring av testet och av tabellen.
 3. **Ordningen**: filen mergas till `main` först. Sedan byter ägaren projektet till egna grindar
    i CodeScenes webbgränssnitt (det finns inget API för det). CodeScene läser filen från grenen
    som granskas, så en PR som skapades före mergen får grindarna först när den ombaseras på
