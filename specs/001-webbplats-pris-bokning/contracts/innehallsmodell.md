@@ -248,6 +248,12 @@ ordningen saknas. Ordningen 0 är giltig:
 - `Frågan 'Vad ingår i priset?': Ordning saknas.`
 - `En fråga utan text och ordning: Ordning saknas.`
 
+En tillvalstext utan id anges med början av sin beskrivning, högst 40 tecken, som Studio visar under
+namnet (T407). Ett id med bara blanksteg saknas också:
+
+- `Tillvalstexten som börjar 'Två toppar på stativ': Tillvalets id saknas.`
+- `En tillvalstext utan id och beskrivning: Tillvalets id saknas.`
+
 ## Det som aldrig finns i CMS:et
 
 Prisregler, zoner och moms (FR-032), företagsuppgifter (FR-044), bokningsförfrågningar och andra uppgifter om besökare
