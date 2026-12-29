@@ -215,7 +215,7 @@ eftersom resten bara körs när `cd` lyckades (T297). `cd src && echo x > pyproj
 skriver alltså `src/pyproject.toml` och tillåts. Katalogen efter `cd` räknas både som bash
 gör, där `l/..` tas bort som text, och genom länkarna, och sökvägen prövas från båda. Efter `;`, `||`, `|` eller en parentes kan
 resten stå i katalogen före `cd`, och då prövas sökvägen därifrån också. `cd -`, `popd` och
-`cd` till en variabel nekas, eftersom hooken inte kan följa dem. `cp` och `ln` nekas bara när
+`cd` till en variabel eller ett jokertecken nekas, eftersom hooken inte kan följa dem. `cp` och `ln` nekas bara när
 målet är skyddat, eller när källans namn i en målkatalog är skyddat eller har något skyddat
 under sig. För `mv` prövas också källan. En katalog ovanför det skyddade får vara målet, så
 `mv src/a.py scripts/` går. En skyddad fil får vara källan för `cp` och `ln`. Med en flagga som

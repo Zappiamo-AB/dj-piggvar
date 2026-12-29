@@ -136,8 +136,23 @@ def test_tidsgransen_avbryter_det_som_tar_for_lang_tid() -> None:
     assert time.monotonic() - borjade < 5
 
 
+def _tidigare_hanterare(_signal: int, _ram: object) -> None:
+    """Står för den som pytest-timeout har satt."""
+
+
 @pytest.mark.usefixtures("aterstalld_klocka")
-def test_tidsgransen_stanger_av_klockan_nar_det_ar_klart() -> None:
+def test_tidsgransen_aterstaller_den_tidigare_hanteraren_och_klockan() -> None:
+    signal.signal(signal.SIGALRM, _tidigare_hanterare)
+    signal.setitimer(signal.ITIMER_REAL, 1000)
+    with agentsession.tidsgrans(60):
+        assert signal.getitimer(signal.ITIMER_REAL)[0] <= 60
+    assert signal.getsignal(signal.SIGALRM) is _tidigare_hanterare
+    assert 900 < signal.getitimer(signal.ITIMER_REAL)[0] <= 1000
+
+
+@pytest.mark.usefixtures("aterstalld_klocka")
+def test_tidsgransen_stanger_av_sin_klocka_nar_ingen_gick_fore() -> None:
+    signal.setitimer(signal.ITIMER_REAL, 0)
     with agentsession.tidsgrans(60):
         assert signal.getitimer(signal.ITIMER_REAL)[0] > 0
     assert signal.getitimer(signal.ITIMER_REAL)[0] == 0

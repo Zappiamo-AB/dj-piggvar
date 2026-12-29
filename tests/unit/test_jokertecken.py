@@ -131,6 +131,14 @@ def test_tva_punkter_efter_ett_led_med_jokertecken_nekas(kommando: str, projekt:
     _nekas_med_fraga(kommando, projekt)
 
 
+@pytest.mark.parametrize(
+    "kommando",
+    ["cd src/**", "cd src/* && rm a.md", "cd src/** && rm ../a.md", "pushd src/a*"],
+)
+def test_cd_till_ett_mal_med_jokertecken_nekas(kommando: str, projekt: Path) -> None:
+    _nekas_med_fraga(kommando, projekt)
+
+
 # --- Kommandona som skriver ------------------------------------------------------------------
 
 
@@ -242,6 +250,8 @@ def test_innehallet_i_en_katalog_kopieras_inte_till_en_overkatalog(
         "rm src/a*/..b.md",
         "ls src/*/..",
         "cd src && rm ../dist/*",
+        "cd src && rm *.pyc",
+        "cd src/a && ls ../*",
         "rm -r docs/{nytt,gammalt}",
         "cd src && rm -r *",
         "touch src/{a,b}.py",
