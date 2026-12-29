@@ -515,6 +515,23 @@ Kontaktsidan visar den.
       `SANITY_PROJEKT_ID` i samma miljö (2026-12-26). Tokenen finns också i 1Password.
 - [x] `sanity documents validate --file` kräver inloggning. Reglerna prövas med `cms/validera.ts`
       i stället (R31, *Utfall 2026-12-27*).
+- Produktionsprojektet `djpiggvar` har id `f43iy1ga` (T104, 2026-12-29). Datasetet `production`
+  svarar och är tomt.
+- [ ] Produktionsprojektet är på provperioden för Growth och går över till gratisplanen när den är slut
+      (ägaren 2026-12-29). Använd inget som bara finns i Growth, som privata dataset eller fler
+      roller. Kontrollera efter bytet att planen är Free, att `production` är publikt och vilka
+      roller medlemmarna har.
+- **Var datan lagras** (kontrollerat 2026-12-29): innehållet ligger hos Google Cloud i Belgien, som
+  är primär plats. Sanity anger också USA som behandlingsplats, och bilder och svar kan cachas i
+  andra länder ([säkerhetssidan](https://www.sanity.io/security),
+  [underbiträden](https://www.sanity.io/third-party-sub-processors)).
+- **Personuppgiftsbiträdesavtalet** (version 2026-08-12, kontrollerat 2026-12-29) gäller när villkoren
+  accepteras, utan separat underskrift (punkt 12.3). Zappiamo AB är ansvarigt för innehållet och
+  Sanity är biträde. EU:s standardavtalsklausuler ingår för överföring utanför EU/EES (punkt 10.2).
+  För redigerarnas konton är Sanity självt ansvarigt ([DPA](https://www.sanity.io/legal/dpa)).
+  I Sanity finns bara DJ:arnas uppgifter och omdömen, aldrig besökarnas (FR-033, R18).
+- **Gratisplanen** (kontrollerat 2026-12-29): 20 platser, 2 publika dataset, 10 000 dokument och bara
+  rollerna Administrator och Viewer ([priser](https://www.sanity.io/pricing)).
 - Studio för testprojektet: `https://djpiggvar-test.sanity.studio`. Produktionens Studio blir
   `https://djpiggvar.sanity.studio` (T118, ägarens beslut 2026-12-27). Namnen väljs första gången
   `npx sanity deploy` körs i `cms/` och kan inte bytas utan en ny driftsättning.
@@ -565,8 +582,8 @@ T383, research R20). Bilderna sparas i bildcachen `build/bildcachen/`, som `acti
 `publicera.yml` sparar mellan körningarna med en nyckel per miljö. En tom cache gör bara att
 bilderna hämtas igen. Bygget tar bort katalogerna i cachen som ingen bild i innehållet använder
 längre (borttagna bilder och gamla beskärningar), så att cachen inte växer (T385). Raderna
-`::warning::` i byggsteget säger att en bild är smalare än 1 200 px eller att Sanity inte gav
-AVIF inom väntetiden, också när frågan efter AVIF gav ett HTTP-fel, en tidsgräns eller ett nätverksfel; bygget
+`::warning::` i byggsteget säger att en bild är smalare än 1 200 px, att en logotyp är
+lägre än 96 px eller att Sanity inte gav AVIF inom väntetiden, också när frågan efter AVIF gav ett HTTP-fel, en tidsgräns eller ett nätverksfel; bygget
 fortsätter då utan de varianterna, och nästa körning försöker igen. En fråga efter WebP eller
 JPEG som ger HTTP 5xx, 429, en tidsgräns eller ett nätverksfel (också en anslutning som
 stängs medan svaret läses) görs om, högst 3 gånger med
