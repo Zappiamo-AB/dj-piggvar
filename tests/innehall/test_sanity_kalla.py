@@ -29,7 +29,14 @@ from typing import Any
 
 import pytest
 
-from djpiggvar.innehall import FelIInnehall, InnehallsKalla, SanityKalla, Text, las_ogonblicksbild
+from djpiggvar.innehall import (
+    FelIInnehall,
+    InnehallsKalla,
+    SanityKalla,
+    Text,
+    las_ogonblicksbild,
+    las_svaren,
+)
 
 ROT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROT / "scripts"))
@@ -746,3 +753,28 @@ def test_testinnehallet_i_sanity_ger_samma_innehall_som_ogonblicksbilden(
     natet: LatsadSanity, innehallet: Any
 ) -> None:
     assert innehallet(_kalla()) == innehallet(las_ogonblicksbild(DATA))
+
+
+# --- Sparade svar från en annan version av koden (T409, research R61 punkt 4) ---
+
+
+def _las_svar_med(katalog: Path, svaren: dict[str, Any]) -> dict[str, Any]:
+    """Svaren i en sparad fil, som `las_svaren` läser dem."""
+    fil = katalog / "sanity-svaret.json"
+    fil.write_text(json.dumps(svaren), encoding="utf-8")
+    return dict(las_svaren(fil))
+
+
+def test_en_dokumenttyp_som_saknas_i_de_sparade_svaren_har_inga_dokument(tmp_path: Path) -> None:
+    """Reserven kan vara äldre än en ny dokumenttyp."""
+    sidorna = [{"_id": "start", "_type": "sida"}]
+
+    svaren = _las_svar_med(tmp_path, {"sida": sidorna})
+
+    assert svaren == {**{typ: [] for typ in DOKUMENTTYPER}, "sida": sidorna}
+
+
+def test_en_okand_dokumenttyp_i_de_sparade_svaren_utelamnas(tmp_path: Path) -> None:
+    svaren = _las_svar_med(tmp_path, {"borttagen_typ": [{"_id": "x", "_type": "borttagen_typ"}]})
+
+    assert set(svaren) == DOKUMENTTYPER

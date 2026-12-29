@@ -62,6 +62,7 @@ MAIN = {"main", "refs/heads/main", "${{ github.event.repository.default_branch }
 UTAN_RATT_ATT_LASA_STACKEN = Plan(fallerar=(("describe-stacks", "DjPiggvarDrift"),))
 UTAN_BUCKET = Plan(reservens_bucket="", reserven_finns=False)
 UTAN_FIL = Plan(reserven_finns=False)
+UPPLADDNINGEN_FALLERAR = Plan(fallerar=(("aws s3 cp build/sanity-svaret.json",),))
 RESERVEN_SAKNAS = {
     "utan_ratt_att_lasa_stacken": UTAN_RATT_ATT_LASA_STACKEN,
     "utan_bucket": UTAN_BUCKET,
@@ -318,6 +319,15 @@ def test_reserven_sparas_inte_nar_synken_fallerar(steget: str, kor: Kor) -> None
     assert korningen.sparade_reserver() == []
 
 
+@stegen
+def test_en_reserv_som_inte_gar_att_spara_faller_inte_steget(steget: str, kor: Kor) -> None:
+    """Sajten är redan synkad, och den förra reserven ligger kvar."""
+    korningen = kor(steget, UPPLADDNINGEN_FALLERAR)
+
+    assert korningen.sparade_reserver()
+    assert korningen.lyckades
+
+
 # --- Reserven går inte att hämta ---
 
 
@@ -378,6 +388,17 @@ def test_publiceringen_lyckas_utan_reservens_bucket(planen: Plan, tmp_path: Path
 
     assert korningen.med(SYNKEN)
     assert korningen.lyckades
+
+
+@miljoerna
+def test_en_reserv_som_inte_gar_att_spara_faller_inte_publiceringen(
+    miljo: str, tmp_path: Path
+) -> None:
+    korningen = _publicera(miljo, tmp_path, UPPLADDNINGEN_FALLERAR)
+
+    assert korningen.sparade_reserver()
+    assert korningen.lyckades
+    assert korningen.med(FELMEJLET) == []
 
 
 @pytest.mark.scenario("001", "us4_s5")

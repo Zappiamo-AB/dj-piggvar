@@ -27,6 +27,7 @@ SKRIPTET = ROT / "scripts" / "bygg_med_reserv.sh"
 RESERVEN = "build/reserven.json"
 SANITYS_FEL = "Fel i det senaste innehållet"
 RESERVENS_FEL = "Fel i reserven"
+GAMMALT_FEL = "Fel från ett tidigare bygge"
 GRANS_SEKUNDER = 60
 
 LATSAD_UV = """#!{python}
@@ -75,6 +76,7 @@ class Forutsattningar:
     byggfel: tuple[str, ...] = ()
     sajtfel: tuple[str, ...] = ()
     reserven_finns: bool = True
+    gammalt_fel: bool = False
     projekt_id: str = "abc123xy"
 
     def planen(self) -> str:
@@ -98,8 +100,10 @@ class Utfall:
         """Källan som `dist/` byggdes från."""
         return (self.arbetskatalog / "dist" / "kallan.txt").read_text(encoding="utf-8")
 
-    def innehallsfelet(self) -> str:
-        return (self.arbetskatalog / "build" / "innehallsfel.txt").read_text(encoding="utf-8")
+    def innehallsfelet(self) -> str | None:
+        """Felet som felmejlet skickar, eller `None` när filen saknas."""
+        fil = self.arbetskatalog / "build" / "innehallsfel.txt"
+        return fil.read_text(encoding="utf-8") if fil.is_file() else None
 
     def byggda_kallor(self) -> list[str]:
         """Källorna som bygget provade, i ordning."""
@@ -115,6 +119,8 @@ def _skapa_arbetskatalogen(rot: Path, forutsattningar: Forutsattningar) -> Path:
     shutil.copy(SKRIPTET, arbetskatalog / "scripts" / SKRIPTET.name)
     if forutsattningar.reserven_finns:
         (arbetskatalog / RESERVEN).write_text("{}", encoding="utf-8")
+    if forutsattningar.gammalt_fel:
+        (arbetskatalog / "build" / "innehallsfel.txt").write_text(GAMMALT_FEL, encoding="utf-8")
     return arbetskatalog
 
 
@@ -201,7 +207,38 @@ def test_innehallsfelet_i_det_senaste_innehallet_ar_kvar_nar_reserven_lyckas(
     """Felmejlet skickar det till redigeraren (punkt 3)."""
     utfallet = _kor(tmp_path, SANITY_FUNGERAR_INTE["innehallsfel"])
 
-    assert SANITYS_FEL in utfallet.innehallsfelet()
+    assert utfallet.innehallsfelet() == SANITYS_FEL
+
+
+def test_felet_i_det_senaste_innehallet_skrivs_inte_over_av_reservens(tmp_path: Path) -> None:
+    """Redigeraren kan rätta det senaste innehållet, men inte reserven."""
+    utfallet = _kor(tmp_path, INGET_FUNGERAR["reserven_har_innehallsfel"])
+
+    assert utfallet.innehallsfelet() == SANITYS_FEL
+
+
+def test_ett_innehallsfel_som_bara_finns_i_reserven_lamnas_inte(tmp_path: Path) -> None:
+    forutsattningar = Forutsattningar(
+        byggfel=("sanity",), innehallsfel=(("reserv", RESERVENS_FEL),)
+    )
+
+    utfallet = _kor(tmp_path, forutsattningar)
+
+    assert utfallet.utdata.split() == ["kallan=ingen"]
+    assert utfallet.innehallsfelet() is None
+
+
+@pytest.mark.parametrize(
+    ("byggfel", "kallan"), [((), "sanity"), (("sanity",), "reserv")], ids=["lyckas", "fallerar"]
+)
+def test_ett_innehallsfel_fran_ett_tidigare_bygge_ar_borta(
+    byggfel: tuple[str, ...], kallan: str, tmp_path: Path
+) -> None:
+    """Bygget från Sanity lyckas, eller fallerar utan innehållsfel."""
+    utfallet = _kor(tmp_path, Forutsattningar(byggfel=byggfel, gammalt_fel=True))
+
+    assert utfallet.utdata.split() == [f"kallan={kallan}"]
+    assert utfallet.innehallsfelet() is None
 
 
 def test_utan_projekt_byggs_ogonblicksbilden(tmp_path: Path) -> None:
