@@ -1,10 +1,12 @@
 """Jobben som kör PR:ens kod har inga skrivrätter (T316, spec 002 US6 scenario 8, FR-023,
 research R46 punkt 3 och R48 punkt 4).
 
-`underlag` i `granskning.yml` och `tackning` i `ci.yml` kör PR:ens kod. De har bara läsrätt,
-sparar inte jobbets token i utcheckningen och lämnar sitt resultat som en artefakt. Ett annat
-jobb, som väntar på dem (`needs`), hämtar artefakten, publicerar bilderna och skriver
-kommentaren. Det jobbet checkar bara ut `main` (eller grenen `granskning`, där bilderna
+`underlag` i `granskning.yml` och `tackning` i `ci.yml` kör PR:ens kod. De har bara läsrätt
+och lämnar sitt resultat som en artefakt. Att de inte sparar jobbets token i utcheckningen
+prövas i `test_utcheckningarna.py`, för alla arbetsflöden.
+
+Ett annat jobb, som väntar på dem (`needs`), hämtar artefakten, publicerar bilderna och
+skriver kommentaren. Det jobbet checkar bara ut `main` (eller grenen `granskning`, där bilderna
 publiceras) och kör skripten därifrån.
 
 Rätterna för ett jobb är jobbets eget block `permissions:`, och annars arbetsflödets.
@@ -94,16 +96,6 @@ def test_002_us6_s8_jobbet_som_kor_pr_ens_kod_har_bara_lasratt(flodet: str, jobb
 
     assert ratter is not None, "rätterna ska stå i arbetsflödet, inte vara GitHubs standard"
     assert _skrivratter(ratter) == [], ratter
-
-
-@pytest.mark.scenario("002", "us6_s8")
-@pytest.mark.parametrize(("flodet", "jobbet"), JOBBEN, ids=ID)
-def test_002_us6_s8_jobbet_som_kor_pr_ens_kod_sparar_inte_token(flodet: str, jobbet: str) -> None:
-    utcheckningarna = _utcheckningarna(_jobbet(flodet, jobbet))
-
-    assert utcheckningarna
-    for utcheckning in utcheckningarna:
-        assert utcheckning.get("with", {}).get("persist-credentials") is False, utcheckning
 
 
 # --- Jobben som publicerar --------------------------------------------------------------
