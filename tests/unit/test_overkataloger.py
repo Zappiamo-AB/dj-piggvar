@@ -219,6 +219,7 @@ def test_hooken_nekar_overkatalogen_hur_den_an_skrivs(kommando: str, projekt: Pa
         "mv src/001-webbplats specs/",
         "cp src/Makefile .",
         "cp -r src/config .",
+        "cp -r src/. .",
         "cp -r src/matt docs/",
         "cp -r src/001-webbplats specs",
         "ln -s ../src/Makefile .",
@@ -314,7 +315,6 @@ def test_det_skyddade_har_kvar_sitt_eget_skal(kommando: str, projekt: Path) -> N
         "find src -name x -exec mv {} config/ \\; 2>/dev/null",
         "find src -name x -exec mv {} config/ \\; -print",
         "find src -name x -exec mv {} config/ + 2>/dev/null",
-        "cp -r src/. .",
     ],
 )
 def test_hooken_tillater_arbete_i_en_overkatalog(kommando: str, projekt: Path) -> None:
