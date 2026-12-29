@@ -535,13 +535,17 @@ Kontaktsidan visar den.
 - Studio för testprojektet: `https://djpiggvar-test.sanity.studio`. Produktionens Studio blir
   `https://djpiggvar.sanity.studio` (T118, ägarens beslut 2026-12-27). Namnen väljs första gången
   `npx sanity deploy` körs i `cms/` och kan inte bytas utan en ny driftsättning.
-- [ ] Studio för testprojektet är inte driftsatt (adressen ger 404, 2026-12-28). Tills den är det
-      körs Studio lokalt mot testprojektet: `SANITY_STUDIO_PROJEKT_ID=7r3tatui npx sanity dev` i
-      `cms/`, öppna `http://localhost:3333` och logga in med ett konto som är medlem i
-      `djpiggvar-test` (T383).
-- [ ] Driftsätt schemat till testprojektet (`npx sanity schema deploy` i `cms/` med
-      `SANITY_STUDIO_PROJEKT_ID=7r3tatui`, kräver `npx sanity login`). Testerna behöver det inte,
-      eftersom Sanity inte kräver ett schema för att lagra dokument.
+- [x] Studio och schemat för testprojektet är driftsatta (2026-12-29), med app-id
+      `mctrwo6wjeqlmcc2mjd2ou5i`. Samma kommando driftsätter båda, i `cms/` och inloggad med
+      `npx --no-install sanity login --provider google`:
+
+      ```bash
+      SANITY_STUDIO_PROJEKT_ID=7r3tatui npx --no-install sanity deploy --url djpiggvar-test \
+        --title "DJ Piggvar (test)" --no-auto-updates --schema-required
+      ```
+
+      Studio kan också köras lokalt mot testprojektet: `SANITY_STUDIO_PROJEKT_ID=7r3tatui npx
+      --no-install sanity dev` i `cms/`, på `http://localhost:3333`.
 - [x] Repo-variablerna som `publicera.yml` läser (T114, T115, Settings → Secrets and variables →
       Actions → Variables): `SANITY_PROJEKT_ID_TEST` = `7r3tatui`, `SANITY_PROJEKT_ID_PRODUKTION`
       (efter T104; så länge den saknas hoppar produktionen och nattkörningen över sig med ett
@@ -730,3 +734,4 @@ Importen startar webhooken, så varje dokument kan starta en körning av `public
 | 2026-12-29 | GitHub-miljön `sakerhetskopia` | Claude | T117, ägarens ja. Bara `main`, variabeln `SANITY_PROJEKT_ID` och etiketten `sakerhetskopia`. Token och utdata från `DjPiggvarDrift` återstår |
 | 2026-12-29 | Första säkerhetskopian | Claude | T117. Körningen 52611988565 lade `production/2026-12-29-52611988565-1.tar.gz` i bucketen. Arkivet är helt men har inga dokument, eftersom produktionen är tom till T118 |
 | 2026-12-29 | Återställningen prövad i `djpiggvar-test` | Claude, Jonas | T117, ägarens ja. DJ Stig, fotot och ett utkast togs bort och en ingress ändrades. Efter importen med `--replace` var alla 43 dokument och båda bilderna lika med exporten, utom `_rev` och `_updatedAt`. Provets utkast och filer är borttagna |
+| 2026-12-29 | Studio och schemat för `djpiggvar-test` | Claude | T154, ägarens ja. `https://djpiggvar-test.sanity.studio` svarar. Inloggningen och en publicering därifrån provas av ägaren |
