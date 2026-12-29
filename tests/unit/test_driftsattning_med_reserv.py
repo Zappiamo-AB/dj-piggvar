@@ -418,6 +418,19 @@ def test_us4_s5_en_publicering_anvander_aldrig_reserven(
     assert korningen.med("aws", "sanity-svaret.json") == []
 
 
+@pytest.mark.scenario("001", "us4_s5")
+@pytest.mark.parametrize("kommandot", ["playwright install", "lhci"], ids=["chromium", "sidorna"])
+def test_us4_s5_felmejlet_namnger_lighthouse_nar_skriptet_fallerar(
+    kommandot: str, tmp_path: Path
+) -> None:
+    """Steget kör `scripts/lighthouse.sh`, som också installerar Chromium."""
+    korningen = _publicera("test", tmp_path, Plan(fallerar=((kommandot,),)))
+    (mejlet,) = korningen.med(FELMEJLET)
+
+    assert "--steg Lighthouse på en sida per sidtyp" in mejlet.text()
+    assert korningen.med(SYNKEN) == []
+
+
 # --- En kö per sajt (R61 punkt 6 och 7) ---
 
 

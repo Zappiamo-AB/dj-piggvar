@@ -48,7 +48,7 @@ DEPLOY = arbetsfloden.ARBETSFLODEN / "deploy.yml"
 MILJOERNA = {"produktion", "test"}
 BYGGET_MED_SANITY = ("djpiggvar.ingangar.bygg --innehall sanity", "INNEHALL=sanity")
 SAJTTESTERNA = ("tests/sajt", "make sajttest")
-LIGHTHOUSE = ("lhci", "make lighthouse")
+LIGHTHOUSE = ("scripts/lighthouse.sh",)
 SYNKEN = "synka_sajt.sh"
 SKRIV_OMDIRIGERINGAR = "cloudfront-keyvaluestore update-keys"
 INDEXNOW = "indexnow.py skicka"
