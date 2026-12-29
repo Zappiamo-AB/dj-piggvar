@@ -9,8 +9,8 @@ katalogen för kommandona efter. När kedjan slutar kan nästa kommando stå i k
 började också, eftersom `cd` kan ha misslyckats.
 
 Här finns också sessionen som hooken prövar ett anrop i, med katalogerna som en relativ
-sökväg räknas från, och det som känner igen skaltecknen: skiljetecken, omdirigeringar och
-citattecken.
+sökväg räknas från, och det som känner igen skaltecknen: skiljetecken, omdirigeringar,
+citattecken och klamrar.
 
 Skriptet använder bara standardbiblioteket och körs med datorns egen `python3`.
 """
@@ -20,15 +20,28 @@ from __future__ import annotations
 
 import dataclasses
 import os
-from collections.abc import Callable
+import re
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
 from agentflaggor import utan_flaggor
+from agentskyddat import kan_traffa
 
 SKILJETECKEN = "();<>|&"
 OCH = "&&"
 FORE_CD_SOM_FLYTTAR = frozenset({"", ";", "&", OCH})
+
+# De innersta klamrarna i ett ord, till exempel `{b,c}` i `{a,{b,c}}`.
+KLAMRAR = re.compile(r"\{([^{}]*)\}")
+# Klamrar som skalet låter stå, som `{}`, byts mot de här tecknen medan resten prövas.
+VANLIGA_KLAMRAR = ("\ue000", "\ue001")
+FLEST_ALTERNATIV = 64
+FLEST_KLAMRAR = 1000
+# Mönstret för klamrar som inte går att pröva. Det träffar varje sökväg. Det står två gånger,
+# eftersom klamrarna kan ge både källan och målet för `cp`.
+ALLA_SOKVAGAR = "/**"
+OPROVBARA_KLAMRAR = [ALLA_SOKVAGAR, ALLA_SOKVAGAR]
 
 
 @dataclass(frozen=True)
@@ -38,6 +51,7 @@ class Session:
     tiden_ar_slut: bool
     # Katalogerna som kommandot kan stå i efter `cd` tidigare i samma kommando.
     efter_cd: tuple[Path, ...] = ()
+    i_git: bool = False  # sökvägarna är mönster för git, där `*` går över `/`
 
 
 def kataloger(session: Session) -> list[Path]:
@@ -79,6 +93,18 @@ def i_projektet(sokvag: str, session: Session) -> list[str | None]:
     return [relativt_projektet(hel, session.projekt) for hel in hela_sokvagar(sokvag, session)]
 
 
+def monstret_kan_traffa(sokvag: str, session: Session, poster: Iterable[str]) -> bool:
+    """Sant om en sökväg med jokertecken kan träffa någon av posterna. En sökväg som börjar
+    utanför worktreen kan leda in i den, så den jämförs som hel sökväg."""
+    for hel in hela_sokvagar(sokvag, session):
+        relativ = relativt_projektet(hel, session.projekt)
+        rot = str(session.projekt) if relativ is None else ""
+        monstret = str(hel) if relativ is None else relativ
+        if kan_traffa(monstret, poster, rot, session.i_git):
+            return True
+    return False
+
+
 def ar_omdirigering(ett: str) -> bool:
     return ">" in ett and set(ett) <= set("<>&|")
 
@@ -100,6 +126,55 @@ def utan_omdirigeringar(enkelt: list[str]) -> list[str]:
 def ar_skiljetecken(ett: str) -> bool:
     """Sant för `;`, `&&`, `|` och parenteser. Ett tomt ord (`''`) är ett vanligt argument."""
     return bool(ett) and set(ett) <= set(SKILJETECKEN) and not ar_omdirigering(ett)
+
+
+def alternativen(innehallet: str) -> list[str]:
+    """Det som skalet sätter i stället för `{innehållet}`. Ett intervall räknas som `*`."""
+    if "," in innehallet:
+        return innehallet.split(",")
+    if ".." in innehallet:
+        return ["*"]
+    return [innehallet.join(VANLIGA_KLAMRAR)]
+
+
+def gar_inte_att_tolka(ordet: str) -> bool:
+    """Sant om klamrar är kvar i ett ord med komma, till exempel för att en av dem stod i
+    citattecken."""
+    return "," in ordet and bool({"{", "}"} & set(ordet))
+
+
+def ersatt_klamrarna(ordet: str) -> list[str]:
+    """Ordet en gång för varje alternativ i de första innersta klamrarna, i skalets ordning."""
+    traff = KLAMRAR.search(ordet)
+    if traff is None:
+        return [ordet]
+    fore, efter = ordet[: traff.start()], ordet[traff.end() :]
+    return [f"{fore}{ett}{efter}" for ett in alternativen(traff[1])]
+
+
+def utan_klamrar(ordet: str) -> list[str]:
+    """Orden som skalet gör av ett ord med klamrar, till exempel `a.py` och `b.py` av
+    `{a,b}.py`. Det sista ordet är det sista i skalet också. Fler alternativ än taket, eller
+    klamrar som inte går att tolka, ger mönstret som träffar allt."""
+    orden = [ordet]
+    for _ in range(FLEST_KLAMRAR):
+        nya = [nytt for ett in orden for nytt in ersatt_klamrarna(ett)]
+        if len(nya) > FLEST_ALTERNATIV:
+            return OPROVBARA_KLAMRAR
+        if nya == orden:
+            break
+        orden = nya
+    else:
+        return OPROVBARA_KLAMRAR
+    if any(map(gar_inte_att_tolka, orden)):
+        return OPROVBARA_KLAMRAR
+    vanster, hoger = VANLIGA_KLAMRAR
+    return [ett.replace(vanster, "{").replace(hoger, "}") for ett in orden]
+
+
+def expanderade(enkelt: list[str]) -> list[str]:
+    """Orden i kommandot efter att skalet har ersatt klamrarna."""
+    return [nytt for ett in enkelt for nytt in utan_klamrar(ett)]
 
 
 def ar_citattecken(citat: str, tecken: str, forra: str) -> bool:

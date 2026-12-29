@@ -19,6 +19,7 @@ from dataclasses import dataclass
 
 KORT_FLAGGA = re.compile(r"-[A-Za-z]+")
 KOPIERAR = frozenset({"cp", "ln"})
+PEKAR_PA_KATALOG = frozenset({".", ".."})
 KOPIERAR_KORTA_MED_VARDE = frozenset({"t", "S"})
 KOPIERAR_LANGA_MED_VARDE = ("--t", "--su")
 
@@ -58,16 +59,30 @@ class Flytt:
     namnen_i_malet: list[tuple[str, str]]
 
 
-def flytten(argument: list[str]) -> Flytt | None:
+def _ar_innehallet(kallan: str) -> bool:
+    """Sant för `src/.`, `src/..` och `src/`, där `cp` kopierar innehållet i katalogen."""
+    return kallan.endswith("/") or _namnet(kallan) in PEKAR_PA_KATALOG
+
+
+def _namnet_i_malet(kallan: str, kopierar_innehall: bool) -> str:
+    """Källans namn i målet, eller tom text. När innehållet i en katalog kopieras kan namnen
+    vara vilka som helst, alltså `*`."""
+    if kopierar_innehall and _ar_innehallet(kallan):
+        return "*"
+    namnet = _namnet(kallan)
+    return "" if namnet in PEKAR_PA_KATALOG else namnet
+
+
+def flytten(argument: list[str], kopierar_innehall: bool = False) -> Flytt | None:
     """Källorna och målet för `mv`, `cp` eller `ln`, eller None när målet inte går att peka ut.
 
-    `.` och `..` ger inget namn i målet.
+    `.` och `..` ger inget namn i målet, utom för `cp`, som kopierar innehållet.
     """
     if har_flagga_med_varde(argument):
         return None
     operander = utan_flaggor(argument)
     delning = max(len(operander) - 1, 1)
     kallorna, malet = operander[:delning], operander[delning:]
-    med_namn = [kallan for kallan in kallorna if _namnet(kallan) not in ("", ".", "..")]
-    namnen = [(kallan, os.path.join(*malet, _namnet(kallan))) for kallan in med_namn]
+    med_namn = [(kallan, _namnet_i_malet(kallan, kopierar_innehall)) for kallan in kallorna]
+    namnen = [(kallan, os.path.join(*malet, namnet)) for kallan, namnet in med_namn if namnet]
     return Flytt(kallorna, malet, namnen)

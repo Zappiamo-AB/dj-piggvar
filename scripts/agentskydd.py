@@ -19,6 +19,8 @@ Reglerna:
   En relativ sökväg prövas från varje katalog som kommandot kan stå i efter `cd` och
   `git -C`. `find` med `-delete` eller `-exec` får bara börja där inget skyddat finns, och
   kommandot efter `-exec` prövas som ett eget kommando.
+  **Jokertecken** (`*`, `?`, `[...]`) prövas mot allt som de kan träffa, och klamrar (`{a,b}`)
+  ersätts som i skalet först. Fler alternativ än `FLEST_ALTERNATIV` nekas.
 - **MCP**: bara CodeScenes granskningsverktyg.
 - **Efter 30 minuter** tillåts bara det som lämnar över: `git add`, `git commit`, `git push`,
   `git status`, `gh api` och kommandot `fraga`.
@@ -61,6 +63,7 @@ from typing import Any
 from agentbetrodda import skriver_betrodda
 from agentflaggor import KOPIERAR, flytten, korta_flaggor, langa_flaggor, utan_flaggor
 from agentkedja import (
+    ALLA_SOKVAGAR,
     SKILJETECKEN,
     Kedjan,
     Session,
@@ -68,10 +71,12 @@ from agentkedja import (
     ar_skiljetecken,
     dolj_for_tolken,
     efter_kommandot,
+    expanderade,
     hela_sokvagar,
     i_katalogen,
     i_projektet,
     med_platserna,
+    monstret_kan_traffa,
     relativt_projektet,
     tolkningar_av_exec,
     utan_omdirigeringar,
@@ -81,12 +86,20 @@ from agentsession import (
     NEKA,
     OLASLIG_SESSION,
     Plats,
+    TogForLangTid,
     las_anrop,
     rad,
     skriv_rad,
     starttid,
+    tidsgrans,
 )
-from agentskyddat import SKYDDADE_FILER, SKYDDADE_KATALOGER, skyddade_monster
+from agentskyddat import (
+    OVERKATALOGERNAS_POSTER,
+    SKYDDADE_FILER,
+    SKYDDADE_KATALOGER,
+    SKYDDADE_POSTER,
+    skyddade_monster,
+)
 
 SYSTEMETS_PYTHON = "/usr/bin/python3"
 # `-E` och `-s` gör att python inte läser `PYTHONPATH` och liknande ur miljön. Katalogen som
@@ -168,6 +181,15 @@ DELAT_FIND = (
     "sist i kommandot"
 )
 RECEPTEN = "bara gh api fungerar i en autonom session, se recepten i docs/autonomt.md"
+KLAMRARNA = (
+    "klamrarna i kommandot går inte att pröva. Skriv sökvägarna var för sig, eller stanna och "
+    "fråga ägaren"
+)
+TOG_FOR_LANG_TID = "kommandot tar för lång tid att pröva. Dela upp det i flera anrop"
+# Claude Code avbryter hooken efter `HOOK_TIDSGRANS` sekunder. Prövningen slutar före det, så
+# att det är hooken som svarar.
+HOOK_TIDSGRANS = 10
+PROVNING_TIDSGRANS = 5
 OSKRIVBAR_LOGG = "revisionsspåret går inte att skriva"
 EFTER_FRAGAN = (
     "Frågan står i revisionsspåret när sessionen är autonom. Pusha det som är gjort, öppna "
@@ -190,7 +212,9 @@ def forsta_skalet(skal: Iterable[str | None]) -> str | None:
 
 def ar_skyddad(sokvag: str, session: Session) -> bool:
     relativa = [ett for ett in i_projektet(sokvag, session) if ett is not None]
-    return any(SKYDDAT.fullmatch(relativ) for relativ in relativa)
+    if any(SKYDDAT.fullmatch(relativ) for relativ in relativa):
+        return True
+    return monstret_kan_traffa(sokvag, session, SKYDDADE_POSTER)
 
 
 def stannar_i_projektet(sokvag: str, session: Session) -> bool:
@@ -211,7 +235,9 @@ def ar_overkatalog(sokvag: str, session: Session, ar_fil: ProvarFil = Path.is_fi
     """Sant om katalogen har något skyddat under sig. En sökväg som saknas på disk räknas som
     en katalog, och en länk som det den pekar på."""
     hela = hela_sokvagar(sokvag, session)
-    return any(har_skyddat_under_sig(hel, session.projekt, ar_fil) for hel in hela)
+    if any(har_skyddat_under_sig(hel, session.projekt, ar_fil) for hel in hela):
+        return True
+    return monstret_kan_traffa(sokvag, session, OVERKATALOGERNAS_POSTER)
 
 
 def utan_skyddat(sokvag: str, session: Session) -> bool:
@@ -225,6 +251,8 @@ def utan_skyddat(sokvag: str, session: Session) -> bool:
 def skal_for_skyddade(sokvagar: Iterable[str], session: Session) -> str | None:
     """Skälet att neka om någon av sökvägarna är en skyddad fil."""
     skyddade = [sokvag for sokvag in sokvagar if ar_skyddad(sokvag, session)]
+    if ALLA_SOKVAGAR in skyddade:
+        return KLAMRARNA
     return f"{skyddade[0]} {FRAGA_AGAREN}" if skyddade else None
 
 
@@ -356,13 +384,12 @@ def skal_for_namnet(kallan: str, namnet: str, session: Session, ar_fil: ProvarFi
     return skal_for_hela([namnet], session, lambda _hel: blir_fil)
 
 
-def skal_for_kopian(
-    argument: list[str], session: Session, ar_fil: ProvarFil = Path.is_file
-) -> str | None:
+def skal_for_kopian(argument: list[str], session: Session, namn: str = "") -> str | None:
     """`cp` och `ln` nekas när de skriver till en skyddad fil, eller när källans namn i målet
     är skyddat eller en överkatalog. En överkatalog får vara målet. När målet inte går att peka
-    ut prövas alla argument (T297, T408)."""
-    flytt = flytten(utan_omdirigeringar(argument))
+    ut prövas alla argument (T297, T408). `namn` är programmet, för `cp` och `ln`."""
+    ar_fil = aldrig_en_fil if namn == "ln" else Path.is_file
+    flytt = flytten(argument, kopierar_innehall=namn == "cp")
     if flytt is None:
         return skal_for_hela(utan_flaggor(argument), session, ar_fil)
     namnen = [skal_for_namnet(*paret, session, ar_fil) for paret in flytt.namnen_i_malet]
@@ -371,7 +398,7 @@ def skal_for_kopian(
 
 def skal_for_flytten(argument: list[str], session: Session) -> str | None:
     """`mv` och `git mv` prövas som `cp`, och källorna prövas också, eftersom de försvinner."""
-    flytt = flytten(utan_omdirigeringar(argument))
+    flytt = flytten(argument)
     kallorna = flytt.kallorna if flytt else []
     return forsta_skalet([skal_for_hela(kallorna, session), skal_for_kopian(argument, session)])
 
@@ -460,7 +487,7 @@ def i_gits_katalog(enkelt: list[str], session: Session) -> Session:
     fore = enkelt[: len(enkelt) - len(git_argument(enkelt))]
     for plats in [plats for plats, ett in enumerate(fore[:-1]) if ett == "-C"]:
         session = i_katalogen(fore[plats + 1], session)
-    return session
+    return dataclasses.replace(session, i_git=True)
 
 
 def regel_git(enkelt: list[str], session: Session) -> str | None:
@@ -511,8 +538,7 @@ def regel_skriver_filer(enkelt: list[str], session: Session) -> str | None:
 
 
 def regel_kopierar(enkelt: list[str], session: Session) -> str | None:
-    ar_fil = aldrig_en_fil if program(enkelt) == "ln" else Path.is_file
-    return skal_for_kopian(enkelt[1:], session, ar_fil)
+    return skal_for_kopian(enkelt[1:], session, program(enkelt))
 
 
 def regel_flyttar(enkelt: list[str], session: Session) -> str | None:
@@ -691,15 +717,18 @@ def skal_for_tiden(enkelt: list[str], session: Session) -> str | None:
 
 
 def skal_att_neka_kommando(enkelt: list[str], session: Session) -> str | None:
-    """Skälet att neka ett enkelt kommando, eller None om det får köras."""
-    karna = karnan(enkelt)
+    """Skälet att neka ett enkelt kommando, eller None om det får köras. Reglerna får orden som
+    skalet ger programmet: utan omdirigeringar och med klamrarna ersatta."""
+    orden = expanderade(utan_omdirigeringar(enkelt))
+    karna = karnan(orden)
     regel = REGLER.get(program(karna), ingen_regel)
     return forsta_skalet(
         [
             skal_for_tiden(enkelt, session),
-            skal_for_skyddade(omdirigeringar(enkelt), session),
-            skal_for_beroenden(enkelt),
-            skal_for_delat_find(enkelt),
+            skal_for_skyddade(expanderade(omdirigeringar(enkelt)), session),
+            KLAMRARNA if orden[:1] == [ALLA_SOKVAGAR] else None,
+            skal_for_beroenden(orden),
+            skal_for_delat_find(orden),
             regel(karna, session),
         ]
     )
@@ -713,7 +742,7 @@ def skal_att_neka_bash(kommando: str, session: Session) -> str | None:
     kedjan = Kedjan(session, session)
     for enkelt, platsen in med_platserna(kommandon, ord_i(kommando) or []):
         skal.append(skal_att_neka_kommando(enkelt, kedjan.nu))
-        kedjan = efter_kommandot(kedjan, enkelt, platsen, efter_cd)
+        kedjan = efter_kommandot(kedjan, expanderade(enkelt), platsen, efter_cd)
     if len(kedjan.nu.efter_cd) > FLEST_KATALOGER:
         skal.append("för många cd i ett kommando. Dela upp det i flera anrop")
     return forsta_skalet(skal)
@@ -780,7 +809,11 @@ def installningar(skriptfil: Path, plats: Plats) -> dict[str, Any]:
     (prövat 2026-12-13). `permissions.deny` gäller i alla behörighetslägen och beror inte på
     skriptet.
     """
-    hook = {"type": "command", "command": hookkommando(skriptfil, "hook", plats), "timeout": 10}
+    hook = {
+        "type": "command",
+        "command": hookkommando(skriptfil, "hook", plats),
+        "timeout": HOOK_TIDSGRANS,
+    }
     stopp = {
         "type": "command",
         "command": hookkommando(skriptfil.with_name(STOPPSKRIPT), "stopp", plats),
@@ -798,11 +831,20 @@ def installningar(skriptfil: Path, plats: Plats) -> dict[str, Any]:
     }
 
 
+def skal_inom_tiden(anrop: Mapping[str, Any], session: Session) -> str | None:
+    """Skälet att neka anropet. Ett anrop som tar för lång tid att pröva nekas också."""
+    try:
+        with tidsgrans(PROVNING_TIDSGRANS):
+            return skal_att_neka_anrop(anrop, session)
+    except TogForLangTid:
+        return TOG_FOR_LANG_TID
+
+
 def provar_anropet(plats: Plats) -> int:
     """Hooken: läser anropet på standard in och svarar 0 för att tillåta eller 2 för att neka."""
     anrop = las_anrop()
     session = las_session(anrop, plats.worktree, plats.start, time.time())
-    skal = OLASLIG_SESSION if session is None else skal_att_neka_anrop(anrop, session)
+    skal = OLASLIG_SESSION if session is None else skal_inom_tiden(anrop, session)
     raden = rad(anrop, str(anrop.get("tool_name", "")), skal is None, skal or "")
     if session is not None and skal is None:
         raden["fraga"] = fragan_i_anropet(anrop, session)
