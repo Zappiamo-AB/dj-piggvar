@@ -40,6 +40,9 @@ också när innehållet i Sanity är trasigt.
    FR-028). Med två köer är uppskattningen 6–7 minuter.
 8. **Publiceringen hämtar `main` när jobbet startar**, inte commiten från när den beställdes. Annars
    kan en publicering som har väntat på en driftsättning lägga tillbaka den äldre koden.
+   Publiceras något medan `main` driftsätts kan sidorna få den nya koden några minuter före servern,
+   eller fast röktesterna mot teststeget fallerar. Så var det redan, eftersom webhooken startar från
+   `main`, och det accepteras.
 9. **En vanlig publicering är oförändrad**: fungerar innehållet inte ligger föregående version kvar
    (US4-5).
 

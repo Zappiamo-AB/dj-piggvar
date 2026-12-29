@@ -546,9 +546,12 @@ Kontaktsidan visar den.
       `npx --no-install sanity login --provider google`:
 
       ```bash
-      SANITY_STUDIO_PROJEKT_ID=7r3tatui npx --no-install sanity deploy --url djpiggvar-test \
-        --title "DJ Piggvar (test)" --no-auto-updates --schema-required
+      SANITY_STUDIO_PROJEKT_ID=7r3tatui SANITY_STUDIO_APP_ID=mctrwo6wjeqlmcc2mjd2ou5i \
+        npx --no-install sanity deploy --no-auto-updates --schema-required
       ```
+
+      Den första gången angavs i stället `--url djpiggvar-test --title "DJ Piggvar (test)"` utan
+      app-id, som Sanity då skapade (T410).
 
       Studio kan också köras lokalt mot testprojektet: `SANITY_STUDIO_PROJEKT_ID=7r3tatui npx
       --no-install sanity dev` i `cms/`, på `http://localhost:3333`.
