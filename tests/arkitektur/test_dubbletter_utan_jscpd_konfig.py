@@ -3,7 +3,9 @@
 jscpd läser själv `.jscpd.json` och `.config/jscpd.json` och följer `.gitignore` i ett
 git-repo. Ingen av filerna är skyddad, så en sådan fil i repots rot eller i projektet
 (`--rot`) får inte ändra vilka dubbletter rapporten och grinden hittar (fynd i
-förgranskningen av PR #143). Kommentarerna `jscpd:ignore` prövas inte här (T280).
+förgranskningen av PR #143). Grinden räknar fram dubbletterna med samma funktion som rapporten,
+så varje fil prövas mot rapporten och bara en mot grinden (T398, R60 punkt 5).
+Kommentarerna `jscpd:ignore` prövas inte här (T280).
 
 Skripten läser repots rot ur sin egen sökväg och körs med den som arbetskatalog. Testerna
 som prövar en fil i repots rot kör därför en kopia av `scripts/` i en egen katalog, med
@@ -23,7 +25,6 @@ import pytest
 
 KorSkript = Callable[[str, Path], subprocess.CompletedProcess[str]]
 LaggTillDubblett = Callable[[Path, str], tuple[str, str]]
-Kontroll = Callable[[subprocess.CompletedProcess[str], tuple[str, str]], None]
 
 ROT = Path(__file__).resolve().parents[2]
 
@@ -42,10 +43,12 @@ class Projektfil:
     text: str
 
 
+GITIGNORE_FOR_SRC = Projektfil("python", ".gitignore", "src/**\n")
+
 PROJEKTETS_FILER = [
     pytest.param(Projektfil("python", ".jscpd.json", IGNORERA_SRC), id="jscpd.json"),
     pytest.param(Projektfil("python", ".config/jscpd.json", IGNORERA_SRC), id="config-jscpd.json"),
-    pytest.param(Projektfil("python", ".gitignore", "src/**\n"), id="gitignore-src"),
+    pytest.param(GITIGNORE_FOR_SRC, id="gitignore-src"),
     pytest.param(Projektfil("python", "src/.gitignore", "*\n"), id="gitignore-i-src"),
     pytest.param(
         Projektfil("typescript", ".gitignore", "frontend/src/**\n"), id="gitignore-frontend"
@@ -82,12 +85,6 @@ def _grinden_namnger_paret(
     assert fynden, _utskriften(resultat)
 
 
-KONTROLLER: dict[str, Kontroll] = {
-    "arkitekturmatt": _rapporten_har_paret,
-    "arkitekturgrind": _grinden_namnger_paret,
-}
-
-
 def _skriv(sokvag: Path, text: str) -> None:
     sokvag.parent.mkdir(parents=True, exist_ok=True)
     sokvag.write_text(text, encoding="utf-8")
@@ -108,12 +105,12 @@ def _kopia_av_repots_rot(katalog: Path) -> Path:
     return kopia
 
 
-def _kor_fran_kopian(skript: str, kopia: Path, projekt: Path) -> subprocess.CompletedProcess[str]:
-    """Kör kopians `scripts/<skript>.py` mot projektet, med kopian som arbetskatalog."""
+def _mat_fran_kopian(kopia: Path, projekt: Path) -> subprocess.CompletedProcess[str]:
+    """Kör kopians `scripts/arkitekturmatt.py` mot projektet, med kopian som arbetskatalog."""
     return subprocess.run(
         [
             sys.executable,
-            str(kopia / "scripts" / f"{skript}.py"),
+            str(kopia / "scripts" / "arkitekturmatt.py"),
             "--rot",
             str(projekt),
             "--paket",
@@ -143,29 +140,39 @@ def projektet(
     return Projektet(matprojekt, kor_skript, lagg_till_dubblett)
 
 
-@pytest.mark.parametrize("skript", sorted(KONTROLLER))
+def _kor_med_projektfilen(
+    skript: str, projektfil: Projektfil, projektet: Projektet
+) -> tuple[subprocess.CompletedProcess[str], tuple[str, str]]:
+    """Lägger en dubblett och projektfilen i projektet, och svarar med körningen och filparet."""
+    _gor_till_git_repo(projektet.katalog)
+    filer = projektet.lagg_till_dubblett(projektet.katalog, projektfil.sprak)
+    _skriv(projektet.katalog / projektfil.fil, projektfil.text)
+    return projektet.kor_skript(skript, projektet.katalog), filer
+
+
 @pytest.mark.parametrize("fil", JSCPD_KONFIGFILER)
 def test_en_jscpd_konfig_i_repots_rot_doljer_inga_dubbletter(
-    fil: str, skript: str, projektet: Projektet, tmp_path: Path
+    fil: str, projektet: Projektet, tmp_path: Path
 ) -> None:
     kopia = _kopia_av_repots_rot(tmp_path)
     filer = projektet.lagg_till_dubblett(projektet.katalog, "python")
     _skriv(kopia / fil, IGNORERA_SRC)
 
-    resultat = _kor_fran_kopian(skript, kopia, projektet.katalog)
+    resultat = _mat_fran_kopian(kopia, projektet.katalog)
 
-    KONTROLLER[skript](resultat, filer)
+    _rapporten_har_paret(resultat, filer)
 
 
-@pytest.mark.parametrize("skript", sorted(KONTROLLER))
 @pytest.mark.parametrize("projektfil", PROJEKTETS_FILER)
 def test_en_jscpd_konfig_eller_gitignore_i_projektet_doljer_inga_dubbletter(
-    projektfil: Projektfil, skript: str, projektet: Projektet
+    projektfil: Projektfil, projektet: Projektet
 ) -> None:
-    _gor_till_git_repo(projektet.katalog)
-    filer = projektet.lagg_till_dubblett(projektet.katalog, projektfil.sprak)
-    _skriv(projektet.katalog / projektfil.fil, projektfil.text)
+    resultat, filer = _kor_med_projektfilen("arkitekturmatt", projektfil, projektet)
 
-    resultat = projektet.kor_skript(skript, projektet.katalog)
+    _rapporten_har_paret(resultat, filer)
 
-    KONTROLLER[skript](resultat, filer)
+
+def test_grinden_namnger_dubbletten_trots_gitignore_i_projektet(projektet: Projektet) -> None:
+    resultat, filer = _kor_med_projektfilen("arkitekturgrind", GITIGNORE_FOR_SRC, projektet)
+
+    _grinden_namnger_paret(resultat, filer)
