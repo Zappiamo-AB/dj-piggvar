@@ -69,6 +69,10 @@ BESKARNINGAR = {
 }
 """Redaktörens beskärning per dokument och fält: Om oss visar mitten av bakgrundsbilden,
 1 200 × 1 350 px, som räcker till 1 024 px i 16:9."""
+SEKTION_ID = "0a1b2c3d4e5f60718293a4b5c6d7e8f901234567"
+SEKTION_ALT = {"sv": "Dansgolvet på en sommarfest, med ljusslingor i taket"}
+SEKTIONENS_HOTSPOT = {"_type": "sanity.imageHotspot", "x": 0.3, "y": 0.6, "height": 1, "width": 1}
+"""Bilden i den första sektionen på Om oss (T384)."""
 LOGO_ID = "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432"
 LOGOTYP = f"image-{LOGO_ID}-2000x500-png"
 LOGOTYPENS_ALT = {"sv": "Linköpings bryggeris logotyp"}
@@ -179,6 +183,16 @@ def _med_bild_och_datum(dokument: dict[str, Any]) -> dict[str, Any]:
     return {**dokument, **bilder, "_updatedAt": UPPDATERAD}
 
 
+def _med_sektionsbild(dokument: dict[str, Any]) -> dict[str, Any]:
+    """Om oss med en bild med hotspot i den första sektionen. Andra dokument är oförändrade."""
+    if dokument["_id"] != "om-oss":
+        return dokument
+    falt = _bildfalt(f"image-{SEKTION_ID}-2400x1350-jpg", SEKTION_ALT)
+    forsta, *resten = dokument["sektioner"]
+    med_bild = {**forsta, "bild": {**falt, "hotspot": SEKTIONENS_HOTSPOT}}
+    return {**dokument, "sektioner": [med_bild, *resten]}
+
+
 def _fakta() -> dict[str, Any]:
     """Fakta med en kund vars logotyp är 2000 × 500 px (T111, kundernas logotyper visas hela)."""
     kund = {
@@ -194,7 +208,7 @@ def _dokumenten() -> list[dict[str, Any]]:
     """Testinnehållet som testprojektet har det, med bilderna, faktan och `_updatedAt` från
     Sanity."""
     dokumenten = [_med_bild_och_datum(d) for d in ladda_testinnehall.sanity_dokument(DATA)]
-    return [*dokumenten, _fakta()]
+    return [*map(_med_sektionsbild, dokumenten), _fakta()]
 
 
 @pytest.fixture(scope="module")
@@ -272,23 +286,47 @@ def test_us4_s3_om_oss_visar_sitt_eget_utsnitt_av_bakgrundsbilden(arbetskatalog:
 
 
 @pytest.mark.scenario("001", "us4_s3")
-@pytest.mark.parametrize("bredd", [640, 1024, 1600])
-@pytest.mark.parametrize("filformat", FILFORMAT)
-def test_us4_s3_logotypen_finns_hel_i_de_bredder_den_racker_till(
-    bredd: int, filformat: str, arbetskatalog: Path
-) -> None:
-    """Logotypen beskärs inte, så bildens namn är tillgångens id utan format."""
-    assert (arbetskatalog / "dist" / "bilder" / f"{LOGO_ID}-{bredd}.{filformat}").is_file()
+def test_us4_s3_om_oss_visar_sektionens_bild_med_redaktorens_utsnitt(arbetskatalog: Path) -> None:
+    """Varianterna som sidan visar är de som bygget hämtade, med utsnittets kontrollsumma."""
+    html = _sidan(arbetskatalog, "om-oss/index.html")
+    adresser = set(re.findall(rf"/bilder/({SEKTION_ID}-16x9-[0-9a-f]{{8}}-\d+\.\w+)", html))
+    filerna = {fil.name for fil in (arbetskatalog / "dist" / "bilder").glob(f"{SEKTION_ID}-*")}
+
+    assert {fil.rsplit(".", 1)[1] for fil in adresser} == set(FILFORMAT)
+    assert adresser == filerna
+    assert f'alt="{SEKTION_ALT["sv"]}"' in html
 
 
 @pytest.mark.scenario("001", "us4_s3")
-def test_us4_s3_faktan_visar_logotypen_i_dess_egna_proportioner(arbetskatalog: Path) -> None:
-    """Reserven är 1 600 px bred, och logotypen 2000 × 500 ger höjden 400 px, inte 900 px
-    som i 16:9."""
-    img = _img_med_src(_sidan(arbetskatalog, "index.html"), f"/bilder/{LOGO_ID}-1600.jpg")
+def test_us4_s3_logotypen_finns_hel_som_webp_och_png(arbetskatalog: Path) -> None:
+    """Logotypen beskärs inte, så bildens namn är tillgångens id utan format. JPEG har ingen
+    genomskinlighet, och AVIF hämtas inte (research R20 *Ändring 2026-12-29*)."""
+    filerna = {fil.name for fil in (arbetskatalog / "dist" / "bilder").glob(f"{LOGO_ID}-*")}
 
-    assert 'width="1600"' in img
-    assert 'height="400"' in img
+    assert filerna == {f"{LOGO_ID}-640.webp", f"{LOGO_ID}-640.png"}
+
+
+def _logotypens_picture(html: str) -> str:
+    """`<picture>` med logotypen i faktan."""
+    alla = re.findall(r"<picture\b.*?</picture>", html, re.DOTALL)
+    logotypens = [picture for picture in alla if LOGO_ID in picture]
+    assert len(logotypens) == 1, f"hittade {len(logotypens)} <picture> med logotypen"
+    return logotypens[0]
+
+
+@pytest.mark.scenario("001", "us4_s3")
+@pytest.mark.parametrize("fil", ["index.html", "om-oss/index.html"])
+def test_us4_s3_faktan_visar_logotypen_som_webp_med_png_som_reserv(
+    fil: str, arbetskatalog: Path
+) -> None:
+    """Reserven är 640 px bred, och logotypen 2000 × 500 ger höjden 160 px, inte 360 px som
+    i 16:9."""
+    picture = _logotypens_picture(_sidan(arbetskatalog, fil))
+    img = _img_med_src(picture, f"/bilder/{LOGO_ID}-640.png")
+
+    assert re.search(rf'<source type="image/webp" srcset="/bilder/{LOGO_ID}-640\.webp[ "]', picture)
+    assert 'width="640"' in img
+    assert 'height="160"' in img
     assert f'alt="{LOGOTYPENS_ALT["sv"]}"' in img
 
 

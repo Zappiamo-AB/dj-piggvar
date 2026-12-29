@@ -13,6 +13,11 @@ Kundernas logotyper i fakta (`templates/delar/fakta.html.j2`) visas hela, inte b
 - Logotypen i ögonblicksbildens form har tillgångens bredd och höjd i pixlar (`bredd`, `hojd`),
   så att mallen kan ge `<img>` logotypens proportioner.
 
+Sektionernas bilder visas i 16:9 med redaktörens beskärning och hotspot (T384). SVG stoppar
+bygget i alla bildfält, och en logotyp är PNG eller WebP (T388). En logotyp utan bild stoppar
+bygget (T352). Felen prövas som i bygget: innehållet hämtas, sparas och läses (ägarens beslut
+2026-12-29, contracts/innehallsmodell.md, *Bild* och *fakta*).
+
 Källan anropar `urllib.request.urlopen`, som testerna byter mot ett låtsat query-API, så inget
 når Sanity.
 """
@@ -29,7 +34,12 @@ from typing import Any
 
 import pytest
 
-from djpiggvar.innehall import SanityKalla
+from djpiggvar.innehall import (
+    FelIInnehall,
+    SanityKalla,
+    las_ogonblicksbild,
+    spara_ogonblicksbild,
+)
 
 ROT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROT / "scripts"))
@@ -150,3 +160,171 @@ def test_us4_s3_hamtat_innehall_har_kundernas_logotyper_bland_bilderna(
     hamtat = _hamta(monkeypatch, _testinnehallet(_fakta()))
 
     assert LOGO_ID in {bild.namn for bild in hamtat.bilder}
+
+
+# --- Sektionernas bilder (T384) ------------------------------------------------------------------
+
+SEKTIONSBILD_ID = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
+SEKTIONSBILD = f"image-{SEKTIONSBILD_ID}-2400x1600-jpg"
+SEKTIONSBILDENS_ALT = {"sv": "Dansgolvet på en sommarfest, med ljusslingor i taket"}
+UTSNITTET = {
+    "crop": {"_type": "sanity.imageCrop", "top": 0.125, "bottom": 0.125, "left": 0, "right": 0},
+    "hotspot": {"_type": "sanity.imageHotspot", "x": 0.3, "y": 0.6, "height": 0.2, "width": 0.2},
+}
+TYPER_MED_SEKTIONER = ["sida", "eventtyp", "omrade"]
+
+
+def _bildfalt(tillgang: str, **extra: Any) -> dict[str, Any]:
+    asset = {"_type": "reference", "_ref": tillgang}
+    return {"_type": "image", "asset": asset, "alt": SEKTIONSBILDENS_ALT, **extra}
+
+
+def _sektion(bild: dict[str, Any]) -> dict[str, Any]:
+    return {"_key": "s1", "_type": "sektion", "rubrik": {"sv": "Så spelar vi"}, "bild": bild}
+
+
+def _med_sektionsbild(typ: str, bild: dict[str, Any]) -> dict[str, Any]:
+    return {"_id": "x", "_type": typ, "_updatedAt": UPPDATERAD, "sektioner": [_sektion(bild)]}
+
+
+def _sektionens_bild(typ: str, dokument: dict[str, Any]) -> Any:
+    """Bilden i dokumentets enda sektion, i ögonblicksbildens form."""
+    (sektion,) = _sanity().som_ogonblicksbild(typ, dokument)["sektioner"]
+    return sektion.get("bild")
+
+
+@pytest.mark.scenario("001", "us4_s3")
+@pytest.mark.parametrize("typ", TYPER_MED_SEKTIONER)
+def test_us4_s3_sektionens_bild_foljer_med_i_16_9(typ: str) -> None:
+    dokument = _med_sektionsbild(typ, _bildfalt(SEKTIONSBILD))
+
+    assert _sektionens_bild(typ, dokument) == {
+        "fil": f"{SEKTIONSBILD_ID}-16x9",
+        "alt": SEKTIONSBILDENS_ALT,
+    }
+
+
+@pytest.mark.scenario("001", "us4_s3")
+@pytest.mark.parametrize("typ", TYPER_MED_SEKTIONER)
+def test_us4_s3_sektionens_bild_hamtas_med_beskarning_och_hotspot(typ: str) -> None:
+    """Bilden som hämtas har samma namn som sidan visar, med redaktörens utsnitt."""
+    dokument = _med_sektionsbild(typ, _bildfalt(SEKTIONSBILD, **UTSNITTET))
+
+    bilderna = _sanity().sanitybilder(typ, dokument)
+
+    assert len(bilderna) == 1, "sektionens bild hämtas inte"
+    bilden = bilderna[0]
+    assert bilden.bildformat == (16, 9)
+    assert bilden.ar_beskuren()
+    assert bilden.fokus is not None
+    assert _sektionens_bild(typ, dokument)["fil"] == bilden.namn
+
+
+@pytest.mark.scenario("001", "us4_s3")
+def test_us4_s3_en_sektionsbild_utan_tillgang_ar_ingen_bild() -> None:
+    dokument = _med_sektionsbild("sida", {"_type": "image", "alt": SEKTIONSBILDENS_ALT})
+
+    assert _sektionens_bild("sida", dokument) is None
+    assert _sanity().sanitybilder("sida", dokument) == []
+
+
+# --- Bilder som stoppar bygget (T352, T388) ------------------------------------------------------
+
+SVG = f"image-{SEKTIONSBILD_ID}-2400x1600-svg"
+KUNDEN = "Exempel AB"
+
+
+def _hamta_spara_och_las(
+    monkeypatch: pytest.MonkeyPatch, katalog: Path, dokumenten: list[dict[str, Any]]
+) -> None:
+    """Innehållet hämtas, sparas och läses som i bygget från Sanity."""
+    spara_ogonblicksbild(katalog, _hamta(monkeypatch, dokumenten).dokument)
+    kalla = las_ogonblicksbild(katalog)
+    for las in (kalla.sidor, kalla.eventtyper, kalla.omraden, kalla.djar, kalla.fakta):
+        las()
+    kalla.tillvalstexter()
+
+
+def _felet_i_bygget(
+    monkeypatch: pytest.MonkeyPatch, katalog: Path, dokumenten: list[dict[str, Any]]
+) -> str:
+    with pytest.raises(FelIInnehall) as felet:
+        _hamta_spara_och_las(monkeypatch, katalog, dokumenten)
+    return str(felet.value)
+
+
+def _testinnehallet_med(id_: str, **andring: Any) -> list[dict[str, Any]]:
+    """Testinnehållet där dokumentet `id_` har fälten i `andring`."""
+    return [{**d, **andring} if d["_id"] == id_ else d for d in _testinnehallet()]
+
+
+def _fakta_med_logotyp(logotyp: dict[str, Any]) -> dict[str, Any]:
+    return {**_fakta(), "kunder": [_kund(KUNDEN, logotyp)]}
+
+
+@dataclass(frozen=True)
+class Bildfaltet:
+    """Ett bildfält i dokumentet `id_`, och början på felet när bilden är en SVG."""
+
+    id_: str
+    falt: str
+    borjan: str
+
+
+BILDFALTEN = {
+    "sida": Bildfaltet("start", "bild", "Sidan 'start': Bild"),
+    "eventtyp": Bildfaltet("brollop", "bild", "Eventtypen 'brollop': Bild"),
+    "omrade": Bildfaltet("goteborgsregionen", "bild", "Området 'goteborgsregionen': Bild"),
+    "dj": Bildfaltet("dj-stig", "foto", "DJ:n 'DJ Stig': Foto"),
+    "tillval_text": Bildfaltet("tillval_text-toppar", "foto", "Tillvalstexten 'toppar': Foto"),
+}
+
+
+@pytest.mark.scenario("001", "us4_s5")
+@pytest.mark.parametrize("bildfaltet", BILDFALTEN.values(), ids=BILDFALTEN.keys())
+def test_us4_s5_svg_i_ett_bildfalt_stoppar_bygget(
+    bildfaltet: Bildfaltet, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    dokumenten = _testinnehallet_med(bildfaltet.id_, **{bildfaltet.falt: _bildfalt(SVG)})
+
+    felet = _felet_i_bygget(monkeypatch, tmp_path, dokumenten)
+
+    assert felet.startswith(bildfaltet.borjan)
+    assert "SVG" in felet
+
+
+@pytest.mark.scenario("001", "us4_s5")
+def test_us4_s5_svg_i_en_sektionsbild_stoppar_bygget(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    dokumenten = _testinnehallet_med("om-oss", sektioner=[_sektion(_bildfalt(SVG))])
+
+    felet = _felet_i_bygget(monkeypatch, tmp_path, dokumenten)
+
+    assert felet.startswith("Sidan 'om-oss': ")
+    assert "SVG" in felet
+
+
+@pytest.mark.scenario("001", "us4_s5")
+@pytest.mark.parametrize("andelse", ["svg", "jpg"])
+def test_us4_s5_en_logotyp_som_inte_ar_png_eller_webp_stoppar_bygget(
+    andelse: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    logotyp = _bildfalt(f"image-{LOGO_ID}-2000x500-{andelse}")
+    dokumenten = _testinnehallet(_fakta_med_logotyp(logotyp))
+
+    felet = _felet_i_bygget(monkeypatch, tmp_path, dokumenten)
+
+    assert felet.startswith(f"Kunden '{KUNDEN}': Logotyp")
+
+
+@pytest.mark.scenario("001", "us4_s5")
+def test_us4_s5_en_logotyp_utan_bild_stoppar_bygget(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    logotyp = {"_type": "image", "alt": LOGOTYPENS_ALT}
+    dokumenten = _testinnehallet(_fakta_med_logotyp(logotyp))
+
+    felet = _felet_i_bygget(monkeypatch, tmp_path, dokumenten)
+
+    assert felet == f"Kunden '{KUNDEN}': Logotyp saknas."
