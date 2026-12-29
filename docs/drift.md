@@ -594,6 +594,90 @@ svaret läses) görs om, högst 3 gånger med
 5 s emellan. Fallerar den ändå, eller ger den 404 eller ett annat 4xx-fel, stoppas bygget med
 bildens namn och felet (T387). Kör då *Publicera* igen.
 
+### Säkerhetskopian (T117, research R24)
+
+`sakerhetskopia.yml` exporterar varje natt datasetet `production` i `djpiggvar`, med utkast och
+bilder, till en egen bucket. En kopia finns i omkring 92 dagar. **Uppgifter om en DJ som har tagits
+bort i Sanity finns alltså kvar i kopiorna så länge.**
+
+**Radera en DJ:s uppgifter i förtid,** i den här ordningen, så att det alltid finns en kopia:
+
+1. Ta bort DJ:n, utkastet och bilderna i Sanity.
+2. Starta *Säkerhetskopia* för hand och kontrollera att den nya filen finns i bucketen.
+3. Ta bort de äldre kopiorna i S3-konsolen med *Show versions* påslaget, så att filerna raderas
+   permanent. Utan det blir de bara gamla versioner.
+
+- [x] Miljön `sakerhetskopia` i GitHub, som bara `main` får använda, och etiketten med samma namn
+      (2026-12-29):
+
+      ```bash
+      R=repos/Zappiamo-AB/dj-piggvar
+      gh api -X PUT $R/environments/sakerhetskopia --input - <<'EOF'
+      {"deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}
+      EOF
+      gh api -X POST $R/environments/sakerhetskopia/deployment-branch-policies -f name=main -f type=branch
+      gh label create sakerhetskopia --description "Säkerhetskopian av innehållet fallerade"
+      gh variable set SANITY_PROJEKT_ID --env sakerhetskopia --body f43iy1ga
+      ```
+
+- [ ] Token med läsrätt (ägaren). Den behövs före merge, annars larmar den första nattkörningen.
+      Skapa den på sanity.io/manage → `djpiggvar` → API → Tokens → *Add API token*, med namnet
+      `github-sakerhetskopia`, giltig i ett år, rollen *Viewer* och valet *All documents, including
+      drafts*, så att kopian får med utkasten. Spara den i 1Password och lägg in den med
+      `gh secret set SANITY_LAS_TOKEN --env sakerhetskopia`, som frågar efter värdet. Den går ut
+      2027-12-29. Förnya den före dess, annars fallerar kopieringen.
+- [ ] Efter driftsättningen av `DjPiggvarDrift`: lägg in stackens utdata som variabler i miljön,
+      `SAKERHETSKOPIA_ROLL_ARN` (utdata `SakerhetskopiaRollArn`) och `SAKERHETSKOPIA_BUCKET` (utdata
+      `SakerhetskopiaBucketNamn`), med `gh variable set <namn> --env sakerhetskopia`.
+- [ ] Starta *Säkerhetskopia* för hand och kontrollera att filen finns i bucketen.
+- [ ] Prova återställningen i testprojektet, enligt *Prova återställningen* nedan.
+- [ ] Efter T118, när produktionen har innehåll: kontrollera att en ny kopia har dokumenten och
+      bilderna, innan redigerarna bjuds in.
+
+**Larm:** fallerar jobbet öppnas en issue med etiketten `sakerhetskopia`. GitHub stänger av
+schemalagda arbetsflöden i publika repon efter 60 dagar utan aktivitet, och då kommer inget larm.
+Starta arbetsflödet igen under Actions om det händer.
+
+**Återställ.** En import med `--replace` skriver över dokument med samma id. Dokument som har
+tillkommit efter kopian finns kvar. Kopian har utkast och uppgifter om DJ:arna, så hämta den till en
+katalog utanför repot och ta bort filen efteråt.
+
+1. Lista kopiorna och hämta en, med ägarens inloggning i AWS (rollen i GitHub kan inte läsa):
+
+   ```bash
+   mkdir -p ~/sakerhetskopia
+   aws s3 ls s3://<bucket>/production/ --profile zappiamo
+   aws s3 cp s3://<bucket>/production/<fil>.tar.gz ~/sakerhetskopia/ --profile zappiamo
+   ```
+
+2. Importera i `cms/`, inloggad med `npx --no-install sanity login`:
+
+   ```bash
+   npx --no-install sanity datasets import ~/sakerhetskopia/<fil>.tar.gz \
+     --dataset production --project f43iy1ga --replace
+   ```
+
+3. Kontrollera dokumenten och bilderna i Studio, och ta bort `~/sakerhetskopia`.
+
+**Prova återställningen** i testprojektet. Produktionens dataset är tomt till T118, så en kopia
+därifrån visar inget. Provet görs därför med en export av testprojektet (`7r3tatui`), med samma
+kommando som arbetsflödet, i `cms/` och inloggad i Sanity:
+
+1. Exportera: `npx --no-install sanity datasets export production ~/sakerhetskopia/prov.tar.gz
+   --project 7r3tatui`.
+2. Ta bort en DJ med foto och ändra en text på en sida i Studio. Ta också bort fotot under *Media*
+   eller med API:t, så att provet visar att bilden kommer tillbaka.
+3. Importera `prov.tar.gz` som ovan, men med `--project 7r3tatui`. Kontrollera att DJ:n, fotot och
+   texten är tillbaka.
+4. Hämta också en kopia från bucketen och kontrollera med `tar -tzf` att den är hel, så att hela
+   kedjan genom S3 är prövad.
+5. Provet lägger tillbaka testprojektets eget innehåll, så inget behöver städas. Importeras i
+   stället en kopia av produktionen ska dokumenten, utkasten och bilderna som bara finns där tas
+   bort efteråt, eftersom testprojektets dataset är publikt. Ladda sedan upp testinnehållet igen
+   med `scripts/ladda_testinnehall.py`.
+
+Importen startar webhooken, så varje dokument kan starta en körning av `publicera.yml`.
+
 ## Logg
 
 | Datum | Steg | Vem | Anteckning |
@@ -643,3 +727,4 @@ bildens namn och felet (T387). Kör då *Publicera* igen.
 | 2026-12-27 | Repo-variablerna för publiceringen | Claude | T114, T115, ägarens ja. `SANITY_PROJEKT_ID_TEST`, `PUBLICERING_MOTTAGARE_TEST` och `PUBLICERING_MOTTAGARE` med `gh variable set` |
 | 2026-12-27 | Webhooken *Publicera testmiljön* i `djpiggvar-test` | Jonas | T154, T159. Finkornig token `sanity-webhook-test` med bara *Actions: Read and write*, i 1Password. Svaret 204 prövas efter merge av #216 |
 | 2026-12-28 | Webhooken prövad och rättad | Jonas | T159, T383. Svaret var 401 tills `Bearer ` lades till före tokenen i headern. Därefter startade en publicering i Studio (lokalt) körningen 52262538210 |
+| 2026-12-29 | GitHub-miljön `sakerhetskopia` | Claude | T117, ägarens ja. Bara `main`, variabeln `SANITY_PROJEKT_ID` och etiketten `sakerhetskopia`. Token och utdata från `DjPiggvarDrift` återstår |

@@ -10,7 +10,7 @@ from aws_cdk.assertions import Match, Template
 
 # Namnet på larmämnet, som larmet i varje ApiStack pekar på (test_api_stack.py).
 LARMAMNE = "djpiggvar-larm"
-GITHUB_OIDC = "token.actions.githubusercontent.com"
+FRAN_MAIN = ":ref:refs/heads/main"
 FORETAG = Path(__file__).resolve().parents[2] / "config" / "foretag.toml"
 
 
@@ -263,9 +263,11 @@ def _foretagets_epost() -> str:
 
 
 def _oidc_rollen(mall: Template) -> str:
-    """Det logiska id:t för rollen som GitHub Actions loggar in med (OIDC)."""
+    """Det logiska id:t för driftsättningsrollen, som bara main får använda (OIDC).
+
+    Säkerhetskopians roll litar på en GitHub-miljö i stället (T117, test_sakerhetskopia.py)."""
     roller = mall.find_resources("AWS::IAM::Role")
-    (roll,) = [namn for namn, roll in roller.items() if GITHUB_OIDC in json.dumps(roll)]
+    (roll,) = [namn for namn, roll in roller.items() if FRAN_MAIN in json.dumps(roll)]
     return roll
 
 

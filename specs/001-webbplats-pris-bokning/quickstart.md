@@ -212,7 +212,8 @@ Stegen görs en gång och dokumenteras i `docs/drift.md` när de är gjorda.
    lägg in den i Sanity-webhooken mot `publicera.yml` (research R19). Lägg in en påminnelse om
    att förnya den.
 9. Skapa en läs-token i Sanity för säkerhetskopian och lägg den som hemlighet i GitHub-miljön
-   `sakerhetskopia` (research R24). Sätt GitHub-variabeln `PUBLICERING_MOTTAGARE`.
+   `sakerhetskopia` (research R24). Stegen står i `docs/drift.md` §10, *Säkerhetskopian*. Sätt
+   GitHub-variabeln `PUBLICERING_MOTTAGARE`.
 
 ## 9. Röktest i produktion
 
