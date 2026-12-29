@@ -28,8 +28,10 @@ samma leverantör), att checka in exporten i Git (personuppgifter och bilder i e
    med etiketten `sakerhetskopia`, eller så kommenteras den som redan är öppen, som för nattestet
    mot Sanity (R31). Kopiorna raderas efter hand, så ett jobb som står still obemärkt skulle till
    slut lämna en tom bucket.
-3. **Återställningen** provas en gång för hand i testprojektet efter merge, och sedan laddas
-   testinnehållet upp igen.
+3. **Återställningen** provas en gång för hand i testprojektet efter merge. Produktionens dataset
+   är tomt till T118, så provet görs med en export av testprojektet: en DJ med foto tas bort och
+   kommer tillbaka med importen. Kopian av produktionen kontrolleras igen efter T118, innan
+   redigerarna bjuds in (`docs/drift.md` §10).
 4. **Lagringstid.** Uppgifter om en DJ som har tagits bort får finnas kvar i kopiorna tills de
    raderas. I en bucket med versionshantering gör livscykeln först kopian till en gammal version
    efter 90 dagar, och tar sedan bort den gamla versionen efter 1 dag. S3 räknar från midnatt UTC
