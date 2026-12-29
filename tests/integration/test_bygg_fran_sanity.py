@@ -18,8 +18,12 @@ Det testet prövar, enligt ägarens beslut 2026-12-28:
 - Innehållet som bygget hämtade sparas i ögonblicksbildens format i `build/innehall/` i
   arbetskatalogen, så att sajttesterna kan jämföra med det (T383 (a)): datumen från Sanity och
   bildernas namn i `dist/bilder/`.
+- Bygget säger att innehållet kom från Sanity-projektet, i sin utskrift och i
+  `build/innehallskalla.txt`, men inte i `dist/`, som publiceras (T380).
 """
 
+import contextlib
+import io
 import json
 import re
 import sys
@@ -211,9 +215,18 @@ def _dokumenten() -> list[dict[str, Any]]:
     return [*map(_med_sektionsbild, dokumenten), _fakta()]
 
 
+@dataclass(frozen=True)
+class Bygget:
+    """Arbetskatalogen efter bygget, med sajten i `dist/`, och det bygget skrev ut."""
+
+    arbetskatalog: Path
+    utskrift: str
+
+
 @pytest.fixture(scope="module")
-def arbetskatalog(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """Arbetskatalogen efter ett bygge från Sanity, med sajten i `dist/`."""
+def bygget(tmp_path_factory: pytest.TempPathFactory) -> Bygget:
+    """Ett bygge från Sanity i en egen arbetskatalog."""
+    utskrift = io.StringIO()
     katalog = tmp_path_factory.mktemp("arbete")
     with pytest.MonkeyPatch.context() as miljo:
         miljo.chdir(katalog)
@@ -221,8 +234,15 @@ def arbetskatalog(tmp_path_factory: pytest.TempPathFactory) -> Path:
         miljo.setenv("DJPIGGVAR_FORETAG", str(FORETAG))
         miljo.setattr(urllib.request, "urlopen", LatsatSanity(_dokumenten()))
         miljo.setattr(sys, "argv", ["bygg", "--innehall", "sanity", "--ut", str(katalog / "dist")])
-        bygg.main()
-    return katalog
+        with contextlib.redirect_stdout(utskrift):
+            bygg.main()
+    return Bygget(katalog, utskrift.getvalue())
+
+
+@pytest.fixture(scope="module")
+def arbetskatalog(bygget: Bygget) -> Path:
+    """Arbetskatalogen efter bygget."""
+    return bygget.arbetskatalog
 
 
 def _sidan(arbetskatalog: Path, fil: str) -> str:
@@ -408,3 +428,24 @@ def test_det_sparade_innehallet_har_bildernas_namn_i_dist(arbetskatalog: Path) -
 
     assert innehallet.sidor()["start"].bild.fil == f"{HERO_ID}-16x9"
     assert stig.foto.fil == f"{FOTO_ID}-4x3"
+
+
+# --- Innehållskällan (T380) ----------------------------------------------------------------------
+
+KALLAN = f"Sanity-projektet {PROJEKT}"
+
+
+def test_bygget_fran_sanity_skriver_ut_projektet(bygget: Bygget) -> None:
+    dist = re.escape(str(bygget.arbetskatalog / "dist"))
+
+    assert re.search(
+        rf"^Byggde \d+ sidor till {dist} från {KALLAN}$", bygget.utskrift, re.MULTILINE
+    )
+
+
+def test_bygget_fran_sanity_sparar_kallan_utanfor_dist(arbetskatalog: Path) -> None:
+    kallan = arbetskatalog / "build" / "innehallskalla.txt"
+
+    assert kallan.is_file(), "build/innehallskalla.txt saknas"
+    assert kallan.read_text(encoding="utf-8").strip() == KALLAN
+    assert list((arbetskatalog / "dist").rglob("*innehallskalla*")) == []

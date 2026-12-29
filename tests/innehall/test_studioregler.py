@@ -16,6 +16,8 @@ Länkarna i begränsad rik text får gå till sajten (börja med `/`, men inte `
 SVG går inte att använda i något bildfält, och en logotyp är PNG eller WebP. En logotyp lägre
 än 96 px ger en varning, och varningen vid 1 200 px gäller inte logotyper (T388, ägarens beslut
 2026-12-29, contracts/innehallsmodell.md, *Bild* och *fakta*).
+
+En DJ och en fråga måste ha en ordning, och 0 är en giltig ordning (T405).
 """
 
 import json
@@ -138,6 +140,22 @@ def test_en_lank_som_bygget_inte_godkanner_underkanns(ogiltiga: Resultat, dokume
 
 def test_en_lank_till_sajten_godkanns(giltiga: Resultat) -> None:
     assert giltiga.sokvagar("dj-lank-pa-sajten") == []
+
+
+# --- Ordningen (T405) ----------------------------------------------------------------------------
+
+
+@pytest.mark.scenario("001", "us4_s5")
+@pytest.mark.parametrize("dokument", ["dj-utan-ordning", "fraga-utan-ordning"])
+def test_us4_s5_en_dj_eller_fraga_utan_ordning_underkanns(
+    ogiltiga: Resultat, dokument: str
+) -> None:
+    assert ogiltiga.sokvagar(dokument) == [["ordning"]]
+
+
+@pytest.mark.parametrize("dokument", ["dj-ordning-0", "fraga-ordning-0"])
+def test_ordningen_0_godkanns(giltiga: Resultat, dokument: str) -> None:
+    assert giltiga.sokvagar(dokument) == []
 
 
 # --- Bildernas format och storlek (T388) ---------------------------------------------------------

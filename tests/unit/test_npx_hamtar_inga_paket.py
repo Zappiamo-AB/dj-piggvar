@@ -9,14 +9,22 @@ Testerna kör målen i en kopia av repots Makefile, `scripts/` och `frontend/` i
 utan `node_modules`. `uv` byts mot ett skript som lyckas, så att bara Node-stegen prövas.
 npm får en egen tom cache och ett register på en port där ingen lyssnar, så inget nås utanför
 datorn.
+
+Kontrollen av Studios schema (T376) och bygget (T377) prövas med ett `npx` som bara skriver upp
+katalogen och argumenten, så att testet ser vad som körs och var.
 """
 
 import os
 import shutil
 import subprocess
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import pytest
+import yaml
+
+from djpiggvar.ingangar import bygg
 
 ROT = Path(__file__).resolve().parents[2]
 MAKEFILE = ROT / "Makefile"
@@ -123,3 +131,90 @@ def test_npx_for_biome_och_tsc_kors_med_no_install(fil: Path, verktyg: str) -> N
 
     assert rader, f"inget anrop av npx {verktyg} i {fil.name}"
     assert all("--no-install" in rad.split() for rad in rader), rader
+
+
+# --- Ett npx som skriver upp anropen (T376, T377) ------------------------------------------------
+
+SCHEMAKONTROLLEN = "--no-install sanity schema validate"
+
+
+@dataclass(frozen=True)
+class Anrop:
+    """Katalogen där `npx` kördes, och argumenten."""
+
+    katalog: Path
+    argument: str
+
+
+@dataclass(frozen=True)
+class UppskrivandeNpx:
+    """Ett `npx` i katalogen `bin` som lyckas och skriver upp varje anrop i `logg`."""
+
+    bin: Path
+    logg: Path
+
+    def anropen(self) -> list[Anrop]:
+        if not self.logg.exists():
+            return []
+        rader = self.logg.read_text(encoding="utf-8").splitlines()
+        return [Anrop(Path(katalog), arg) for katalog, arg in (rad.split("\t") for rad in rader)]
+
+
+@pytest.fixture
+def npx(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> UppskrivandeNpx:
+    """Det uppskrivande `npx`, först i `PATH` tillsammans med ett `uv` som lyckas."""
+    katalog = _uv_som_lyckas(tmp_path)
+    logg = tmp_path / "npx.logg"
+    skript = katalog / "npx"
+    skript.write_text(
+        f"#!/bin/sh\nprintf '%s\\t%s\\n' \"$(pwd -P)\" \"$*\" >> '{logg}'\n", encoding="utf-8"
+    )
+    skript.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{katalog}{os.pathsep}{os.environ['PATH']}")
+    return UppskrivandeNpx(katalog, logg)
+
+
+def _worktree_med_paketen(tmp_path: Path) -> Path:
+    """Worktreen med tomma `node_modules`, som räcker när `npx` bara skriver upp anropen."""
+    worktree = _worktree_utan_node_modules(tmp_path)
+    (worktree / "node_modules").mkdir()
+    (worktree / "cms" / "node_modules").mkdir(parents=True)
+    return worktree.resolve()
+
+
+def _ci_stegen_med(kommando: str) -> list[dict[str, Any]]:
+    """Stegen i jobbet `kvalitet` som kör kommandot."""
+    stegen = yaml.safe_load(CI.read_text(encoding="utf-8"))["jobs"]["kvalitet"]["steps"]
+    return [steg for steg in stegen if kommando in steg.get("run", "")]
+
+
+def test_typecheck_kontrollerar_studios_schema_i_cms(npx: UppskrivandeNpx, tmp_path: Path) -> None:
+    worktree = _worktree_med_paketen(tmp_path)
+
+    subprocess.run(["make", "typecheck"], cwd=worktree, capture_output=True, check=True)
+
+    assert Anrop(worktree / "cms", SCHEMAKONTROLLEN) in npx.anropen()
+
+
+def test_ci_kontrollerar_studios_schema_i_cms(npx: UppskrivandeNpx, tmp_path: Path) -> None:
+    """Steget körs som i CI, i sin `working-directory` och med `bash -e`."""
+    worktree = _worktree_med_paketen(tmp_path)
+    stegen = _ci_stegen_med("sanity schema validate")
+    assert len(stegen) == 1, "jobbet kvalitet ska köra sanity schema validate i ett steg"
+    katalog = worktree / stegen[0].get("working-directory", ".")
+
+    subprocess.run(["bash", "-e", "-c", stegen[0]["run"]], cwd=katalog, check=True)
+
+    assert Anrop(worktree / "cms", SCHEMAKONTROLLEN) in npx.anropen()
+
+
+def test_bygget_kor_tsc_med_no_install(npx: UppskrivandeNpx, tmp_path: Path) -> None:
+    """`--no-install` står före `tsc`, annars blir det ett argument till `tsc` (T377)."""
+    bygg.kor_bygget(
+        utkatalog=tmp_path / "dist",
+        innehall_katalog=ROT / "tests" / "data" / "innehall",
+        foretag_fil=ROT / "tests" / "data" / "foretag.toml",
+    )
+
+    (anropet,) = npx.anropen()
+    assert anropet.argument.startswith("--no-install tsc ")
