@@ -19,6 +19,10 @@ token, och dokumenten pekar på tillgången som svaret ger (T383 (b), ägarens b
 `{_type: image, asset: {_type: reference, _ref}, alt}`. Uppladdningen tar den största varianten
 som finns i `static/bilder`, `start-hero-2400.jpg` för startsidans bild och `dj-stig-640.jpg`
 för DJ Stigs foto. Det låtsade assets-API:t svarar med en tillgång vars id har filens SHA-1.
+
+Skriptet läser först dokumenten som finns i testprojektet, med Sanitys query-API, och skriver
+bara dem som saknas eller skiljer sig från testinnehållet (T403, research R19, ändring
+2026-12-29). Det låtsade testprojektet är tomt om testet inte fyller det med `fyllt_projekt`.
 """
 
 import hashlib
@@ -28,6 +32,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from email.message import Message
 from pathlib import Path
@@ -44,6 +49,7 @@ DATA = ROT / "tests" / "data" / "innehall"
 PROJEKT = "abc123xy"
 TOKEN = "hemlig-testtoken"
 MUTATE = re.compile(r"/v\d{4}-\d{2}-\d{2}/data/mutate/production")
+QUERY = re.compile(r"/v\d{4}-\d{2}-\d{2}/data/query/production")
 ASSETS = re.compile(r"/v\d{4}-\d{2}-\d{2}/assets/images/production")
 BILDERNA = ROT / "static" / "bilder"
 UPPLADDADE = {"start-hero": "start-hero-2400.jpg", "dj-stig": "dj-stig-640.jpg"}
@@ -88,6 +94,13 @@ OVRIGA_ID = {
 FRAGOR_I_OGONBLICKSBILDEN = 15
 FRAGANS_ID = re.compile(r"fraga-\d+")
 
+SANITYS_EGNA_FALT = {
+    "_rev": "k3Jd8sLq0aZ",
+    "_createdAt": "2026-12-28T09:00:00Z",
+    "_updatedAt": "2026-12-29T07:30:00Z",
+}
+"""Fälten som Sanity sätter själv, och som därför inte är en skillnad."""
+
 
 MUTATE_SVAR = {"transactionId": "t1", "results": []}
 
@@ -99,7 +112,7 @@ def _tillgangens_id(innehall: bytes) -> str:
 
 @dataclass
 class Svar:
-    """Svaret från Sanitys mutate-API eller assets-API, med det som `urlopen` brukar ge."""
+    """Svaret från något av Sanitys API:er, med det som `urlopen` brukar ge."""
 
     kropp: dict[str, Any] = field(default_factory=lambda: dict(MUTATE_SVAR))
     status: int = 200
@@ -119,32 +132,43 @@ class Svar:
 
 @dataclass
 class LatsatNat:
-    """Byter ut `urllib.request.urlopen`: sparar varje anrop och svarar, eller kastar `fel`."""
+    """Byter ut `urllib.request.urlopen`: sparar varje anrop och svarar, eller kastar `fel` i
+    anropen till API:t `fel_i`. En läsning får `dokument`, som är testprojektets innehåll."""
 
     fel: Exception | None = None
+    fel_i: re.Pattern[str] = MUTATE
+    dokument: dict[str, dict[str, Any]] = field(default_factory=dict)
     anrop: list[urllib.request.Request] = field(default_factory=list)
 
     def __call__(self, forfragan: str | urllib.request.Request, **_: Any) -> Svar:
         if isinstance(forfragan, str):
             forfragan = urllib.request.Request(forfragan)
         self.anrop.append(forfragan)
-        if self.fel is not None:
+        if self.fel is not None and _gar_till(self.fel_i, forfragan):
             raise self.fel
-        if _ar_uppladdning(forfragan):
+        return self._svar(forfragan)
+
+    def _svar(self, forfragan: urllib.request.Request) -> Svar:
+        if _gar_till(QUERY, forfragan):
+            return Svar({"result": list(self.dokument.values())})
+        if _gar_till(ASSETS, forfragan):
             return Svar({"document": {"_id": _tillgangens_id(_bildens_innehall(forfragan))}})
         return Svar()
 
+    def anropen_till(self, api: re.Pattern[str]) -> list[urllib.request.Request]:
+        return [anrop for anrop in self.anrop if _gar_till(api, anrop)]
+
     def mutationer(self) -> list[dict[str, Any]]:
         """Alla mutationer i alla anrop till mutate-API:t, i den ordning de skickades."""
-        mutate = [anrop for anrop in self.anrop if not _ar_uppladdning(anrop)]
+        mutate = self.anropen_till(MUTATE)
         return [mutation for anrop in mutate for mutation in _kropp(anrop)["mutations"]]
 
     def uppladdningar(self) -> list[urllib.request.Request]:
-        return [anrop for anrop in self.anrop if _ar_uppladdning(anrop)]
+        return self.anropen_till(ASSETS)
 
 
-def _ar_uppladdning(anrop: urllib.request.Request) -> bool:
-    return bool(ASSETS.fullmatch(urllib.parse.urlsplit(anrop.full_url).path))
+def _gar_till(api: re.Pattern[str], anrop: urllib.request.Request) -> bool:
+    return bool(api.fullmatch(urllib.parse.urlsplit(anrop.full_url).path))
 
 
 def _bildens_innehall(anrop: urllib.request.Request) -> bytes:
@@ -247,15 +271,16 @@ def test_fragans_omraden_ar_referenser_till_omradena() -> None:
 
 @pytest.mark.usefixtures("miljo")
 def test_skriptet_skriver_till_testprojektets_dataset_med_token(nat: LatsatNat) -> None:
+    """Läsningen går till samma dataset med samma token, men med GET (T403)."""
     assert skript.main([]) == 0
 
-    assert nat.anrop, "skriptet skickade inget till Sanity"
+    assert nat.anropen_till(MUTATE), "skriptet skrev inget till Sanity"
     for anrop in nat.anrop:
         adress = urllib.parse.urlsplit(anrop.full_url)
-        assert anrop.get_method() == "POST"
+        assert anrop.get_method() == ("GET" if _gar_till(QUERY, anrop) else "POST")
         assert adress.scheme == "https"
         assert adress.hostname == f"{PROJEKT}.api.sanity.io"
-        assert MUTATE.fullmatch(adress.path) or ASSETS.fullmatch(adress.path), adress.path
+        assert any(api.fullmatch(adress.path) for api in (QUERY, MUTATE, ASSETS)), adress.path
         assert anrop.get_header("Authorization") == f"Bearer {TOKEN}"
 
 
@@ -403,3 +428,141 @@ def test_djns_foto_pekar_pa_den_uppladdade_tillgangen(nat: LatsatNat) -> None:
 
     foto = _skickat_dokument(nat, "dj-stig").get("foto")
     assert foto == _bildfaltet(UPPLADDADE["dj-stig"], stig["foto"]["alt"])
+
+
+# --- Bara det som är ändrat skrivs (T403, research R19, ändring 2026-12-29) -------------------
+
+
+def _uppladdat_bildfalt(bild: dict[str, Any]) -> dict[str, Any]:
+    return _bildfaltet(UPPLADDADE[bild["fil"]], bild["alt"])
+
+
+def _testinnehallet() -> dict[str, dict[str, Any]]:
+    """Testinnehållets dokument med bilderna, som skriptet skriver dem."""
+    dokumenten = skript.sanity_dokument(DATA, _uppladdat_bildfalt)
+    return {dokument["_id"]: dokument for dokument in dokumenten}
+
+
+@pytest.fixture
+def fyllt_projekt(nat: LatsatNat) -> LatsatNat:
+    """Testprojektet har redan hela testinnehållet, med fälten som Sanity sätter själv."""
+    nat.dokument = {
+        id_: {**dokument, **SANITYS_EGNA_FALT} for id_, dokument in _testinnehallet().items()
+    }
+    return nat
+
+
+def _byt_titeln(projektet: dict[str, dict[str, Any]]) -> None:
+    projektet["start"]["titel"] = {"sv": "En äldre titel"}
+
+
+def _ta_bort_titeln(projektet: dict[str, dict[str, Any]]) -> None:
+    del projektet["start"]["titel"]
+
+
+def _lagg_till_ett_falt(projektet: dict[str, dict[str, Any]]) -> None:
+    projektet["start"]["borttaget_falt"] = "Finns inte i testinnehållet"
+
+
+def _byt_bilden(projektet: dict[str, dict[str, Any]]) -> None:
+    projektet["start"]["bild"]["asset"]["_ref"] = "image-aldre-1x1-jpg"
+
+
+def _ta_bort_dokumentet(projektet: dict[str, dict[str, Any]]) -> None:
+    del projektet["start"]
+
+
+@pytest.mark.usefixtures("miljo")
+def test_skriptet_laser_testprojektet_fore_allt_annat(nat: LatsatNat) -> None:
+    skript.main([])
+
+    assert _gar_till(QUERY, nat.anrop[0]), nat.anrop[0].full_url
+
+
+@pytest.mark.usefixtures("miljo")
+def test_oforandrat_innehall_ger_ingen_skrivning(fyllt_projekt: LatsatNat) -> None:
+    """Sanitys egna fält skiljer sig alltid från testinnehållet, och räknas inte."""
+    assert skript.main([]) == 0
+
+    assert len(fyllt_projekt.anropen_till(MUTATE)) == 0
+
+
+@pytest.mark.parametrize(
+    "skillnad",
+    [
+        pytest.param(_byt_titeln, id="andrat-falt"),
+        pytest.param(_ta_bort_titeln, id="falt-som-saknas-i-sanity"),
+        pytest.param(_lagg_till_ett_falt, id="falt-som-bara-finns-i-sanity"),
+        pytest.param(_byt_bilden, id="andrad-bild"),
+        pytest.param(_ta_bort_dokumentet, id="dokument-som-saknas"),
+    ],
+)
+@pytest.mark.usefixtures("miljo")
+def test_bara_dokumentet_som_skiljer_sig_skrivs(
+    skillnad: Callable[[dict[str, dict[str, Any]]], None], fyllt_projekt: LatsatNat
+) -> None:
+    skillnad(fyllt_projekt.dokument)
+
+    assert skript.main([]) == 0
+
+    assert [d["_id"] for d in _skickade_dokument(fyllt_projekt)] == ["start"]
+    assert _skickat_dokument(fyllt_projekt, "start") == _testinnehallet()["start"]
+
+
+def _namner_antalet_oforandrade(utskriften: str, antal: int) -> bool:
+    """Om antalet står intill ordet oförändrade, före eller efter, utan ett annat tal emellan."""
+    monster = rf"\b{antal}\b\D*oförändrad|oförändrad\D*\b{antal}\b"
+    return re.search(monster, utskriften, re.IGNORECASE) is not None
+
+
+@pytest.mark.parametrize(
+    ("saknade", "oforandrade"),
+    [
+        pytest.param([], 42, id="inget-andrat"),
+        pytest.param(["start", "dj-stig"], 40, id="tva-saknas"),
+        pytest.param(list(_dokumenten()), 0, id="tomt-projekt"),
+    ],
+)
+@pytest.mark.usefixtures("miljo")
+def test_skriptet_skriver_ut_antalet_skrivna_och_oforandrade(
+    saknade: list[str],
+    oforandrade: int,
+    fyllt_projekt: LatsatNat,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    for id_ in saknade:
+        del fyllt_projekt.dokument[id_]
+
+    skript.main([])
+
+    utskriften = capsys.readouterr().out
+    assert str(len(saknade)) in re.findall(r"\d+", utskriften)
+    assert _namner_antalet_oforandrade(utskriften, oforandrade), utskriften
+
+
+@pytest.mark.parametrize(
+    ("fel", "orsaken"),
+    [
+        pytest.param(
+            urllib.error.HTTPError("https://sanity.io", 403, "Forbidden", Message(), None),
+            "403",
+            id="sanity-svarar-med-fel",
+        ),
+        pytest.param(
+            urllib.error.URLError("nodename nor servname provided"),
+            "nodename nor servname provided",
+            id="sanity-gar-inte-att-na",
+        ),
+    ],
+)
+@pytest.mark.usefixtures("miljo")
+def test_ett_fel_vid_lasningen_avbryter_utan_att_nagot_skrivs(
+    fel: Exception, orsaken: str, nat: LatsatNat, capsys: pytest.CaptureFixture[str]
+) -> None:
+    nat.fel, nat.fel_i = fel, QUERY
+
+    assert skript.main([]) != 0
+
+    assert orsaken in capsys.readouterr().err
+    assert len(nat.anropen_till(MUTATE)) == 0
+    assert len(nat.uppladdningar()) == 0
