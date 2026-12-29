@@ -104,6 +104,7 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | Publicering | `publicering` | Webbplats | Process | Att bygga, kontrollera och driftsätta sajten efter en ändring i kod eller innehåll. Efter en ändring i Sanity görs den av arbetsflödet `publicera.yml`, som en webhook startar (research R19) |
 | Innehållsfel | `FelIInnehall` | Innehåll | Fel | Publicerat innehåll som inte klarar byggets kontroller, till exempel ett tomt obligatoriskt fält. Meddelandet har dokumentets namn och fältets svenska etikett, och bygget stoppas (FR-029) |
 | Publiceringsfel | `publiceringsfel` | Webbplats | Händelse | En publicering som stoppas av ett innehållsfel eller en annan kontroll. Föregående version ligger kvar, och ett mejl på svenska med felet går till mottagarna i `PUBLICERING_MOTTAGARE` (US4-5, research R19) |
+| Innehållsreserv | `reserv`, `sanity-svaret.json` | Webbplats | Värdeobjekt | Det senast fungerande innehållet från Sanity, som en driftsättning av kod använder när det senaste innehållet inte går att bygga eller Sanity inte svarar (FR-029, research R61) |
 
 ## Arbetssättet
 

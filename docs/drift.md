@@ -98,6 +98,12 @@ kör `tests/smoke` mot teststegets CloudFront-adress och driftsätter produktion
 röktesterna går igenom. För hand:
 `uv run pytest tests/smoke --base-url https://test.djpiggvar.zappiamo.se --testmiljo`.
 
+**Innehållet vid en driftsättning** (T382, T409, research R61): båda stegen byggs från Sanity. Går
+det senaste innehållet inte att bygga används det senast fungerande, och går inte heller det
+driftsätts bara servern. Ett felmejl säger vilket. Rätta då innehållet i Studio och publicera, eller
+kör om *Driftsättning* under Actions. Är körningen röd i jobbet sist har sidorna inte uppdaterats,
+så en säkerhetsrättelse i sidorna har inte nått ut.
+
 Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7DEC`
 (`delkodtg3ccwo.cloudfront.net`), bucket `djpiggvarsite-sajtbucket2728c516-l6a3covsa1nd`.
 Teststeget: HTTP API `8493e275m6`, tabell `djpiggvar-test`, CloudFront `E3C2Z1SA22HUIP`

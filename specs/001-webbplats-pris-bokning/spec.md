@@ -465,7 +465,9 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
 - **FR-029**: Publicerat innehåll MÅSTE klara samma kontroller av sajten som en kodändring
   (till exempel obligatoriska fält, strukturerad data, länkar och prestanda) innan det når
   sajten. Om kontrollerna inte går igenom MÅSTE föregående version ligga kvar, och redigeraren
-  och ägaren MÅSTE få besked om vad som är fel.
+  och ägaren MÅSTE få besked om vad som är fel. En kodändring MÅSTE kunna driftsättas också när
+  det senaste innehållet inte klarar kontrollerna, med det senast fungerande innehållet
+  (research R61).
 - **FR-030**: Uppladdade bilder MÅSTE automatiskt anpassas i storlek och format för snabb
   visning. Varje bild MÅSTE ha en alternativtext innan den kan publiceras.
 - **FR-031**: Sajten, kalkylatorn och bokningsförfrågan MÅSTE fungera även när

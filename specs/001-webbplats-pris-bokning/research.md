@@ -57,3 +57,4 @@ Besluten står i en fil per beslut i `research/` (issue #103, research R37 i
 - [R54. Skiva C av US3: villkor, cachning och omfång (beslut 2026-12-23)](./research/R54-skiva-c.md)
 - [R55. Utrustningen på en egen sida (beslut 2026-12-23)](./research/R55-utrustning-egen-sida.md)
 - [R57. IndexNow och Lighthouse-grinden (beslut 2026-12-24)](./research/R57-indexnow-och-lighthouse.md)
+- [R61. Driftsättningen bygger från Sanity, med reserv (beslut 2026-12-29)](./research/R61-driftsattning-med-innehall.md)
