@@ -601,7 +601,8 @@ bilder, till en egen bucket. En kopia finns i omkring 92 dagar. **Uppgifter om e
 bort i Sanity finns alltså kvar i kopiorna så länge.** Begär en DJ att uppgifterna raderas direkt
 tas kopiorna bort för hand i S3, med alla versioner.
 
-- [ ] Miljön `sakerhetskopia` i GitHub, som bara `main` får använda, och etiketten med samma namn:
+- [x] Miljön `sakerhetskopia` i GitHub, som bara `main` får använda, och etiketten med samma namn
+      (2026-12-29):
 
       ```bash
       R=repos/Zappiamo-AB/dj-piggvar
@@ -613,7 +614,7 @@ tas kopiorna bort för hand i S3, med alla versioner.
       gh variable set SANITY_PROJEKT_ID --env sakerhetskopia --body f43iy1ga
       ```
 
-- [ ] Token med läsrätt (ägaren): sanity.io/manage → `djpiggvar` → API → Tokens → *Add API token*,
+- [ ] Före merge, annars larmar den första nattkörningen: token med läsrätt (ägaren): sanity.io/manage → `djpiggvar` → API → Tokens → *Add API token*,
       namn `github-sakerhetskopia`, rollen *Viewer*. Spara den i 1Password och lägg in den med
       `gh secret set SANITY_LAS_TOKEN --env sakerhetskopia`, som frågar efter värdet. Den förnyas en
       gång per år.
@@ -698,3 +699,4 @@ Importen startar webhooken, så varje dokument kan starta en körning av `public
 | 2026-12-27 | Repo-variablerna för publiceringen | Claude | T114, T115, ägarens ja. `SANITY_PROJEKT_ID_TEST`, `PUBLICERING_MOTTAGARE_TEST` och `PUBLICERING_MOTTAGARE` med `gh variable set` |
 | 2026-12-27 | Webhooken *Publicera testmiljön* i `djpiggvar-test` | Jonas | T154, T159. Finkornig token `sanity-webhook-test` med bara *Actions: Read and write*, i 1Password. Svaret 204 prövas efter merge av #216 |
 | 2026-12-28 | Webhooken prövad och rättad | Jonas | T159, T383. Svaret var 401 tills `Bearer ` lades till före tokenen i headern. Därefter startade en publicering i Studio (lokalt) körningen 52262538210 |
+| 2026-12-29 | GitHub-miljön `sakerhetskopia` | Claude | T117, ägarens ja. Bara `main`, variabeln `SANITY_PROJEKT_ID` och etiketten `sakerhetskopia`. Token och utdata från `DjPiggvarDrift` återstår |
