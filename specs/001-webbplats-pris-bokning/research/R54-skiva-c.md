@@ -89,3 +89,8 @@ och cachningen av CSS och JavaScript (T260). Besluten är ägarens (2026-12-23).
     musiklicenser (punkt 9) är ett nytt villkor, och därför ändras `galler_fran` från 2026-11-02 till
     2026-12-23. Det är dagen då ägaren godkände villkoren. Då kan en kund se att villkoren i
     bekräftelsemejlet har ändrats.
+
+**Ändring 2026-12-29** (ägarens beslut, T411): sajttesterna kräver fortfarande villkoren i FR-048,
+till exempel "14 dagar" och "50 %", i det publicerade innehållet. En publicering där de saknas
+stoppas alltså. Villkoren är avtalstext, och alla redigerare är administratörer. Ändras villkoren
+görs det i en PR, där testerna och texten ändras ihop.
