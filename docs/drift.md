@@ -540,9 +540,9 @@ Kontaktsidan visar den.
   I Sanity finns bara DJ:arnas uppgifter och omdömen, aldrig besökarnas (FR-033, R18).
 - **Gratisplanen** (kontrollerat 2026-12-29): 20 platser, 2 publika dataset, 10 000 dokument och bara
   rollerna Administrator och Viewer ([priser](https://www.sanity.io/pricing)).
-- Studio för testprojektet: `https://djpiggvar-test.sanity.studio`. Produktionens Studio blir
-  `https://djpiggvar.sanity.studio` (T118, ägarens beslut 2026-12-27). Namnen väljs första gången
-  `npx sanity deploy` körs i `cms/` och kan inte bytas utan en ny driftsättning.
+- Studio för testprojektet: `https://djpiggvar-test.sanity.studio`. Produktionens Studio:
+  `https://djpiggvar.sanity.studio` (T118, ägarens beslut 2026-12-27). Namnen valdes vid den första
+  driftsättningen och kan inte bytas utan en ny.
 - [x] Studio och schemat för testprojektet är driftsatta (2026-12-29), med app-id
       `mctrwo6wjeqlmcc2mjd2ou5i`. Samma kommando driftsätter båda, i `cms/` och inloggad med
       `npx --no-install sanity login --provider google`:
@@ -597,8 +597,7 @@ Kontaktsidan visar den.
          - HTTP method `POST`, API version den senaste
          - HTTP headers `Authorization: Bearer <tokenen>`, `Accept: application/vnd.github+json`
            och `X-GitHub-Api-Version: 2022-11-28`
-      3. Publicera en ändring i Studio (lokalt med `npx sanity dev` tills Studio för
-         testprojektet är driftsatt, se ovan) och kontrollera att webhookens logg (*Attempts
+      3. Publicera en ändring i testprojektets Studio och kontrollera att webhookens logg (*Attempts
          log*) visar svaret 204 och att en körning av *Publicering till test* startar.
          Tokenen förnyas en gång per år (R19).
       Felsökning: 401 med `Requires authentication` betyder att headern `Authorization` saknas
@@ -767,3 +766,4 @@ Importen startar webhooken, så varje dokument kan starta en körning av `public
 | 2026-12-29 | Första säkerhetskopian | Claude | T117. Körningen 52611988565 lade `production/2026-12-29-52611988565-1.tar.gz` i bucketen. Arkivet är helt men har inga dokument, eftersom produktionen är tom till T118 |
 | 2026-12-29 | Återställningen prövad i `djpiggvar-test` | Claude, Jonas | T117, ägarens ja. DJ Stig, fotot och ett utkast togs bort och en ingress ändrades. Efter importen med `--replace` var alla 43 dokument och båda bilderna lika med exporten, utom `_rev` och `_updatedAt`. Provets utkast och filer är borttagna |
 | 2026-12-29 | Studio och schemat för `djpiggvar-test` | Claude | T154, ägarens ja. `https://djpiggvar-test.sanity.studio` svarar. Inloggningen och en publicering därifrån provas av ägaren |
+| 2026-12-30 | Testbokning i produktion raderad | Claude | Ägarens testbokning DP-59VRCV. Förfrågan och dubblettnyckeln raderade ur tabellen `djpiggvar`, båda mejlen var skickade |

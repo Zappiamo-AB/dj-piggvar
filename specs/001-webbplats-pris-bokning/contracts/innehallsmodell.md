@@ -246,6 +246,11 @@ Ett för långt namn, eller samma namn som en annan DJ, stoppar bygget (T412). `
 
 - `DJ:n 'dj ture': Namnet finns redan hos en annan DJ.`
 
+Studio visar vid fältet Namn:
+
+- `Namnet finns redan hos en annan DJ. Välj ett annat namn.`
+- `Högst 47 tecken, nu 48.`
+
 En DJ eller en fråga utan ordning stoppar bygget (T405). Frågan anges då med sin text, eftersom
 ordningen saknas. Ordningen 0 är giltig:
 
