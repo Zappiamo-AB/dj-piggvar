@@ -27,6 +27,7 @@ DATORNS_PYTHON = Path("/usr/bin/python3")
 # Skripten som hookarna och `agent/start.sh` kör med datorns egen python3.
 SKRIPTEN_MED_DATORNS_PYTHON = [
     "agentskydd",
+    "agentskyddat",
     "agentsession",
     "agentstopp",
     "agentprofil",

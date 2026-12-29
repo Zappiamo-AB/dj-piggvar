@@ -65,6 +65,7 @@ def test_skripten_som_skyddar_sessionen_ar_skrivskyddade() -> None:
         "agentprofil.py",
         "agentstart.py",
         "agentskydd.py",
+        "agentskyddat.py",
         "agentbetrodda.py",
         "agentflaggor.py",
         "agentkedja.py",
