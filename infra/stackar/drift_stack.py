@@ -19,6 +19,8 @@ adress i config/foretag.toml (US4-5, T116). Mottagarna begränsas inte, så att 
 (ägarens beslut 2026-12-27).
 
 Säkerhetskopiorna av innehållet har en egen bucket och en egen roll (`sakerhetskopia.py`, T117).
+Innehållsreserven har en egen bucket som OIDC-rollen läser och skriver i (`innehallsreserv.py`,
+T409), och rollen får läsa den här stackens utdata för bucketens namn.
 
 Larmen på SES-kontots rykte ligger här av samma skäl (research R51 punkt 5, T329). Trösklarna
 är de som AWS rekommenderar för larm, under nivåerna där AWS granskar eller pausar kontot.
@@ -33,6 +35,7 @@ from aws_cdk import aws_sns as sns
 from aws_cdk import aws_sns_subscriptions as prenumerationer
 from constructs import Construct
 
+from stackar.innehallsreserv import Innehallsreserv
 from stackar.mejlutskick import foretagets_adress
 from stackar.sakerhetskopia import Sakerhetskopia
 from stackar.site_stack import SiteStack
@@ -99,11 +102,12 @@ class DriftStack(Stack):
         )
         self.driftsattningsroll.add_to_policy(
             iam.PolicyStatement(
-                sid="SajtstackarnasUtdata",
+                sid="StackarnasUtdata",
                 actions=["cloudformation:DescribeStacks"],
-                resources=[self._stackens_arn(sajt) for sajt in sajter],
+                resources=[self._stackens_arn(stack) for stack in (*sajter, self)],
             )
         )
+        Innehallsreserv(self, "Innehallsreserv", roll=self.driftsattningsroll)
         Sakerhetskopia(self, "Sakerhetskopia", github=leverantor, github_oidc_repo=github_oidc_repo)
 
     def _larma_om_ses_ryktet(self) -> None:
@@ -125,10 +129,10 @@ class DriftStack(Stack):
             )
             larm.add_alarm_action(cloudwatch_atgarder.SnsAction(self.larm))
 
-    def _stackens_arn(self, sajt: SiteStack) -> str:
-        """Publiceringen läser sajtstackens utdata med describe-stacks (T116, ägarens beslut)."""
+    def _stackens_arn(self, stack: Stack) -> str:
+        """Publiceringen läser stackens utdata med describe-stacks (T116, ägarens beslut)."""
         return self.format_arn(
-            service="cloudformation", resource="stack", resource_name=f"{sajt.stack_name}/*"
+            service="cloudformation", resource="stack", resource_name=f"{stack.stack_name}/*"
         )
 
     def _distributionens_arn(self, sajt: SiteStack) -> str:
