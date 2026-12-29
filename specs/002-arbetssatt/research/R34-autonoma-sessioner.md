@@ -165,16 +165,19 @@ En worktree har sina git-data i huvudrepots `.git`, som delas med alla andra ses
      katalog som saknas skapas av ägaren, inte av en session. Listan räknas fram på ett ställe
      (`scripts/agentskyddat.py`) ur hookens skyddade filer och kataloger, och hooken och profilen
      använder samma lista. Förs över från projektmallen 1.19.0.
-     En sökväg med jokertecken (`*`, `?`, `[…]`) eller klamrar (`{a,b}`) prövas mot allt som
-     mönstret kan träffa, utan att läsa disken: kan det träffa något skyddat, eller en katalog
-     som ska stå kvar, nekas kommandot. `*` och `?` räknas
-     också som en punkt först i namnet, och ett intervall (`{a..z}`) räknas som `*`. I git går
-     `*` också över `/`. Går mönstret inte att pröva nekas kommandot: `..` efter ett led med
-     jokertecken, `cd` till ett mål med jokertecken, fler än 64 alternativ i ett ord, eller en prövning som tar mer än fem sekunder. När `cp` kopierar
-     innehållet i en katalog (`src/.` eller `src/`) räknas namnen i målet som `*`. Det är ett
-     tillägg till mallen (ägarens beslut 2026-12-29). Proven i en riktig sandlåda körs
-     lokalt. De hoppas över i CI, som saknar nono, och i en autonom session, eftersom nono inte
-     startar inne i nono (prövat 2026-12-29, nono 0.84.0).
+     Proven i en riktig sandlåda körs lokalt. De hoppas över i CI, som saknar nono, och i en
+     autonom session, eftersom nono inte startar inne i nono (prövat 2026-12-29, nono 0.84.0).
+   - **Prövar jokertecken** (T408, ägarens beslut 2026-12-29, ett tillägg till mallen): en
+     sökväg med `*`, `?`, `[…]` eller klamrar (`{a,b}`) jämförs med det skyddade som mönster,
+     utan att läsa disken. Kan mönstret träffa något skyddat, eller en katalog som ska stå kvar,
+     nekas kommandot. `*` och `?` räknas också som en punkt först i namnet, och ett intervall
+     (`{a..z}`) räknas som `*`. När `cp` kopierar innehållet i en katalog (`src/.` eller `src/`)
+     räknas namnen i målet som `*`. I git går jokertecknen också över `/`, och ett argument med
+     gits egen skrivning (`:` först, eller bakstreck) nekas.
+     Det som inte går att pröva nekas: `..` efter ett led med jokertecken, `cd` till ett
+     jokertecken, ett ord följt av en parentes (men inte `$(…)`), fler än 64 alternativ i ett ord och en prövning
+     som tar mer än fem sekunder. Regeln gäller de här formerna. Hooken är fortfarande ett
+     skyddsräcke och inte en tolk för hela skalet (acceptansnivån från T199).
    - **Begränsar MCP**: bara CodeScene-MCP:n är tillåten i en autonom session. Anslutningarna
      från claude.ai (Gmail, Drive, Calendar, Docs) körs i molnet och ser inte sandlådan, så de
      stängs av i profilen och nekas dessutom på verktygsnamn (`mcp__claude_ai_*`).

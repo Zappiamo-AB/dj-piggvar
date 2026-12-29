@@ -215,24 +215,30 @@ eftersom resten bara körs när `cd` lyckades (T297). `cd src && echo x > pyproj
 skriver alltså `src/pyproject.toml` och tillåts. Katalogen efter `cd` räknas både som bash
 gör, där `l/..` tas bort som text, och genom länkarna, och sökvägen prövas från båda. Efter `;`, `||`, `|` eller en parentes kan
 resten stå i katalogen före `cd`, och då prövas sökvägen därifrån också. `cd -`, `popd` och
-`cd` till en variabel eller ett jokertecken nekas, eftersom hooken inte kan följa dem. `cp` och `ln` nekas bara när
-målet är skyddat, eller när källans namn i en målkatalog är skyddat eller har något skyddat
+`cd` till en variabel eller ett jokertecken nekas, eftersom hooken inte kan följa dem. `cp` och
+`ln` nekas bara när målet är skyddat, eller när källans namn i en målkatalog är skyddat eller har något skyddat
 under sig. För `mv` prövas också källan. En katalog ovanför det skyddade får vara målet, så
 `mv src/a.py scripts/` går. En skyddad fil får vara källan för `cp` och `ln`. Med en flagga som
-tar ett värde (`-t`, `-S`) prövas alla argument. Jokertecken (`*`, `?`, `[…]`) och klamrar
-(`{a,b}`) prövas mot allt som de kan träffa, oavsett vad som finns på disken. `*` träffar också
-namn som börjar med punkt, ett intervall (`{a..z}`) räknas som `*`, och i git går `*` över `/`.
-`..` efter ett led med jokertecken, fler än 64 alternativ i ett ord och ett kommando som tar mer
-än fem sekunder att pröva nekas. `rm src/*.pyc` och
-`rm docs/*.tmp` går, men inte `rm -r docs/*`. `cp -r src/. dist/` går, men inte till en katalog
-ovanför det skyddade. Skriv då filerna med namn.
+tar ett värde (`-t`, `-S`) prövas alla argument, och värdet i flaggan (`--target-directory=dist`).
+Orden efter `< fil` hör till kommandot och prövas också.
+
+En sökväg med jokertecken (`*`, `?`, `[…]`) eller klamrar (`{a,b}`) jämförs med det skyddade som
+mönster, oavsett vad som finns på disken. `*` träffar också namn som börjar med punkt, och ett
+intervall (`{a..z}`) räknas som `*`. `rm src/*.pyc` och `rm docs/*.tmp` går, men inte
+`rm -r docs/*`. `cp -r src/. dist/` går, men inte till en katalog ovanför det skyddade. I git går
+jokertecknen också över `/`, och ett argument som börjar med `:` eller innehåller bakstreck nekas.
+Det som inte går att pröva nekas: `..` efter ett led med jokertecken, ett ord följt av en
+parentes, fler än 64 alternativ i ett ord och ett kommando som tar mer än fem sekunder att pröva.
+Skriv då filerna med namn.
 
 Ändra reglerna i `scripts/agentskydd.py` med testerna i `tests/unit/test_agentskydd.py`, i en
 vanlig PR. Listorna över det skyddade står i `scripts/agentskyddat.py`. Ändringarna gäller när
 ägaren har mergat. Katalogerna ovanför det skyddade har sina tester i
 `tests/unit/test_overkataloger.py` och, i en riktig sandlåda, i
 `tests/unit/test_overkataloger_i_sandladan.py`. Kör den senare lokalt på en Mac med nono. Den
-hoppas över i CI och i en autonom session, eftersom nono inte startar inne i nono. Stop-hooken har sina tester i
+hoppas över i CI och i en autonom session, eftersom nono inte startar inne i nono.
+Jokertecknen har sina i `tests/unit/test_jokertecken.py`, `tests/unit/test_skrivsatt_i_kommandon.py`
+och `tests/unit/test_provningens_granser.py`. Stop-hooken har sina tester i
 `tests/unit/test_agentstopp.py` och revisionsspåret i `tests/unit/test_agentsession.py`.
 
 ## Så slutar en session

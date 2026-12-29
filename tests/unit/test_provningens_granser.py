@@ -10,7 +10,7 @@ import json
 import signal
 import sys
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -158,21 +158,48 @@ def test_tidsgransen_stanger_av_sin_klocka_nar_ingen_gick_fore() -> None:
     assert signal.getitimer(signal.ITIMER_REAL)[0] == 0
 
 
-@pytest.mark.usefixtures("aterstalld_klocka")
-def test_hooken_nekar_och_loggar_ett_anrop_som_tar_for_lang_tid(
-    projekt: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
+def _tar(sekunder: float) -> Callable[[object, object], None]:
+    """Står för ett steg i hooken som tar så lång tid och inte hittar något."""
+    return lambda _anrop, _session: time.sleep(sekunder)
+
+
+def _kor_hooken(projekt: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[int, dict[str, str]]:
+    """Hookens svar på `git status` med en sekunds gräns, och raden i revisionsspåret."""
     logg = projekt.parent / "revisionsspar.jsonl"
     anrop = {"tool_name": "Bash", "tool_input": {"command": "git status"}, "cwd": str(projekt)}
     monkeypatch.setattr(skript, "PROVNING_TIDSGRANS", 1)
-    monkeypatch.setattr(skript, "skal_att_neka_anrop", lambda _anrop, _session: time.sleep(10))
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(anrop)))
-
-    assert skript.main(["hook", str(projekt), str(int(time.time())), str(logg)]) == 2
-
-    assert skript.TOG_FOR_LANG_TID in capsys.readouterr().err
+    svaret = skript.main(["hook", str(projekt), str(int(time.time())), str(logg)])
     (raden,) = logg.read_text(encoding="utf-8").splitlines()
-    assert skript.TOG_FOR_LANG_TID in json.loads(raden).values()
+    return svaret, json.loads(raden)
+
+
+@pytest.mark.usefixtures("aterstalld_klocka")
+@pytest.mark.parametrize("steget", ["skal_att_neka_anrop", "fragan_i_anropet"])
+def test_hooken_nekar_och_loggar_ett_anrop_som_tar_for_lang_tid(
+    steget: str,
+    projekt: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(skript, steget, _tar(10))
+    borjade = time.monotonic()
+    svaret, raden = _kor_hooken(projekt, monkeypatch)
+    assert time.monotonic() - borjade < 5
+    assert svaret == 2
+    assert skript.TOG_FOR_LANG_TID in capsys.readouterr().err
+    assert raden["regel"] == skript.TOG_FOR_LANG_TID
+
+
+@pytest.mark.usefixtures("aterstalld_klocka")
+def test_provningen_och_fragan_delar_pa_tiden(
+    projekt: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(skript, "skal_att_neka_anrop", _tar(0.7))
+    monkeypatch.setattr(skript, "fragan_i_anropet", _tar(0.7))
+    svaret, raden = _kor_hooken(projekt, monkeypatch)
+    assert svaret == 2
+    assert raden["regel"] == skript.TOG_FOR_LANG_TID
 
 
 def test_hooken_hinner_svara_innan_claude_code_avbryter_den() -> None:
