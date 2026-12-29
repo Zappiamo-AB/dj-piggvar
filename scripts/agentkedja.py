@@ -9,7 +9,8 @@ katalogen för kommandona efter. När kedjan slutar kan nästa kommando stå i k
 började också, eftersom `cd` kan ha misslyckats.
 
 Här finns också sessionen som hooken prövar ett anrop i, med katalogerna som en relativ
-sökväg räknas från.
+sökväg räknas från, och det som känner igen skaltecknen: skiljetecken, omdirigeringar och
+citattecken.
 
 Skriptet använder bara standardbiblioteket och körs med datorns egen `python3`.
 """
@@ -50,13 +51,128 @@ def kataloger(session: Session) -> list[Path]:
     return [session.katalog, *session.efter_cd]
 
 
+def i_katalogen(mal: str, session: Session) -> Session:
+    """Sessionen efter `cd <mål>`, räknat från varje katalog som kommandot kan stå i."""
+    nya = {(katalog / Path(mal).expanduser()).resolve() for katalog in kataloger(session)}
+    return dataclasses.replace(session, efter_cd=tuple(sorted(nya.union(session.efter_cd))))
+
+
+def relativt_projektet(hel: Path, projekt: Path) -> str | None:
+    """Sökvägen räknad från worktreen, med små bokstäver. None om den ligger utanför.
+    Worktreen själv blir en tom text."""
+    text = str(hel).casefold()
+    rot = str(projekt).casefold()
+    if text == rot:
+        return ""
+    return text[len(rot) + 1 :] if text.startswith(f"{rot}/") else None
+
+
+def hela_sokvagar(sokvag: str, session: Session) -> list[Path]:
+    """Den fullständiga sökvägen, en gång per katalog som den kan räknas från. `~`, `..` och
+    symboliska länkar löses upp."""
+    return [(katalog / Path(sokvag).expanduser()).resolve() for katalog in kataloger(session)]
+
+
+def i_projektet(sokvag: str, session: Session) -> list[str | None]:
+    """Sökvägen räknad från worktreen, en gång per katalog som den kan räknas från. None
+    betyder utanför worktreen."""
+    return [relativt_projektet(hel, session.projekt) for hel in hela_sokvagar(sokvag, session)]
+
+
 def ar_omdirigering(ett: str) -> bool:
     return ">" in ett and set(ett) <= set("<>&|")
+
+
+def utan_omdirigeringar(enkelt: list[str]) -> list[str]:
+    """Kommandot utan `> fil` och `2>&1`, så att det sista argumentet är målet för `mv`."""
+    kvar: list[str] = []
+    hoppa_over = False
+    for ett in enkelt:
+        if ar_omdirigering(ett):
+            # Siffran i `2>` är ett eget ord efter tolkningen.
+            kvar = kvar[:-1] if kvar and kvar[-1].isdigit() else kvar
+        elif not hoppa_over:
+            kvar.append(ett)
+        hoppa_over = ar_omdirigering(ett)
+    return kvar
 
 
 def ar_skiljetecken(ett: str) -> bool:
     """Sant för `;`, `&&`, `|` och parenteser. Ett tomt ord (`''`) är ett vanligt argument."""
     return bool(ett) and set(ett) <= set(SKILJETECKEN) and not ar_omdirigering(ett)
+
+
+def ar_citattecken(citat: str, tecken: str, forra: str) -> bool:
+    """Sant om tecknet öppnar eller stänger ett citat. Efter ett bakstreck gör det inte det,
+    utom inne i enkla citattecken, där bakstrecket är ett vanligt tecken."""
+    if tecken not in "'\"":
+        return False
+    return forra != "\\" or citat == "'"
+
+
+def citat_efter(citat: str, tecken: str, forra: str) -> str:
+    """Vilket citattecken som är öppet efter det här tecknet. Tom text om inget är öppet."""
+    if not ar_citattecken(citat, tecken, forra):
+        return citat
+    if not citat:
+        return tecken
+    return "" if tecken == citat else citat
+
+
+def avslutar_find(kommando: str, plats: int, citat: str) -> bool:
+    """Sant om `;` på platsen inte är ett skiljetecken för skalet: `\\;`, `';'` eller `";"`.
+    Så avslutas `find -exec`. Efter två bakstreck är `;` ett vanligt skiljetecken."""
+    fore = kommando[max(plats - 2, 0) : plats]
+    if not citat:
+        return fore.endswith("\\") and not fore.endswith("\\\\")
+    return fore.endswith(citat) and kommando[plats + 1 : plats + 2] == citat
+
+
+def for_tolken(kommando: str, plats: int, citat: str) -> str:
+    """Tecknet som tolken ska se. `$` och backtick i enkla citattecken blir mellanslag, för
+    där kör skalet inget. Ett `;` som avslutar `find -exec` blir `+`, så att kommandot inte
+    delas där."""
+    tecken = kommando[plats]
+    if citat == "'" and tecken in "$`":
+        return " "
+    if tecken == ";" and avslutar_find(kommando, plats, citat):
+        return "+"
+    return tecken
+
+
+def dolj_for_tolken(kommando: str) -> str:
+    """Kommandot med de tecken utbytta som tolken annars läser fel, se `for_tolken`."""
+    resultat = []
+    citat = ""
+    forra = ""
+    for plats, tecken in enumerate(kommando):
+        citat = citat_efter(citat, tecken, forra)
+        resultat.append(for_tolken(kommando, plats, citat))
+        forra = tecken
+    return "".join(resultat)
+
+
+def _kan_folja_avslutningen(resten: list[str]) -> bool:
+    """Sant om orden kan stå efter avslutningen på `-exec`: inget, en omdirigering eller nästa
+    del av uttrycket."""
+    utan_siffran = resten[1:] if resten and resten[0].isdigit() else resten
+    if utan_siffran and ar_omdirigering(utan_siffran[0]):
+        return True
+    return not resten or resten[0].startswith(("-", "!", ","))
+
+
+def tolkningar_av_exec(efter_exec: list[str]) -> list[list[str]]:
+    """Kommandot som `find -exec` kör, utan avslutningen och det som står efter den.
+
+    `;` är redan utbytt mot `+` (`for_tolken`), och ett `+` kan också vara ett argument. Därför
+    ges en tolkning per möjlig avslutning, och hooken nekar om någon av dem ska nekas. Kan det
+    som står efter den sista inte följa en avslutning är hela raden också en tolkning.
+    """
+    sluten = [plats for plats, ett in enumerate(efter_exec) if ett.endswith("+")]
+    tolkningar = [efter_exec[:slut] for slut in sluten]
+    if sluten and _kan_folja_avslutningen(efter_exec[sluten[-1] + 1 :]):
+        return tolkningar
+    return [*tolkningar, efter_exec]
 
 
 @dataclass(frozen=True)

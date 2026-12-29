@@ -194,7 +194,7 @@ Hooken är ett skyddsräcke som ger ett tydligt besked. Gränserna är sandlåda
 | Regel | Nekas | Gör i stället |
 |---|---|---|
 | Förstörande git | `git reset --hard`, `git clean`, `git push --force` (också `-f`, `--force-with-lease` och `+gren`), `git push --delete` och `:gren`, `git branch -D`, `git stash` utom `list` och `show` | en ny commit, `git revert`, `git branch -d` |
-| Radering | `rm -r` med ett mål utanför worktreen, worktreen själv eller en variabel i sökvägen. `find` med `-delete` eller `-exec` som börjar i worktreens rot, utanför worktreen eller i en katalog med skyddade filer (`config`, `docs`, `scripts`, `specs`, `frontend`), `find -execdir` med till exempel `rm`, och `find` med mer än ett `-exec` | sökvägar inne i worktreen, och `find src …` eller `find tests …` |
+| Radering | `rm -r` med ett mål utanför worktreen, worktreen själv eller en variabel i sökvägen. `find` med `-delete` eller `-exec` som börjar i worktreens rot, utanför worktreen eller i en katalog med skyddade filer (`.codescene`, `.specify`, `config`, `docs`, `frontend`, `scripts`, `specs`), `find -execdir` med till exempel `rm`, och `find` med mer än ett `-exec` | sökvägar inne i worktreen, och `find src …` eller `find tests …` |
 | GitHub | `gh pr merge`, alla färdiga `gh`-kommandon, `gh api` mot rulesets, hemligheter, merge och GraphQL | recepten med `gh api` nedan |
 | Utanför sessionen | `orca`, `op`, `aws`, `claude`, `nono`, `cdk` utom `synth`, `ls` och `doctor` | stanna och fråga ägaren |
 | Beroenden | `uv add`, `uv remove`, `npm install <paket>`, `npm uninstall` och npm:s alias för dem | stanna och fråga ägaren |
@@ -216,7 +216,7 @@ skriver alltså `src/pyproject.toml` och tillåts. Katalogen efter `cd` räknas 
 gör, där `l/..` tas bort som text, och genom länkarna, och sökvägen prövas från båda. Efter `;`, `||`, `|` eller en parentes kan
 resten stå i katalogen före `cd`, och då prövas sökvägen därifrån också. `cd -`, `popd` och
 `cd` till en variabel nekas, eftersom hooken inte kan följa dem. `cp` och `ln` nekas bara när
-målet, eller källans namn i målet när det är en katalog, är skyddat eller har något skyddat
+målet är skyddat, eller när källans namn i en målkatalog är skyddat eller har något skyddat
 under sig. För `mv` prövas också källan. En katalog ovanför det skyddade får vara målet, så
 `mv src/a.py scripts/` går. En skyddad fil får vara källan för `cp` och `ln`. Med en flagga som
 tar ett värde (`-t`, `-S`) prövas alla argument.
