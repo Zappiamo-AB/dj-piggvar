@@ -98,8 +98,11 @@ SANITYS_EGNA_FALT = {
     "_rev": "k3Jd8sLq0aZ",
     "_createdAt": "2026-12-28T09:00:00Z",
     "_updatedAt": "2026-12-29T07:30:00Z",
+    "_system": {"base": {"id": "start", "rev": "a1B2c3"}},
 }
-"""Fälten som Sanity sätter själv, och som därför inte är en skillnad."""
+"""Fälten som Sanity sätter själv, och som därför inte är en skillnad. Alla fält som börjar med
+understreck räknas dit, utom `_id` och `_type`, så `_system` står för dem som skriptet inte
+nämner."""
 
 
 MUTATE_SVAR = {"transactionId": "t1", "results": []}
