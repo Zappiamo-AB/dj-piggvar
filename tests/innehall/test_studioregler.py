@@ -18,6 +18,9 @@ SVG går inte att använda i något bildfält, och en logotyp är PNG eller WebP
 2026-12-29, contracts/innehallsmodell.md, *Bild* och *fakta*).
 
 En DJ och en fråga måste ha en ordning, och 0 är en giltig ordning (T405).
+
+En DJ:s namn får ha högst 47 tecken (T412). Att namnet är unikt prövas i
+`test_studions_unika_varden.py`, eftersom kommandot `validera` inte ställer frågor till ett dataset.
 """
 
 import json
@@ -156,6 +159,18 @@ def test_us4_s5_en_dj_eller_fraga_utan_ordning_underkanns(
 @pytest.mark.parametrize("dokument", ["dj-ordning-0", "fraga-ordning-0"])
 def test_ordningen_0_godkanns(giltiga: Resultat, dokument: str) -> None:
     assert giltiga.sokvagar(dokument) == []
+
+
+# --- Namnets längd (T412) ------------------------------------------------------------------------
+
+
+@pytest.mark.scenario("001", "us4_s5")
+def test_us4_s5_en_dj_med_48_tecken_i_namnet_underkanns(ogiltiga: Resultat) -> None:
+    assert ogiltiga.sokvagar("dj-namn-48-tecken") == [["namn"]]
+
+
+def test_en_dj_med_47_tecken_i_namnet_godkanns(giltiga: Resultat) -> None:
+    assert giltiga.sokvagar("dj-namn-47-tecken") == []
 
 
 # --- Bildernas format och storlek (T388) ---------------------------------------------------------

@@ -148,10 +148,64 @@ def test_kort_presentation_pa_155_tecken_ar_tillaten(tmp_path: Path) -> None:
     assert len(dj.kort_presentation.sv) == 155
 
 
-@pytest.mark.parametrize("namn", ["", "x" * 61], ids=["tomt", "for_langt"])
-def test_namnet_ska_vara_1_till_60_tecken(tmp_path: Path, namn: str) -> None:
-    with pytest.raises(FelIInnehall, match="Namn"):
+@pytest.mark.scenario("001", "us4_s5")
+def test_us4_s5_ett_namn_pa_48_tecken_stoppar_bygget(tmp_path: Path) -> None:
+    """DJ-sidans titel är `<namn> | DJ Piggvar` och får ha högst 60 tecken, så namnet får ha
+    högst 47 (contracts/innehallsmodell.md, `dj`, T412)."""
+    namn = "x" * 48
+
+    with pytest.raises(FelIInnehall) as felet:
         _las_en(tmp_path, namn=namn)
+
+    assert str(felet.value) == f"DJ:n '{namn}': Namn ska vara 1–47 tecken, är 48."
+
+
+def test_ett_namn_pa_47_tecken_ar_tillatet(tmp_path: Path) -> None:
+    """Blanksteg först och sist räknas inte (T374)."""
+    assert _las_en(tmp_path, namn=f" {'x' * 47} ").namn == "x" * 47
+
+
+def test_ett_tomt_namn_ar_fel(tmp_path: Path) -> None:
+    with pytest.raises(FelIInnehall, match="Namn"):
+        _las_en(tmp_path, namn="")
+
+
+def _felet_med_tva_djar(tmp_path: Path, forsta: dict[str, Any], andra: dict[str, Any]) -> str:
+    """Felet när källan har två DJ:ar, i den här ordningen."""
+    djar = [_dokument(ordning=1, **forsta), _dokument(ordning=2, **andra)]
+    with pytest.raises(FelIInnehall) as felet:
+        las_ogonblicksbild(_skriv_djar(tmp_path, djar)).djar()
+    return str(felet.value)
+
+
+@pytest.mark.scenario("001", "us4_s5")
+@pytest.mark.parametrize(
+    ("forsta", "andra", "namnet_i_felet"),
+    [
+        pytest.param("DJ Ture", "DJ Ture", "DJ Ture", id="lika"),
+        pytest.param("DJ Ture", "dj ture", "dj ture", id="gemener"),
+        pytest.param("dj åke", "DJ ÅKE", "DJ ÅKE", id="versalt_a_med_ring"),
+        pytest.param("DJ Ture", " DJ Ture ", "DJ Ture", id="blanksteg"),
+    ],
+)
+def test_us4_s5_tva_djar_med_samma_namn_stoppar_bygget(
+    tmp_path: Path, forsta: str, andra: str, namnet_i_felet: str
+) -> None:
+    """`DJ Ture` och `dj ture` är samma namn (ägarens beslut 2026-12-30, T412)."""
+    felet = _felet_med_tva_djar(
+        tmp_path, {"namn": forsta, "slug": "ture"}, {"namn": andra, "slug": "ture-2"}
+    )
+
+    assert felet == f"DJ:n '{namnet_i_felet}': Namnet finns redan hos en annan DJ."
+
+
+@pytest.mark.scenario("001", "us4_s5")
+def test_us4_s5_felet_galler_namnet_nar_bade_namn_och_slug_ar_lika(tmp_path: Path) -> None:
+    felet = _felet_med_tva_djar(
+        tmp_path, {"namn": "DJ Ture", "slug": "ture"}, {"namn": "dj ture", "slug": "ture"}
+    )
+
+    assert felet == "DJ:n 'dj ture': Namnet finns redan hos en annan DJ."
 
 
 def test_tva_djar_far_inte_ha_samma_slug(tmp_path: Path) -> None:
