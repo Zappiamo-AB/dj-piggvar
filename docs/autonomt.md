@@ -219,7 +219,10 @@ resten stå i katalogen före `cd`, och då prövas sökvägen därifrån också
 målet är skyddat, eller när källans namn i en målkatalog är skyddat eller har något skyddat
 under sig. För `mv` prövas också källan. En katalog ovanför det skyddade får vara målet, så
 `mv src/a.py scripts/` går. En skyddad fil får vara källan för `cp` och `ln`. Med en flagga som
-tar ett värde (`-t`, `-S`) prövas alla argument.
+tar ett värde (`-t`, `-S`) prövas alla argument. Jokertecken (`*`, `?`, `[…]`) och klamrar
+(`{a,b}`) prövas mot allt som de kan träffa, oavsett vad som finns på disken. `rm src/*.pyc` och
+`rm docs/*.tmp` går, men inte `rm -r docs/*`. `cp -r src/. dist/` går, men inte till en katalog
+ovanför det skyddade. Skriv då filerna med namn.
 
 Ändra reglerna i `scripts/agentskydd.py` med testerna i `tests/unit/test_agentskydd.py`, i en
 vanlig PR. Listorna över det skyddade står i `scripts/agentskyddat.py`. Ändringarna gäller när
