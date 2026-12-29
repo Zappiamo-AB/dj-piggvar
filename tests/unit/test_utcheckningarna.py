@@ -19,28 +19,8 @@ ARBETSFLODEN = ROT / ".github" / "workflows"
 # En utcheckning: arbetsflödets fil, jobbet och stegets namn.
 Utcheckning = tuple[str, str, str]
 
-KOR_BARA_MAINS_SKRIPT = (
-    "Jobbet checkar ut main och kör bara skriptet därifrån. Det pushar inte med git, och "
-    "skriptet får token i GH_TOKEN, så den sparade token behövs egentligen inte."
-)
-
 # Utcheckningarna som sparar token, med skälet.
 UNDANTAG: dict[Utcheckning, str] = {
-    (
-        "agarens-godkannande.yml",
-        "bedom",
-        "Hämta main med skriptet för statusen",
-    ): KOR_BARA_MAINS_SKRIPT,
-    (
-        "konflikter.yml",
-        "markera",
-        "Hämta main med skriptet för konflikterna",
-    ): KOR_BARA_MAINS_SKRIPT,
-    (
-        "bocka-av.yml",
-        "framdrift",
-        "Hämta main med avbockningen från jobbet före",
-    ): KOR_BARA_MAINS_SKRIPT,
     (
         "bocka-av.yml",
         "bocka-av",

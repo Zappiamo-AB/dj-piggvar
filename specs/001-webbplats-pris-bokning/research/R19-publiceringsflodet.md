@@ -46,3 +46,21 @@ saknas, så att den inte syns förrän nästa publicering (US4-1). Integrationst
 40-tal körningar av `publicera.yml` som ställde samma fråga. Datasetet är publikt, så API:t
 kräver ingen token, och ett bygge ställer bara en fråga per dokumenttyp. Sanity rekommenderar
 API:t utan CDN för bygg som startas av en webhook.
+
+**Ändring 2026-12-29** (T403, ägarens beslut): uppladdningen av testinnehållet skriver bara
+dokument som har ändrats. Webhooken startar en körning per ändrat dokument, också när alla
+skrivs i en transaktion, och `createOrReplace` räknas som en ändring fast innehållet är
+detsamma. Skriptet körs av båda testfilerna i `tests/sanity`, och 2026-12-28 och 2026-12-29
+avbröts ungefär 1 000 körningar av `publicera.yml`. Nu startar en uppladdning utan ändringar
+ingen körning. Ändras flera dokument i testinnehållet startar fortfarande en körning per
+dokument, vilket accepteras.
+
+*Körningar som blir stående i kö:* 2026-12-29 väntade ett tiotal körningar 16–25 minuter utan
+jobb, till exempel 52484166061, medan nyare körningar i samma grupp blev klara. GitHub ska bara
+behålla den senaste väntande, så felet verkar ligga i GitHubs kö. De flesta skapades i skurarna
+från uppladdningen, men att skurarna är orsaken är inte bevisat. Händer det igen utan en skur
+behövs en ny undersökning.
+
+*Alternativ som övervägdes:* ett filter i webhooken med `delta::changedAny` på ett märkfält.
+Avböjdes, eftersom det kräver en ändring för hand i Sanity och ett fält som bara testerna
+använder, och Sanity garanterar inte hur funktionen beter sig när ett dokument skapas.

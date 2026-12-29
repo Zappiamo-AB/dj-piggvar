@@ -6,10 +6,13 @@ Med testinnehållet i testprojektet kan hela sajten byggas med `INNEHALL=sanity`
 
 Dokumenten får Sanitys format enligt `contracts/innehallsmodell.md`, och id ur testdatan: det
 fasta id:t där kontraktet anger ett (`sida`, `eventtyp`, `omrade`), typens namn för enskilda
-dokument och annars `<typ>-<slug eller tillval_id>`, för `fraga` `fraga-<löpnummer>`. Skriptet
-skriver med `createOrReplace`, så det går att köra flera gånger utan att skapa dubbletter, och
-rör inte testdokumenten med prefixet `test-`. `_updatedAt` sätts av Sanity, så dokumenten har
-inget datum.
+dokument och annars `<typ>-<slug eller tillval_id>`, för `fraga` `fraga-<löpnummer>`.
+`_updatedAt` sätts av Sanity, så dokumenten har inget datum.
+
+Skriptet läser först dokumenten som finns i testprojektet och skriver bara dem som saknas eller
+skiljer sig från testinnehållet, med `createOrReplace`. Varje skrivet dokument startar en
+körning av `publicera.yml`, så en uppladdning utan ändringar startar ingen (T403, research R19).
+Skriptet rör inte testdokumenten med prefixet `test-`.
 
 Bilderna (`bild` och `foto`) laddas upp med Sanitys assets-API, och dokumenten pekar på
 tillgången som svaret ger (T383 (b)). Uppladdningen tar den bredaste JPEG-varianten av bilden
@@ -262,6 +265,36 @@ class Bilduppladdning:
             return str(json.loads(svar.read())["document"]["_id"])
 
 
+def _las_befintliga(projekt_id: str, token: str, id_: list[str]) -> list[Dokument]:
+    """De publicerade dokumenten i testprojektet som har något av id:na."""
+    parametrar = urllib.parse.urlencode(
+        {"query": "*[_id in $id]", "$id": json.dumps(id_), "perspective": "published"}
+    )
+    forfragan = urllib.request.Request(
+        f"https://{projekt_id}.api.sanity.io/{API_VERSION}/data/query/{DATASET}?{parametrar}",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    with urllib.request.urlopen(forfragan, timeout=TIDSGRANS_SEKUNDER) as svar:
+        befintliga: list[Dokument] = json.loads(svar.read())["result"]
+    return befintliga
+
+
+def _utan_sanitys_falt(dokument: Dokument) -> Dokument:
+    """Dokumentet utan fälten som Sanity sätter själv, till exempel `_rev` och `_updatedAt`.
+    De börjar med understreck, som bara `_id` och `_type` gör av fälten som skriptet skriver."""
+    return {
+        falt: varde
+        for falt, varde in dokument.items()
+        if falt in ("_id", "_type") or not falt.startswith("_")
+    }
+
+
+def _andrade(dokumenten: list[Dokument], befintliga: list[Dokument]) -> list[Dokument]:
+    """Dokumenten som saknas i testprojektet eller skiljer sig från det som finns där."""
+    i_projektet = {dokument["_id"]: _utan_sanitys_falt(dokument) for dokument in befintliga}
+    return [dokument for dokument in dokumenten if i_projektet.get(dokument["_id"]) != dokument]
+
+
 def _skriv(projekt_id: str, token: str, dokumenten: list[Dokument]) -> None:
     """Skriver dokumenten med `createOrReplace` i en enda transaktion, så att referenserna
     mellan dem finns när Sanity prövar dem."""
@@ -276,12 +309,25 @@ def _skriv(projekt_id: str, token: str, dokumenten: list[Dokument]) -> None:
         svar.read()
 
 
-def _ladda_upp(projekt_id: str, token: str) -> int:
-    """Laddar upp bilderna och dokumenten och ger antalet dokument."""
+@dataclass(frozen=True)
+class Resultat:
+    """Hur många dokument uppladdningen skrev och hur många som redan var likadana."""
+
+    skrivna: int
+    oforandrade: int
+
+
+def _ladda_upp(projekt_id: str, token: str) -> Resultat:
+    """Laddar upp bilderna och de dokument som har ändrats. Testprojektet läses först, så att
+    inget laddas upp om läsningen misslyckas."""
+    alla_id = [dokument["_id"] for dokument in sanity_dokument(TESTINNEHALLET)]
+    befintliga = _las_befintliga(projekt_id, token, alla_id)
     uppladdning = Bilduppladdning(projekt_id, token, BILDERNA)
     dokumenten = sanity_dokument(TESTINNEHALLET, uppladdning.bildfalt)
-    _skriv(projekt_id, token, dokumenten)
-    return len(dokumenten)
+    andrade = _andrade(dokumenten, befintliga)
+    if andrade:
+        _skriv(projekt_id, token, andrade)
+    return Resultat(skrivna=len(andrade), oforandrade=len(dokumenten) - len(andrade))
 
 
 def _saknade_variabler() -> list[str]:
@@ -296,14 +342,17 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Miljövariabler saknas: {', '.join(saknade)}", file=sys.stderr)
         return 1
     try:
-        antal = _ladda_upp(os.environ["SANITY_PROJEKT_ID"], os.environ["SANITY_TEST_TOKEN"])
+        resultat = _ladda_upp(os.environ["SANITY_PROJEKT_ID"], os.environ["SANITY_TEST_TOKEN"])
     except urllib.error.HTTPError as fel:
         print(f"Sanity svarade {fel.code}: {fel.read().decode(errors='replace')}", file=sys.stderr)
         return 1
     except urllib.error.URLError as fel:
         print(f"Sanity gick inte att nå: {fel.reason}", file=sys.stderr)
         return 1
-    print(f"Laddade upp {antal} dokument till testprojektet.")
+    print(
+        f"Skrev {resultat.skrivna} dokument till testprojektet. "
+        f"{resultat.oforandrade} var oförändrade."
+    )
     return 0
 
 
