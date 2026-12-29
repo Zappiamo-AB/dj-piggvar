@@ -38,6 +38,7 @@ def driftsatt_dist(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """`dist/` byggd med kommandot som driftsättningen kör."""
     utkatalog = tmp_path_factory.mktemp("driftsatt") / "dist"
     with pytest.MonkeyPatch.context() as monkeypatch:
+        monkeypatch.chdir(utkatalog.parent)  # build/ hamnar där och inte i repot (T380)
         monkeypatch.setenv("DJPIGGVAR_FORETAG", str(FORETAG))
         monkeypatch.setattr(sys, "argv", ["bygg", "--ut", str(utkatalog)])
         bygg.main()

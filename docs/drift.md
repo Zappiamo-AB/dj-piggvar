@@ -516,11 +516,11 @@ Kontaktsidan visar den.
 - [x] `sanity documents validate --file` kräver inloggning. Reglerna prövas med `cms/validera.ts`
       i stället (R31, *Utfall 2026-12-27*).
 - Produktionsprojektet `djpiggvar` har id `f43iy1ga` (T104, 2026-12-29). Datasetet `production`
-  svarar och är tomt.
-- [ ] Produktionsprojektet är på provperioden för Growth och går över till gratisplanen när den är slut
-      (ägaren 2026-12-29). Använd inget som bara finns i Growth, som privata dataset eller fler
+  svarar och är tomt. Det är publikt (ägarens skärmbild 2026-12-29).
+- [ ] Produktionsprojektet är på provperioden för Growth och går över till gratisplanen när den är slut,
+      omkring 2027-01-25 (ägaren 2026-12-29). Använd inget som bara finns i Growth, som privata dataset eller fler
       roller. Kontrollera efter bytet att planen är Free, att `production` är publikt och vilka
-      roller medlemmarna har.
+      roller medlemmarna har. T104 är klar när planen är Free och rollerna är kontrollerade.
 - **Var datan lagras** (kontrollerat 2026-12-29): innehållet ligger hos Google Cloud i Belgien, som
   är primär plats. Sanity anger också USA som behandlingsplats, och bilder och svar kan cachas i
   andra länder ([säkerhetssidan](https://www.sanity.io/security),

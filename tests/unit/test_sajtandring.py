@@ -5,6 +5,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
+import pytest
+
 import sajtandring as skript
 
 UNDANTAG = ["docs/**", "**/*.md", ".github/workflows/ci.yml"]
@@ -62,3 +64,40 @@ def test_granskningens_arbetsflode_har_en_lista() -> None:
     assert "docs/**" in undantag
     # Den sista posten läses, så att en felaktig rad mitt i listan inte avbryter läsningen tyst.
     assert undantag[-1] == "scripts/sajtandring.py"
+
+
+# --- Studio (T378), prövat mot den verkliga listan ------------------------------------------------
+
+STUDIO = [
+    "cms/schemas/dj.ts",
+    "cms/package-lock.json",
+    "tests/sanity/test_us4_innehall.py",
+    "tests/innehall/test_studioregler.py",
+    "tests/data/sanity/ogiltiga.ndjson",
+    ".github/workflows/sanity.yml",
+]
+SAJTEN = [
+    "src/djpiggvar/innehall/adaptrar/sanity.py",
+    "templates/delar/sektioner.html.j2",
+    "content/sv/ui.toml",
+    "tests/data/innehall/dj.json",
+    "tests/sajt/test_us3_sidor.py",
+]
+
+
+def _granskningens_undantag() -> list[str]:
+    return skript.las_undantag(skript.ARBETSFLODE.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("fil", STUDIO)
+def test_en_fil_i_studio_eller_dess_tester_bygger_inte_sajten(fil: str) -> None:
+    assert not skript.paverkar_sajten([fil], _granskningens_undantag())
+
+
+def test_en_pr_med_bara_studio_bygger_inte_sajten() -> None:
+    assert not skript.paverkar_sajten(STUDIO, _granskningens_undantag())
+
+
+@pytest.mark.parametrize("fil", SAJTEN)
+def test_en_pr_som_andrar_studio_och_sajten_bygger_sajten(fil: str) -> None:
+    assert skript.paverkar_sajten([*STUDIO, fil], _granskningens_undantag())

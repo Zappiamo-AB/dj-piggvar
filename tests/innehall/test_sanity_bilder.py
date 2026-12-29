@@ -293,6 +293,30 @@ def test_us4_s5_svg_i_ett_bildfalt_stoppar_bygget(
     assert "SVG" in felet
 
 
+SVG_FELET = "Foto får inte vara SVG. Använd JPEG, PNG eller WebP."
+SLUGEN = {"_type": "slug", "current": "stig"}
+DJ_UTAN_NAMN = {
+    "namn_saknas": ({"slug": SLUGEN}, "DJ:n med slug 'stig'"),
+    "namn_tomt": ({"namn": "  ", "slug": SLUGEN}, "DJ:n med slug 'stig'"),
+    "slug_saknas": ({}, "En DJ utan namn och slug"),
+    "slug_utan_current": ({"slug": {"_type": "slug"}}, "En DJ utan namn och slug"),
+    "slug_tom": ({"slug": {"_type": "slug", "current": "  "}}, "En DJ utan namn och slug"),
+}
+"""DJ:ns namn och slug i Sanity (de som finns), och hur DJ:n anges i felet (T404)."""
+
+
+@pytest.mark.scenario("001", "us4_s5")
+@pytest.mark.parametrize(("falten", "djn"), DJ_UTAN_NAMN.values(), ids=DJ_UTAN_NAMN.keys())
+def test_us4_s5_svg_hos_en_dj_utan_namn_anges_med_djns_slug(
+    falten: dict[str, Any], djn: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    dj = {"_id": "dj-ny", "_type": "dj", "_updatedAt": UPPDATERAD, "foto": _bildfalt(SVG)}
+
+    felet = _felet_i_bygget(monkeypatch, tmp_path, _testinnehallet({**dj, **falten}))
+
+    assert felet == f"{djn}: {SVG_FELET}"
+
+
 @pytest.mark.scenario("001", "us4_s5")
 def test_us4_s5_svg_i_en_sektionsbild_stoppar_bygget(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path

@@ -7,7 +7,7 @@ här, så att det gäller oavsett källa (T374).
 """
 
 import abc
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from datetime import date
 from typing import Any
 
@@ -83,22 +83,49 @@ def _kravt_falt(data: Dokument, falt: str, dokument: str, etikett: str) -> Any:
     return varde
 
 
-def _djens_namn(data: Dokument) -> str:
-    return f"DJ:n '{data['namn'].strip()}'"
+def _kravd_ordning(data: Dokument, dokument: str) -> int:
+    """Dokumentets ordning. 0 är en giltig ordning, så bara ett fält som saknas ger fel (T405)."""
+    ordning: int | None = data.get("ordning")
+    if ordning is None:
+        raise _saknas(dokument, "Ordning")
+    return ordning
 
 
-def _tillvalstextens_namn(data: Dokument) -> str:
-    return f"Tillvalstexten '{data['tillval_id']}'"
+SIDTYPERNA: Mapping[str, type[Sida]] = {"sida": Sida, "eventtyp": Eventtyp, "omrade": Omrade}
+"""Dokumenttyperna som blir sidor och anges med sitt id i felen."""
 
 
-DOKUMENTENS_NAMN: Mapping[str, Callable[[Dokument], str]] = {
-    "sida": lambda data: Sida.dokumentets_namn(data["id"]),
-    "eventtyp": lambda data: Eventtyp.dokumentets_namn(data["id"]),
-    "omrade": lambda data: Omrade.dokumentets_namn(data["id"]),
-    "dj": _djens_namn,
-    "tillval_text": _tillvalstextens_namn,
-}
-"""Dokumentets namn i felen, för dokumenttyperna med bildfält (T379)."""
+def sidans_namn(typ: str, id_: str) -> str:
+    """Namnet i felen för ett dokument av en typ i `SIDTYPERNA`, till exempel "Sidan 'start'"."""
+    return SIDTYPERNA[typ].dokumentets_namn(id_)
+
+
+def djens_namn(namn: str | None, slug: str | None) -> str:
+    """DJ:ns namn i felen. En DJ utan namn anges med sin slug, som Studio visar under namnet
+    (T404). Ett namn eller en slug med bara blanksteg saknas också."""
+    namnet = (namn or "").strip()
+    if namnet:
+        return f"DJ:n '{namnet}'"
+    slugen = (slug or "").strip()
+    if slugen:
+        return f"DJ:n med slug '{slugen}'"
+    return "En DJ utan namn och slug"
+
+
+def tillvalstextens_namn(tillval_id: str) -> str:
+    """Tillvalstextens namn i felen."""
+    return f"Tillvalstexten '{tillval_id}'"
+
+
+def _fragans_namn(data: Dokument) -> str:
+    """Frågans namn i felen: ordningen, eller frågans text när ordningen saknas (T405)."""
+    ordning = data.get("ordning")
+    if ordning is not None:
+        return f"Frågan med ordning {ordning}"
+    text = _text(data.get("fraga"))
+    if text is None or not text.sv:
+        return "En fråga utan text och ordning"
+    return f"Frågan '{text.sv}'"
 
 
 def kundens_namn(data: dict[str, Any], nummer: int) -> str:
@@ -201,7 +228,7 @@ def _kund(data: dict[str, Any], nummer: int) -> Kund:
 
 
 def _tillvalstext(data: Dokument) -> Tillvalstext:
-    dokument = _tillvalstextens_namn(data)
+    dokument = tillvalstextens_namn(data["tillval_id"])
     return Tillvalstext(
         tillval_id=data["tillval_id"],
         beskrivning=_kravd_text(data.get("beskrivning"), dokument, "Beskrivning"),
@@ -211,20 +238,21 @@ def _tillvalstext(data: Dokument) -> Tillvalstext:
 
 
 def _fraga(data: Dokument) -> Fraga:
-    dokument = f"Frågan med ordning {data['ordning']}"
+    dokument = _fragans_namn(data)
+    ordning = _kravd_ordning(data, dokument)
     return Fraga(
         fraga=_kravd_text(data.get("fraga"), dokument, "Fråga"),
         svar=_kravd_text(data.get("svar"), dokument, "Svar"),
         amne=data.get("amne") or "",
-        ordning=data["ordning"],
+        ordning=ordning,
         omraden=tuple(data.get("omraden", [])),
     )
 
 
 def _dj(data: Dokument) -> DjProfil:
-    dokument = _djens_namn(data)
+    dokument = djens_namn(data.get("namn"), data.get("slug"))
     return DjProfil(
-        namn=data["namn"].strip(),
+        namn=_kravt_falt(data, "namn", dokument, "Namn"),
         slug=_kravt_falt(data, "slug", dokument, "Slug"),
         uppdaterad=date.fromisoformat(data["uppdaterad"]),
         kort_presentation=_kravd_text(data.get("kort_presentation"), dokument, "Kort presentation"),
@@ -234,7 +262,7 @@ def _dj(data: Dokument) -> DjProfil:
         genrer=tuple(genre.strip() for genre in data.get("genrer", [])),
         spelar_sedan=data.get("spelar_sedan"),
         sociala_lankar=_sociala_lankar(data.get("sociala_lankar", []), dokument),
-        ordning=data["ordning"],
+        ordning=_kravd_ordning(data, dokument),
     )
 
 

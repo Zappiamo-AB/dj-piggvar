@@ -1,4 +1,5 @@
-"""Felen när ett fält i innehållet saknas eller är fel (T352, T379, T384, US4-5, FR-029).
+"""Felen när ett fält i innehållet saknas eller är fel (T352, T379, T384, T404, T405, US4-5,
+FR-029).
 
 Felet börjar med dokumentets namn och har fältets svenska etikett, så att felmejlet går att
 förstå för en redigerare (contracts/innehallsmodell.md, *Vad bygget hämtar*). Testerna ändrar en
@@ -23,7 +24,7 @@ SAKNAS = object()
 BLANKSTEG = "  "
 
 Dokument = dict[str, Any]
-Las = Callable[[InnehallsKalla], object]
+Las = Callable[[InnehallsKalla], Any]
 
 
 def _med_andring(dokument: Dokument, falt: str, varde: object) -> Dokument:
@@ -97,6 +98,9 @@ SAKNADE_FALT = {
         "Tillvalstexten 'rokmaskin': Beskrivning saknas.",
     ),
     "fraga": SaknatFalt("fraga", {"ordning": 3}, "svar", "Frågan med ordning 3: Svar saknas."),
+    "fraga_med_ordningen_0": SaknatFalt(
+        "fraga", {"ordning": 0}, "svar", "Frågan med ordning 0: Svar saknas."
+    ),
 }
 
 
@@ -126,6 +130,71 @@ def test_us4_s5_felet_i_en_sektion_borjar_med_dokumentets_namn(
     dokument = {**_forsta_dokumentet(typ), "id": id_, "sektioner": [{"stycken": []}]}
 
     assert _felet_i(tmp_path, typ, dokument) == f"{namnet}: Sektionsrubrik saknas."
+
+
+# --- En DJ utan namn (T404) och dokument utan ordning (T405) --------------------------------------
+
+
+@dataclass(frozen=True)
+class Andring:
+    """Dokumentet av typen med fälten ändrade, och felet som det ger."""
+
+    typ: str
+    falten: Dokument
+    felet: str
+
+    def dokumentet(self) -> Dokument:
+        dokument = _forsta_dokumentet(self.typ)
+        for falt, varde in self.falten.items():
+            dokument = _med_andring(dokument, falt, varde)
+        return dokument
+
+
+DJ_MED_SLUG = "DJ:n med slug 'stig': Namn saknas."
+DJ_UTAN_SLUG = "En DJ utan namn och slug: Namn saknas."
+DJ_UTAN_NAMN = {
+    "namn_saknas": Andring("dj", {"namn": SAKNAS}, DJ_MED_SLUG),
+    "namn_tomt": Andring("dj", {"namn": BLANKSTEG}, DJ_MED_SLUG),
+    "slug_saknas": Andring("dj", {"namn": SAKNAS, "slug": SAKNAS}, DJ_UTAN_SLUG),
+    "slug_none": Andring("dj", {"namn": SAKNAS, "slug": None}, DJ_UTAN_SLUG),
+    "slug_tom": Andring("dj", {"namn": BLANKSTEG, "slug": BLANKSTEG}, DJ_UTAN_SLUG),
+}
+FRAGAN = {"sv": "Vad ingår i priset?"}
+FRAGA_UTAN_TEXT = "En fråga utan text och ordning: Ordning saknas."
+UTAN_ORDNING = {
+    "dj": Andring("dj", {"namn": "DJ Stig", "ordning": SAKNAS}, "DJ:n 'DJ Stig': Ordning saknas."),
+    "fraga": Andring(
+        "fraga",
+        {"fraga": FRAGAN, "ordning": SAKNAS},
+        "Frågan 'Vad ingår i priset?': Ordning saknas.",
+    ),
+    "fraga_utan_text": Andring("fraga", {"fraga": SAKNAS, "ordning": SAKNAS}, FRAGA_UTAN_TEXT),
+    "fraga_med_tom_text": Andring(
+        "fraga", {"fraga": {"sv": BLANKSTEG}, "ordning": SAKNAS}, FRAGA_UTAN_TEXT
+    ),
+}
+
+
+@pytest.mark.scenario("001", "us4_s5")
+@pytest.mark.parametrize("andring", DJ_UTAN_NAMN.values(), ids=DJ_UTAN_NAMN.keys())
+def test_us4_s5_en_dj_utan_namn_anges_med_sin_slug(andring: Andring, tmp_path: Path) -> None:
+    assert _felet_i(tmp_path, andring.typ, andring.dokumentet()) == andring.felet
+
+
+@pytest.mark.scenario("001", "us4_s5")
+@pytest.mark.parametrize("andring", UTAN_ORDNING.values(), ids=UTAN_ORDNING.keys())
+def test_us4_s5_ett_dokument_utan_ordning_stoppar_bygget(andring: Andring, tmp_path: Path) -> None:
+    assert _felet_i(tmp_path, andring.typ, andring.dokumentet()) == andring.felet
+
+
+@pytest.mark.parametrize("typ", ["dj", "fraga"])
+def test_ordningen_0_ar_giltig(typ: str, tmp_path: Path) -> None:
+    dokument = _med_andring(_forsta_dokumentet(typ), "ordning", 0)
+    (tmp_path / f"{typ}.json").write_text(json.dumps([dokument]), encoding="utf-8")
+
+    (last,) = LASARNA[typ](las_ogonblicksbild(tmp_path))
+
+    assert last.ordning == 0
 
 
 # --- Sektionens bild (T384) ----------------------------------------------------------------------

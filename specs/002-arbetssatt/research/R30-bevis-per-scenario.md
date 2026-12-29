@@ -28,6 +28,9 @@ sajtinnehåll hellre ger en onödig körning än ett missat underlag.
 obligatoriskt i grenskyddet, så det körs och blir grönt i stället för att utebli. Ändringar i
 `ci.yml` kör alltid stegen.
 
+*Ändrat 2026-12-29 (T378):* Listan har också Studio i `cms/` och dess tester (`tests/sanity/`,
+`tests/innehall/` och `tests/data/sanity/`), eftersom sajten byggs utan dem.
+
 **Motivering**: Ägaren granskar genom att se resultatet, inte genom att läsa varje rad (constitution
 II). Före- och efterbilderna visar oväntade ändringar i utseendet, och bevisen kopplar varje
 scenario i specen till något som syns.

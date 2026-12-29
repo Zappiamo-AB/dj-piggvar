@@ -52,6 +52,18 @@ make build INNEHALL=sanity    # → dist/ från det publicerade innehållet i Sa
 make dev                      # http://localhost:8000, API i samma process, mejl till dist-dev/utkorg/
 ```
 
+`INNEHALL=sanity` efter `make` gäller bara det kommandot. Med `export` gäller valet för både
+`make dev` och `make build` i hela terminalen, tills den stängs eller `unset INNEHALL` körs:
+
+```bash
+export INNEHALL=sanity SANITY_PROJEKT_ID=7r3tatui   # testprojektet
+make dev
+```
+
+Bygget säger vilken källa det använde, i raden `Byggde … sidor`, och den lokala servern skriver ut
+källan när den startar (T380). För Sanity står också projekt-id:t. **Förväntat**: utan `export`
+står ögonblicksbilden, med `export` står Sanity och `7r3tatui`.
+
 Den lokala servern serverar `dist/` och skickar `/api/*` till samma hanterare som Lambdan.
 DynamoDB och SES ersätts av versioner i minnet. Direkt efter att en förfrågan har sparats skickas
 bekräftelserna (`skicka_bekraftelser`, som mejl-Lambdan gör via DynamoDB Streams i drift), och

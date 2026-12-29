@@ -424,6 +424,59 @@ def test_fraga_utan_svar_ger_fel_med_etiketten(natet: LatsadSanity) -> None:
         _las_allt(_kalla())
 
 
+# --- En DJ utan namn (T404) och dokument utan ordning (T405) --------------------------------
+# I Sanity är slug ett objekt med `current`, och ett fält som redigeraren har tömt saknas.
+
+
+@dataclass(frozen=True)
+class Andring:
+    """Fälten som ändras i dokumentet `id_`, och hela felet som bygget ger."""
+
+    id_: str
+    falten: dict[str, object]
+    felet: str
+
+
+TOM_SLUG = {"_type": "slug"}
+SLUG_MED_BLANKSTEG = {"_type": "slug", "current": "  "}
+DJ_MED_SLUG = "DJ:n med slug 'stig': Namn saknas."
+DJ_UTAN_SLUG = "En DJ utan namn och slug: Namn saknas."
+UTAN_NAMN_ELLER_ORDNING = {
+    "namn_saknas": Andring("dj-stig", {"namn": SAKNAS}, DJ_MED_SLUG),
+    "namn_tomt": Andring("dj-stig", {"namn": "  "}, DJ_MED_SLUG),
+    "slug_saknas": Andring("dj-stig", {"namn": SAKNAS, "slug": SAKNAS}, DJ_UTAN_SLUG),
+    "slug_utan_current": Andring("dj-stig", {"namn": SAKNAS, "slug": TOM_SLUG}, DJ_UTAN_SLUG),
+    "slug_tom": Andring("dj-stig", {"namn": SAKNAS, "slug": SLUG_MED_BLANKSTEG}, DJ_UTAN_SLUG),
+    "djns_ordning": Andring("dj-stig", {"ordning": SAKNAS}, "DJ:n 'DJ Stig': Ordning saknas."),
+    "fragans_ordning": Andring(
+        "fraga-1",
+        {"fraga": {"sv": "Vad ingår i priset?"}, "ordning": SAKNAS},
+        "Frågan 'Vad ingår i priset?': Ordning saknas.",
+    ),
+    "fragans_text_och_ordning": Andring(
+        "fraga-1",
+        {"fraga": SAKNAS, "ordning": SAKNAS},
+        "En fråga utan text och ordning: Ordning saknas.",
+    ),
+}
+
+
+@pytest.mark.scenario("001", "us4_s5")
+@pytest.mark.parametrize(
+    "andring", UTAN_NAMN_ELLER_ORDNING.values(), ids=UTAN_NAMN_ELLER_ORDNING.keys()
+)
+def test_us4_s5_utan_namn_eller_ordning_ger_sanity_ett_fel_som_gar_att_forsta(
+    natet: LatsadSanity, andring: Andring
+) -> None:
+    for falt, varde in andring.falten.items():
+        _andra(natet, andring.id_, falt, varde)
+
+    with pytest.raises(FelIInnehall) as felet:
+        _las_allt(_kalla())
+
+    assert str(felet.value) == andring.felet
+
+
 # --- Rik text i sektionerna (contracts/innehallsmodell.md, *Begränsad rik text*) ------------
 # Sektionens text är begränsad rik text, och fetstil, länkar och punktlistor ska komma med till
 # sajten, i samma HTML som de andra rika texterna.
