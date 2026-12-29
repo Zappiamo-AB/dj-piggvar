@@ -1,5 +1,6 @@
 {#- Verifierbara uppgifter om verksamheten (FR-051, designsystemets Facts). `fakta` är None när
-    det inte finns något innehåll, och då visas inget (research R55). -#}
+    det inte finns något innehåll, och då visas inget (research R55). Logotyperna visas som WebP med
+    PNG som reserv, så att genomskinligheten finns kvar (T388). -#}
 {% if fakta %}
 <section class="sajt-sektion" aria-labelledby="fakta">
   <h2 class="h2" id="fakta">{{ t("fakta.rubrik") }}</h2>
@@ -12,7 +13,14 @@
   <ul class="dp-logos" aria-label="{{ t('fakta.kunder') }}">
     {% for kund in fakta.kunder %}
     {% set kallor = bildkallor(kund.logotyp.fil, kund.logotyp.proportioner) %}
-    <li><img src="{{ kallor.src }}" alt="{{ kund.logotyp.alt.sv }}" width="{{ kallor.bredd }}" height="{{ kallor.hojd }}" loading="lazy" decoding="async"></li>
+    <li>
+      <picture>
+        {% if "webp" in kallor.srcset %}
+        <source type="image/webp" srcset="{{ kallor.srcset['webp'] }}" sizes="10rem">
+        {% endif %}
+        <img src="{{ kallor.src }}" alt="{{ kund.logotyp.alt.sv }}" width="{{ kallor.bredd }}" height="{{ kallor.hojd }}" loading="lazy" decoding="async">
+      </picture>
+    </li>
     {% endfor %}
   </ul>
   {% endif %}

@@ -82,7 +82,7 @@ VARIANTERNA = [
     *(f"{FOTO_ID}-4x3-640.{typ}" for typ in FILFORMAT),
 ]
 """Bakgrundsbilden 2400 × 1350 räcker till 2 400 px i 16:9, och fotot 640 × 480 till 640 px."""
-INNEHALLSTYP = {"jpg": "image/jpeg", "webp": "image/webp", "avif": "image/avif"}
+INNEHALLSTYP = {"jpg": "image/jpeg", "webp": "image/webp", "avif": "image/avif", "png": "image/png"}
 TYP_I_FRAGAN = re.compile(r"""_type\s*==\s*["'](\w+)["']""")
 ETT_DOKUMENT = re.compile(r"\[0\]")
 

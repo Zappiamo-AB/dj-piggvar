@@ -56,7 +56,7 @@ ALT = {"sv": "DJ Stig bakom DJ-bordet en sommarkväll med ljusslingor i taket"}
 SEXTON_NIO = (16, 9)
 FYRA_TRE = (4, 3)
 FILFORMAT = ("avif", "webp", "jpg")
-INNEHALLSTYP = {"jpg": "image/jpeg", "webp": "image/webp", "avif": "image/avif"}
+INNEHALLSTYP = {"jpg": "image/jpeg", "webp": "image/webp", "avif": "image/avif", "png": "image/png"}
 BESKARNING = {
     "_type": "sanity.imageCrop",
     "top": 0.125,

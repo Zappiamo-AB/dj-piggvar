@@ -1,7 +1,17 @@
-{#- Sidans sektioner ur CMS:et: rubrik och stycken. Styckena är begränsad rik text, som rik_text har gjort säker. -#}
+{#- Sidans sektioner ur CMS:et: rubrik, stycken och en valfri bild i 16:9 (T384).
+    Styckena är begränsad rik text, som rik_text har gjort säker. -#}
 {% for sektion in sida.sektioner %}
 <section class="sajt-sektion">
   <h2 class="h2">{{ sektion.rubrik.sv }}</h2>
   {% for stycke in sektion.stycken %}{{ stycke.sv | rik_text | safe }}{% endfor %}
+  {% if sektion.bild %}
+  {% set kallor = bildkallor(sektion.bild.fil) %}
+  <picture class="sajt-sektion__bild">
+    {% for typ in ("avif", "webp") if typ in kallor.srcset %}
+    <source type="image/{{ typ }}" srcset="{{ kallor.srcset[typ] }}" sizes="min(42rem, 100vw)">
+    {% endfor %}
+    <img src="{{ kallor.src }}" srcset="{{ kallor.srcset['jpg'] }}" sizes="min(42rem, 100vw)" alt="{{ sektion.bild.alt.sv }}" width="{{ kallor.bredd }}" height="{{ kallor.hojd }}" loading="lazy" decoding="async">
+  </picture>
+  {% endif %}
 </section>
 {% endfor %}

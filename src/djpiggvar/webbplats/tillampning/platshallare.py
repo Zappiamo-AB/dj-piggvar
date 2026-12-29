@@ -141,7 +141,7 @@ class Ifyllning:
 
     def _sektion(self, sektion: Sektion) -> Sektion:
         stycken = tuple(self._text(stycke) for stycke in sektion.stycken)
-        return Sektion(self._text(sektion.rubrik), stycken)
+        return replace(sektion, rubrik=self._text(sektion.rubrik), stycken=stycken)
 
     def _text(self, text: Text) -> Text:
         engelska = None if text.en is None else _fyll_i(text.en, self.kallor)

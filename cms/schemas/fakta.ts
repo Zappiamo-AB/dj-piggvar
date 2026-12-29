@@ -1,6 +1,7 @@
 // Faktan, ett enda dokument med verifierbara uppgifter om verksamheten
 // (contracts/innehallsmodell.md, *fakta*, FR-051).
 import { defineArrayMember, defineField, defineType } from "sanity";
+import { logotypensRegler } from "./falt/bild.ts";
 import { godkant } from "./falt/regler.ts";
 import { sprakText } from "./falt/text.ts";
 
@@ -36,8 +37,10 @@ const kund = defineArrayMember({
     defineField({
       name: "logotyp",
       title: "Logotyp",
+      description:
+        "PNG eller WebP med genomskinlig bakgrund, minst 96 px hög. Be kunden om en version för mörk bakgrund, eftersom sajten är mörk.",
       type: "bild",
-      validation: (regel) => regel.required(),
+      validation: logotypensRegler,
     }),
     defineField({
       name: "tillstand",
