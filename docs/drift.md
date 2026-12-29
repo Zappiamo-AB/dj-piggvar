@@ -98,9 +98,10 @@ kör `tests/smoke` mot teststegets CloudFront-adress och driftsätter produktion
 röktesterna går igenom. För hand:
 `uv run pytest tests/smoke --base-url https://test.djpiggvar.zappiamo.se --testmiljo`.
 
-**Innehållet vid en driftsättning** (T382, T409, research R61): båda stegen byggs från Sanity. Går
-det senaste innehållet inte att bygga används det senast fungerande, och går inte heller det
-driftsätts bara servern. Ett felmejl säger vilket. Rätta då innehållet i Studio och publicera, eller
+**Innehållet vid en driftsättning** (T382, T409, research R61): teststeget byggs från Sanity.
+Produktionen byggs från ögonblicksbilden tills repo-variabeln `SANITY_PROJEKT_ID_PRODUKTION` är
+inlagd (T118), och därefter också från Sanity. Klarar det senaste innehållet inte kontrollerna
+används det senast fungerande, och går inte heller det att bygga driftsätts bara servern. Ett felmejl säger vilket. Rätta då innehållet i Studio och publicera, eller
 kör om *Driftsättning* under Actions. Är körningen röd i jobbet sist har sidorna inte uppdaterats,
 så en säkerhetsrättelse i sidorna har inte nått ut.
 
@@ -557,8 +558,9 @@ Kontaktsidan visar den.
       --no-install sanity dev` i `cms/`, på `http://localhost:3333`.
 - [x] Repo-variablerna som `publicera.yml` läser (T114, T115, Settings → Secrets and variables →
       Actions → Variables): `SANITY_PROJEKT_ID_TEST` = `7r3tatui`, `SANITY_PROJEKT_ID_PRODUKTION`
-      (efter T104; så länge den saknas hoppar produktionen och nattkörningen över sig med ett
-      meddelande), `PUBLICERING_MOTTAGARE` (felmejlets mottagare, åtskilda med kommatecken) och
+      (efter T118; så länge den saknas hoppar produktionen och nattkörningen i `publicera.yml` över
+      sig med ett meddelande, och `deploy.yml` bygger produktionen från ögonblicksbilden. När den
+      läggs in byter produktionen till innehållet i Sanity vid nästa driftsättning eller publicering), `PUBLICERING_MOTTAGARE` (felmejlets mottagare, åtskilda med kommatecken) och
       `PUBLICERING_MOTTAGARE_TEST` = `success@simulator.amazonses.com`. Satta 2026-12-27 utom
       `SANITY_PROJEKT_ID_PRODUKTION`, och `PUBLICERING_MOTTAGARE` = `djpiggvar@zappiamo.se` (R19).
 - [x] Webhooken mot `publicera.yml` med miljön `test` (T154, T159, research R19 punkt 2).
