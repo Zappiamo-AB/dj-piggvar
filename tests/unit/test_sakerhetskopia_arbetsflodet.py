@@ -43,6 +43,7 @@ ETIKETTEN = "sakerhetskopia"
 LAS_TOKEN = "${{ secrets.SANITY_LAS_TOKEN }}"
 ROLLENS_ARN = "${{ vars.SAKERHETSKOPIA_ROLL_ARN }}"
 LOGGA_IN = "aws-actions/configure-aws-credentials@"
+LADDA_UPP = "aws s3api put-object"
 CHECKA_UT = "actions/checkout@"
 EXPORTEN = re.compile(r"\bdatasets? export\b")
 HEMLIGHET = re.compile(r"\bsecrets\b(?:\.(\w+))?")
@@ -105,6 +106,13 @@ def _exportsteget() -> Data:
     return steget
 
 
+def _platsen(text: str, falt: str) -> int:
+    """Platsen i kopieringen för det enda steget med texten i fältet, `run` eller `uses`."""
+    stegen = _kopieringen()[1]["steps"]
+    (platsen,) = [nr for nr, steg in enumerate(stegen) if text in str(steg.get(falt, ""))]
+    return platsen
+
+
 def _behorigheterna(jobbet: Data) -> Any:
     """Jobbets egna behörigheter, annars arbetsflödets."""
     return jobbet.get("permissions", _flodet().get("permissions"))
@@ -155,6 +163,14 @@ def test_kopieringen_loggar_in_i_aws_med_sin_egen_roll() -> None:
 
     assert inloggningen["with"]["role-to-assume"] == ROLLENS_ARN
     assert inloggningen["with"]["aws-region"] == "eu-north-1"
+
+
+def test_inloggningen_i_aws_ligger_efter_exporten_och_fore_uppladdningen() -> None:
+    """Annars körs npm-paketen med rollens inloggning i miljön."""
+    exporten = _kopieringen()[1]["steps"].index(_exportsteget())
+    inloggningen = _platsen(LOGGA_IN, "uses")
+
+    assert exporten < inloggningen < _platsen(LADDA_UPP, "run")
 
 
 def test_lastoken_finns_bara_i_steget_som_exporterar() -> None:
@@ -345,9 +361,7 @@ def test_ett_trasigt_arkiv_fallerar_jobbet_och_laddas_inte_upp(
     assert kopieringen.anropen_till_s3 == []
 
 
-@pytest.mark.parametrize(
-    "saknas", ["SANITY_PROJEKT_ID", "SAKERHETSKOPIA_BUCKET", "SANITY_LAS_TOKEN"]
-)
+@pytest.mark.parametrize("saknas", [*VARIABLERNA, "SANITY_LAS_TOKEN"])
 def test_jobbet_fallerar_nar_en_variabel_eller_hemligheten_saknas(
     tmp_path: Path, saknas: str
 ) -> None:
