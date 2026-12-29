@@ -157,6 +157,14 @@ En worktree har sina git-data i huvudrepots `.git`, som delas med alla andra ses
      och täckningsgränsen i `pyproject.toml`, `biome.json`, `frontend/tsconfig.json` och
      `Makefile`, samt beroendena i `package.json`) nekas med beskedet att fråga ägaren. Agenten kan alltså inte ändra ett
      krav eller sänka en grind för att bli klar.
+   - **Håller kvar katalogerna ovanför det skyddade** (T408, ägarens beslut 2026-12-29, issue
+     #229): ett skydd för en fil gäller dess sökväg, så katalogerna ovanför hör till skyddet.
+     Hooken nekar att de flyttas, byts ut eller tas bort, också `specs/` och varje specs katalog.
+     Sandlådan nekar detsamma för katalogerna i listan och för worktreens rot. Bara katalogen
+     själv skyddas, inte innehållet, så oskyddade filer i den går att skriva som förut. En sådan
+     katalog som saknas skapas av ägaren, inte av en session. Listan räknas fram på ett ställe
+     (`scripts/agentskyddat.py`) ur hookens skyddade filer och kataloger, och hooken och profilen
+     använder samma lista. Förs över från projektmallen 1.19.0.
    - **Begränsar MCP**: bara CodeScene-MCP:n är tillåten i en autonom session. Anslutningarna
      från claude.ai (Gmail, Drive, Calendar, Docs) körs i molnet och ser inte sandlådan, så de
      stängs av i profilen och nekas dessutom på verktygsnamn (`mcp__claude_ai_*`).

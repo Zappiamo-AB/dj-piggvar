@@ -18,7 +18,8 @@ rättade ett fynd från CodeScene i samma PR och slutade grön efter drygt två 
 | | |
 |---|---|
 | Skriva | sin worktree, sessionens egen katalog (ny för varje session) och gits data: `objects/`, `refs/`, `logs/` och den egna worktreens gitdata (inte andra worktrees) |
-| Läsa men inte skriva | `.claude/`, `.github/`, `agent/`, `.mcp.json`, `scripts/agenttoken.py`, `scripts/agentprofil.py`, `scripts/agentstart.py`, `scripts/agentskydd.py`, `scripts/agentbetrodda.py`, `scripts/agentsession.py`, `scripts/agentstopp.py`, `scripts/subagentskydd.py`, `scripts/omradesskydd.py` och allt annat i huvudrepots `.git`: `config`, `hooks`, `commondir`, worktreens `.git` och pekarfilerna för alla worktrees |
+| Läsa men inte skriva | `.claude/`, `.github/`, `agent/`, `.mcp.json`, `scripts/agenttoken.py`, `scripts/agentprofil.py`, `scripts/agentstart.py`, `scripts/agentskydd.py`, `scripts/agentskyddat.py`, `scripts/agentbetrodda.py`, `scripts/agentflaggor.py`, `scripts/agentkedja.py`, `scripts/agentsession.py`, `scripts/agentstopp.py`, `scripts/subagentskydd.py`, `scripts/omradesskydd.py`, grindarnas filer (`config/*-baslinje.json`, `docs/matt/historik.json` och `.codescene/custom-quality-gates.json`) och allt annat i huvudrepots `.git`: `config`, `hooks`, `commondir`, worktreens `.git` och pekarfilerna för alla worktrees |
+| Inte flytta, byta ut eller ta bort | katalogerna ovanför det skyddade, till exempel `config/`, `docs/`, `scripts/` och worktreens rot. Oskyddade filer i dem går att skriva. Saknas en sådan katalog kan sessionen inte skapa den |
 | Inte skapa | ett eget repo (`.git`) någonstans under worktreen |
 | Inte nå | `~/.aws`, `~/.ssh`, ägarens `~/.claude`, nyckelringen, 1Password, Orca, inställningsfilen och sessionens profil |
 | Nätverk | Anthropic, GitHub, PyPI och npm. Allt annat nekas |
@@ -198,6 +199,7 @@ Hooken är ett skyddsräcke som ger ett tydligt besked. Gränserna är sandlåda
 | Utanför sessionen | `orca`, `op`, `aws`, `claude`, `nono`, `cdk` utom `synth`, `ls` och `doctor` | stanna och fråga ägaren |
 | Beroenden | `uv add`, `uv remove`, `npm install <paket>`, `npm uninstall` och npm:s alias för dem | stanna och fråga ägaren |
 | Skyddade filer | skrivning med filverktygen, `>`, `tee`, `sed -i`, `cp` och `ln` till filen, `mv`, `rm`, `git checkout` med flera till `specs/*/spec.md`, konstitutionen, `config/prisregler.toml`, `config/arkitektur-baslinje.json`, `config/tackning-baslinje.json`, `config/kravmatris-baslinje.json`, `docs/matt/historik.json`, `docs/doman/ordlista.md`, `infra/`, `.github/`, `.claude/`, `agent/`, skyddsskripten (`scripts/agent*.py` och `scripts/subagentskydd.py`), listan över betrodda avsändare (`config/betrodda.toml`) och skriptet som läser den (`scripts/betrodd_text.py`), `pyproject.toml`, `package.json`, `biome.json`, `frontend/tsconfig.json` och `Makefile` | stanna och fråga ägaren |
+| Kataloger ovanför skyddade filer | `mv`, `rm`, `git mv` och `git rm` på till exempel `config/`, `docs/`, `scripts/` eller `specs/<spec>/` | flytta eller ta bort enskilda filer, eller stanna och fråga ägaren |
 | MCP | alla MCP-verktyg utom CodeScenes fem granskningsverktyg | – |
 | Efter 30 minuter | allt utom `git add`, `git commit`, `git push`, `git status`, `gh api` och kommandot `fraga` | lämna över: pusha och öppna ett utkast till PR som säger vad som återstår |
 
@@ -214,11 +216,17 @@ skriver alltså `src/pyproject.toml` och tillåts. Katalogen efter `cd` räknas 
 gör, där `l/..` tas bort som text, och genom länkarna, och sökvägen prövas från båda. Efter `;`, `||`, `|` eller en parentes kan
 resten stå i katalogen före `cd`, och då prövas sökvägen därifrån också. `cd -`, `popd` och
 `cd` till en variabel nekas, eftersom hooken inte kan följa dem. `cp` och `ln` nekas bara när
-målet, eller källans namn i målet när det är en katalog, är skyddat. En skyddad fil får vara
-källan. Med en flagga som tar ett värde (`-t`, `-S`) prövas alla argument, som för `mv`.
+målet, eller källans namn i målet när det är en katalog, är skyddat eller har något skyddat
+under sig. För `mv` prövas också källan. En katalog ovanför det skyddade får vara målet, så
+`mv src/a.py scripts/` går. En skyddad fil får vara källan för `cp` och `ln`. Med en flagga som
+tar ett värde (`-t`, `-S`) prövas alla argument.
 
 Ändra reglerna i `scripts/agentskydd.py` med testerna i `tests/unit/test_agentskydd.py`, i en
-vanlig PR. De gäller när ägaren har mergat. Stop-hooken har sina tester i
+vanlig PR. Listorna över det skyddade står i `scripts/agentskyddat.py`. Ändringarna gäller när
+ägaren har mergat. Katalogerna ovanför det skyddade har sina tester i
+`tests/unit/test_overkataloger.py` och, i en riktig sandlåda, i
+`tests/unit/test_overkataloger_i_sandladan.py`. Kör den senare lokalt på en Mac med nono, för CI
+hoppar över den. Stop-hooken har sina tester i
 `tests/unit/test_agentstopp.py` och revisionsspåret i `tests/unit/test_agentsession.py`.
 
 ## Så slutar en session
