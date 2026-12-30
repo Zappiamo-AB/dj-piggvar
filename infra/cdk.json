@@ -7,6 +7,7 @@
     "larm_epost": "djpiggvar@zappiamo.se",
     "ses_doman": "zappiamo.se",
     "ny_doman": "djpiggvar.se",
+    "zon_id": "Z09935312F5GX87KTAKRV",
     "google_verifiering": "google-site-verification=-5h8zj0mCSrinTszkELYdjsECqX9jbldBr1EIJ3Erf4",
     "google_dkim": "v=DKIM1;k=rsa;p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApUnFTBGqryVi0RVZaN58VoxIsey91V3kuaMGVGR01L6Flq6iZtNog2peLH8iHa4HxwFlzReQVkKG7T0COA/oKDl9ujsmUkKM3nRjQy6GPPAFS/2Bot0Dls5BRMYkB/9L51NfpE54v2cGj6a/1dmUNaA9hN9M6B+I+i40mAflnYYJpCm2HnlnPQXJ16OSXqgI3NnazSDv/2Fp6Up6IMlmRUHfC3QvJzGBtBsFzWig6CLEC9gch64z20aIAdvvKS7tmGErJlAy4UeSnraipS3C2l5Y65cHVT82C8w7QLK4VIi7jABr6L42hLVRnyn7UbHYxoihrBirCHexTkJUyD6PiwIDAQAB",
     "dmarc_rapporter": "dmarc@zappiamo.com",

@@ -8,8 +8,6 @@ får bara skicka till SES-simulatorn och de tillåtna mottagarna (research R29, 
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from aws_cdk import aws_route53 as route53
-
 # Larmämnet i DriftStack har ett fast namn, så att stegens stackar kan bygga ARN:et (T077).
 LARMAMNE = "djpiggvar-larm"
 # OIDC-rollen i DriftStack har ett fast namn, så att varje sajtstack kan ge den rätten i sin
@@ -20,6 +18,19 @@ GITHUB_OIDC = "token.actions.githubusercontent.com"
 SES_SIMULATORN = "*@simulator.amazonses.com"
 # Teststegets DJ-mejl går till simulatorn, inte till DJ Piggvars grupp (T268, research R29).
 DJ_MOTTAGARE_I_TEST = "success@simulator.amazonses.com"
+
+
+@dataclass(frozen=True)
+class Zon:
+    """Zonen i Route 53 som DomanStack har skapat (research R62).
+
+    Id:t står i cdk.json och importeras inte från DomanStack. Den driftsätts före sajtstacken, och
+    CloudFormation nekar den att sluta exportera ett värde som sajten använder. Då skulle en
+    ändring av sajtens namn inte gå att backa.
+    """
+
+    id: str
+    namn: str
 
 
 @dataclass(frozen=True)
@@ -36,14 +47,14 @@ class Steg:
     # None: DJ-mejlet går till företagets adress (produktionen).
     dj_mottagare: str | None
     # Zonen där sajtens namn får poster. None: posterna sköts för hand hos GoDaddy.
-    zon: route53.IHostedZone | None = None
+    zon: Zon | None = None
 
 
 def steg_for_produktion(
     domaner: Sequence[str],
     certifikat_arn: str | None,
     lambda_paket: str,
-    zon: route53.IHostedZone | None = None,
+    zon: Zon | None = None,
 ) -> Steg:
     return Steg(
         prefix="DjPiggvar",

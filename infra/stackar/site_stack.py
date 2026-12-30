@@ -22,7 +22,7 @@ from aws_cdk import aws_ssm as ssm
 from constructs import Construct
 
 from stackar.api_stack import URSPRUNGSHEMLIGHET
-from stackar.steg_installningar import DRIFTSATTNINGSROLL, Steg
+from stackar.steg_installningar import DRIFTSATTNINGSROLL, Steg, Zon
 
 # Headern som CloudFront lägger till och Lambdan kontrollerar (T177, research R7).
 URSPRUNGSHEADER = "x-djpiggvar-ursprung"
@@ -264,15 +264,18 @@ class SiteStack(Stack):
         )
         return {"/robots.txt": beteende}
 
-    def _peka_namnen_hit(self, domaner: Sequence[str], zon: route53.IHostedZone) -> None:
+    def _peka_namnen_hit(self, domaner: Sequence[str], zon: Zon) -> None:
         """ALIAS-poster för IPv4 och IPv6 för de namn som ligger i zonen."""
+        zonen = route53.PublicHostedZone.from_public_hosted_zone_attributes(
+            self, "Zon", hosted_zone_id=zon.id, zone_name=zon.namn
+        )
         mal = route53.RecordTarget.from_alias(targets.CloudFrontTarget(self.distribution))
         for namn in domaner:
-            if not f".{namn}".endswith(f".{zon.zone_name}"):
+            if not f".{namn}".endswith(f".{zon.namn}"):
                 continue
             # Punkten sist gör namnet fullständigt, så att CDK inte lägger till zonens namn.
-            route53.ARecord(self, f"A-{namn}", zone=zon, record_name=f"{namn}.", target=mal)
-            route53.AaaaRecord(self, f"Aaaa-{namn}", zone=zon, record_name=f"{namn}.", target=mal)
+            route53.ARecord(self, f"A-{namn}", zone=zonen, record_name=f"{namn}.", target=mal)
+            route53.AaaaRecord(self, f"Aaaa-{namn}", zone=zonen, record_name=f"{namn}.", target=mal)
 
     def _egna_domaner(
         self, domaner: Sequence[str], certifikat_arn: str | None

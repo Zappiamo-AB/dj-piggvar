@@ -15,7 +15,7 @@ from stackar.doman_stack import DomanStack, Zoninstallningar
 from stackar.drift_stack import DriftStack, SesIdentitet
 from stackar.grans import satt_grans
 from stackar.steg import skapa_steg
-from stackar.steg_installningar import steg_for_produktion, steg_for_test
+from stackar.steg_installningar import Zon, steg_for_produktion, steg_for_test
 
 app = cdk.App()
 stockholm = cdk.Environment(account=os.environ.get("CDK_DEFAULT_ACCOUNT"), region="eu-north-1")
@@ -45,24 +45,10 @@ def _poster(nyckel: str) -> dict[str, str]:
 lambda_paket = str(_kontext("lambda_paket"))
 ses_doman = str(_kontext("ses_doman"))
 tillatna_mottagare = _lista("test_tillatna_mottagare")
-# Före stegen, eftersom produktionens sajt lägger sina poster i zonen.
-doman_stack = DomanStack(
-    app,
-    "DjPiggvarDoman",
-    installningar=Zoninstallningar(
-        doman=str(_kontext("ny_doman")),
-        google_verifiering=_kontext("google_verifiering"),
-        google_dkim=str(_kontext("google_dkim")),
-        dmarc_rapporter=str(_kontext("dmarc_rapporter")),
-        certifikatvalidering=_poster("certifikatvalidering"),
-    ),
-    env=stockholm,
-)
+zon = Zon(id=str(_kontext("zon_id")), namn=str(_kontext("ny_doman")))
 produktion = skapa_steg(
     app,
-    steg_for_produktion(
-        _lista("domaner"), _kontext("certifikat_arn"), lambda_paket, doman_stack.zon
-    ),
+    steg_for_produktion(_lista("domaner"), _kontext("certifikat_arn"), lambda_paket, zon),
     env=stockholm,
     ses_doman=ses_doman,
 )
@@ -86,6 +72,18 @@ drift = DriftStack(
     env=stockholm,
 )
 SesIdentitet(drift, "SesIdentitet", doman=ses_doman)
+DomanStack(
+    app,
+    "DjPiggvarDoman",
+    installningar=Zoninstallningar(
+        doman=str(_kontext("ny_doman")),
+        google_verifiering=_kontext("google_verifiering"),
+        google_dkim=str(_kontext("google_dkim")),
+        dmarc_rapporter=str(_kontext("dmarc_rapporter")),
+        certifikatvalidering=_poster("certifikatvalidering"),
+    ),
+    env=stockholm,
+)
 
 cdk.Tags.of(app).add("projekt", "dj-piggvar")
 satt_grans(app)
