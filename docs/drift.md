@@ -547,8 +547,9 @@ Kontaktsidan visar den.
       `SANITY_PROJEKT_ID` i samma miljö (2026-12-26). Tokenen finns också i 1Password.
       Den går ut 2027-12-26. Förnya den före dess, annars fallerar testerna mot Sanity.
 - [x] Alla tokens är genomgångna (2026-12-30, #250): `github-ci` och `github-sakerhetskopia` är de
-      enda i Sanity, och båda har en beskrivning där. De och webhookarnas två GitHub-tokens går ut
-      i slutet av december 2027. Ägarens kalender påminner om förnyelsen 2027-12-06. Förnya så här:
+      enda i Sanity, och båda har en beskrivning där. De och webhookarnas två GitHub-tokens,
+      `sanity-webhook-test` och `sanity-webhook-produktion` (webhookarna längre ner i det här
+      avsnittet), går ut i slutet av december 2027. Ägarens kalender påminner om förnyelsen 2027-12-06. Förnya så här:
       skapa en ny, byt den där den används, prova och ta sedan bort den gamla.
 - [x] `sanity documents validate --file` kräver inloggning. Reglerna prövas med `cms/validera.ts`
       i stället (R31, *Utfall 2026-12-27*).
