@@ -92,9 +92,11 @@ def bygg_doman(google_verifiering: str | None) -> Template:
     stack = doman_stack.DomanStack(
         app,
         "DjPiggvarDoman",
-        doman=kontext["ny_doman"],
-        google_verifiering=google_verifiering,
-        dmarc_rapporter=kontext["dmarc_rapporter"],
+        installningar=doman_stack.Zoninstallningar(
+            doman=kontext["ny_doman"],
+            google_verifiering=google_verifiering,
+            dmarc_rapporter=kontext["dmarc_rapporter"],
+        ),
         env=cdk.Environment(account="111111111111", region="eu-north-1"),
     )
     satt_grans(app)

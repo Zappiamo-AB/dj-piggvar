@@ -198,6 +198,8 @@ Stegen görs en gång och dokumenteras i `docs/drift.md` när de är gjorda.
    - CNAME `djpiggvar` → CloudFront-domänen.
    - Tre DKIM-CNAME från SES-identiteten i `DriftStack` för `zappiamo.se`.
    - MX och SPF (TXT) för `bounce.zappiamo.se` enligt SES.
+   Zonen för djpiggvar.se skapas av `DomanStack` (research R62). Stegen hos Loopia, i Google
+   Workspace och hos GoDaddy står i `docs/drift.md` §11.
 4. Kontrollera att zappiamo.se har en DMARC-post. Lägg inte till en ny utan att fråga ägaren av
    domänens mejl.
 5. Be AWS lyfta SES ur sandlådan (Support → SES production access). Tills dess går mejl bara till

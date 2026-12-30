@@ -4,7 +4,8 @@
 # Först jobbet test (research R29, T150): stackarna DjPiggvarTest*, sajten och röktesterna mot
 # teststegets distribution. Jobbet produktion körs bara om röktesterna går igenom.
 # DjPiggvarDrift driftsätts med teststeget, eftersom OIDC-rollen behöver rätt till testets bucket
-# innan sajten synkas dit. Röktesterna går mot CloudFronts egen adress, så att de inte beror på DNS.
+# innan sajten synkas dit. DjPiggvarDoman, med zonen för djpiggvar.se, driftsätts också där, före
+# produktionens sajt (research R62). Röktesterna går mot CloudFronts egen adress, så att de inte beror på DNS.
 #
 # Innehållet (T382, T409, research R61): teststeget byggs från testprojektet i Sanity
 # (SANITY_PROJEKT_ID_TEST) och produktionen från produktionsprojektet
@@ -101,7 +102,7 @@ jobs:
       - name: Driftsätt teststegets stackar
         working-directory: infra
         run: >-
-          npx --no-install cdk deploy DjPiggvarTestApi DjPiggvarTestSite DjPiggvarDrift
+          npx --no-install cdk deploy DjPiggvarTestApi DjPiggvarTestSite DjPiggvarDrift DjPiggvarDoman
           --exclusively --require-approval never --app "uv run python app.py"
           --outputs-file ../build/cdk-test.json
       # Teststegets egen sitemap, som omdirigeringarna jämförs med (research R21 punkt 1).

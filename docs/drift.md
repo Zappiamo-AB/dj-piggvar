@@ -720,6 +720,46 @@ kommando som arbetsflödet, i `cms/` och inloggad i Sanity:
 
 Importen startar webhooken, så varje dokument kan starta en körning av `publicera.yml`.
 
+## 11. Domänen djpiggvar.se (T421, T423)
+
+Besluten och ordningen står i research R62. Domänen är registrerad hos Loopia, och zonen ligger
+i Route 53 (stacken `DjPiggvarDoman`). **Byt inte namnservrar innan DNSSEC är avstängt och
+DS-posten har löpt ut.** Annars slutar domänen fungera för många.
+
+Före merge av PR:en för T420–T422:
+
+- [ ] Exekveringspolicyn med Route 53: `AWS_PROFILE=zappiamo scripts/skapa_exekveringspolicy.sh`.
+      Bootstrap behöver inte göras om, eftersom rollen redan har policyn.
+
+Efter merge, i den här ordningen:
+
+1. [ ] Kontrollera att driftsättningen har skapat zonen, och läs namnservrarna:
+
+   ```sh
+   aws cloudformation describe-stacks --stack-name DjPiggvarDoman --profile zappiamo \
+     --region eu-north-1 --query "Stacks[0].Outputs"
+   ```
+
+2. [ ] Skapa Google-gruppen `boka@zappiamo.com` med samma medlemmar och inställningar som gruppen
+       djpiggvar. Externa avsändare får skicka, och den som svarar väljer mottagare (§7).
+3. [ ] Lägg till `djpiggvar.se` som domänalias i Google Workspace (admin.google.com → Account →
+       Domains). Skriv hela TXT-värdet från Google under `google_verifiering` i `infra/cdk.json`
+       och driftsätt.
+4. [ ] Fråga en av Route 53:s namnservrar direkt och kontrollera MX, TXT och DKIM innan något byts:
+       `dig @<namnserver> djpiggvar.se MX +short`.
+5. [ ] Stäng av DNSSEC för djpiggvar.se hos Loopia.
+6. [ ] Vänta tills `dig djpiggvar.se DS +short` är tomt hos flera resolvrar (`@1.1.1.1`, `@8.8.8.8`)
+       och hos `.se` (`dig @a.ns.se djpiggvar.se DS +short`), och sedan minst postens TTL till.
+7. [ ] Byt namnservrarna hos Loopia till de fyra från steg 1. Kontrollera med
+       `dig djpiggvar.se NS +short`. Det kan ta upp till två dygn innan alla ser bytet.
+8. [ ] Verifiera domänen i Google Workspace, och kontrollera att SES-identiteten har DKIM och
+       MAIL FROM `SUCCESS` (kommandot i §6, med `djpiggvar.se`).
+9. [ ] Skapa Googles DKIM-nyckel för djpiggvar.se i Workspace (Apps → Gmail → Authenticate email)
+       och lägg den i zonen i en PR.
+10. [ ] Godkänn DMARC-rapporterna hos GoDaddy för zappiamo.com: TXT `djpiggvar.se._report._dmarc`
+        med värdet `v=DMARC1`.
+11. [ ] Skicka ett mejl utifrån till `boka@djpiggvar.se` och kontrollera att det kommer fram.
+
 ## Logg
 
 | Datum | Steg | Vem | Anteckning |
