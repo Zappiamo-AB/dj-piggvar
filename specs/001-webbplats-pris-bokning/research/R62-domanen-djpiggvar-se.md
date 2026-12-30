@@ -66,7 +66,7 @@ Varje steg är en PR som driftsätts och prövas innan nästa mergas.
 | D | Avsändaren och mottagaren i `config/foretag.toml` och rätten i SES | Mejlen skickas från `boka@djpiggvar.se` |
 
 B2 och C är två steg, så att 301 aldrig pekar på ett namn som ännu inte svarar. D kommer efter A,
-eftersom svaren på mejlen annars studsar. Mellan bytet av namnservrar och steg B2 visar
+eftersom svaren på mejlen annars studsar, och när SES har godkänt DKIM för djpiggvar.se. Mellan bytet av namnservrar och steg B2 visar
 djpiggvar.se ingen sida. Där ligger bara Loopias parkeringssida i dag.
 
 ## CORS i Sanity (steg C)

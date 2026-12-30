@@ -82,8 +82,8 @@ Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas 
       Det gamla certifikatet tas inte bort.
 - [ ] Sajten på alla tre namnen (T425): `domaner` och `certifikat_arn` i `infra/cdk.json`.
       ALIAS-posterna för djpiggvar.se och www.djpiggvar.se skapas av `DjPiggvarSite`. Merga inte
-      förrän certifikatet är `ISSUED` (annars rullas sajtstacken tillbaka), T423 är klar och mejl
-      till `boka@djpiggvar.se` kommer fram (§11). Kontrollera efter
+      förrän certifikatet är `ISSUED` (annars rullas sajtstacken tillbaka) och mejl till
+      `boka@djpiggvar.se` kommer fram (§11). SES behöver inte ha godkänt DKIM. Kontrollera efter
       driftsättningen att `uv run pytest tests/smoke --base-url https://djpiggvar.se` går igenom,
       och samma sak för `https://www.djpiggvar.se` och `https://djpiggvar.zappiamo.se`.
       Backa genom att återställa PR:en: då används det gamla certifikatet och bara det gamla namnet.
