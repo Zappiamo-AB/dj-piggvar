@@ -555,8 +555,8 @@ Kontaktsidan visar den.
 - [x] Bing Webmaster Tools: `djpiggvar.se` importerad från Search Console (T428, 2026-12-30).
       Webbplatskartan skickas in med `djpiggvar.se` vald. Under `zappiamo.se` nekas den med
       *Feed url is not part of the site*.
-- [ ] Länkar till sajten på andra ställen pekar på `https://djpiggvar.se` (T428). Gamla länkar
-      fungerar så länge 301 finns kvar.
+- [x] Länkar till sajten på andra ställen pekar på `https://djpiggvar.se` (T428, 2026-12-30).
+      Gamla länkar fungerar så länge 301 finns kvar.
 
 ## 10. Sanity (T104, T154)
 
@@ -936,4 +936,5 @@ Efter merge, i den här ordningen:
 | 2026-12-30 | Tokens i båda Sanity-projekten genomgångna | Jonas | #250. Behörighet, giltighetstid, beskrivning och sidan Security. Inget byttes. Förnyas i december 2027, se §10 |
 | 2026-12-30 | `https://djpiggvar.se` är sajtens adress | Claude | T427. Körningen 52822095523. 13 röktester gröna mot produktionen, också 301 från de två gamla namnen med oförändrad frågesträng. IndexNow svarade 202 för 17 sidor, 0 nya omdirigeringar |
 | 2026-12-30 | Search Console och Bing Webmaster Tools för djpiggvar.se | Jonas | T428. Egenskapen, webbplatskartan, adressändringen och importen till Bing, se §9 |
+| 2026-12-30 | Länkarna till sajten på andra ställen bytta | Jonas | T428. Till `https://djpiggvar.se` |
 | 2026-12-30 | CORS i båda Sanity-projekten | Jonas | T428. Kontrollerat med `curl`: sajtens adress svarar 200 utan inloggningsuppgifter, en okänd adress 403 |
