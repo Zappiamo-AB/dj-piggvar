@@ -21,9 +21,23 @@ DJ_MOTTAGARE_I_TEST = "success@simulator.amazonses.com"
 
 
 @dataclass(frozen=True)
+class Zon:
+    """Zonen i Route 53 som DomanStack har skapat (research R62).
+
+    Id:t står i cdk.json och importeras inte från DomanStack. Den driftsätts före sajtstacken, och
+    CloudFormation nekar den att sluta exportera ett värde som sajten använder. Då skulle en
+    ändring av sajtens namn inte gå att backa.
+    """
+
+    id: str
+    namn: str
+
+
+@dataclass(frozen=True)
 class Steg:
     prefix: str
-    doman: str
+    # Alla namn som sajten svarar på. Certifikatet måste ha dem (research R62).
+    domaner: tuple[str, ...]
     certifikat_arn: str | None
     tabellnamn: str
     testmiljo: bool
@@ -32,18 +46,26 @@ class Steg:
     mejlmottagare: tuple[str, ...] | None
     # None: DJ-mejlet går till företagets adress (produktionen).
     dj_mottagare: str | None
+    # Zonen där sajtens namn får poster. None: posterna sköts för hand hos GoDaddy.
+    zon: Zon | None = None
 
 
-def steg_for_produktion(doman: str, certifikat_arn: str | None, lambda_paket: str) -> Steg:
+def steg_for_produktion(
+    domaner: Sequence[str],
+    certifikat_arn: str | None,
+    lambda_paket: str,
+    zon: Zon | None = None,
+) -> Steg:
     return Steg(
         prefix="DjPiggvar",
-        doman=doman,
+        domaner=tuple(domaner),
         certifikat_arn=certifikat_arn,
         tabellnamn="djpiggvar",
         testmiljo=False,
         lambda_paket=lambda_paket,
         mejlmottagare=None,
         dj_mottagare=None,
+        zon=zon,
     )
 
 
@@ -55,7 +77,7 @@ def steg_for_test(
 ) -> Steg:
     return Steg(
         prefix="DjPiggvarTest",
-        doman=doman,
+        domaner=(doman,),
         certifikat_arn=certifikat_arn,
         tabellnamn="djpiggvar-test",
         testmiljo=True,

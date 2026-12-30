@@ -459,7 +459,8 @@ namnservrarna är bytta, och måste vara utfärdat före PR B2 (research R62 pun
 
 ### PR B2: sajten svarar på alla namnen
 
-Förutsätter T423, att mejl till `boka@djpiggvar.se` kommer fram och att certifikatet är utfärdat.
+Förutsätter att namnservrarna är bytta, att mejl till `boka@djpiggvar.se` kommer fram och att
+certifikatet är utfärdat. Den väntar inte på att SES godkänner DKIM (ägaren 2026-12-30).
 
 - [ ] T424 [US6] Skriv testerna: distributionen har de tre namnen och det nya certifikatet, och zonen har ALIAS-poster (A och AAAA) för djpiggvar.se och www (`tests/infra/`). US6-1 prövas mot den driftsatta sajten i `tests/smoke/`
 - [ ] T425 [US6] Lägg in certifikatets ARN och namnen i `infra/`, och ALIAS-posterna i `infra/stackar/site_stack.py`, så att T424 går igenom. Anteckna i `docs/drift.md`
@@ -471,6 +472,8 @@ Förutsätter T423, att mejl till `boka@djpiggvar.se` kommer fram och att certif
 - [ ] T428 [US6] Efter driftsättningen, med ägaren: domänegenskapen djpiggvar.se, webbplatskartan och adressändringen i Search Console, sajten i Bing Webmaster Tools, CORS i båda Sanity-projekten (research R62) och länkar till sajten på andra ställen. Anteckna i `docs/drift.md`
 
 ### PR D: avsändaren
+
+Förutsätter att T423 är klar, med SES-identiteten verifierad. Annars nekar SES mejlen.
 
 - [ ] T429 [US6] Skriv testerna för US6-5: avsändaren, mottagaren och Reply-To i båda mejlen, och att mejl-Lambdan och driftsättningsrollen bara får skicka från `boka@djpiggvar.se` via den nya identiteten
 - [ ] T430 [US6] Byt `epost` i `config/foretag.toml` och `ses_doman` i `infra/cdk.json`, så att T429 går igenom. Uppdatera `contracts/mejl.md`, `data-model.md`, `design-system/components/Footer/preview.html` och `docs/redigerare.md`, och ta bort "gäller från T430" i `spec.md`
@@ -491,7 +494,7 @@ Förutsätter T423, att mejl till `boka@djpiggvar.se` kommer fram och att certif
 - **US3 (Phase 5)**: Efter Foundational. Använder prislogiken (T046) för prisavsnitt, områdessidor och `llms.txt`. Bygger från ögonblicksbilden och beror inte på Sanity
 - **US4 (Phase 6)**: Efter US3, eftersom Sanity-källan ersätter ögonblicksbilden för samma sidor
 - **US5 (Phase 7)**: Efter US4, eftersom mixar och omdömen redigeras i Sanity och visas på DJ-sidorna
-- **US6 (Phase 9)**: Efter US3, och oberoende av US4 och US5. PR A, B1, B2, C och D görs i ordning. Bara B1 får mergas före T423
+- **US6 (Phase 9)**: Efter US3, och oberoende av US4 och US5. PR A, B1, B2, C och D görs i ordning. B1 och B2 får mergas innan T423 är klar, men inte D
 - **Polish (Phase 8)**: Efter de user stories som ska lanseras
 
 ### User Story Dependencies

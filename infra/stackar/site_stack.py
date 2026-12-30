@@ -3,19 +3,26 @@
 Säkerhetshuvudena följer contracts/sajt.md. `frame-src` för musiktjänsterna läggs till i US5.
 Teststeget (research R29) skickar också `X-Robots-Tag: noindex` och svarar på /robots.txt
 med en fil som stänger ute alla sökmotorer, direkt från CloudFront.
+
+Produktionen svarar på flera namn (research R62). Namnen i zonen från DomanStack får ALIAS-poster
+här, eftersom posterna behöver distributionen. De andra pekas hit hos GoDaddy (docs/drift.md).
 """
+
+from collections.abc import Sequence
 
 from aws_cdk import CfnOutput, Duration, RemovalPolicy, Stack
 from aws_cdk import aws_certificatemanager as acm
 from aws_cdk import aws_cloudfront as cloudfront
 from aws_cdk import aws_cloudfront_origins as origins
 from aws_cdk import aws_iam as iam
+from aws_cdk import aws_route53 as route53
+from aws_cdk import aws_route53_targets as targets
 from aws_cdk import aws_s3 as s3
 from aws_cdk import aws_ssm as ssm
 from constructs import Construct
 
 from stackar.api_stack import URSPRUNGSHEMLIGHET
-from stackar.steg_installningar import DRIFTSATTNINGSROLL, Steg
+from stackar.steg_installningar import DRIFTSATTNINGSROLL, Steg, Zon
 
 # Headern som CloudFront lägger till och Lambdan kontrollerar (T177, research R7).
 URSPRUNGSHEADER = "x-djpiggvar-ursprung"
@@ -104,7 +111,7 @@ class SiteStack(Stack):
         self.distribution = cloudfront.Distribution(
             self,
             "Distribution",
-            **self._egen_doman(steg.doman, steg.certifikat_arn),  # type: ignore[arg-type]
+            **self._egna_domaner(steg.domaner, steg.certifikat_arn),  # type: ignore[arg-type]
             default_root_object="index.html",
             price_class=cloudfront.PriceClass.PRICE_CLASS_100,
             http_version=cloudfront.HttpVersion.HTTP2_AND_3,
@@ -122,6 +129,9 @@ class SiteStack(Stack):
                 ),
             ],
         )
+
+        if steg.zon and steg.certifikat_arn:
+            self._peka_namnen_hit(steg.domaner, steg.zon)
 
         CfnOutput(self, "SajtBucketNamn", value=self.bucket.bucket_name)
         CfnOutput(self, "DistributionId", value=self.distribution.distribution_id)
@@ -254,8 +264,23 @@ class SiteStack(Stack):
         )
         return {"/robots.txt": beteende}
 
-    def _egen_doman(self, doman: str, certifikat_arn: str | None) -> dict[str, object]:
-        """Domänen och certifikatet för distributionen, eller inget.
+    def _peka_namnen_hit(self, domaner: Sequence[str], zon: Zon) -> None:
+        """ALIAS-poster för IPv4 och IPv6 för de namn som ligger i zonen."""
+        zonen = route53.PublicHostedZone.from_public_hosted_zone_attributes(
+            self, "Zon", hosted_zone_id=zon.id, zone_name=zon.namn
+        )
+        mal = route53.RecordTarget.from_alias(targets.CloudFrontTarget(self.distribution))
+        for namn in domaner:
+            if not f".{namn}".endswith(f".{zon.namn}"):
+                continue
+            # Punkten sist gör namnet fullständigt, så att CDK inte lägger till zonens namn.
+            route53.ARecord(self, f"A-{namn}", zone=zonen, record_name=f"{namn}.", target=mal)
+            route53.AaaaRecord(self, f"Aaaa-{namn}", zone=zonen, record_name=f"{namn}.", target=mal)
+
+    def _egna_domaner(
+        self, domaner: Sequence[str], certifikat_arn: str | None
+    ) -> dict[str, object]:
+        """Namnen och certifikatet för distributionen, eller inget.
 
         Certifikatet skapas med AWS CLI i us-east-1 (scripts/skapa_certifikat.sh), eftersom
         projektets regler inte tillåter CloudFormation där. Utan ARN används CloudFronts
@@ -264,7 +289,7 @@ class SiteStack(Stack):
         if not certifikat_arn:
             return {}
         return {
-            "domain_names": [doman],
+            "domain_names": list(domaner),
             "certificate": acm.Certificate.from_certificate_arn(self, "Certifikat", certifikat_arn),
         }
 

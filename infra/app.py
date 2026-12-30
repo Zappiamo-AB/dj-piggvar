@@ -15,7 +15,7 @@ from stackar.doman_stack import DomanStack, Zoninstallningar
 from stackar.drift_stack import DriftStack, SesIdentitet
 from stackar.grans import satt_grans
 from stackar.steg import skapa_steg
-from stackar.steg_installningar import steg_for_produktion, steg_for_test
+from stackar.steg_installningar import Zon, steg_for_produktion, steg_for_test
 
 app = cdk.App()
 stockholm = cdk.Environment(account=os.environ.get("CDK_DEFAULT_ACCOUNT"), region="eu-north-1")
@@ -30,8 +30,8 @@ def _lista(nyckel: str) -> list[str]:
     """En lista i cdk.json. Saknas den stoppas syntesen med nyckelns namn i felet."""
     varde = app.node.try_get_context(nyckel)
     if not isinstance(varde, list):
-        raise ValueError(f"{nyckel} i cdk.json ska vara en lista med e-postadresser")
-    return [str(adress) for adress in varde]
+        raise ValueError(f"{nyckel} i cdk.json ska vara en lista")
+    return [str(post) for post in varde]
 
 
 def _poster(nyckel: str) -> dict[str, str]:
@@ -45,9 +45,10 @@ def _poster(nyckel: str) -> dict[str, str]:
 lambda_paket = str(_kontext("lambda_paket"))
 ses_doman = str(_kontext("ses_doman"))
 tillatna_mottagare = _lista("test_tillatna_mottagare")
+zon = Zon(id=str(_kontext("zon_id")), namn=str(_kontext("ny_doman")))
 produktion = skapa_steg(
     app,
-    steg_for_produktion(str(_kontext("doman")), _kontext("certifikat_arn"), lambda_paket),
+    steg_for_produktion(_lista("domaner"), _kontext("certifikat_arn"), lambda_paket, zon),
     env=stockholm,
     ses_doman=ses_doman,
 )

@@ -1,10 +1,10 @@
 """Gemensamt för CDK assertions-testerna: bygger båda stegen mot ett fejkat Lambda-paket.
 
 Nycklarna utan prefix (`api`, `site`, `drift`) är produktionen, och `test_api` och `test_site`
-är teststeget (research R29, T148). `doman` är stacken med zonen (research R62). SES-domänen
-och testmiljöns tillåtna mottagare läses ur infra/cdk.json, så att testerna prövar de värden
-som driftsätts (T077, T189). Apparna får boundaryn på alla roller med `satt_grans`, som i
-infra/app.py (research R53 punkt 2, T310).
+är teststeget (research R29, T148). `doman` är stacken med zonen (research R62). Produktionens
+namn, certifikat och zon, SES-domänen och testmiljöns tillåtna mottagare läses ur
+infra/cdk.json, så att testerna prövar de värden som driftsätts (T077, T189, T424). Apparna får
+boundaryn på alla roller med `satt_grans`, som i infra/app.py (research R53 punkt 2, T310).
 """
 
 import json
@@ -25,9 +25,8 @@ from stackar.doman_stack import DomanStack, Zoninstallningar
 from stackar.drift_stack import DriftStack, SesIdentitet
 from stackar.grans import satt_grans
 from stackar.steg import skapa_steg
-from stackar.steg_installningar import steg_for_produktion, steg_for_test
+from stackar.steg_installningar import Zon, steg_for_produktion, steg_for_test
 
-CERTIFIKAT = "arn:aws:acm:us-east-1:111111111111:certificate/00000000-0000-0000-0000-000000000000"
 TESTCERTIFIKAT = (
     "arn:aws:acm:us-east-1:111111111111:certificate/11111111-1111-1111-1111-111111111111"
 )
@@ -44,9 +43,10 @@ def _bygg(paket: Path, certifikat_arn: str | None) -> dict[str, Template]:
     app = cdk.App()
     kontext = cdk_kontext()
     stockholm = cdk.Environment(account="111111111111", region="eu-north-1")
+    zon = Zon(id=kontext["zon_id"], namn=kontext["ny_doman"])
     produktion = skapa_steg(
         app,
-        steg_for_produktion("djpiggvar.zappiamo.se", certifikat_arn, str(paket)),
+        steg_for_produktion(kontext["domaner"], certifikat_arn, str(paket), zon),
         env=stockholm,
         ses_doman=kontext["ses_doman"],
     )
@@ -115,6 +115,12 @@ def ses_doman() -> str:
 
 
 @pytest.fixture(scope="session")
+def zon_id() -> str:
+    """Id:t i Route 53 för zonen djpiggvar.se, i infra/cdk.json (T424)."""
+    return str(cdk_kontext()["zon_id"])
+
+
+@pytest.fixture(scope="session")
 def certifikatvalidering() -> dict[str, str]:
     """Certifikatets valideringsposter i infra/cdk.json, från postens namn till värdet (T432)."""
     return dict(cdk_kontext()["certifikatvalidering"])
@@ -134,7 +140,7 @@ def mall_doman() -> Template:
 
 @pytest.fixture(scope="session")
 def mallar(lambdapaket: Path, mall_doman: Template) -> dict[str, Template]:
-    return {**_bygg(lambdapaket, CERTIFIKAT), "doman": mall_doman}
+    return {**_bygg(lambdapaket, cdk_kontext()["certifikat_arn"]), "doman": mall_doman}
 
 
 @pytest.fixture(scope="session")

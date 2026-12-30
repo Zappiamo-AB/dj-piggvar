@@ -1,4 +1,4 @@
-"""CDK assertions för certifikat, sajt, API och drift (T013)."""
+"""CDK assertions för sajt, API och drift (T013). Namnen och certifikatet: test_sajtens_namn.py."""
 
 import json
 import tomllib
@@ -12,30 +12,6 @@ from aws_cdk.assertions import Match, Template
 LARMAMNE = "djpiggvar-larm"
 FRAN_MAIN = ":ref:refs/heads/main"
 FORETAG = Path(__file__).resolve().parents[2] / "config" / "foretag.toml"
-
-
-def test_certifikatet_fran_us_east_1_kopplas_till_domanen(mallar: dict[str, Template]) -> None:
-    mallar["site"].has_resource_properties(
-        "AWS::CloudFront::Distribution",
-        {
-            "DistributionConfig": Match.object_like(
-                {
-                    "Aliases": ["djpiggvar.zappiamo.se"],
-                    "ViewerCertificate": Match.object_like(
-                        {"AcmCertificateArn": Match.string_like_regexp("^arn:aws:acm:us-east-1:")}
-                    ),
-                }
-            )
-        },
-    )
-
-
-def test_utan_certifikat_anvands_cloudfronts_egen_doman(
-    mallar_utan_certifikat: dict[str, Template],
-) -> None:
-    konfiguration = mallar_utan_certifikat["site"].find_resources("AWS::CloudFront::Distribution")
-    (distribution,) = konfiguration.values()
-    assert "Aliases" not in distribution["Properties"]["DistributionConfig"]
 
 
 def test_alla_stackar_ligger_i_eu_north_1(mallar: dict[str, Template]) -> None:
@@ -65,12 +41,7 @@ def test_api_gar_via_cloudfront_utan_cache(mallar: dict[str, Template]) -> None:
         "AWS::CloudFront::Distribution",
         {
             "DistributionConfig": Match.object_like(
-                {
-                    "Aliases": ["djpiggvar.zappiamo.se"],
-                    "CacheBehaviors": Match.array_with(
-                        [Match.object_like({"PathPattern": "/api/*"})]
-                    ),
-                }
+                {"CacheBehaviors": Match.array_with([Match.object_like({"PathPattern": "/api/*"})])}
             )
         },
     )

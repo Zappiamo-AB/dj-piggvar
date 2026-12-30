@@ -15,7 +15,9 @@ zappiamo.se, vars DNS sköts för hand hos GoDaddy.
    namnservrarna byts en gång. Toppdomänen måste peka på CloudFront med en ALIAS-post, och det
    har Loopia inte. Zonen får en egen stack, `DjPiggvarDoman`, och tas inte bort med stacken.
    `DriftStack` beror redan på sajtstackarna, så zonen kan inte ligga där utan en cykel när
-   sajten behöver den.
+   sajten behöver den. Sajtstacken läser zonens id ur `infra/cdk.json` och importerar det inte från
+   `DjPiggvarDoman`. Annars går ändringar av sajtens namn inte att backa, eftersom CloudFormation
+   nekar en stack att ta bort en export som används.
 3. **DNSSEC är av efter flytten.** Loopia signerar zonen i dag, och `.se` har en DS-post. Den
    måste vara borta, och ha hunnit löpa ut ur cacharna, innan namnservrarna byts. Annars
    underkänner många resolvrar svaren från Route 53, och domänen slutar fungera där. Signering i
@@ -64,7 +66,7 @@ Varje steg är en PR som driftsätts och prövas innan nästa mergas.
 | D | Avsändaren och mottagaren i `config/foretag.toml` och rätten i SES | Mejlen skickas från `boka@djpiggvar.se` |
 
 B2 och C är två steg, så att 301 aldrig pekar på ett namn som ännu inte svarar. D kommer efter A,
-eftersom svaren på mejlen annars studsar. Mellan bytet av namnservrar och steg B2 visar
+eftersom svaren på mejlen annars studsar, och när SES har godkänt DKIM för djpiggvar.se. Mellan bytet av namnservrar och steg B2 visar
 djpiggvar.se ingen sida. Där ligger bara Loopias parkeringssida i dag.
 
 ## CORS i Sanity (steg C)

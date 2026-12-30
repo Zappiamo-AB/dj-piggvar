@@ -35,3 +35,18 @@ def test_us1_s1_prisforslaget_via_api_t(sajt: Sajt) -> None:
     )
     assert svar.status == 200
     assert json.loads(svar.text)["summa_inkl_moms"] == 4000
+
+
+@pytest.mark.scenario("001", "us6_s1")
+def test_us6_s1_sidan_visas_fran_adressen(sajt: Sajt) -> None:
+    """Körs efter driftsättningen också mot https://djpiggvar.se (T425)."""
+    svar = sajt.hamta_utan_att_folja("/pris-och-boka/")
+    assert svar.status == 200
+    assert svar.huvuden.get_content_type() == "text/html"
+
+
+@pytest.mark.scenario("001", "us6_s1")
+def test_us6_s1_http_leder_till_https(sajt: Sajt) -> None:
+    svar = sajt.hamta_over_http("/pris-och-boka/")
+    assert svar.status == 301
+    assert svar.huvuden["Location"] == f"{sajt.adress}/pris-och-boka/"

@@ -14,6 +14,13 @@ class Svar:
     text: str
 
 
+class _FoljInte(urllib.request.HTTPRedirectHandler):
+    """Lämnar omdirigeringen som ett svar, så att testet ser vart den leder."""
+
+    def redirect_request(self, *_args: object, **_kwargs: object) -> None:
+        return None
+
+
 class Sajt:
     """Den driftsatta sajten, som röktesterna hämtar sidor från och skickar anrop till."""
 
@@ -22,6 +29,15 @@ class Sajt:
 
     def hamta(self, sokvag: str) -> Svar:
         return self._oppna(urllib.request.Request(self.adress + sokvag))
+
+    def hamta_utan_att_folja(self, sokvag: str) -> Svar:
+        """Första svaret från adressen, även när det är en omdirigering."""
+        return self._oppna(urllib.request.Request(self.adress + sokvag), _FoljInte())
+
+    def hamta_over_http(self, sokvag: str) -> Svar:
+        """Första svaret från samma värd över HTTP i stället för HTTPS."""
+        adress = "http://" + self.adress.removeprefix("https://")
+        return self._oppna(urllib.request.Request(adress + sokvag), _FoljInte())
 
     def skicka_json(self, sokvag: str, data: dict[str, object]) -> Svar:
         forfragan = urllib.request.Request(
@@ -33,9 +49,10 @@ class Sajt:
         return self._oppna(forfragan)
 
     @staticmethod
-    def _oppna(forfragan: urllib.request.Request) -> Svar:
+    def _oppna(forfragan: urllib.request.Request, *hanterare: urllib.request.BaseHandler) -> Svar:
+        oppnare = urllib.request.build_opener(*hanterare)
         try:
-            with urllib.request.urlopen(forfragan, timeout=20) as svar:
+            with oppnare.open(forfragan, timeout=20) as svar:
                 return Svar(svar.status, svar.headers, svar.read().decode("utf-8"))
         except urllib.error.HTTPError as fel:  # ett svar med felkod är också ett svar
             return Svar(fel.code, fel.headers, fel.read().decode("utf-8"))
