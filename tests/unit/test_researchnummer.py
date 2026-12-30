@@ -279,13 +279,41 @@ def _r52_i_en_annan_worktree(repo: Repo) -> None:
     _skriv(annan, R52_I_SPEC_002)
 
 
+# Git citerar sökvägar med å, ä och ö, både i `ls-tree` och i en diff (T416, issue #168).
+R52_MED_A_A_O = f"{SPEC_002}/R52-nytt-beslut-på-två-språk-för-gäster.md"
+
+
+def _r52_med_a_a_o_pa_main(repo: Repo) -> None:
+    annan = repo.rot.parent / "annan-klon"
+    _git(repo.rot.parent, repo.miljo, "clone", "--quiet", str(repo.origin), str(annan))
+    _skriv(annan, R52_MED_A_A_O)
+    _committa_och_pusha(annan, repo.miljo, "R52")
+
+
+def _r52_med_a_a_o_i_en_oppen_pr(repo: Repo) -> None:
+    """Diffen kommer från git i en egen klon, så att sökvägen är citerad som i en riktig PR."""
+    annan = repo.rot.parent / "annan-klon"
+    _git(repo.rot.parent, repo.miljo, "clone", "--quiet", str(repo.origin), str(annan))
+    _skriv(annan, R52_MED_A_A_O)
+    _git(annan, repo.miljo, "add", "-A")
+    _git(annan, repo.miljo, "diff", "--cached", f"--output={repo.gh / 'pr-7.diff'}")
+    (repo.gh / "pr-lista.json").write_text('[{"number": 7}]')
+
+
 def _r52_i_arbetskopian(repo: Repo) -> None:
     _skriv(repo.rot, R52_I_SPEC_002)
 
 
 @pytest.mark.parametrize(
     "lagg_till_r52",
-    [_r52_i_en_oppen_pr, _r52_pa_main, _r52_i_en_annan_worktree, _r52_i_arbetskopian],
+    [
+        _r52_i_en_oppen_pr,
+        _r52_pa_main,
+        _r52_i_en_annan_worktree,
+        _r52_i_arbetskopian,
+        _r52_med_a_a_o_pa_main,
+        _r52_med_a_a_o_i_en_oppen_pr,
+    ],
     ids=lambda kalla: kalla.__name__.removeprefix("_r52_"),
 )
 def test_nasta_research_raknar_med_nummer_som_redan_ar_tagna(
