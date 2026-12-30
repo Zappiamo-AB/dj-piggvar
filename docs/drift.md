@@ -810,7 +810,8 @@ Efter merge, i den här ordningen:
        Google när posten är driftsatt.
 10. [x] Godkänn DMARC-rapporterna hos GoDaddy för zappiamo.com: TXT `djpiggvar.se._report._dmarc`
         med värdet `v=DMARC1`. Klart 2026-12-30.
-11. [ ] Skicka ett mejl utifrån till `boka@djpiggvar.se` och kontrollera att det kommer fram. En
+11. [x] Skicka ett mejl utifrån till `boka@djpiggvar.se` och kontrollera att det kommer fram
+        (klart 2026-12-30). En
         studs med `NoSuchUser` kommer från Google, och kan betyda att aliaset inte har slagit
         igenom än. Avsändaren byts inte (T430) förrän mejlet har kommit fram.
 
@@ -884,3 +885,4 @@ Efter merge, i den här ordningen:
 | 2026-12-30 | Namnservrarna för djpiggvar.se bytta till Route 53 | Jonas | T423. I `.se`-registret kl. 12.32, hos Google kl. 13.09. DNSSEC är av |
 | 2026-12-30 | DMARC-rapporterna för djpiggvar.se godkända | Jonas | T423. TXT hos GoDaddy för zappiamo.com, syns hos Google och Cloudflare |
 | 2026-12-30 | Domänen djpiggvar.se verifierad i Google Workspace | Jonas | T423. Typen är *User alias domain*. SES hade då MAIL FROM `SUCCESS` och DKIM `PENDING` |
+| 2026-12-30 | Mejl till `boka@djpiggvar.se` | Jonas | T423. Testmejl utifrån kom fram |
