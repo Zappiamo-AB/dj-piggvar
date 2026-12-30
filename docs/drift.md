@@ -69,10 +69,10 @@ Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas 
 - [x] Lägg in CNAME `djpiggvar` → `delkodtg3ccwo.cloudfront.net` (2026-12-12) (stackens utdata
       `DistributionDoman`) hos GoDaddy och kontrollera att https://djpiggvar.zappiamo.se svarar.
 
-- [ ] Certifikatet för djpiggvar.se, www.djpiggvar.se och djpiggvar.zappiamo.se (T433, research
+- [x] Certifikatet för djpiggvar.se, www.djpiggvar.se och djpiggvar.zappiamo.se (T433, research
       R62 punkt 7): `AWS_PROFILE=zappiamo scripts/skapa_certifikat.sh`. ARN:
       `arn:aws:acm:us-east-1:830393773877:certificate/ace43e21-3c9b-4f42-a6cf-3e159c7709c5`
-      (begärt 2026-12-30). De två namnen under djpiggvar.se valideras av posterna i zonen
+      (begärt och utfärdat 2026-12-30). De två namnen under djpiggvar.se valideras av posterna i zonen
       (`certifikatvalidering` i `infra/cdk.json`), och djpiggvar.zappiamo.se av posten som redan
       finns hos GoDaddy. Ta inte bort någon av dem, då förnyas certifikatet inte.
       ACM ser posterna i zonen först när bytet av namnservrar (§11 steg 7) syns i DNS.
@@ -80,6 +80,12 @@ Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas 
       under `certifikat_arn` (T425). Har det inte validerats inom 72 timmar går begäran ut. Då
       begär skriptet ett nytt med en annan ARN. Kontrollera då att posterna är desamma.
       Det gamla certifikatet tas inte bort.
+- [ ] Sajten på alla tre namnen (T425): `domaner` och `certifikat_arn` i `infra/cdk.json`.
+      ALIAS-posterna för djpiggvar.se och www.djpiggvar.se skapas av `DjPiggvarSite`. Merga inte
+      förrän certifikatet är `ISSUED`, annars rullas sajtstacken tillbaka. Kontrollera efter
+      driftsättningen att `uv run pytest tests/smoke --base-url https://djpiggvar.se` går igenom,
+      och samma sak för `https://www.djpiggvar.se` och `https://djpiggvar.zappiamo.se`.
+      Backa genom att återställa PR:en: då används det gamla certifikatet och bara det gamla namnet.
 
 - [x] Hemligheten för headern från CloudFront till API:t (2026-12-12) (T177, research R7), **innan** stackarna
       med T177 driftsätts. Annars går driftsättningen från `main` inte igenom:
@@ -891,3 +897,4 @@ Efter merge, i den här ordningen:
 | 2026-12-30 | DMARC-rapporterna för djpiggvar.se godkända | Jonas | T423. TXT hos GoDaddy för zappiamo.com, syns hos Google och Cloudflare |
 | 2026-12-30 | Domänen djpiggvar.se verifierad i Google Workspace | Jonas | T423. Typen är *User alias domain*. SES hade då MAIL FROM `SUCCESS` och DKIM `PENDING` |
 | 2026-12-30 | Mejl till `boka@djpiggvar.se` | Jonas | T423. Testmejl utifrån kom fram |
+| 2026-12-30 | Certifikatet för de tre namnen utfärdat | Claude | T433. `ISSUED` kl. 13.41, sex minuter efter mergen av #246 |

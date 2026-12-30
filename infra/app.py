@@ -30,8 +30,8 @@ def _lista(nyckel: str) -> list[str]:
     """En lista i cdk.json. Saknas den stoppas syntesen med nyckelns namn i felet."""
     varde = app.node.try_get_context(nyckel)
     if not isinstance(varde, list):
-        raise ValueError(f"{nyckel} i cdk.json ska vara en lista med e-postadresser")
-    return [str(adress) for adress in varde]
+        raise ValueError(f"{nyckel} i cdk.json ska vara en lista")
+    return [str(post) for post in varde]
 
 
 def _poster(nyckel: str) -> dict[str, str]:
@@ -45,9 +45,24 @@ def _poster(nyckel: str) -> dict[str, str]:
 lambda_paket = str(_kontext("lambda_paket"))
 ses_doman = str(_kontext("ses_doman"))
 tillatna_mottagare = _lista("test_tillatna_mottagare")
+# Före stegen, eftersom produktionens sajt lägger sina poster i zonen.
+doman_stack = DomanStack(
+    app,
+    "DjPiggvarDoman",
+    installningar=Zoninstallningar(
+        doman=str(_kontext("ny_doman")),
+        google_verifiering=_kontext("google_verifiering"),
+        google_dkim=str(_kontext("google_dkim")),
+        dmarc_rapporter=str(_kontext("dmarc_rapporter")),
+        certifikatvalidering=_poster("certifikatvalidering"),
+    ),
+    env=stockholm,
+)
 produktion = skapa_steg(
     app,
-    steg_for_produktion(str(_kontext("doman")), _kontext("certifikat_arn"), lambda_paket),
+    steg_for_produktion(
+        _lista("domaner"), _kontext("certifikat_arn"), lambda_paket, doman_stack.zon
+    ),
     env=stockholm,
     ses_doman=ses_doman,
 )
@@ -71,18 +86,6 @@ drift = DriftStack(
     env=stockholm,
 )
 SesIdentitet(drift, "SesIdentitet", doman=ses_doman)
-DomanStack(
-    app,
-    "DjPiggvarDoman",
-    installningar=Zoninstallningar(
-        doman=str(_kontext("ny_doman")),
-        google_verifiering=_kontext("google_verifiering"),
-        google_dkim=str(_kontext("google_dkim")),
-        dmarc_rapporter=str(_kontext("dmarc_rapporter")),
-        certifikatvalidering=_poster("certifikatvalidering"),
-    ),
-    env=stockholm,
-)
 
 cdk.Tags.of(app).add("projekt", "dj-piggvar")
 satt_grans(app)
