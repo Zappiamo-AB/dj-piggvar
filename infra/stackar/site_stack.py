@@ -41,6 +41,8 @@ INNEHALLSPOLICY = (
 # De gamla namnen leder till samma sida på sajtens namn (US6-2, R62). Det prövas först, så att en
 # försvunnen DJ-sida på ett gammalt namn leds vidare i två steg. Andra värdnamn, som CloudFronts
 # egen adress, omdirigeras inte. 301 får sparas i en timme, så att bytet går att backa.
+# Sidornas filer svarar också på de gamla namnen. API:ts HTML-svar där hämtar dem från samma namn,
+# och INNEHALLSPOLICY blockerar en fil som omdirigeras till ett annat namn (US6-3, R62 punkt 9).
 #
 # KVS_ID, SAJTENS_NAMN och GAMLA_NAMNEN byts mot stegets värden när stacken byggs.
 OMSKRIVNING = """
@@ -49,25 +51,22 @@ import cf from 'cloudfront';
 const omdirigeringar = cf.kvs('KVS_ID');
 const sajtensNamn = SAJTENS_NAMN;
 const gamlaNamnen = GAMLA_NAMNEN;
+const sidornasFiler = ['/css/', '/js/', '/fonts/', '/bilder/'];
 
 function flyttadPermanent(headers) {
   return { statusCode: 301, statusDescription: 'Moved Permanently', headers: headers };
 }
 
-function fragestrangen(parametrar) {
-  const delar = [];
-  for (const namn in parametrar) {
-    const varden = parametrar[namn].multiValue || [parametrar[namn]];
-    varden.forEach((varde) => delar.push(namn + '=' + varde.value));
-  }
-  return delar.length > 0 ? '?' + delar.join('&') : '';
+function skaTillSajtensNamn(request) {
+  const arEnFil = sidornasFiler.some((katalog) => request.uri.startsWith(katalog));
+  return gamlaNamnen.includes(request.headers.host.value) && !arEnFil;
 }
 
 function tillSajtensNamn(request) {
+  const fragestrang = request.rawQueryString();
+  const slutet = fragestrang ? '?' + fragestrang : '';
   return flyttadPermanent({
-    location: {
-      value: 'https://' + sajtensNamn + request.uri + fragestrangen(request.querystring)
-    },
+    location: { value: 'https://' + sajtensNamn + request.uri + slutet },
     'cache-control': { value: 'max-age=3600' }
   });
 }
@@ -84,7 +83,7 @@ async function forsvunnenDjSida(uri) {
 async function handler(event) {
   var request = event.request;
   var uri = request.uri;
-  if (gamlaNamnen.includes(request.headers.host.value)) {
+  if (skaTillSajtensNamn(request)) {
     return tillSajtensNamn(request);
   }
   if (await forsvunnenDjSida(uri)) {
