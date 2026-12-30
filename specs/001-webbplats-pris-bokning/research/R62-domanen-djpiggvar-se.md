@@ -23,9 +23,9 @@ zappiamo.se, vars DNS sköts för hand hos GoDaddy.
    hela domänen. Priset för beslutet är sämre skydd mot förfalskade DNS-svar.
 4. **Mejladressen** är `boka@djpiggvar.se`, för avsändaren, Reply-To i bekräftelsen, DJ Piggvars
    mejl och kontaktuppgifterna på sajten. djpiggvar.se blir ett domänalias i Google Workspace,
-   och en ny grupp, `boka@zappiamo.com`, tar emot mejlen. En ny grupp behövs, eftersom ett
-   gruppalias inte följer med till ett domänalias (`docs/drift.md` §8, prövat med `faktura`).
-   Den gamla gruppen är kvar för svar på äldre mejl och för larmen. `ekonomi@zappiamo.se`
+   och gruppen djpiggvar får aliaset `boka`. Ett gruppalias följer med till ett domänalias
+   (`docs/drift.md` §8, prövat med `faktura` 2026-12-30), så ingen ny grupp behövs.
+   Samma grupp tar emot larmen och svar på äldre mejl, som i dag. `ekonomi@zappiamo.se`
    ändras inte.
 5. **SES.** djpiggvar.se får en egen identitet med Easy DKIM och MAIL FROM `bounce.djpiggvar.se`,
    med posterna i zonen. Identiteten för zappiamo.se är kvar tills den nya avsändaren är prövad
@@ -74,6 +74,6 @@ ALIAS-poster mot CloudFront är gratis. SC-007 (50 kr i månaden) hålls.
 **Alternativ som övervägdes**:
 - *Zonen kvar hos Loopia*: ingen ALIAS-post, och CloudFronts fasta adresser är en betald tjänst.
 - *djpiggvar.se omdirigerar till den gamla adressen*: ger inte en egen adress i sökresultaten.
-- *`djpiggvar@djpiggvar.se`*: fungerar utan en ny grupp, men `boka@` säger vad adressen är till för.
+- *`djpiggvar@djpiggvar.se`*: fungerar utan ett nytt alias, men `boka@` säger vad adressen är till för.
 - *Hela bytet i en PR*: 301 kan peka på ett namn vars DNS-svar ännu saknas i cacharna, och ett
   fel i mejlen eller sajten blir svårare att backa.

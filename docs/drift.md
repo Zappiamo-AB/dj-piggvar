@@ -497,9 +497,10 @@ Kontaktsidan visar den.
 - [x] Åtkomsten är *Custom* med *Anyone can post content*, så att externa avsändare når gruppen.
       Ägaren är medlem och får varje mejl.
 - [x] Ett testmejl till `ekonomi@zappiamo.se` kom fram, 2026-12-25.
-- Ett gruppalias `faktura` gav `faktura@zappiamo.com`, men inte `faktura@zappiamo.se`. Ett alias
-  på `zappiamo.se` går inte att lägga till när domänen är ett domänalias. Sajten visar därför
-  `ekonomi@zappiamo.se`. Aliaset `faktura@zappiamo.com` får finnas kvar.
+- Gruppaliaset `faktura` ger både `faktura@zappiamo.com` och `faktura@zappiamo.se`, eftersom
+  gruppalias följer med till ett domänalias. Den 25 december såg det ut att inte fungera, men den
+  30 december kom ett testmejl utifrån till `faktura@zappiamo.se` fram via gruppen. Sajten
+  visar `ekonomi@zappiamo.se`.
 
 ## 9. Sökmotorer (T100, FR-053)
 
@@ -740,8 +741,8 @@ Efter merge, i den här ordningen:
      --region eu-north-1 --query "Stacks[0].Outputs"
    ```
 
-2. [ ] Skapa Google-gruppen `boka@zappiamo.com` med samma medlemmar och inställningar som gruppen
-       djpiggvar. Externa avsändare får skicka, och den som svarar väljer mottagare (§7).
+2. [ ] Lägg till aliaset `boka` på Google-gruppen djpiggvar i Google Admin. Gruppen tar redan emot
+       mejl utifrån, och den som svarar väljer mottagare (§7).
 3. [ ] Lägg till `djpiggvar.se` som domänalias i Google Workspace (admin.google.com → Account →
        Domains). Skriv hela TXT-värdet från Google under `google_verifiering` i `infra/cdk.json`
        och driftsätt.
@@ -820,3 +821,4 @@ Efter merge, i den här ordningen:
 | 2026-12-30 | Produktionen byter till innehållet i Sanity | Claude | T118, ägarens ja. `SANITY_PROJEKT_ID_PRODUKTION` = `f43iy1ga`, körningen 52709725072. Den enda ändrade texten är tillvalet discoljus, som ägaren hade ändrat i Studio. Röktesterna gröna mot produktionen |
 | 2026-12-30 | Säkerhetskopian med innehåll kontrollerad | Claude | T118. Körningen 52709730073, `production/2026-12-30-52709730073-1.tar.gz`: 42 publicerade dokument, ett utkast och 2 bilder |
 | 2026-12-30 | DJ Stig inbjuden till `djpiggvar` i Sanity | Jonas | T118. Kontot på `zappiamo.com`, enligt `docs/redigerare.md` |
+| 2026-12-30 | Gruppaliaset `faktura@zappiamo.se` | Jonas | Testmejl utifrån kom fram via gruppen Ekonomi. Rättar raden från 2026-12-25, se §8 |
