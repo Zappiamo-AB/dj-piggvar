@@ -1,9 +1,9 @@
 """Zonen djpiggvar.se med posterna för mejlen och SES-identiteten (T420, research R62).
 
 Stacken `DjPiggvarDoman` har zonen i Route 53 (punkt 2), SES-identiteten med Easy DKIM och en
-egen MAIL FROM (punkt 5), MX, SPF och DMARC för Google Workspace (punkt 6) samt certifikatets
-valideringsposter (punkt 7, T432). Värdena för domänen, DMARC-rapporterna och
-valideringsposterna kommer ur infra/cdk.json, som i infra/app.py.
+egen MAIL FROM (punkt 5), MX, SPF, DMARC och Googles DKIM-nyckel för Google Workspace (punkt 6)
+samt certifikatets valideringsposter (punkt 7, T432). Värdena för domänen, DMARC-rapporterna,
+DKIM-nyckeln och valideringsposterna kommer ur infra/cdk.json, som i infra/app.py.
 """
 
 import re

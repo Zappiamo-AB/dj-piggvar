@@ -33,6 +33,8 @@ zappiamo.se, vars DNS sköts för hand hos GoDaddy.
 6. **SPF och DMARC** för djpiggvar.se är som för zappiamo.se: SPF släpper igenom Google
    Workspace, och DMARC är `p=none` med rapporter till `dmarc@zappiamo.com`. Eftersom rapporterna
    går till en annan domän måste zappiamo.com godkänna det med en TXT-post hos GoDaddy.
+   Svaren som skickas från Gmail signerar Google med en egen DKIM-nyckel, `google._domainkey` i
+   zonen, bredvid nycklarna för SES (punkt 5).
 7. **Certifikatet.** En distribution har ett certifikat, så ett nytt med alla tre namnen skapas
    i us-east-1 med `scripts/skapa_certifikat.sh`. Det gamla är kvar tills det nya används.
    CloudFront nekar ett certifikat som inte är utfärdat, och ACM kan behöva flera timmar efter att
