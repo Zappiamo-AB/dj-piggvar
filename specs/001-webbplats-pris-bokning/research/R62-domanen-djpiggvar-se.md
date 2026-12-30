@@ -56,7 +56,7 @@ Varje steg är en PR som driftsätts och prövas innan nästa mergas.
 | Steg | PR | Efteråt |
 |------|----|---------|
 | A | Zonen, posterna för mejl och SES-identiteten. Sedan stängs DNSSEC av och namnservrarna byts | Mejl till `boka@djpiggvar.se` kommer fram. Sajten och mejlen är oförändrade |
-| B1 | Certifikatet och dess valideringsposter i zonen. Får mergas före T423 | Certifikatet är utfärdat. Sajten och mejlen är oförändrade |
+| B1 | Certifikatet och dess valideringsposter i zonen. Får mergas före T423 | Certifikatet är utfärdat, när namnservrarna är bytta. Sajten och mejlen är oförändrade |
 | B2 | Namnen och certifikatet på distributionen, och ALIAS-posterna i sajtstacken | Sajten svarar på alla namnen, med den gamla adressen som kanonisk |
 | C | Basadressen, 301, IndexNow. Sedan Search Console, Bing och CORS i Sanity | `djpiggvar.se` är sajtens adress |
 | D | Avsändaren och mottagaren i `config/foretag.toml` och rätten i SES | Mejlen skickas från `boka@djpiggvar.se` |

@@ -46,7 +46,8 @@ Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas 
 
 ## 2. Certifikat, budget och domän (T015)
 
-- [x] Certifikatet för CloudFront i us-east-1: `AWS_PROFILE=zappiamo scripts/skapa_certifikat.sh`.
+- [x] Certifikatet för CloudFront i us-east-1:
+      `DOMANER=djpiggvar.zappiamo.se AWS_PROFILE=zappiamo scripts/skapa_certifikat.sh`.
       ARN: `arn:aws:acm:us-east-1:830393773877:certificate/01ccb8c3-807b-4204-b36f-21a329137d51`
       (begärt 2026-12-12).
 - [x] Lägg in valideringsposten hos GoDaddy för zappiamo.se (typ CNAME), 2026-12-12. Skriptet visar namn och
@@ -74,6 +75,7 @@ Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas 
       (begärt 2026-12-30). De två namnen under djpiggvar.se valideras av posterna i zonen
       (`certifikatvalidering` i `infra/cdk.json`), och djpiggvar.zappiamo.se av posten som redan
       finns hos GoDaddy. Ta inte bort någon av dem, då förnyas certifikatet inte.
+      ACM ser posterna i zonen först när bytet av namnservrar (§11 steg 7) syns i DNS.
       Kör skriptet igen för att se läget. Certifikatet måste vara `ISSUED` innan det skrivs in
       under `certifikat_arn` (T425). Har det inte validerats inom 72 timmar går begäran ut. Då
       begär skriptet ett nytt med en annan ARN. Kontrollera då att posterna är desamma.
