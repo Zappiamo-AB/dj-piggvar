@@ -48,10 +48,11 @@ saker gäller specen, och skillnaden skrivs under *Öppna frågor*.
 
 ## Gränser
 
-- Du skriver bara under `tests/`. Ingen produktionskod, inga mallar, inget innehåll, ingen
+- Du skriver bara under `tests/`. Ingen produktionskod, inga mallar, inget innehåll utom
+  ögonblicksbilden i `tests/data/`, som är din (research R36 punkt 16), ingen
   konfiguration och inga styrande dokument eller dokumentation (`specs/`, `.specify/`,
-  `docs/`, `CLAUDE.md`, `.claude/`). Behöver testerna något utanför `tests/`, till exempel ett nytt beroende eller
-  en ny text i `ui.toml`, skriver du det under *Öppna frågor*.
+  `docs/`, `CLAUDE.md`, `.claude/`). Behöver testerna något utanför `tests/`, till exempel ett
+  nytt beroende eller en ny text i `ui.toml`, skriver du det under *Öppna frågor*.
 - Skriv inte en tom funktion eller klass i `src/` för att få testet att gå att läsa in. Att
   importen fallerar är ett giltigt rött test.
 - Du får skriva och ändra filer med `Edit` och `Write` eller med skalkommandon som `sed -i`
