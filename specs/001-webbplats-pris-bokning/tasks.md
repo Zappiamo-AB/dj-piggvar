@@ -470,7 +470,7 @@ certifikatet är utfärdat. Den väntar inte på att SES godkänner DKIM (ägare
 
 - [X] T426 [US6] Skriv testerna för US6-2, US6-3 och US6-4, och ändra testet för US2-14 till den nya adressen i DJ-mejlet: omdirigeringen i `tests/infra/test_omskrivningen.py` (båda namnen, sökväg, frågesträng, DJ-sida som har försvunnit, CloudFronts egen adress omdirigeras inte), att `/api/*` inte omdirigeras, och att bara den nya adressen finns i det byggda och i anmälan till IndexNow. Testerna läser basadressen från ett ställe i stället för en egen kopia per fil
 - [X] T427 [US6] Byt `BAS_URL` till `https://djpiggvar.se`, låt `scripts/indexnow.py` använda samma värde, och lägg omdirigeringen i `infra/stackar/site_stack.py`, så att T426 går igenom. Uppdatera `contracts/`, `quickstart.md`, `plan.md`, `docs/`, `SECURITY.md` och `CLAUDE.md`, och ta bort "gäller från T427" i `spec.md`
-- [ ] T428 [US6] Efter driftsättningen, med ägaren: domänegenskapen djpiggvar.se, webbplatskartan och adressändringen i Search Console, sajten i Bing Webmaster Tools, CORS i båda Sanity-projekten (research R62) och länkar till sajten på andra ställen. Anteckna i `docs/drift.md`
+- [X] T428 [US6] Efter driftsättningen, med ägaren: domänegenskapen djpiggvar.se, webbplatskartan och adressändringen i Search Console, sajten i Bing Webmaster Tools, CORS i båda Sanity-projekten (research R62) och länkar till sajten på andra ställen. Anteckna i `docs/drift.md`
 
 ### PR D: avsändaren
 
