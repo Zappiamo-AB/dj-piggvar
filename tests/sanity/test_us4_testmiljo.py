@@ -266,6 +266,19 @@ def test_us4_s5_innehallsfel_stoppar_publiceringen(
     assert _hamta("/sitemap.xml").text == ogiltig_publicering.sitemap_fore
 
 
+def _forsta_omdirigeringen(publicering: Publicering, sidan: str) -> Svar:
+    """Det första svaret med 301. Sidan hämtas inte igen, eftersom nästa svar kan komma från en
+    av CloudFronts noder som inte har fått omdirigeringen än (T434)."""
+    svaren: list[Svar] = []
+
+    def omdirigeras() -> bool:
+        svaren.append(_hamta(sidan))
+        return svaren[-1].status == 301
+
+    publicering.vanta_tills(omdirigeras, TIO_MINUTER, INTERVALL)
+    return svaren[-1]
+
+
 @pytest.mark.scenario("001", "us4_s7")
 def test_us4_s7_avpublicerad_dj_omdirigeras(
     klient: Klient, actions: Actions, publicerad_dj: DjITestmiljon
@@ -274,6 +287,4 @@ def test_us4_s7_avpublicerad_dj_omdirigeras(
     publicering = _publicering_fran_nu(actions)
     klient.avpublicera(publicerad_dj.id_)
 
-    publicering.vanta_tills(lambda: _hamta(sidan).status == 301, TIO_MINUTER, INTERVALL)
-
-    assert _hamta(sidan).plats == OM_OSS
+    assert _forsta_omdirigeringen(publicering, sidan).plats == OM_OSS
