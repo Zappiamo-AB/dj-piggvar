@@ -462,8 +462,8 @@ namnservrarna är bytta, och måste vara utfärdat före PR B2 (research R62 pun
 Förutsätter att namnservrarna är bytta, att mejl till `boka@djpiggvar.se` kommer fram och att
 certifikatet är utfärdat. Den väntar inte på att SES godkänner DKIM (ägaren 2026-12-30).
 
-- [ ] T424 [US6] Skriv testerna: distributionen har de tre namnen och det nya certifikatet, och zonen har ALIAS-poster (A och AAAA) för djpiggvar.se och www (`tests/infra/`). US6-1 prövas mot den driftsatta sajten i `tests/smoke/`
-- [ ] T425 [US6] Lägg in certifikatets ARN och namnen i `infra/`, och ALIAS-posterna i `infra/stackar/site_stack.py`, så att T424 går igenom. Anteckna i `docs/drift.md`
+- [X] T424 [US6] Skriv testerna: distributionen har de tre namnen och det nya certifikatet, och zonen har ALIAS-poster (A och AAAA) för djpiggvar.se och www (`tests/infra/`). US6-1 prövas mot den driftsatta sajten i `tests/smoke/`
+- [X] T425 [US6] Lägg in certifikatets ARN och namnen i `infra/`, och ALIAS-posterna i `infra/stackar/site_stack.py`, så att T424 går igenom. Anteckna i `docs/drift.md`
 
 ### PR C: bytet
 
