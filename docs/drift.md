@@ -750,7 +750,7 @@ Efter merge, i den här ordningen:
 3. [ ] Lägg till `djpiggvar.se` som domänalias i Google Workspace (admin.google.com → Account →
        Domains) med typen *User alias domain*. En *Secondary domain* ger inte grupperna någon
        adress på domänen automatiskt. Skriv hela TXT-värdet från Google under `google_verifiering` i `infra/cdk.json`
-       och driftsätt.
+       och driftsätt. Domänen lades till 2026-12-30, och värdet driftsätts med #245.
 4. [ ] Fråga Route 53 vad zonen svarar innan något byts. Kontrollera MX och TXT för
        `djpiggvar.se` och `bounce.djpiggvar.se`, TXT för `_dmarc.djpiggvar.se` och de tre
        CNAME-posterna för DKIM. Alla svarade rätt 2026-12-30. Kvar är TXT för `djpiggvar.se` när
@@ -864,3 +864,4 @@ Efter merge, i den här ordningen:
 | 2026-12-30 | Zonen djpiggvar.se skapad | Claude | T422, T423. Körningen 52728844980. Route 53 svarar rätt för alla poster (`test-dns-answer`). Namnservrarna är inte bytta än |
 | 2026-12-30 | Gruppaliaset `boka` på djpiggvar | Jonas | T423. `boka@zappiamo.com` tar emot mejl. `boka@zappiamo.se` studsade samma dag, väntas följa med senare som `faktura` |
 | 2026-12-30 | DNSSEC avstängt hos Loopia | Jonas | T423. DS-posten fanns kvar i `.se` kl. 11.33 |
+| 2026-12-30 | Domänen djpiggvar.se tillagd i Google Workspace | Jonas | T423. Inte verifierad än, det görs efter bytet av namnservrar. TXT-värdet driftsätts med #245 |
