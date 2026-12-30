@@ -3,10 +3,11 @@
 Produktionen svarar på djpiggvar.se, www.djpiggvar.se och djpiggvar.zappiamo.se (punkt 1) med
 ett certifikat för alla tre (punkt 7). ALIAS-posterna för namnen under djpiggvar.se ligger i
 sajtstacken, i zonen från `DjPiggvarDoman`. Posten för djpiggvar.zappiamo.se ligger hos GoDaddy.
-Namnen och certifikatet kommer ur infra/cdk.json, som i infra/app.py.
+Namnen, certifikatet och zonens id kommer ur infra/cdk.json, som i infra/app.py.
 """
 
 import json
+import re
 from typing import Any
 
 import pytest
@@ -82,17 +83,22 @@ def test_alias_posten_pekar_pa_distributionen(
     assert posten["AliasTarget"]["DNSName"] == {"Fn::GetAtt": [distributionens_id, "DomainName"]}
 
 
-def test_alias_posterna_ligger_i_zonen_fran_domanstacken(mallar: dict[str, Template]) -> None:
-    (zonens_id,) = mallar["doman"].find_resources("AWS::Route53::HostedZone")
-    exporterna = [
-        utdata["Export"]["Name"]
-        for utdata in mallar["doman"].find_outputs("*").values()
-        if utdata["Value"] == {"Ref": zonens_id}
-    ]
-    zonerna = {json.dumps(post["HostedZoneId"]) for post in _posterna(mallar["site"])}
+@pytest.mark.parametrize(("namn", "typ"), ALIAS_POSTERNA)
+def test_alias_posten_ligger_i_zonen_med_id_i_cdk_json(
+    mallar: dict[str, Template], zon_id: str, namn: str, typ: str
+) -> None:
+    (posten,) = [p for p in _posterna(mallar["site"]) if _namn_och_typ(p) == (namn, typ)]
 
-    assert zonerna == {json.dumps({"Fn::ImportValue": namn}) for namn in exporterna}
-    assert len(zonerna) == 1
+    assert posten["HostedZoneId"] == zon_id
+
+
+def test_sajtstacken_importerar_inget_fran_domanstacken(mallar: dict[str, Template]) -> None:
+    """Annars går ändringen inte att backa: DjPiggvarDoman driftsätts först, och CloudFormation
+    nekar att en export tas bort medan den driftsatta sajtstacken använder den."""
+    mallen = json.dumps(mallar["site"].to_json())
+    importerna = re.findall(r'"Fn::ImportValue": "([^"]+)"', mallen)
+
+    assert [namn for namn in importerna if namn.startswith("DjPiggvarDoman:")] == []
 
 
 def test_utan_certifikat_skapas_inga_alias_poster(
