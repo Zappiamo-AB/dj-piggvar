@@ -454,8 +454,8 @@ adresserna. Skicka en förfrågan, kontrollera avsändaren och svara på bekräf
 Ändrar inget för mejlen, så den får mergas innan hela T423 är klar. Certifikatet utfärdas först när
 namnservrarna är bytta, och måste vara utfärdat före PR B2 (research R62 punkt 7).
 
-- [ ] T432 [US6] Skriv testerna för certifikatets valideringsposter i zonen (`tests/infra/test_doman_stack.py`): en CNAME-post för djpiggvar.se och en för www.djpiggvar.se, med namnen och värdena i `certifikatvalidering` i `infra/cdk.json`
-- [ ] T433 [US6] Låt `scripts/skapa_certifikat.sh` begära ett certifikat med flera namn, begär det för djpiggvar.se, www.djpiggvar.se och djpiggvar.zappiamo.se, och lägg valideringsposterna i `infra/stackar/doman_stack.py`, så att T432 går igenom. Valideringsposten hos GoDaddy är kvar. Anteckna i `docs/drift.md`
+- [X] T432 [US6] Skriv testerna för certifikatets valideringsposter i zonen (`tests/infra/test_doman_stack.py`): en CNAME-post för djpiggvar.se och en för www.djpiggvar.se, med namnen och värdena i `certifikatvalidering` i `infra/cdk.json`
+- [X] T433 [US6] Låt `scripts/skapa_certifikat.sh` begära ett certifikat med flera namn, begär det för djpiggvar.se, www.djpiggvar.se och djpiggvar.zappiamo.se, och lägg valideringsposterna i `infra/stackar/doman_stack.py`, så att T432 går igenom. Valideringsposten hos GoDaddy är kvar. Anteckna i `docs/drift.md`
 
 ### PR B2: sajten svarar på alla namnen
 
