@@ -749,11 +749,12 @@ Efter merge, i den här ordningen:
        mejl utifrån, och den som svarar väljer mottagare (§7).
 3. [ ] Lägg till `djpiggvar.se` som domänalias i Google Workspace (admin.google.com → Account →
        Domains) med typen *User alias domain*. En *Secondary domain* ger inte grupperna någon
-       adress på domänen. Skriv hela TXT-värdet från Google under `google_verifiering` i `infra/cdk.json`
+       adress på domänen automatiskt. Skriv hela TXT-värdet från Google under `google_verifiering` i `infra/cdk.json`
        och driftsätt.
 4. [ ] Fråga Route 53 vad zonen svarar innan något byts. Kontrollera MX och TXT för
        `djpiggvar.se` och `bounce.djpiggvar.se`, TXT för `_dmarc.djpiggvar.se` och de tre
-       CNAME-posterna för DKIM:
+       CNAME-posterna för DKIM. Alla svarade rätt 2026-12-30. Kvar är TXT för `djpiggvar.se` när
+       Googles värde är driftsatt: svaret ska ha både SPF och `google-site-verification`.
 
    ```sh
    zon=$(aws route53 list-hosted-zones-by-name --dns-name djpiggvar.se --profile zappiamo \
@@ -794,7 +795,9 @@ Efter merge, i den här ordningen:
        och lägg den i zonen i en PR.
 10. [ ] Godkänn DMARC-rapporterna hos GoDaddy för zappiamo.com: TXT `djpiggvar.se._report._dmarc`
         med värdet `v=DMARC1`.
-11. [ ] Skicka ett mejl utifrån till `boka@djpiggvar.se` och kontrollera att det kommer fram.
+11. [ ] Skicka ett mejl utifrån till `boka@djpiggvar.se` och kontrollera att det kommer fram. En
+        studs med `NoSuchUser` kommer från Google, och kan betyda att aliaset inte har slagit
+        igenom än. Avsändaren byts inte (T430) förrän mejlet har kommit fram.
 
 ## Logg
 
