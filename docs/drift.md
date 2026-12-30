@@ -80,7 +80,7 @@ Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas 
       under `certifikat_arn` (T425). Har det inte validerats inom 72 timmar går begäran ut. Då
       begär skriptet ett nytt med en annan ARN. Kontrollera då att posterna är desamma.
       Det gamla certifikatet tas inte bort.
-- [ ] Sajten på alla tre namnen (T425): `domaner` och `certifikat_arn` i `infra/cdk.json`.
+- [x] Sajten på alla tre namnen (2026-12-30) (T425): `domaner` och `certifikat_arn` i `infra/cdk.json`.
       ALIAS-posterna för djpiggvar.se och www.djpiggvar.se skapas av `DjPiggvarSite`. Merga inte
       förrän certifikatet är `ISSUED` (annars rullas sajtstacken tillbaka) och mejl till
       `boka@djpiggvar.se` kommer fram (§11). SES behöver inte ha godkänt DKIM. Kontrollera efter
@@ -89,8 +89,8 @@ Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas 
       Backa genom att återställa PR:en: då används det gamla certifikatet och bara det gamla namnet.
       Det går eftersom zonens id står i `infra/cdk.json` (`zon_id`) och inte importeras från
       `DjPiggvarDoman`. Skapas zonen om får den ett nytt id, som då skrivs in där.
-- [ ] `https://djpiggvar.se` är sajtens adress, och de två andra namnen leder dit med 301 (T427,
-      research R62). Det första namnet under `domaner` i `infra/cdk.json` är adressen och måste vara
+- [x] `https://djpiggvar.se` är sajtens adress, och de två andra namnen leder dit med 301
+      (2026-12-30) (T427, research R62). Det första namnet under `domaner` i `infra/cdk.json` är adressen och måste vara
       samma som `BAS_URL` i `src/djpiggvar/ingangar/sokvagar.py`. Kontrollera efter driftsättningen:
       1. `uv run pytest tests/smoke --base-url https://djpiggvar.se` går igenom. Det prövar också
          301, `/api/prisforslag` och stilmallen på de gamla namnen
@@ -535,7 +535,7 @@ Kontaktsidan visar den.
   30 december kom ett testmejl utifrån till `faktura@zappiamo.se` fram via gruppen. Sajten
   visar `ekonomi@zappiamo.se`.
 
-## 9. Sökmotorer (T100, FR-053)
+## 9. Sökmotorer (T100, T428, FR-053)
 
 - [x] Google Search Console: domänegenskapen `zappiamo.se` var redan verifierad med TXT-posten
       `google-site-verification` på `@` hos GoDaddy, så ingen ny post behövdes. Egenskapen
@@ -548,6 +548,15 @@ Kontaktsidan visar den.
 - Search Console → Settings → *Search generative AI* står på *Include*, så Googles AI-svar får
   använda sidorna.
 - Bing får dessutom ändrade sidor via IndexNow vid varje driftsättning (T099).
+- [x] Bytet till `https://djpiggvar.se` (T428, 2026-12-30). I Search Console: domänegenskapen
+      `djpiggvar.se`, webbplatskartan `https://djpiggvar.se/sitemap.xml` och adressändringen.
+      Adressändringen görs från en egen egenskap av typen *URL prefix*,
+      `https://djpiggvar.zappiamo.se/`. Görs den från `zappiamo.se` gäller flytten hela den domänen.
+- [x] Bing Webmaster Tools: `djpiggvar.se` importerad från Search Console (T428, 2026-12-30).
+      Webbplatskartan skickas in med `djpiggvar.se` vald. Under `zappiamo.se` nekas den med
+      *Feed url is not part of the site*.
+- [ ] Länkar till sajten på andra ställen pekar på `https://djpiggvar.se` (T428). Gamla länkar
+      fungerar så länge 301 finns kvar.
 
 ## 10. Sanity (T104, T154)
 
@@ -581,6 +590,12 @@ Kontaktsidan visar den.
   I Sanity finns bara DJ:arnas uppgifter och omdömen, aldrig besökarnas (FR-033, R18).
 - **Gratisplanen** (kontrollerat 2026-12-29): 20 platser, 2 publika dataset, 10 000 dokument och bara
   rollerna Administrator och Viewer ([priser](https://www.sanity.io/pricing)).
+- [x] CORS i båda projekten enligt tabellen i research R62 (T428, 2026-12-30), under API → CORS
+      origins. Sajtens adress har inte *Allow credentials*, det har bara Studio och
+      `http://localhost:3333`. Pröva med
+      `curl -sD - -o /dev/null -H "Origin: https://djpiggvar.se"
+      "https://f43iy1ga.api.sanity.io/v2021-10-21/data/query/production?query=1"`, som ska svara 200
+      med `access-control-allow-origin`. En adress som saknas får 403.
 - Studio för testprojektet: `https://djpiggvar-test.sanity.studio`. Produktionens Studio:
   `https://djpiggvar.sanity.studio` (T118, ägarens beslut 2026-12-27). Namnen valdes vid den första
   driftsättningen och kan inte bytas utan en ny.
@@ -919,3 +934,6 @@ Efter merge, i den här ordningen:
 | 2026-12-30 | Mejl till `boka@djpiggvar.se` | Jonas | T423. Testmejl utifrån kom fram |
 | 2026-12-30 | Certifikatet för de tre namnen utfärdat | Claude | T433. `ISSUED` kl. 13.41, sex minuter efter mergen av #246 |
 | 2026-12-30 | Tokens i båda Sanity-projekten genomgångna | Jonas | #250. Behörighet, giltighetstid, beskrivning och sidan Security. Inget byttes. Förnyas i december 2027, se §10 |
+| 2026-12-30 | `https://djpiggvar.se` är sajtens adress | Claude | T427. Körningen 52822095523. 13 röktester gröna mot produktionen, också 301 från de två gamla namnen med oförändrad frågesträng. IndexNow svarade 202 för 17 sidor, 0 nya omdirigeringar |
+| 2026-12-30 | Search Console och Bing Webmaster Tools för djpiggvar.se | Jonas | T428. Egenskapen, webbplatskartan, adressändringen och importen till Bing, se §9 |
+| 2026-12-30 | CORS i båda Sanity-projekten | Jonas | T428. Kontrollerat med `curl`: sajtens adress svarar 200 utan inloggningsuppgifter, en okänd adress 403 |
