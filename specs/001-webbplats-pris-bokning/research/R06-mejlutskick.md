@@ -2,6 +2,9 @@
 
 Del av [research för 001-webbplats-pris-bokning](../research.md).
 
+*Ändras av R62 (2026-12-30):* avsändaren blir `boka@djpiggvar.se`, med en egen SES-identitet och
+posterna i Route 53. Beslutet nedan gäller tills T430 är driftsatt.
+
 **Beslut**: **Amazon SES** i eu-north-1 med domänidentiteten `zappiamo.se` (Easy DKIM) och en
 egen MAIL FROM-domän `bounce.zappiamo.se`. Utskicket följer outbox-mönstret med
 **DynamoDB Streams**:

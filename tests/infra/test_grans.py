@@ -34,7 +34,7 @@ from stackar.grans import GRANS_NAMN
 
 REPO = Path(__file__).resolve().parents[2]
 INFRA = REPO / "infra"
-STACKARNA = ["api", "site", "test_api", "test_site", "drift"]
+STACKARNA = ["api", "site", "test_api", "test_site", "drift", "doman"]
 ROLLSATSERNA = ["RollerMedBoundaryn", "AppensRoller"]
 ROLL_I_ARN = ":role/"
 GRANSEN = INFRA / "policyer" / "grans.json"

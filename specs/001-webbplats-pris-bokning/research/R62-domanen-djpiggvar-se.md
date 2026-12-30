@@ -1,0 +1,79 @@
+# R62. Domänen djpiggvar.se (beslut 2026-12-30)
+
+Del av [research för 001-webbplats-pris-bokning](../research.md). Gäller US6, T420–T431 och issue
+#211. Ändrar R4 och R6, som gäller för `zappiamo.se` tills varje steg nedan är driftsatt.
+
+**Bakgrund**: Ägaren köpte djpiggvar.se 2026-12-26. Sajten och mejlen använder underdomäner till
+zappiamo.se, vars DNS sköts för hand hos GoDaddy.
+
+**Beslut** (ägaren 2026-12-26, 2026-12-27 och 2026-12-30):
+
+1. **Adressen.** `https://djpiggvar.se` är sajtens enda adress. `www.djpiggvar.se` och
+   `djpiggvar.zappiamo.se` svarar med 301 dit. Testmiljön ligger kvar på
+   `test.djpiggvar.zappiamo.se`, eftersom en flytt inte ger besökarna något.
+2. **Zonen** ligger i Route 53 och sköts i `infra/`. Domänen är kvar hos Loopia, där
+   namnservrarna byts en gång. Toppdomänen måste peka på CloudFront med en ALIAS-post, och det
+   har Loopia inte. Zonen får en egen stack, `DjPiggvarDoman`, och tas inte bort med stacken.
+   `DriftStack` beror redan på sajtstackarna, så zonen kan inte ligga där utan en cykel när
+   sajten behöver den.
+3. **DNSSEC är av efter flytten.** Loopia signerar zonen i dag, och `.se` har en DS-post. Den
+   måste vara borta, och ha hunnit löpa ut ur cacharna, innan namnservrarna byts. Annars
+   underkänner många resolvrar svaren från Route 53, och domänen slutar fungera där. Signering i
+   Route 53 kräver en KMS-nyckel (ungefär 1 USD i månaden), och ett fel med nyckeln kan ta ner
+   hela domänen. Priset för beslutet är sämre skydd mot förfalskade DNS-svar.
+4. **Mejladressen** är `boka@djpiggvar.se`, för avsändaren, Reply-To i bekräftelsen, DJ Piggvars
+   mejl och kontaktuppgifterna på sajten. djpiggvar.se blir ett domänalias i Google Workspace,
+   och gruppen djpiggvar får aliaset `boka`. Ett gruppalias följer med till ett domänalias
+   (`docs/drift.md` §8, prövat med `faktura` 2026-12-30), så ingen ny grupp behövs.
+   Samma grupp tar emot larmen och svar på äldre mejl, som i dag. `ekonomi@zappiamo.se`
+   ändras inte.
+5. **SES.** djpiggvar.se får en egen identitet med Easy DKIM och MAIL FROM `bounce.djpiggvar.se`,
+   med posterna i zonen. Identiteten för zappiamo.se är kvar tills den nya avsändaren är prövad
+   i produktion.
+6. **SPF och DMARC** för djpiggvar.se är som för zappiamo.se: SPF släpper igenom Google
+   Workspace, och DMARC är `p=none` med rapporter till `dmarc@zappiamo.com`. Eftersom rapporterna
+   går till en annan domän måste zappiamo.com godkänna det med en TXT-post hos GoDaddy.
+7. **Certifikatet.** En distribution har ett certifikat, så ett nytt med alla tre namnen skapas
+   i us-east-1 med `scripts/skapa_certifikat.sh`. Det gamla är kvar tills det nya används.
+8. **`/api/*` omdirigeras inte.** En webbläsare får göra om ett POST till ett GET vid 301, och då
+   försvinner förfrågan från en sida som var öppen vid bytet. Sidorna anropar API:t med relativa
+   adresser, så det fungerar på alla tre namnen.
+9. **Bara de två gamla namnen omdirigeras**, inte varje okänt namn. Röktesterna och teststeget
+   använder CloudFronts egen adress.
+10. **301 får en kort cachetid**, en timme, så att bytet går att backa. Den förlängs inte förrän
+    adressen har fungerat ett tag.
+
+## Ordningen
+
+Varje steg är en PR som driftsätts och prövas innan nästa mergas.
+
+| Steg | PR | Efteråt |
+|------|----|---------|
+| A | Zonen, posterna för mejl och SES-identiteten. Sedan stängs DNSSEC av och namnservrarna byts | Mejl till `boka@djpiggvar.se` kommer fram. Sajten och mejlen är oförändrade |
+| B | Certifikatet, namnen på distributionen och ALIAS-posterna | Sajten svarar på alla namnen, med den gamla adressen som kanonisk |
+| C | Basadressen, 301, IndexNow. Sedan Search Console, Bing och CORS i Sanity | `djpiggvar.se` är sajtens adress |
+| D | Avsändaren och mottagaren i `config/foretag.toml` och rätten i SES | Mejlen skickas från `boka@djpiggvar.se` |
+
+B och C är två steg, så att 301 aldrig pekar på ett namn som ännu inte svarar. D kommer efter A,
+eftersom svaren på mejlen annars studsar. Mellan bytet av namnservrar och steg B visar
+djpiggvar.se ingen sida. Där ligger bara Loopias parkeringssida i dag.
+
+Skyddet mot DDoS (issue #241) utreds före steg B. Valet kan påverka om alla namnen kan ligga på
+samma distribution och var omdirigeringen byggs.
+
+## CORS i Sanity (steg C)
+
+| Projekt | Med inloggningsuppgifter | Utan |
+|---------|--------------------------|------|
+| Produktion | `https://djpiggvar.sanity.studio`, `http://localhost:3333` | `https://djpiggvar.se` |
+| Test | `https://djpiggvar-test.sanity.studio`, `http://localhost:3333` | `https://test.djpiggvar.zappiamo.se` |
+
+**Kostnad**: zonen kostar 0,50 USD i månaden plus en liten avgift för uppslag. Uppslag av
+ALIAS-poster mot CloudFront är gratis. SC-007 (50 kr i månaden) hålls.
+
+**Alternativ som övervägdes**:
+- *Zonen kvar hos Loopia*: ingen ALIAS-post, och CloudFronts fasta adresser är en betald tjänst.
+- *djpiggvar.se omdirigerar till den gamla adressen*: ger inte en egen adress i sökresultaten.
+- *`djpiggvar@djpiggvar.se`*: fungerar utan ett nytt alias, men `boka@` säger vad adressen är till för.
+- *Hela bytet i en PR*: 301 kan peka på ett namn vars DNS-svar ännu saknas i cacharna, och ett
+  fel i mejlen eller sajten blir svårare att backa.

@@ -36,6 +36,7 @@ TJANSTERNA = {
     "AWS::IAM": "iam",
     "AWS::Lambda": "lambda",
     "AWS::Logs": "logs",
+    "AWS::Route53": "route53",
     "AWS::S3": "s3",
     "AWS::SES": "ses",
     "AWS::SNS": "sns",
@@ -71,7 +72,14 @@ SKAPANDE_ATGARDER = [
     "iam:CreatePolicy",
     "iam:CreatePolicyVersion",
 ]
-STACKARNA = ["api", "site", "test_api", "test_site", "drift"]
+# Åtgärderna som skapar zonen och dess poster (T420, research R62 punkt 2).
+ZONATGARDERNA = [
+    "route53:CreateHostedZone",
+    "route53:GetHostedZone",
+    "route53:ChangeResourceRecordSets",
+    "route53:GetChange",
+]
+STACKARNA = ["api", "site", "test_api", "test_site", "drift", "doman"]
 TILLATNA_IAM_TYPER = {"AWS::IAM::Role", "AWS::IAM::Policy"}
 
 
@@ -180,6 +188,31 @@ def test_exekveringspolicyn_tillater_varje_tjanst_i_stacken(
     saknas = _tjansterna_i_stacken(mallar[stack]) - _tillatna_tjanster()
 
     assert saknas == set()
+
+
+def _tillatna_atgarder_i_route53() -> list[str]:
+    """Varje tillåten åtgärd i Route 53, också i syskontjänster som `route53domains`."""
+    return [
+        atgard
+        for sats in _satserna(_policyn("exekvering.json"), "Allow")
+        for atgard in _som_lista(sats["Action"])
+        if atgard.lower().startswith("route53")
+    ]
+
+
+@pytest.mark.parametrize("atgard", ZONATGARDERNA)
+def test_exekveringspolicyn_tillater_att_zonen_och_posterna_skapas(atgard: str) -> None:
+    satserna = _satserna(_policyn("exekvering.json"), "Allow")
+
+    assert [sats for sats in satserna if _galler(sats, atgard)], f"{atgard} tillåts inte"
+
+
+def test_exekveringspolicyn_raknar_upp_atgarderna_i_route53() -> None:
+    """Domänen är registrerad hos Loopia, så `route53domains` behövs inte."""
+    atgarderna = _tillatna_atgarder_i_route53()
+
+    assert {atgard.split(":")[0].lower() for atgard in atgarderna} == {"route53"}
+    assert [atgard for atgard in atgarderna if "*" in atgard] == []
 
 
 def _iam_typerna(mall: Template) -> set[str]:

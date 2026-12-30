@@ -1,7 +1,8 @@
 """CDK-appen för DJ Piggvar (research R3, R4).
 
 Alla stackar ligger i projektets region eu-north-1. Varje steg, test och produktion, har en
-ApiStack och en SiteStack (stackar/steg.py, research R29). DriftStack är gemensam.
+ApiStack och en SiteStack (stackar/steg.py, research R29). DriftStack och DomanStack, med zonen
+för djpiggvar.se (research R62), är gemensamma.
 Certifikatet för CloudFront och budgeten skapas med AWS CLI (scripts/skapa_certifikat.sh,
 scripts/skapa_budget.sh), eftersom projektets regler inte tillåter CloudFormation i us-east-1.
 """
@@ -10,6 +11,7 @@ import os
 
 import aws_cdk as cdk
 
+from stackar.doman_stack import DomanStack, Zoninstallningar
 from stackar.drift_stack import DriftStack, SesIdentitet
 from stackar.grans import satt_grans
 from stackar.steg import skapa_steg
@@ -61,6 +63,16 @@ drift = DriftStack(
     env=stockholm,
 )
 SesIdentitet(drift, "SesIdentitet", doman=ses_doman)
+DomanStack(
+    app,
+    "DjPiggvarDoman",
+    installningar=Zoninstallningar(
+        doman=str(_kontext("ny_doman")),
+        google_verifiering=_kontext("google_verifiering"),
+        dmarc_rapporter=str(_kontext("dmarc_rapporter")),
+    ),
+    env=stockholm,
+)
 
 cdk.Tags.of(app).add("projekt", "dj-piggvar")
 satt_grans(app)

@@ -4,7 +4,8 @@
 
 **Created**: 2026-12-11
 
-**Status**: Approved, revision 10 (2026-12-21, godkänns med merge av PR #152).
+**Status**: Approved. Revision 17 (2026-12-30) godkänns med merge av PR:en för T420–T422.
+Revision 10 2026-12-21 (PR #152).
 Revision 9 2026-12-19, revision 8 2026-12-18 (PR #135), revision 7 godkändes 2026-12-18 (PR #132), revision 6 godkändes 2026-12-17 (PR #127), revision 5 2026-12-15 (PR #113), revision 4 2026-12-13 (PR #80), revision 3 2026-12-13, revision 2 2026-12-12 och
 revision 1 2026-12-11.
 
@@ -38,6 +39,7 @@ DJ-verksamhet."
 | 14 | 2026-12-22 | Ägarens beslut i dialogen om T142: på en skärm smalare än 720 px ligger huvudmenyn bakom en menyknapp som fungerar utan JavaScript, och knappen till prisräknaren syns hela tiden (ny US3-12). Menyknappens text är "Meny" |
 | 15 | 2026-12-23 | Ägarens beslut efter textgranskningen av #182 (research R54 punkt 9–11): Bokningsvillkor tar upp musiklicenser från Stim och SAMI, som kunden eller den som kunden hyr lokalen av ansvarar för och betalar (ändrad FR-048). Områdessidorna blir två, Linköping och Östergötland på en sida och Göteborgsregionen (ändrad FR-046 och US3-6) |
 | 16 | 2026-12-23 | Ägarens beslut i dialogen om skivan med startsidan: grundpaketet och tillvalen beskrivs på en egen sida, Utrustning (`/utrustning/`), som huvudmenyn länkar till (ändrade FR-020 och FR-050, ny US3-13). Beslutet står i research R55 |
+| 17 | 2026-12-30 | Ägarens beslut i issue #211: sajtens adress blir djpiggvar.se, och www.djpiggvar.se och djpiggvar.zappiamo.se omdirigeras dit. Mejlen skickas från boka@djpiggvar.se, och DJ Piggvars mejl går dit (ny US6 och FR-061, ändrade FR-015, FR-016, FR-025, US2, US2-14 och antagandena om e-post och DNS). Bytet görs i fyra steg, så den gamla adressen gäller tills varje steg är driftsatt. Besluten står i research R62 |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -115,7 +117,7 @@ nedan och jämföra resultatet med förväntade belopp.
 
 Besökaren som har fått ett prisförslag fyller i kontaktuppgifter och skickar en bokningsförfrågan.
 Besökaren får en bekräftelse på skärmen och via mejl om att förfrågan har tagits emot. DJ Piggvar
-får förfrågan med prisförslaget via mejl till djpiggvar@zappiamo.se och svarar själva om de kan
+får förfrågan med prisförslaget via mejl till boka@djpiggvar.se och svarar själva om de kan
 leverera. Sajten kontrollerar inte tillgänglighet.
 
 **Why this priority**: Gör prisförslaget till affär, men förutsätter att prisberäkningen (P1)
@@ -178,9 +180,9 @@ fram med korrekt innehåll och att förfrågan finns sparad.
     bakåtknapp, **Then** visas det föregående steget med de ifyllda värdena kvar, som när
     knappen *Tillbaka* används. Webbläsarens framåtknapp går till steget igen. Utan JavaScript
     visas alla steg på samma sida, så där finns inga steg att gå tillbaka mellan.
-14. *(Ny i revision 9.)* **Given** DJ Piggvar svarar på DJ-mejlet och svaret citerar det,
+14. *(Ny i revision 9. Adressen gäller från T427.)* **Given** DJ Piggvar svarar på DJ-mejlet och svaret citerar det,
     **When** kunden läser svaret, **Then** börjar det citerade mejlet med rubriken "Förfrågan
-    DP-7K3M9Q som den skickades via djpiggvar.zappiamo.se", och texten har inga ord som bara är
+    DP-7K3M9Q som den skickades via djpiggvar.se", och texten har inga ord som bara är
     för DJ:n: resezonen står som "Prisområde", besökarens meddelande står under "Meddelande"
     och prisreglernas version står som "Priset räknat enligt prisreglerna version X". Rubriken
     visar var förfrågan slutar och dialogen börjar i tråden.
@@ -313,6 +315,43 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
 
 ---
 
+### User Story 6 - Nå DJ Piggvar på djpiggvar.se (Priority: P4)
+
+En besökare når sajten på djpiggvar.se och får mejl från samma domän. Den som har en gammal
+länk, till exempel i ett mejl eller en sökträff, kommer till samma sida på den nya adressen.
+
+**Why this priority**: En egen adress är lättare att minnas och ger mer förtroende än en
+underdomän till bolaget. Den är bäst att byta tidigt, innan sökmotorer och kunder har lärt sig
+den gamla. Sajten fungerar utan bytet.
+
+**Independent Test**: Öppna en sida på den nya adressen och samma sida på de två andra. Skicka
+en förfrågan, kontrollera avsändaren i mejlen och svara på bekräftelsen.
+
+**Acceptance Scenarios**:
+
+1. **Given** adressen `https://djpiggvar.se`, **When** besökaren öppnar en sida där, **Then**
+   visas sidan från den adressen. **When** besökaren använder HTTP, **Then** leder sajten till
+   HTTPS.
+2. **Given** en länk till en sida på `www.djpiggvar.se` eller `djpiggvar.zappiamo.se`, med eller
+   utan frågesträng, **When** besökaren följer den, **Then** leder en permanent omdirigering
+   (301) till samma sida på `https://djpiggvar.se`, med sökvägen och frågesträngen kvar. Länken
+   i ett äldre bekräftelsemejl (US2-11) fyller alltså fortfarande i kalkylatorn.
+3. **Given** en besökare som öppnade Pris och boka på `djpiggvar.zappiamo.se` före bytet,
+   **When** besökaren räknar ut ett pris eller skickar förfrågan från den sidan efter bytet,
+   **Then** fungerar det som vanligt, och ingen förfrågan går förlorad.
+4. **Given** den driftsatta sajten efter bytet, **When** en sökmotor eller AI-assistent läser
+   den, **Then** har kanoniska adresser, Open Graph, den strukturerade datan, sitemap,
+   `robots.txt`, `llms.txt` och anmälan till IndexNow bara adresser på `https://djpiggvar.se`.
+5. **Given** en skickad förfrågan, **When** mejlen skickas, **Then** har båda mejlen avsändaren
+   `boka@djpiggvar.se`, DJ Piggvars mejl går till samma adress, och länkarna i dem går till
+   `https://djpiggvar.se`.
+6. **Given** bekräftelsen i besökarens inkorg, **When** besökaren svarar på den, **Then** kommer
+   svaret fram till DJ Piggvar, och mejlet har godkänd DKIM och DMARC för djpiggvar.se. Ett svar
+   på ett äldre mejl till `djpiggvar@zappiamo.se` kommer också fram. *(Kontrolleras för hand i
+   produktion, inget automatiskt test.)*
+
+---
+
 ### Edge Cases
 
 - Postnummer vars område spänner över flera kommuner: zonen bestäms av den kommun som
@@ -407,17 +446,18 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   med en länk till integritetsinformationen.
 - **FR-014**: Systemet MÅSTE räkna om priset vid inskick och använda det omräknade priset i
   mejlen och i lagringen.
-- **FR-015**: Systemet MÅSTE skicka ett mejl till djpiggvar@zappiamo.se med alla uppgifter,
+- **FR-015**: Systemet MÅSTE skicka ett mejl till boka@djpiggvar.se med alla uppgifter,
   prisrader, referensnummer och, där det gäller, märkningen för pris som saknas (US2-4).
   Mejlet ska gå att besvara direkt till besökaren. Eftersom svaret citerar mejlet MÅSTE det
   vara skrivet för kunden också: en rubrik som säger att det är förfrågan som den skickades,
-  och inga ord som bara är för DJ:n (US2-14). *(Ändrad i revision 9.)*
+  och inga ord som bara är för DJ:n (US2-14). *(Ändrad i revision 9 och 17. Adressen gäller från
+  T430.)*
 - **FR-016**: Systemet MÅSTE skicka ett bekräftelsemejl till besökaren från
-  djpiggvar@zappiamo.se med sammanfattning, referensnummer och tydlig information om att det är
+  boka@djpiggvar.se med sammanfattning, referensnummer och tydlig information om att det är
   en förfrågan. Mejlet MÅSTE avslutas med företagsuppgifterna enligt FR-041. *(Ändrad i
   revision 2.)* Mejlet MÅSTE ha DJ Piggvars logotyp, inbäddad i mejlet, och en länk till Pris
   och boka med eventets uppgifter ifyllda enligt FR-057, utan personuppgifter i länken.
-  *(Ändrad i revision 5.)*
+  *(Ändrad i revision 5 och 17. Adressen gäller från T430.)*
 - **FR-017**: Systemet MÅSTE spara varje förfrågan innan mejlen skickas, så att ingen förfrågan
   går förlorad om ett mejlutskick misslyckas. Misslyckade utskick MÅSTE göras om och, om de
   fortfarande misslyckas, larma.
@@ -450,7 +490,7 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   som knappar, felmeddelanden och mejltexter, MÅSTE ligga i språkfiler. Svenska är det enda
   publicerade språket i den här versionen, men strukturen MÅSTE tillåta att engelska läggs till
   utan omstrukturering. *(Ändrad i revision 2.)*
-- **FR-025**: Sajten MÅSTE nås på djpiggvar.zappiamo.se via HTTPS.
+- **FR-025**: Sajten MÅSTE nås på djpiggvar.se via HTTPS. *(Ändrad i revision 17. Gäller från T427.)*
 
 **Redigering av innehåll** *(ny i revision 2)*
 
@@ -594,6 +634,12 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   (WCAG 2.1 AA, kriterium 2.4.7). Ett element som skriptet flyttar fokus till, som rubriken i
   ett nytt steg och kvittot på Pris och boka, MÅSTE visa fokusringen när besökaren använder
   tangentbordet *(revision 7)*. Sidans innehåll, hopplänkens mål, får ingen ring.
+- **FR-061** *(ny 2026-12-30, revision 17, issue #211)*: `www.djpiggvar.se` och
+  `djpiggvar.zappiamo.se` MÅSTE leda till samma sida på `https://djpiggvar.se` med en permanent
+  omdirigering som behåller sökvägen och frågesträngen. Anrop till `/api/` omdirigeras inte,
+  eftersom en förfrågan då kan gå förlorad. Den som läser sajten maskinellt MÅSTE bara få
+  adresser på `https://djpiggvar.se`. Sajten och mejlen MÅSTE fungera under hela bytet.
+  Testmiljön behåller sin adress.
 - **FR-060** *(ny 2026-12-21, revision 12, issue #18)*: DJ till klubb MÅSTE bokas utan tillval,
   eftersom klubben har egen utrustning. När eventtypen är klubb visas inga tillval, tillval
   som redan är valda tas bort, och servern räknar priset och sparar förfrågan utan tillval även
@@ -694,9 +740,11 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
   här versionen. De kan läggas till som tillval genom prisreglerna (FR-011).
 - DJ Piggvar är ett varumärke hos Zappiamo AB, som är juridisk person, personuppgiftsansvarig
   och leverantör. Bolagets uppgifter fylls i före lansering.
-- E-post för zappiamo.se, även djpiggvar@zappiamo.se, finns i Google Workspace. Hur sajten
-  skickar mejl från adressen bestäms i planen.
-- DNS för zappiamo.se hanteras hos GoDaddy. Poster för subdomänen, certifikatet och
-  mejlverifiering läggs in där manuellt enligt dokumenterade steg.
+- E-post för zappiamo.se och djpiggvar.se finns i Google Workspace. Kunden skriver till
+  boka@djpiggvar.se. Larm går till djpiggvar@zappiamo.se och fakturafrågor till
+  ekonomi@zappiamo.se. *(Ändrat i revision 17.)*
+- DNS för zappiamo.se hanteras hos GoDaddy, där poster läggs in manuellt enligt dokumenterade
+  steg. djpiggvar.se är registrerad hos Loopia, och dess DNS-zon ligger i Route 53 och sköts
+  som kod. *(Ändrat i revision 17.)*
 - Lagringstiden 12 månader efter eventet räcker för uppföljning. Fakturering sker i ett annat
   system.
