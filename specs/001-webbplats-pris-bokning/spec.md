@@ -637,7 +637,8 @@ en förfrågan, kontrollera avsändaren i mejlen och svara på bekräftelsen.
 - **FR-061** *(ny 2026-12-30, revision 17, issue #211)*: `www.djpiggvar.se` och
   `djpiggvar.zappiamo.se` MÅSTE leda till samma sida på `https://djpiggvar.se` med en permanent
   omdirigering som behåller sökvägen och frågesträngen. Anrop till `/api/` omdirigeras inte,
-  eftersom en förfrågan då kan gå förlorad. Den som läser sajten maskinellt MÅSTE bara få
+  eftersom en förfrågan då kan gå förlorad, och inte heller sidornas stilmallar, skript, typsnitt
+  och bilder, eftersom svaret på förfrågan då visas utan stil. Den som läser sajten maskinellt MÅSTE bara få
   adresser på `https://djpiggvar.se`. Sajten och mejlen MÅSTE fungera under hela bytet.
   Testmiljön behåller sin adress.
 - **FR-060** *(ny 2026-12-21, revision 12, issue #18)*: DJ till klubb MÅSTE bokas utan tillval,

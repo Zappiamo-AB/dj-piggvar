@@ -93,8 +93,8 @@ Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas 
       research R62). Det första namnet under `domaner` i `infra/cdk.json` är adressen och måste vara
       samma som `BAS_URL` i `src/djpiggvar/ingangar/sokvagar.py`. Kontrollera efter driftsättningen:
       1. `uv run pytest tests/smoke --base-url https://djpiggvar.se` går igenom. Det prövar också
-         301 och `/api/prisforslag` på de gamla namnen (`tests/smoke/test_gamla_namnen.py`).
-         Fallerar det på `%3A` lämnar CloudFront frågesträngen avkodad till funktionen.
+         301, `/api/prisforslag` och stilmallen på de gamla namnen
+         (`tests/smoke/test_gamla_namnen.py`).
       2. Loggen från *Ge sökmotorerna besked med IndexNow* har varje sida på djpiggvar.se en gång.
          Alla räknas som nya, eftersom adressen är ny.
       3. Loggen från *Räkna ut omdirigeringarna* säger 0 nya.

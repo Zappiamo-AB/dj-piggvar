@@ -35,8 +35,9 @@ beslut 2026-12-15).
 - Alla URL:er slutar med `/`. CloudFront skriver om dem till `index.html`.
 - `https://djpiggvar.se` är sajtens enda adress (FR-025). HTTP leder till HTTPS med 301.
 - `www.djpiggvar.se` och `djpiggvar.zappiamo.se` leder med 301 till samma sökväg och frågesträng
-  på `https://djpiggvar.se`, utom `/api/*`, som svarar på alla tre namnen (US6-2, US6-3, FR-061,
-  research R62). Omdirigeringen får sparas i en timme. En DJ-sida som har försvunnit leds från ett
+  på `https://djpiggvar.se`, utom `/api/*`, `/css/`, `/js/`, `/fonts/` och `/bilder/`, som svarar
+  på alla tre namnen (US6-2, US6-3, FR-061, research R62). En ny katalog med filer som sidorna
+  hämtar läggs till i undantaget i `infra/stackar/site_stack.py`. Omdirigeringen får sparas i en timme. En DJ-sida som har försvunnit leds från ett
   gammalt namn först till sajtens adress och sedan till `/om-oss/`.
 - Okänd URL ger en egen 404-sida med länkar till Start och Pris och boka.
 - En DJ-sida som har avpublicerats eller tagits bort leder med 301 till `/om-oss/` (US4-7,
