@@ -98,9 +98,10 @@ kör `tests/smoke` mot teststegets CloudFront-adress och driftsätter produktion
 röktesterna går igenom. För hand:
 `uv run pytest tests/smoke --base-url https://test.djpiggvar.zappiamo.se --testmiljo`.
 
-**Innehållet vid en driftsättning** (T382, T409, research R61): teststeget byggs från Sanity.
-Produktionen byggs från ögonblicksbilden tills repo-variabeln `SANITY_PROJEKT_ID_PRODUKTION` är
-inlagd (T118), och därefter också från Sanity. Klarar det senaste innehållet inte kontrollerna
+**Innehållet vid en driftsättning** (T382, T409, research R61): teststeget och produktionen byggs
+från Sanity, produktionen sedan 2026-12-30 (T118). Tas repo-variabeln
+`SANITY_PROJEKT_ID_PRODUKTION` bort byggs produktionen från ögonblicksbilden igen vid nästa
+driftsättning. Klarar det senaste innehållet inte kontrollerna
 används det senast fungerande, och går inte heller det att bygga driftsätts bara servern. Ett
 felmejl säger vilket. Rätta då innehållet i Studio och publicera, eller kör om *Driftsättning*
 under Actions. Är körningen röd i jobbet sist har sidorna inte uppdaterats, så en
@@ -571,18 +572,23 @@ Kontaktsidan visar den.
       Sajttesterna går igenom på bygget från produktionsprojektet. Mot ögonblicksbilden skiljer
       bara bildernas filnamn, datumen och att svaren i den strukturerade datan på
       Vanliga frågor har `<p>`-taggar.
-- [ ] Kvar för produktionen (T118), i den här ordningen: ägaren går igenom innehållet och lägger in
-      DJ Ture, sajttesterna körs på det, webhooken med miljön `produktion`,
-      `SANITY_PROJEKT_ID_PRODUKTION`, en säkerhetskopia med innehåll, inbjudningarna (efter T119).
+- [x] Produktionen byggs från Sanity (T118, 2026-12-30). Ägaren har gått igenom innehållet med
+      stickprov, och sajttesterna och Lighthouse går igenom på det. DJ Ture väntar: han är
+      borttagen ur produktionsprojektet och finns kvar i testprojektet.
+- [x] Webhooken *Publicera prod* i `djpiggvar` (T118, 2026-12-30). Den är skapad som webhooken för
+      test nedan, men med token `sanity-webhook-produktion` och projektionen
+      `{"ref": "main", "inputs": {"miljo": "produktion"}}`. Prövad med en publicering i Studio, som
+      startade körningen 52708563690. Tokenen förnyas en gång per år (R19).
+- [x] DJ Stig är inbjuden som redigerare med sitt konto på `zappiamo.com` (T118, 2026-12-30). DJ Ture
+      bjuds in när han läggs in i produktionen (T419).
 - [x] Repo-variablerna som `publicera.yml` läser (T114, T115, Settings → Secrets and variables →
       Actions → Variables): `SANITY_PROJEKT_ID_TEST` = `7r3tatui`, `SANITY_PROJEKT_ID_PRODUKTION`
-      (efter T118), `PUBLICERING_MOTTAGARE` (felmejlets mottagare, åtskilda med kommatecken) och
+      = `f43iy1ga`, `PUBLICERING_MOTTAGARE` (felmejlets mottagare, åtskilda med kommatecken) och
       `PUBLICERING_MOTTAGARE_TEST` = `success@simulator.amazonses.com`. Satta 2026-12-27 utom
-      `SANITY_PROJEKT_ID_PRODUKTION`, och `PUBLICERING_MOTTAGARE` = `djpiggvar@zappiamo.se` (R19).
-      Så länge `SANITY_PROJEKT_ID_PRODUKTION` saknas hoppar produktionen och nattkörningen i
+      `SANITY_PROJEKT_ID_PRODUKTION`, som lades in 2026-12-30, och `PUBLICERING_MOTTAGARE` = `djpiggvar@zappiamo.se` (R19).
+      Saknas `SANITY_PROJEKT_ID_PRODUKTION` hoppar produktionen och nattkörningen i
       `publicera.yml` över sig med ett meddelande, och `deploy.yml` bygger produktionen från
-      ögonblicksbilden. När den läggs in byter produktionen till innehållet i Sanity vid nästa
-      driftsättning eller publicering.
+      ögonblicksbilden.
 - [x] Webhooken mot `publicera.yml` med miljön `test` (T154, T159, research R19 punkt 2).
       Prövad med Studio på `https://djpiggvar-test.sanity.studio` 2026-12-30: ett ändrat DJ-namn
       syntes på testsajten efter 3 minuter och 4 sekunder. Så skapades den:
@@ -666,8 +672,9 @@ bort i Sanity finns alltså kvar i kopiorna så länge.**
       `SakerhetskopiaBucketNamn`), med `gh variable set <namn> --env sakerhetskopia`.
 - [x] Starta *Säkerhetskopia* för hand och kontrollera att filen finns i bucketen (2026-12-29).
 - [x] Prova återställningen i testprojektet, enligt *Prova återställningen* nedan (2026-12-29).
-- [ ] Efter T118, när produktionen har innehåll: kontrollera att en ny kopia har dokumenten och
-      bilderna, innan redigerarna bjuds in.
+- [x] En kopia med produktionens innehåll är kontrollerad innan redigerarna bjuds in (2026-12-30):
+      42 publicerade dokument, ett utkast och 2 bilder. De publicerade dokumenten och bilderna är
+      lika många som i Sanity.
 
 **Larm:** fallerar jobbet öppnas en issue med etiketten `sakerhetskopia`. GitHub stänger av
 schemalagda arbetsflöden i publika repon efter 60 dagar utan aktivitet, och då kommer inget larm.
@@ -694,8 +701,8 @@ katalog utanför repot och ta bort filen efteråt.
 
 3. Kontrollera dokumenten och bilderna i Studio, och ta bort `~/sakerhetskopia`.
 
-**Prova återställningen** i testprojektet. Produktionens dataset är tomt till T118, så en kopia
-därifrån visar inget. Provet görs därför med en export av testprojektet (`7r3tatui`), med samma
+**Prova återställningen** i testprojektet. Datasetet där är publikt, så en kopia av
+produktionen med utkast hör inte hemma i det. Provet görs därför med en export av testprojektet (`7r3tatui`), med samma
 kommando som arbetsflödet, i `cms/` och inloggad i Sanity:
 
 1. Exportera: `npx --no-install sanity datasets export production ~/sakerhetskopia/prov.tar.gz
@@ -767,3 +774,9 @@ Importen startar webhooken, så varje dokument kan starta en körning av `public
 | 2026-12-29 | Återställningen prövad i `djpiggvar-test` | Claude, Jonas | T117, ägarens ja. DJ Stig, fotot och ett utkast togs bort och en ingress ändrades. Efter importen med `--replace` var alla 43 dokument och båda bilderna lika med exporten, utom `_rev` och `_updatedAt`. Provets utkast och filer är borttagna |
 | 2026-12-29 | Studio och schemat för `djpiggvar-test` | Claude | T154, ägarens ja. `https://djpiggvar-test.sanity.studio` svarar. Inloggningen och en publicering därifrån provas av ägaren |
 | 2026-12-30 | Testbokning i produktion raderad | Claude | Ägarens testbokning DP-59VRCV. Förfrågan och dubblettnyckeln raderade ur tabellen `djpiggvar`, båda mejlen var skickade |
+| 2026-12-30 | DJ Ture borttagen ur produktionens Sanity | Claude | T118, ägarens beslut att han väntar. Han finns kvar i testprojektet `7r3tatui` |
+| 2026-12-30 | Båda Studiorna driftsatta igen | Claude | T118, T412. Regeln för för långa och dubbla DJ-namn. Den är inte provad inloggad i Studio |
+| 2026-12-30 | Webhooken *Publicera prod* i `djpiggvar` | Jonas | T118. Finkornig token `sanity-webhook-produktion` med bara *Actions: Read and write*, i ett år. En publicering i Studio startade körningen 52708563690, som hoppade över sig eftersom variabeln saknades |
+| 2026-12-30 | Produktionen byter till innehållet i Sanity | Claude | T118, ägarens ja. `SANITY_PROJEKT_ID_PRODUKTION` = `f43iy1ga`, körningen 52709725072. Den enda ändrade texten är tillvalet discoljus, som ägaren hade ändrat i Studio. Röktesterna gröna mot produktionen |
+| 2026-12-30 | Säkerhetskopian med innehåll kontrollerad | Claude | T118. Körningen 52709730073, `production/2026-12-30-52709730073-1.tar.gz`: 42 publicerade dokument, ett utkast och 2 bilder |
+| 2026-12-30 | DJ Stig inbjuden till `djpiggvar` i Sanity | Jonas | T118. Kontot på `zappiamo.com`, enligt `docs/redigerare.md` |
