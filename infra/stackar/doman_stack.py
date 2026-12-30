@@ -7,9 +7,13 @@ Google Workspace tar emot mejlen till domänen. SES skickar sajtens mejl med en 
 och dess poster för DKIM och MAIL FROM läggs i zonen av CDK. Den gamla identiteten för
 zappiamo.se ligger kvar i DriftStack tills avsändaren är bytt (T430).
 
+Certifikatet för sajten skapas med scripts/skapa_certifikat.sh, och posterna som validerar namnen
+under domänen läggs i zonen (T433). ACM läser dem också vid varje förnyelse.
+
 Zonen har en egen stack, eftersom DriftStack redan beror på stegens sajtstackar.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from aws_cdk import CfnOutput, Fn, RemovalPolicy, Stack
@@ -27,6 +31,8 @@ class Zoninstallningar:
     # Hela TXT-värdet från Google Workspace. None: ägaren har inte fått det än (T423).
     google_verifiering: str | None
     dmarc_rapporter: str
+    # Posternas fullständiga namn och värden från ACM, utan punkt sist (T433).
+    certifikatvalidering: Mapping[str, str]
 
 
 class DomanStack(Stack):
@@ -45,6 +51,7 @@ class DomanStack(Stack):
         self._ta_emot_mejl_i_google_workspace(installningar.google_verifiering)
         self._begar_dmarc_rapporter(installningar.dmarc_rapporter)
         self._skicka_mejl_med_ses(installningar.doman)
+        self._validera_certifikatet(installningar.certifikatvalidering)
 
         namnservrar = self.zon.hosted_zone_name_servers
         assert namnservrar is not None
@@ -86,3 +93,15 @@ class DomanStack(Stack):
             mail_from_domain=f"bounce.{doman}",
             mail_from_behavior_on_mx_failure=ses.MailFromBehaviorOnMxFailure.USE_DEFAULT_VALUE,
         )
+
+    def _validera_certifikatet(self, posterna: Mapping[str, str]) -> None:
+        """En CNAME-post per namn i certifikatet som ligger i zonen (research R62 punkt 7)."""
+        for namn, varde in posterna.items():
+            # Punkten sist gör namnet fullständigt, så att CDK inte lägger till zonens namn.
+            route53.CnameRecord(
+                self,
+                f"Certifikatvalidering-{namn}",
+                zone=self.zon,
+                record_name=f"{namn}.",
+                domain_name=varde,
+            )

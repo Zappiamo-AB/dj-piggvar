@@ -9,6 +9,10 @@
     "ny_doman": "djpiggvar.se",
     "google_verifiering": "google-site-verification=-5h8zj0mCSrinTszkELYdjsECqX9jbldBr1EIJ3Erf4",
     "dmarc_rapporter": "dmarc@zappiamo.com",
+    "certifikatvalidering": {
+      "_2d749838d036455b7e33dc419fd1dd99.djpiggvar.se": "_dd13458dbd4ef1671d64cb0d32c9d9de.wzccmgtwzk.acm-validations.aws",
+      "_7ac13179f166b031173c16c7acb69b55.www.djpiggvar.se": "_00eb6c43381db3bb1702009a441adf1d.wzccmgtwzk.acm-validations.aws"
+    },
     "test_tillatna_mottagare": [],
     "budget_usd": 5,
     "certifikat_arn": "arn:aws:acm:us-east-1:830393773877:certificate/01ccb8c3-807b-4204-b36f-21a329137d51",

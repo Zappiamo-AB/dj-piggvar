@@ -34,6 +34,14 @@ def _lista(nyckel: str) -> list[str]:
     return [str(adress) for adress in varde]
 
 
+def _poster(nyckel: str) -> dict[str, str]:
+    """DNS-poster i cdk.json, från namn till värde. Saknas de stoppas syntesen."""
+    varde = app.node.try_get_context(nyckel)
+    if not isinstance(varde, dict):
+        raise ValueError(f"{nyckel} i cdk.json ska vara ett objekt med namn och värde per post")
+    return {str(namn): str(post) for namn, post in varde.items()}
+
+
 lambda_paket = str(_kontext("lambda_paket"))
 ses_doman = str(_kontext("ses_doman"))
 tillatna_mottagare = _lista("test_tillatna_mottagare")
@@ -70,6 +78,7 @@ DomanStack(
         doman=str(_kontext("ny_doman")),
         google_verifiering=_kontext("google_verifiering"),
         dmarc_rapporter=str(_kontext("dmarc_rapporter")),
+        certifikatvalidering=_poster("certifikatvalidering"),
     ),
     env=stockholm,
 )
