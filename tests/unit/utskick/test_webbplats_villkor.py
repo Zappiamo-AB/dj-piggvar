@@ -4,10 +4,9 @@ from datetime import date
 
 import pytest
 
+from djpiggvar.ingangar.sokvagar import BAS_URL
 from djpiggvar.utskick.adaptrar.webbplats_villkor import WebbplatsVillkor
 from djpiggvar.utskick.tillampning.portar import VillkorEjLasbart
-
-BAS_URL = "https://djpiggvar.zappiamo.se"
 
 
 class _Hamtare:

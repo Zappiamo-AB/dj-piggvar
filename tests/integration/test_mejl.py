@@ -30,6 +30,7 @@ from djpiggvar.forfragningar import (
 )
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
 from djpiggvar.gemensamt.doman.organisationsnummer import Organisationsnummer
+from djpiggvar.ingangar.sokvagar import BAS_URL
 from djpiggvar.prissattning import (
     Kommunkoppling,
     Prisforfragan,
@@ -40,8 +41,10 @@ from djpiggvar.prissattning import (
 from djpiggvar.utskick.adaptrar.jinja_mejl import JinjaMejl, Mejlunderlag
 
 PROJEKTROT = Path(__file__).resolve().parents[2]
-BAS_URL = "https://djpiggvar.zappiamo.se"
 VILLKOR_FRAN = date(2026, 12, 12)
+SAJTENS_VARD = re.escape(urlsplit(BAS_URL).netloc)
+ANDRA_VARDAR = re.compile(rf'(src|href)="https?://(?!{SAJTENS_VARD}|www\.)')
+"""En bild eller länk till en annan värd än sajten."""
 
 
 class FastVillkor:
@@ -65,7 +68,7 @@ MARKNING = "Priset är inte komplett. DJ Piggvar sätter pris på det här i sva
 AMNESMARKNING = "[Pris kompletteras i svaret] "
 ORSAK_PLATS = "Resa (platsen ligger utanför prisområdena)"
 GAMMAL_MARKNING = "Kräver kompletterande offert"
-RUBRIK = "Förfrågan DP-7K3M9Q som den skickades via djpiggvar.zappiamo.se"
+RUBRIK = "Förfrågan DP-7K3M9Q som den skickades via djpiggvar.se"
 FORFRAGAN_INTE_BOKNING = "förfrågan och inte en bokning"
 SVARSTID = "oftast inom 1–3 dagar"
 
@@ -227,7 +230,7 @@ def test_us2_s1_mejlen_ar_multipart_med_text_och_enkel_html(
     for meddelande in (mejl.till_dj(forfragan), mejl.till_besokare(forfragan)):
         assert meddelande.get_content_type() == "multipart/alternative"
         html = _html(meddelande)
-        assert re.search(r"(src|href)=\"https?://(?!djpiggvar\.zappiamo\.se|www\.)", html) is None
+        assert ANDRA_VARDAR.search(html) is None
         assert 'style="' in html
         assert "<link" not in html
 
@@ -832,6 +835,13 @@ def test_us2_s10_loggan_ar_inbaddad_med_content_id_och_inte_en_bilaga(
     assert content_id
     assert bild.get_content_disposition() == "inline"
     assert f'src="cid:{content_id}"' in _html(meddelande)
+
+
+def test_loggans_content_id_har_sajtens_adress(mejl: JinjaMejl, regler: Prisregler) -> None:
+    """Id:t byts med sajtens adress (ägarens beslut 2026-12-30, T426)."""
+    bild = _bild(mejl.till_besokare(_forfragan(regler)))
+
+    assert bild["Content-ID"] == "<logga@djpiggvar.se>"
 
 
 @pytest.mark.scenario("001", "us2_s10")

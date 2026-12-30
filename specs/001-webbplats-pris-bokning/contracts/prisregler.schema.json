@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://djpiggvar.zappiamo.se/kontrakt/prisregler.schema.json",
+  "$id": "https://djpiggvar.se/kontrakt/prisregler.schema.json",
   "title": "Prisregler för DJ Piggvar (FR-011)",
   "description": "Struktur för config/prisregler.toml. Regler som går utöver JSON Schema (delbarhet med momsen, unika kommunkoder, att text-id (punktnotation, till exempel prisrader.resa_ovriga) finns i språkfilen, att 'kraver' saknar cykler) kontrolleras av valideringen i koden, se data-model.md avsnitt 1.",
   "type": "object",

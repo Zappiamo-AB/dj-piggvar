@@ -46,7 +46,11 @@ zappiamo.se, vars DNS sköts för hand hos GoDaddy.
    försvinner förfrågan från en sida som var öppen vid bytet. Sidorna anropar API:t med relativa
    adresser, så det fungerar på alla tre namnen.
 9. **Bara de två gamla namnen omdirigeras**, inte varje okänt namn. Röktesterna och teststeget
-   använder CloudFronts egen adress.
+   använder CloudFronts egen adress. Filerna under `/css/`, `/js/`, `/fonts/` och `/bilder/`
+   omdirigeras inte heller (ägaren 2026-12-30, efter förgranskningen av #253). API:t svarar med
+   HTML till den som inte har JavaScript, och den sidan hämtar sina filer från namnet den visas
+   på. Säkerhetspolicyn `default-src 'self'` blockerar en fil som leds till ett annat namn, så
+   sidan hade visats utan stil.
 10. **301 får en kort cachetid**, en timme, så att bytet går att backa. Den förlängs inte förrän
     adressen har fungerat ett tag.
 11. **Skyddet mot DDoS (issue #241) kommer senare.** #211 behåller dagens uppsättning av

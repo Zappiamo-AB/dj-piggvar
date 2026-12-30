@@ -16,10 +16,10 @@ from typing import Any
 import pytest
 
 from djpiggvar.ingangar.bygg import Skripten, kor_bygget
+from djpiggvar.ingangar.sokvagar import BAS_URL
 
 ROT = Path(__file__).resolve().parents[2]
 INNEHALL = ROT / "tests" / "data" / "innehall"
-BAS_URL = "https://djpiggvar.zappiamo.se"
 DJ_SIDAN = Path("dj") / "stig" / "index.html"
 DJ_ADRESS = "/dj/stig/"
 JSON_LD = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.DOTALL)

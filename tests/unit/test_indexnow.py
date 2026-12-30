@@ -27,8 +27,11 @@ from dataclasses import dataclass, field
 from email.message import Message
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import pytest
+
+from djpiggvar.ingangar.sokvagar import BAS_URL
 
 ROT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROT / "scripts"))
@@ -39,8 +42,7 @@ sys.path.insert(0, str(ROT / "tests" / "unit"))
 
 import arbetsfloden  # noqa: E402
 
-BAS_URL = "https://djpiggvar.zappiamo.se"
-VARD = "djpiggvar.zappiamo.se"
+VARD = urlsplit(BAS_URL).netloc
 SITEMAP_NS = "http://www.sitemaps.org/schemas/sitemap/0.9"
 DEPLOY = ROT / ".github" / "workflows" / "deploy.yml"
 
@@ -408,6 +410,35 @@ def test_us3_s8_ny_sitemap_som_inte_gar_att_tolka_syns_i_loggen_utan_att_stoppa(
     assert skript.main(["skicka", str(ny), str(gammal)]) == 0
 
     assert "::warning::" in _loggen(capsys)
+
+
+@pytest.mark.scenario("001", "us6_s4")
+def test_us6_s4_anmalan_vid_bytet_har_bara_adresser_pa_djpiggvar_se(
+    tmp_path: Path, nat: LatsatNat
+) -> None:
+    """Den driftsatta sitemapen har de gamla adresserna vid bytet. Alla sidor har då en ny adress
+    och anmäls, också de med samma `<lastmod>`, och ingen gammal adress följer med."""
+    ny, gammal = _skriv_sitemaps(tmp_path, NY)
+    for fil, adress in ((ny, "https://djpiggvar.se"), (gammal, "https://djpiggvar.zappiamo.se")):
+        fil.write_text(fil.read_text(encoding="utf-8").replace(BAS_URL, adress), encoding="utf-8")
+
+    assert skript.main(["skicka", str(ny), str(gammal)]) == 0
+
+    assert _skickade_adresser(nat) == sorted(f"https://djpiggvar.se{sida}" for sida in NY)
+    kropp = nat.skickade_kroppar()[0]
+    assert kropp["host"] == "djpiggvar.se"
+    assert kropp["keyLocation"] == f"https://djpiggvar.se/{_nyckel()}.txt"
+
+
+@pytest.mark.scenario("001", "us6_s4")
+def test_us6_s4_den_driftsatta_sitemapen_hamtas_fran_djpiggvar_se(
+    tmp_path: Path, nat: LatsatNat
+) -> None:
+    nat.svar = Svar(innehall=_sitemap(DRIFTSATT).encode())
+
+    _hamta(tmp_path)
+
+    assert [anrop.full_url for anrop in nat.anrop] == ["https://djpiggvar.se/sitemap.xml"]
 
 
 def _stegens_kommandon() -> list[str]:

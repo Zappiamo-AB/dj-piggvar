@@ -16,7 +16,8 @@ redan har kontrollerat den (`las_indexnow_nyckel` i `src/djpiggvar/ingangar/bygg
 
 Ett fel från IndexNow eller sajten, eller en sitemap som inte går att tolka, skrivs som en
 varning i loggen (`::warning::`) men stoppar inte driftsättningen: skriptet avslutar alltid
-med 0. En driftsatt sitemap som inte går att tolka räknas som saknad. Skriptet använder bara
+med 0. En driftsatt sitemap som inte går att tolka räknas som saknad. Sajtens adress är
+`BAS_URL` i `src/djpiggvar/ingangar/sokvagar.py`. I övrigt använder skriptet bara
 standardbiblioteket.
 """
 
@@ -30,10 +31,10 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from djpiggvar.ingangar.sokvagar import BAS_URL
+
 ROT = Path(__file__).resolve().parents[1]
 NYCKELFILEN = ROT / "config" / "indexnow.toml"
-BAS_URL = "https://djpiggvar.zappiamo.se"
-"""Samma som `BAS_URL` i `src/djpiggvar/ingangar/sokvagar.py`."""
 INDEXNOW = "https://api.indexnow.org/indexnow"
 SITEMAP_NS = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
 TIDSGRANS_SEKUNDER = 30

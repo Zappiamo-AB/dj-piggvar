@@ -16,6 +16,7 @@ from typing import Any
 
 import pytest
 
+from djpiggvar.ingangar.sokvagar import BAS_URL
 from djpiggvar.innehall import DjProfil, FelIInnehall, SocialLank, las_ogonblicksbild
 
 DATA = Path(__file__).resolve().parents[1] / "data" / "innehall"
@@ -233,7 +234,7 @@ GILTIGA_LANKAR = [
     ("mixcloud", "https://www.mixcloud.com/djpiggvar/"),
     ("spotify", "https://open.spotify.com/user/djpiggvar"),
     ("annan", "https://example.com/x"),
-    ("annan", "https://djpiggvar.zappiamo.se/om-oss/"),
+    ("annan", f"{BAS_URL}/om-oss/"),
 ]
 """Värdnamnet är tjänstens domän eller en underdomän till den. YouTube har också `youtu.be`."""
 

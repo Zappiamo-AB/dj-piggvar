@@ -41,12 +41,13 @@ from sajtkatalog import (
     som_text,
 )
 
+from djpiggvar.ingangar.sokvagar import BAS_URL
+
 ROT = Path(__file__).resolve().parents[2]
 UI = tomllib.loads((ROT / "content" / "sv" / "ui.toml").read_text(encoding="utf-8"))
 Dj = dict[str, Any]
 DJARNA: list[Dj] = las_innehallet(os.environ, "dj")
 
-BAS_URL = "https://djpiggvar.zappiamo.se"
 OM_OSS = "om-oss/index.html"
 SITEMAP = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
 JSON_LD = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.DOTALL)

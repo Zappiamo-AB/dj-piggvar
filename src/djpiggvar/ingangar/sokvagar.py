@@ -3,7 +3,7 @@ den lokala servern."""
 
 from pathlib import Path
 
-BAS_URL = "https://djpiggvar.zappiamo.se"
+BAS_URL = "https://djpiggvar.se"
 INNEHALLSKALLAN = Path("build") / "innehallskalla.txt"
 """Källan som sajten senast byggdes från, relativt arbetskatalogen. Bygget skriver filen och den
 lokala servern läser den. Den ligger inte i dist/, eftersom dist/ publiceras (T380)."""

@@ -24,6 +24,7 @@ from typing import Any
 import pytest
 from klient import Klient, klient_ur_miljon, korningens_prefix
 
+from djpiggvar.ingangar.sokvagar import BAS_URL
 from djpiggvar.innehall import SanityKalla
 
 ROT = Path(__file__).resolve().parents[2]
@@ -34,7 +35,6 @@ import ladda_testinnehall  # noqa: E402
 pytestmark = [pytest.mark.sanity, pytest.mark.timeout(600)]
 
 DATA = ROT / "tests" / "data" / "innehall"
-BAS_URL = "https://djpiggvar.zappiamo.se"
 JSON_LD = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.DOTALL)
 FASTA_SIDOR = {
     "start",

@@ -180,7 +180,7 @@ fram med korrekt innehåll och att förfrågan finns sparad.
     bakåtknapp, **Then** visas det föregående steget med de ifyllda värdena kvar, som när
     knappen *Tillbaka* används. Webbläsarens framåtknapp går till steget igen. Utan JavaScript
     visas alla steg på samma sida, så där finns inga steg att gå tillbaka mellan.
-14. *(Ny i revision 9. Adressen gäller från T427.)* **Given** DJ Piggvar svarar på DJ-mejlet och svaret citerar det,
+14. *(Ny i revision 9.)* **Given** DJ Piggvar svarar på DJ-mejlet och svaret citerar det,
     **When** kunden läser svaret, **Then** börjar det citerade mejlet med rubriken "Förfrågan
     DP-7K3M9Q som den skickades via djpiggvar.se", och texten har inga ord som bara är
     för DJ:n: resezonen står som "Prisområde", besökarens meddelande står under "Meddelande"
@@ -490,7 +490,7 @@ en förfrågan, kontrollera avsändaren i mejlen och svara på bekräftelsen.
   som knappar, felmeddelanden och mejltexter, MÅSTE ligga i språkfiler. Svenska är det enda
   publicerade språket i den här versionen, men strukturen MÅSTE tillåta att engelska läggs till
   utan omstrukturering. *(Ändrad i revision 2.)*
-- **FR-025**: Sajten MÅSTE nås på djpiggvar.se via HTTPS. *(Ändrad i revision 17. Gäller från T427.)*
+- **FR-025**: Sajten MÅSTE nås på djpiggvar.se via HTTPS. *(Ändrad i revision 17.)*
 
 **Redigering av innehåll** *(ny i revision 2)*
 
@@ -637,7 +637,8 @@ en förfrågan, kontrollera avsändaren i mejlen och svara på bekräftelsen.
 - **FR-061** *(ny 2026-12-30, revision 17, issue #211)*: `www.djpiggvar.se` och
   `djpiggvar.zappiamo.se` MÅSTE leda till samma sida på `https://djpiggvar.se` med en permanent
   omdirigering som behåller sökvägen och frågesträngen. Anrop till `/api/` omdirigeras inte,
-  eftersom en förfrågan då kan gå förlorad. Den som läser sajten maskinellt MÅSTE bara få
+  eftersom en förfrågan då kan gå förlorad, och inte heller sidornas stilmallar, skript, typsnitt
+  och bilder, eftersom svaret på förfrågan då visas utan stil. Den som läser sajten maskinellt MÅSTE bara få
   adresser på `https://djpiggvar.se`. Sajten och mejlen MÅSTE fungera under hela bytet.
   Testmiljön behåller sin adress.
 - **FR-060** *(ny 2026-12-21, revision 12, issue #18)*: DJ till klubb MÅSTE bokas utan tillval,

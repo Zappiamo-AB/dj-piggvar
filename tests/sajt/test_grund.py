@@ -7,10 +7,11 @@ from pathlib import Path
 
 from sajtkatalog import las_foretaget
 
+from djpiggvar.ingangar.sokvagar import BAS_URL
+
 ROT = Path(__file__).resolve().parents[2]
 FORETAGET = las_foretaget(os.environ)
 """Företagsuppgifterna i filen som sajten byggdes med (`sajtkatalog.py`)."""
-BAS_URL = "https://djpiggvar.zappiamo.se"
 
 
 class _Sida(HTMLParser):

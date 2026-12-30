@@ -9,7 +9,7 @@
 
 ## Summary
 
-En statisk, snabb sajt på djpiggvar.zappiamo.se där besökaren får ett specificerat prisförslag
+En statisk, snabb sajt på djpiggvar.se där besökaren får ett specificerat prisförslag
 direkt och kan skicka en bokningsförfrågan med mejlbekräftelse. Innehållet, även en sida per
 DJ, redigeras i ett headless CMS utan att koden ändras. Sajten är byggd för att hittas av både
 sökmotorer och AI-assistenter.
@@ -234,7 +234,7 @@ slutar med något som fungerar och är driftsatt eller driftsättningsbart (cons
 
 | Skiva | Innehåll | Klar när |
 |-------|----------|----------|
-| 0. Spårljus | Repo, uv, ruff, mypy, import-linter, pytest, Makefile, ci.yml, CLAUDE.md. Hela kedjan tunt: startsida → CloudFront → HTTP API → Lambda → Prissättning (bara grundpaketet) → svaret visas på sidan. Engångssteg för DNS och certifikat | https://djpiggvar.zappiamo.se visar startsidan, en knapp hämtar "5 000 kr" från API:t i produktion, och CI är grön |
+| 0. Spårljus | Repo, uv, ruff, mypy, import-linter, pytest, Makefile, ci.yml, CLAUDE.md. Hela kedjan tunt: startsida → CloudFront → HTTP API → Lambda → Prissättning (bara grundpaketet) → svaret visas på sidan. Engångssteg för DNS och certifikat | https://djpiggvar.se visar startsidan, en knapp hämtar "5 000 kr" från API:t i produktion, och CI är grön |
 | 1. Prislogik | `config/prisregler.toml`, validering, `prissattning/` med tabelltester, postnummerskriptet | 100 % grentäckning, alla prisexempel i specen går igenom |
 | 2. Kalkylator | ApiStack med `/api/prisforslag`, sidan Pris och boka, TypeScript, svar utan JavaScript, e2e för US1. Mät kall start | Kalkylatorn fungerar i produktion med och utan JavaScript |
 | 3. Förfrågan | `/api/forfragan`, DynamoDB, validering inklusive organisationsnummer, spamskydd, dubbletter, 409, tack-sida | En förfrågan sparas med TTL. US2-5, US2-7 och US2-8 (validering) går igenom |
