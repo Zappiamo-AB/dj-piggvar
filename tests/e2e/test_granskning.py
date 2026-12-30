@@ -1,6 +1,7 @@
 """Visuellt granskningsunderlag för PR:er (research R30). Körs bara med GRANSKNING_KATALOG.
 
-- test_skarmbilder: helsidesbilder av alla sidor på dator och mobil (före och efter i en PR).
+- test_skarmbilder: helsidesbilder av alla sidor på dator och mobil (före och efter i en PR),
+  tagna när alla bilder på sidan har laddats (`skarmbild.py`, T415).
 - test_flode_*: video av huvudflödena.
 """
 
@@ -9,6 +10,7 @@ from pathlib import Path
 
 import pytest
 from playwright.sync_api import Browser, expect
+from skarmbild import ta_skarmbild
 
 pytestmark = pytest.mark.e2e
 
@@ -49,9 +51,9 @@ def test_skarmbilder(browser: Browser, bas_url: str, dist: Path, katalog: Path) 
         kontext = browser.new_context(viewport=storlek, device_scale_factor=1)
         sida = kontext.new_page()
         for namn, adress in _sidor(dist).items():
-            sida.goto(f"{bas_url}{adress}")
-            sida.wait_for_load_state("networkidle")
-            sida.screenshot(path=ut / f"{namn}-{vy}.png", full_page=True)
+            # Utan att vänta på bilderna här, så att `ta_skarmbild` kan namnge en som hänger.
+            sida.goto(f"{bas_url}{adress}", wait_until="domcontentloaded")
+            ta_skarmbild(sida, ut / f"{namn}-{vy}.png")
         kontext.close()
 
 
