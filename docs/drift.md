@@ -807,7 +807,12 @@ Efter merge, i den här ordningen:
 
 9. [ ] Skapa Googles DKIM-nyckel för djpiggvar.se i Workspace (Apps → Gmail → Authenticate email)
        och lägg den i zonen i en PR, under `google_dkim` i `infra/cdk.json`. Tryck på *Confirm* hos
-       Google när posten är driftsatt.
+       Google när posten är driftsatt. Svaret ska ha hela nyckeln:
+
+   ```sh
+   curl -s "https://dns.google/resolve?name=google._domainkey.djpiggvar.se&type=TXT"
+   ```
+
 10. [x] Godkänn DMARC-rapporterna hos GoDaddy för zappiamo.com: TXT `djpiggvar.se._report._dmarc`
         med värdet `v=DMARC1`. Klart 2026-12-30.
 11. [x] Skicka ett mejl utifrån till `boka@djpiggvar.se` och kontrollera att det kommer fram
