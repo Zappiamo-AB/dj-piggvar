@@ -63,6 +63,7 @@ Fas 8 i spec 001 hade 74 uppgifter, de flesta om arbetssättet.
      citerar, både på `main` och i en PR:s diff. Bara ett beslut som diffen tar bort eller
      byter namn på räknas bort från `main`. Ett beslut som bara ändras räknas kvar, så att ett
      nytt beslut med samma nummer ger en krock (T416, issue #168, ägarens beslut 2026-12-30).
+     Ett beslut som döps om till ett nytt nummer räknas som nytt, också utan ändrat innehåll.
 5. **Boarden får kort för spec 002**, ett per fas med titeln `[002] Fas n: …` och en länk till
    avsnittet i `tasks.md`, så att *Bocka av* skriver framdriften (T239). Fas 1 är klar och
    stängs direkt. Fas 8 i spec 001 får färre uppgifter i sin framdrift.
