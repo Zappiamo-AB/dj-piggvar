@@ -580,7 +580,7 @@ Kontaktsidan visar den.
       `{"ref": "main", "inputs": {"miljo": "produktion"}}`. Prövad med en publicering i Studio, som
       startade körningen 52708563690. Tokenen förnyas en gång per år (R19).
 - [x] DJ Stig är inbjuden som redigerare med sitt konto på `zappiamo.com` (T118, 2026-12-30). DJ Ture
-      bjuds in när han läggs in i produktionen.
+      bjuds in när han läggs in i produktionen (T419).
 - [x] Repo-variablerna som `publicera.yml` läser (T114, T115, Settings → Secrets and variables →
       Actions → Variables): `SANITY_PROJEKT_ID_TEST` = `7r3tatui`, `SANITY_PROJEKT_ID_PRODUKTION`
       = `f43iy1ga`, `PUBLICERING_MOTTAGARE` (felmejlets mottagare, åtskilda med kommatecken) och
