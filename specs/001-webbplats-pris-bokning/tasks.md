@@ -26,7 +26,7 @@ här, utom när en uppgift lägger till eller snävar in en regel.
 ## Format: `[ID] [P?] [Story] Description`
 
 - **[P]**: Kan göras parallellt (andra filer, inga beroenden till ofärdiga uppgifter)
-- **[Story]**: Vilken user story uppgiften hör till (US1–US5)
+- **[Story]**: Vilken user story uppgiften hör till (US1–US6)
 - Varje uppgift anger exakt fil eller katalog
 
 ## Path Conventions
@@ -434,6 +434,44 @@ till inkorgen som issue #183 (ägarens beslut 2026-12-23).
 
 ---
 
+## Phase 9: User Story 6 - Nå DJ Piggvar på djpiggvar.se (Priority: P4)
+
+**Goal**: Sajten och mejlen använder djpiggvar.se, och de gamla adresserna leder dit (issue #211,
+research R62). Fyra PR:er, A–D, som driftsätts och prövas i ordning
+
+**Independent Test**: Öppna en sida på `https://djpiggvar.se` och samma sida på de två andra
+adresserna. Skicka en förfrågan, kontrollera avsändaren och svara på bekräftelsen.
+
+### PR A: zonen och mejlmottagningen
+
+- [ ] T420 [US6] Skriv testerna för zonen i `tests/infra/test_doman_stack.py`: stacken `DjPiggvarDoman` har zonen `djpiggvar.se` som behålls när stacken tas bort, MX till Google Workspace, SPF, DMARC, SES-identiteten med Easy DKIM och MAIL FROM `bounce.djpiggvar.se` med sina poster, och namnservrarna som utdata (research R62 punkt 2, 5 och 6). Exekveringspolicyn tillåter Route 53 (`tests/infra/test_exekveringspolicy.py`), och `deploy.yml` driftsätter stacken (`tests/infra/test_driftsattning.py`). Luckorna för US6-1 till US6-5 läggs i `config/kravmatris-baslinje.json` med motiveringen att testerna skrivs i T424, T426 och T429
+- [ ] T421 [US6] Lägg till Route 53 i `infra/policyer/exekvering.json`, med bara de åtgärder som CloudFormation behöver för zonen och posterna. Ägaren kör `scripts/skapa_exekveringspolicy.sh` före merge (`docs/drift.md` §1)
+- [ ] T422 [US6] Skapa `infra/stackar/doman_stack.py` och lägg stacken i `infra/app.py` och i `.github/workflows/deploy.yml`, före sajtstackarna, så att T420 går igenom. TXT-posten för Google Workspace läses ur `infra/cdk.json`
+- [ ] T423 [US6] Skriv stegen i `docs/drift.md` och utför dem med ägaren: gruppen `boka@zappiamo.com` och domänaliaset djpiggvar.se i Google Workspace, TXT-posten hos GoDaddy som godkänner DMARC-rapporterna, DNSSEC av hos Loopia, kontroll av att DS-posten är borta och har löpt ut ur cacharna, och byte av namnservrar. Kontrollera att SES-identiteten är verifierad och att ett mejl till `boka@djpiggvar.se` kommer fram. Lägg in Googles DKIM-nyckel i zonen när Workspace har skapat den
+
+### PR B: sajten svarar på alla namnen
+
+Förutsätter T423 och ägarens beslut i issue #241.
+
+- [ ] T424 [US6] Skriv testerna: distributionen har de tre namnen och det nya certifikatet, zonen har ALIAS-poster (A och AAAA) för djpiggvar.se och www, och certifikatets valideringsposter finns (`tests/infra/`). US6-1 prövas mot den driftsatta sajten i `tests/smoke/`
+- [ ] T425 [US6] Låt `scripts/skapa_certifikat.sh` begära ett certifikat med flera namn, begär det för djpiggvar.se, www.djpiggvar.se och djpiggvar.zappiamo.se efter ägarens ja, och lägg in ARN:en, namnen och posterna i `infra/`. Valideringsposten hos GoDaddy är kvar. Anteckna i `docs/drift.md`
+
+### PR C: bytet
+
+- [ ] T426 [US6] Skriv testerna för US6-2, US6-3 och US6-4: omdirigeringen i `tests/infra/test_omskrivningen.py` (båda namnen, sökväg, frågesträng, DJ-sida som har försvunnit, CloudFronts egen adress omdirigeras inte), att `/api/*` inte omdirigeras, och att bara den nya adressen finns i det byggda och i anmälan till IndexNow. Testerna läser basadressen från ett ställe i stället för en egen kopia per fil
+- [ ] T427 [US6] Byt `BAS_URL` till `https://djpiggvar.se`, låt `scripts/indexnow.py` använda samma värde, och lägg omdirigeringen i `infra/stackar/site_stack.py`, så att T426 går igenom. Uppdatera `contracts/`, `quickstart.md`, `plan.md`, `docs/`, `SECURITY.md` och `CLAUDE.md`
+- [ ] T428 [US6] Efter driftsättningen, med ägaren: domänegenskapen djpiggvar.se, webbplatskartan och adressändringen i Search Console, sajten i Bing Webmaster Tools, CORS i båda Sanity-projekten (research R62) och länkar till sajten på andra ställen. Anteckna i `docs/drift.md`
+
+### PR D: avsändaren
+
+- [ ] T429 [US6] Skriv testerna för US6-5: avsändaren, mottagaren och Reply-To i båda mejlen, och att mejl-Lambdan och driftsättningsrollen bara får skicka från `boka@djpiggvar.se` via den nya identiteten
+- [ ] T430 [US6] Byt `epost` i `config/foretag.toml` och `ses_doman` i `infra/cdk.json`, så att T429 går igenom. Uppdatera `contracts/mejl.md`, `data-model.md`, `design-system/components/Footer/preview.html` och `docs/redigerare.md`
+- [ ] T431 [US6] Kontrollera US6-6 i produktion med ägaren: skicka en förfrågan, kontrollera DKIM och DMARC i mejlets källa, svara på bekräftelsen och på ett äldre mejl. Fråga sedan ägaren om SES-identiteten för zappiamo.se ska tas bort. Anteckna i `docs/drift.md`
+
+**Checkpoint**: Sajten och mejlen använder djpiggvar.se, och gamla länkar och svar fungerar.
+
+---
+
 ## Dependencies & Execution Order
 
 ### Phase Dependencies
@@ -445,6 +483,7 @@ till inkorgen som issue #183 (ägarens beslut 2026-12-23).
 - **US3 (Phase 5)**: Efter Foundational. Använder prislogiken (T046) för prisavsnitt, områdessidor och `llms.txt`. Bygger från ögonblicksbilden och beror inte på Sanity
 - **US4 (Phase 6)**: Efter US3, eftersom Sanity-källan ersätter ögonblicksbilden för samma sidor
 - **US5 (Phase 7)**: Efter US4, eftersom mixar och omdömen redigeras i Sanity och visas på DJ-sidorna
+- **US6 (Phase 9)**: Efter US3, och oberoende av US4 och US5. PR A–D görs i ordning, och PR B väntar på beslutet i issue #241
 - **Polish (Phase 8)**: Efter de user stories som ska lanseras
 
 ### User Story Dependencies
@@ -460,6 +499,7 @@ Setup → Foundational ─┬─> US1 (P1) ─┬─> US2 (P2)
 - **US3**: Beror på prislogiken i US1, men inte på US2
 - **US4**: Byter innehållskälla för US3 och lägger till DJ-sidor
 - **US5**: Bygger på DJ-sidorna i US4
+- **US6**: Byter adressen för sidorna i US3 och mejlen i US2
 
 ### Within Each User Story
 
@@ -545,7 +585,7 @@ göras före US2, eftersom de bara beror på prislogiken i US1.
 - [P] = andra filer och inga beroenden till ofärdiga uppgifter
 - [Story] spårar uppgiften till en user story i spec.md
 - Commit efter varje uppgift eller logisk grupp, med Conventional Commits, och en PR som länkar till task-id:na
-- Manuella uppgifter (T015, T044, T057, T080, T081, T098, T100, T104, T118, T120, T136–T138, T141, T154, T161, T162, T419) kräver ägaren eller ett konto och görs inte av en agent ensam
+- Manuella uppgifter (T015, T044, T057, T080, T081, T098, T100, T104, T118, T120, T136–T138, T141, T154, T161, T162, T419, T423, T428, T431) kräver ägaren eller ett konto och görs inte av en agent ensam
 - Undvik: vaga uppgifter, konflikter i samma fil och beroenden mellan stories som bryter oberoendet
 
 ### Parallella sessioner
