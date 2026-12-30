@@ -579,7 +579,8 @@ Kontaktsidan visar den.
       test nedan, men med token `sanity-webhook-produktion` och projektionen
       `{"ref": "main", "inputs": {"miljo": "produktion"}}`. Prövad med en publicering i Studio, som
       startade körningen 52708563690. Tokenen förnyas en gång per år (R19).
-- [ ] Inbjudningarna till DJ:arnas konton på `zappiamo.com` (T118), med `docs/redigerare.md`.
+- [x] DJ Stig är inbjuden som redigerare med sitt konto på `zappiamo.com` (T118, 2026-12-30). DJ Ture
+      bjuds in när han läggs in i produktionen.
 - [x] Repo-variablerna som `publicera.yml` läser (T114, T115, Settings → Secrets and variables →
       Actions → Variables): `SANITY_PROJEKT_ID_TEST` = `7r3tatui`, `SANITY_PROJEKT_ID_PRODUKTION`
       = `f43iy1ga`, `PUBLICERING_MOTTAGARE` (felmejlets mottagare, åtskilda med kommatecken) och
@@ -778,3 +779,4 @@ Importen startar webhooken, så varje dokument kan starta en körning av `public
 | 2026-12-30 | Webhooken *Publicera prod* i `djpiggvar` | Jonas | T118. Finkornig token `sanity-webhook-produktion` med bara *Actions: Read and write*, i ett år. En publicering i Studio startade körningen 52708563690, som hoppade över sig eftersom variabeln saknades |
 | 2026-12-30 | Produktionen byter till innehållet i Sanity | Claude | T118, ägarens ja. `SANITY_PROJEKT_ID_PRODUKTION` = `f43iy1ga`, körningen 52709725072. Den enda ändrade texten är tillvalet discoljus, som ägaren hade ändrat i Studio. Röktesterna gröna mot produktionen |
 | 2026-12-30 | Säkerhetskopian med innehåll kontrollerad | Claude | T118. Körningen 52709730073, `production/2026-12-30-52709730073-1.tar.gz`: 42 publicerade dokument, ett utkast och 2 bilder |
+| 2026-12-30 | DJ Stig inbjuden till `djpiggvar` i Sanity | Jonas | T118. Kontot på `zappiamo.com`, enligt `docs/redigerare.md` |
