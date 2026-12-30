@@ -43,12 +43,14 @@ Varde = float | int | None
 
 @dataclass(frozen=True)
 class Matt:
-    """Ett mått i kommentaren: nyckeln i historiken, namnet i tabellen och grafen det ritas i."""
+    """Ett mått i kommentaren: nyckeln i historiken, namnet i tabellen och grafen det ritas i.
+    Ett mått i en graf har också ett kort namn, till grafens förklaring (R43 punkt 23)."""
 
     nyckel: str
     namn: str
     procent: bool = False
     graf: str | None = None
+    kort_namn: str = ""
 
 
 TACKNINGEN = "tackning"
@@ -60,15 +62,27 @@ MATTEN = (
         "Täckning i Python, make test och make sajttest (grindens tal)",
         True,
         TACKNINGEN,
+        "Python",
     ),
-    Matt("tackning_typescript", "Täckning av `frontend/src/*.ts` under e2e", True, TACKNINGEN),
+    Matt(
+        "tackning_typescript",
+        "Täckning av `frontend/src/*.ts` under e2e",
+        True,
+        TACKNINGEN,
+        "TypeScript",
+    ),
     Matt("scenarier_med_test", "Acceptansscenarier med test"),
     Matt("luckor", "Acceptansscenarier utan test (luckor)"),
     Matt("avvikelser", "Avvikelser i kravmatrisen"),
-    Matt("cykler", "Cykler mellan kontexter", graf=ARKITEKTUREN),
-    Matt("beroenden", "Beroenden mellan kontexter", graf=ARKITEKTUREN),
-    Matt("par", "Par i olika kontexter som ändras ihop", graf=ARKITEKTUREN),
-    Matt("dubbletter", "Dubblerade block", graf=ARKITEKTUREN),
+    Matt("cykler", "Cykler mellan kontexter", graf=ARKITEKTUREN, kort_namn="Cykler"),
+    Matt("beroenden", "Beroenden mellan kontexter", graf=ARKITEKTUREN, kort_namn="Beroenden"),
+    Matt(
+        "par",
+        "Par i olika kontexter som ändras ihop",
+        graf=ARKITEKTUREN,
+        kort_namn="Par som ändras ihop",
+    ),
+    Matt("dubbletter", "Dubblerade block", graf=ARKITEKTUREN, kort_namn="Dubbletter"),
 )
 
 GRAFERNA = {
@@ -146,8 +160,10 @@ def punkterna(
     return _med_forsta_kanda(fonstret)
 
 
-def _linjen(punkter: list[Varde]) -> str:
-    return "    line [" + ", ".join(str(punkt) for punkt in punkter) + "]"
+def _linjen(kort_namn: str, punkter: list[Varde]) -> str:
+    """Linjen med sitt namn, som Mermaid visar i grafens förklaring (R43 punkt 23)."""
+    vardena = ", ".join(str(punkt) for punkt in punkter)
+    return f'    line "{kort_namn}" [{vardena}]'
 
 
 def grafen(graf: str, matten: dict[str, Varde], historiken: list[dict[str, Any]]) -> list[str]:
@@ -156,14 +172,14 @@ def grafen(graf: str, matten: dict[str, Varde], historiken: list[dict[str, Any]]
     titeln, y_axeln = GRAFERNA[graf]
     kategorier = [f'"#{rad["pr"]}"' for rad in historiken[-FONSTRET:]] + ['"PR"']
     linjerna = {
-        matt.namn: punkterna(matt, matten, historiken) for matt in MATTEN if matt.graf == graf
+        matt.kort_namn: punkterna(matt, matten, historiken) for matt in MATTEN if matt.graf == graf
     }
     linjerna = {namn: punkter for namn, punkter in linjerna.items() if punkter[0] is not None}
     if not linjerna:
         return [f"{titeln}: inga mått att visa."]
     rader = ["```mermaid", "xychart-beta", f'    title "{titeln}"']
     rader += [f"    x-axis [{', '.join(kategorier)}]", f"    {y_axeln}"]
-    rader += [_linjen(punkter) for punkter in linjerna.values()]
+    rader += [_linjen(namn, punkter) for namn, punkter in linjerna.items()]
     ordningen = "; ".join(linjerna)
     return [*rader, "```", f"Linjerna i ordning: {ordningen}."]
 

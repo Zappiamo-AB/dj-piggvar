@@ -226,3 +226,27 @@ efter merge av #146):
     och att luckan därför inte finns längre. Grinden lyckas och ber om `make kravmatrisbaslinje`,
     som vid ett försvunnet scenario (punkt 21), eftersom baslinjen bara blir mindre och
     ändringen syns i PR:ens diff av specen (spec 002 US5 scenario 20).
+
+**En förklaring i varje trendgraf** (T414, issue #181, ägarens beslut 2026-12-30):
+
+23. **Linjerna har namn i grafen.** Med flera linjer i samma graf gick det inte att se vilken
+    linje som är vilket mått utan att räkna sig fram i raden under grafen. Mermaid visar från
+    v11.17.0 en förklaring för linjer med namn (`line "Cykler" [0, 0]`), och färgerna i den är
+    linjernas egna. Varje mått i en graf får därför ett kort namn, eftersom tabellens namn är
+    för långa för en förklaring:
+    - `tackning`: `Python`
+    - `tackning_typescript`: `TypeScript`
+    - `cykler`: `Cykler`
+    - `beroenden`: `Beroenden`
+    - `par`: `Par som ändras ihop`
+    - `dubbletter`: `Dubbletter`
+
+    Raden *Linjerna i ordning* under grafen blir kvar med samma korta namn, för den som inte
+    kan skilja färgerna åt eller läser kommentaren där Mermaid inte ritas. Värdena står också
+    i tabellen. Vilken version av Mermaid GitHub kör är inte dokumenterat, så grafen prövas i
+    beskrivningen av PR:en för T414: jobbet `matt_kommentar` kör skriptet från `main` och visar
+    den nya grafen först efter merge. Reserven, om GitHub inte visade någon förklaring,
+    var en graf per mått med måttets namn som titel.
+
+    *Utfall 2026-12-30 (PR #239):* GitHub kör Mermaid v12.4.1 och visar förklaringen med alla
+    fyra namnen (kontrollerat av ägaren i PR-beskrivningen). Reserven behövs inte.

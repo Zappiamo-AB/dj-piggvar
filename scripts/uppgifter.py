@@ -59,8 +59,12 @@ UPPGIFTSRAD = re.compile(r"^- \[[ Xx]\] (T\d+)\b", re.MULTILINE)
 TASKS_FIL = re.compile(r"specs/[^/]+/tasks\.md")
 TASKS_FIL_I_DIFF = re.compile(r"^\+\+\+ b/(specs/[^/]+/tasks\.md)$", re.MULTILINE)
 RESEARCH_FIL = re.compile(r"specs/[^/]+/research/R(\d+)-[^/]*\.md")
-RESEARCH_FIL_I_DIFF = re.compile(r"^\+\+\+ b/(specs/[^/]+/research/R\d+-[^/]*\.md)$", re.MULTILINE)
-RESEARCH_FIL_UR_DIFF = re.compile(r"^--- a/(specs/[^/]+/research/R\d+-[^/]*\.md)$", re.MULTILINE)
+# Filernas sökvägar i en diff, före och efter ändringen. En omdöpning utan ändrat innehåll har
+# bara `rename`-raderna, som saknar `a/` och `b/`. Citattecknen finns när git citerar sökvägen.
+SOKVAG_FORE = re.compile(r'^(?:--- "?a/|rename from "?)(.+?)"?$', re.MULTILINE)
+SOKVAG_EFTER = re.compile(r'^(?:\+\+\+ "?b/|rename to "?)(.+?)"?$', re.MULTILINE)
+# I en citerad sökväg skriver git å, ä och ö som byte i oktal form: å är `\303\245`.
+OKTALA_BYTE = re.compile(r"(?:\\[0-3][0-7]{2})+")
 OPPEN_UPPGIFT = r"^- \[ \] {id}\b"
 KLARA_RAD = re.compile(r"^Klara uppgifter:(.*)$", re.MULTILINE | re.IGNORECASE)
 UPPGIFTS_ID = re.compile(r"\bT\d+\b")
@@ -231,14 +235,29 @@ def research_filer_i_katalog(katalog: Path) -> set[str]:
     return {fil.relative_to(katalog).as_posix() for fil in filer}
 
 
+def _tecknen(oktala_byte: re.Match[str]) -> str:
+    """Tecknen som en följd av byte i oktal form står för, till exempel `å`."""
+    talen = oktala_byte.group(0).split("\\")[1:]
+    return bytes(int(tal, base=8) for tal in talen).decode("utf-8", errors="replace")
+
+
+def _besluten(sokvagar: Iterable[str]) -> set[str]:
+    """Besluten i `specs/*/research/` bland sökvägarna ur en diff, med å, ä och ö i klartext."""
+    i_klartext = {OKTALA_BYTE.sub(_tecknen, sokvag) for sokvag in sokvagar}
+    return {sokvag for sokvag in i_klartext if RESEARCH_FIL.fullmatch(sokvag)}
+
+
 def research_filer_i_diff(diff: str) -> list[str]:
-    """Sökvägarna till de beslut i `specs/*/research/` som en diff ändrar eller skapar."""
-    return sorted(set(RESEARCH_FIL_I_DIFF.findall(diff)))
+    """Sökvägarna till de beslut som en diff ändrar, skapar eller byter namn på (nya namnet)."""
+    return sorted(_besluten(SOKVAG_EFTER.findall(diff)))
 
 
 def borttagna_research_filer_i_diff(diff: str) -> list[str]:
-    """Sökvägarna till de beslut som diffen tar bort, byter namn på eller ändrar (`--- a/…`)."""
-    return sorted(set(RESEARCH_FIL_UR_DIFF.findall(diff)))
+    """Sökvägarna till de beslut som diffen tar bort eller byter namn på (gamla namnet).
+
+    Ett beslut som bara ändras har samma sökväg före och efter, och räknas inte (T416).
+    """
+    return sorted(_besluten(SOKVAG_FORE.findall(diff)) - set(research_filer_i_diff(diff)))
 
 
 def dubbla_researchnummer(filer: Iterable[str]) -> dict[str, list[str]]:
@@ -418,9 +437,12 @@ def _uppgifter_i_oppna_pr() -> set[str]:
 
 
 def _filer_pa_main(monster: re.Pattern[str]) -> list[str]:
-    """Filerna under `specs/` på `origin/main` vars sökväg är hela `monster`."""
-    utskrift = _kor("git", "ls-tree", "-r", "--name-only", "origin/main", "--", "specs")
-    return [fil for fil in utskrift.splitlines() if monster.fullmatch(fil)]
+    """Filerna under `specs/` på `origin/main` vars sökväg är hela `monster`.
+
+    Med `-z` citerar git inte å, ä och ö, och sökvägarna skiljs åt med nolltecken (T416).
+    """
+    utskrift = _kor("git", "ls-tree", "-r", "-z", "--name-only", "origin/main", "--", "specs")
+    return [fil for fil in utskrift.split("\0") if monster.fullmatch(fil)]
 
 
 def _tasks_filer_pa_main() -> list[str]:

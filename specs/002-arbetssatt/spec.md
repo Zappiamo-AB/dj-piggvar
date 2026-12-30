@@ -32,6 +32,8 @@ arbetsflödet kring en PR. Spec 001 beskriver webbplatsen och dess drift.
 - **Revision 9** (2026-12-23, issue #178): user story 1 får scenario 3, en liten ändring på
   en lång sida räknas som ändrad, och FR-024 säger när en sida skiljer sig från `main`
   (research R56, T349).
+- **Revision 10** (2026-12-30, issue #181): user story 5 scenario 12 och FR-017 kräver att
+  varje linje i trendgraferna har ett namn i grafens förklaring (research R43 punkt 23, T414).
 
 ## Gränsen mot spec 001
 
@@ -247,7 +249,9 @@ baslinjen.
 12. **Given** att CI har kört täckningen, matrisen och arkitekturmåtten för en PR, **When**
     jobbet `tackning` är klart, **Then** har PR:en en kommentar från CI med en tabell över
     måtten i research R43 punkt 12, med PR:ens värde, värdet på `main` och skillnaden, och en
-    trendgraf i Mermaid över de senaste mergarna i `docs/matt/historik.json` och PR:ens värde.
+    trendgraf i Mermaid över de senaste mergarna i `docs/matt/historik.json` och PR:ens värde,
+    där varje linje har måttets korta namn enligt research R43 punkt 23, så att grafens
+    förklaring visar vilken linje som är vilket mått (T414).
 13. **Given** att PR:en redan har kommentaren med måtten, **When** en ny push har körts i CI,
     **Then** är samma kommentar uppdaterad och ingen ny kommentar skriven.
 14. **Given** att en PR har mergats till `main`, **When** arbetsflödet *Bocka av* körs,
@@ -447,8 +451,9 @@ YAML-filerna, som testet för T308.
   `@pytest.mark.scenario("<spec>", "<id>")` och behålla scenariots id i namnet (research R43
   punkt 5).
 - **FR-017**: Varje PR MÅSTE få en kommentar från CI med måtten i research R43 punkt 12,
-  jämförda med `main`, och en trendgraf, och kommentaren MÅSTE uppdateras i stället för att
-  upprepas (research R43 punkt 12 och 13, ägarens beslut 2026-12-20).
+  jämförda med `main`, och en trendgraf med namngivna linjer, och kommentaren MÅSTE uppdateras
+  i stället för att upprepas (research R43 punkt 12, 13 och 23, ägarens beslut 2026-12-20 och
+  2026-12-30).
 - **FR-018**: Måtten för varje merge till `main` MÅSTE sparas i `docs/matt/historik.json` av
   arbetsflödet *Bocka av*, och filen MÅSTE vara skyddad för autonoma sessioner (research R43
   punkt 14).

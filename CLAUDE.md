@@ -139,6 +139,12 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   staplad PR i en annan worktree. Peka dem bara mot en worktree som huvudagenten själv har
   skapat eller tagit över, aldrig mot en där en autonom session eller en annan session pågår.
 
+  Innan huvudagenten föreslår en tolkning för ägaren kontrollerar den i koden att
+  förutsättningen stämmer, eller väntar på `utforskare`. Arbete som ni kommer överens om utan
+  task-id blir en rad i `tasks.md` eller en issue innan sessionen slutar. Ögonblicksbilden i
+  `tests/data/` ändras av `testskrivare`, och ett uppdrag ber aldrig en roll om något som dess
+  gränser förbjuder (research R36 punkt 15 och 16).
+
   Uppdragen pekar, de återberättar inte: task-id, `fil:rad` till scenarier, kontrakt och
   mönster (gärna utforskarens svar som det är) och ägarens beslut ordagrant. Skriv inte av
   belopp, texter eller scenarier i ett uppdrag, eftersom testerna ska ha specens ordagrant.

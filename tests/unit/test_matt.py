@@ -107,6 +107,11 @@ def _tabellens_rader(text: str) -> list[str]:
     return [rad for rad in text.splitlines() if rad.strip().startswith("|")]
 
 
+def _linjernas_namn(grafen: str) -> list[str]:
+    """Namnen på linjerna i en graf, som `line "Cykler" [0, 0]`, i den ordning de ritas."""
+    return re.findall(r"^\s*line \"([^\"]+)\" \[", grafen, flags=re.MULTILINE)
+
+
 def _serierna(text: str) -> list[list[float]]:
     """Talen i varje serie i Mermaid-graferna, som `line [61.0, 62.0]`."""
     traffar = re.findall(r"(?:line|bar)\s*(?:\"[^\"]*\"\s*)?\[([^\]]*)\]", text)
@@ -319,6 +324,40 @@ def _graferna_i_mermaid(text: str) -> list[str]:
     return re.findall(r"```mermaid\n(.*?)```", text, flags=re.DOTALL)
 
 
+# Måttens korta namn i grafernas förklaring (research R43 punkt 23, T414), i samma ordning som
+# linjerna ritas, med PR:ens värde i linjens sista punkt.
+TACKNINGENS_LINJER = {"Python": 87.4, "TypeScript": 41.2}
+ARKITEKTURENS_LINJER = {"Cykler": 1, "Beroenden": 13, "Par som ändras ihop": 2, "Dubbletter": 7}
+
+
+def _sista_punkterna(grafen: str) -> dict[str, float]:
+    """PR:ens värde per linje, med linjens namn som nyckel."""
+    sista = [serien[-1] for serien in _serierna(grafen)]
+    return dict(zip(_linjernas_namn(grafen), sista, strict=True))
+
+
+@pytest.mark.scenario("002", "us5_s12")
+def test_002_us5_s12_varje_linje_har_mattets_korta_namn() -> None:
+    graferna = _graferna_i_mermaid(skript.kommentar(PR_MATTEN, _historik(3), LANKEN))
+
+    namnen = [_linjernas_namn(grafen) for grafen in graferna]
+    assert namnen == [list(TACKNINGENS_LINJER), list(ARKITEKTURENS_LINJER)], graferna
+    assert [_sista_punkterna(grafen) for grafen in graferna] == [
+        TACKNINGENS_LINJER,
+        ARKITEKTURENS_LINJER,
+    ]
+
+
+@pytest.mark.scenario("002", "us5_s12")
+@pytest.mark.parametrize(
+    "linjerna", [TACKNINGENS_LINJER, ARKITEKTURENS_LINJER], ids=["tackning", "arkitektur"]
+)
+def test_002_us5_s12_raden_under_grafen_har_samma_korta_namn(linjerna: dict[str, float]) -> None:
+    text = skript.kommentar(PR_MATTEN, _historik(3), LANKEN)
+
+    assert f"Linjerna i ordning: {'; '.join(linjerna)}." in text.splitlines(), text
+
+
 @pytest.mark.scenario("002", "us5_s12")
 def test_002_us5_s12_en_graf_utan_nagot_matt_visas_inte() -> None:
     """Edge case i spec 002 US5: varken Python eller TypeScript har mätts, så ingen linje i
@@ -331,7 +370,7 @@ def test_002_us5_s12_en_graf_utan_nagot_matt_visas_inte() -> None:
 
     graferna = _graferna_i_mermaid(text)
     assert len(graferna) == 1, graferna
-    assert all(re.search(r"\bline\s*\[", grafen) for grafen in graferna), graferna
+    assert all(_linjernas_namn(grafen) for grafen in graferna), graferna
 
 
 @pytest.mark.scenario("002", "us5_s14")

@@ -131,4 +131,9 @@ gav T316. Spec 002 user story 6.
      tid.
    - Interaktionsgränsen behålls till 2027-06-21 som ett extra skydd.
 
-**Utfall**: fylls i när PR:en för T309, T316 och T317 är prövad.
+**Utfall** (T417, issue #166, 2026-12-30): PR #165 var den första PR:en efter #160 som gick hela
+vägen genom `granska`. Jobbet *Agentgranskning med frisk kontext* blev grönt, och granskningen
+postades av `github-actions[bot]` som *Agentgranskning av 3551ee4*.
+`scripts/betrodd_text.py pr 165` visar den som betrodd text och utelämnar granskningarna från
+`codescene-access[bot]`. Jobben *Täckning, kravmatris och måtten i PR:en* och *Kommentaren med
+måtten på PR:en*, som delades i punkt 4, blev också gröna.
