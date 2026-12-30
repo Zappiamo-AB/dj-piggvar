@@ -91,6 +91,7 @@ def bygg_doman(google_verifiering: str | None) -> Template:
             doman=kontext["ny_doman"],
             google_verifiering=google_verifiering,
             dmarc_rapporter=kontext["dmarc_rapporter"],
+            certifikatvalidering=kontext["certifikatvalidering"],
         ),
         env=cdk.Environment(account="111111111111", region="eu-north-1"),
     )
@@ -110,6 +111,12 @@ def lambdapaket(tmp_path_factory: pytest.TempPathFactory) -> Path:
 def ses_doman() -> str:
     """SES-domänen i infra/cdk.json, som företagets adress måste ligga i (T256)."""
     return str(cdk_kontext()["ses_doman"])
+
+
+@pytest.fixture(scope="session")
+def certifikatvalidering() -> dict[str, str]:
+    """Certifikatets valideringsposter i infra/cdk.json, från postens namn till värdet (T432)."""
+    return dict(cdk_kontext()["certifikatvalidering"])
 
 
 @pytest.fixture(scope="session")

@@ -1,8 +1,9 @@
 """Zonen djpiggvar.se med posterna för mejlen och SES-identiteten (T420, research R62).
 
 Stacken `DjPiggvarDoman` har zonen i Route 53 (punkt 2), SES-identiteten med Easy DKIM och en
-egen MAIL FROM (punkt 5) samt MX, SPF och DMARC för Google Workspace (punkt 6). Värdena för
-domänen och DMARC-rapporterna kommer ur infra/cdk.json, som i infra/app.py.
+egen MAIL FROM (punkt 5), MX, SPF och DMARC för Google Workspace (punkt 6) samt certifikatets
+valideringsposter (punkt 7, T432). Värdena för domänen, DMARC-rapporterna och
+valideringsposterna kommer ur infra/cdk.json, som i infra/app.py.
 """
 
 from collections.abc import Callable
@@ -104,6 +105,19 @@ def test_googles_verifiering_ligger_i_samma_postmangd_som_spf(
 ) -> None:
     """Route 53 tillåter en postmängd per namn och typ."""
     assert set(_vardena(doman_med_verifiering(verifiering), DOMAN, "TXT")) == vardena
+
+
+# --- Certifikatet -----------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("doman", ["djpiggvar.se", "www.djpiggvar.se"])
+def test_zonen_har_certifikatets_valideringspost(
+    mall_doman: Template, certifikatvalidering: dict[str, str], doman: str
+) -> None:
+    """ACM namnger posten med en egen etikett framför domänen den validerar."""
+    (namn,) = [namn for namn in certifikatvalidering if namn.partition(".")[2] == doman]
+
+    assert _vardena(mall_doman, namn, "CNAME") == [certifikatvalidering[namn]]
 
 
 # --- SES --------------------------------------------------------------------------------
