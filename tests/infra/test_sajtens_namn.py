@@ -13,6 +13,8 @@ from typing import Any
 import pytest
 from aws_cdk.assertions import Template
 
+from djpiggvar.ingangar.sokvagar import BAS_URL
+
 NAMNEN = {"djpiggvar.se", "www.djpiggvar.se", "djpiggvar.zappiamo.se"}
 # Certifikatet för de tre namnen (docs/drift.md §2, T433).
 CERTIFIKATET = "arn:aws:acm:us-east-1:830393773877:certificate/ace43e21-3c9b-4f42-a6cf-3e159c7709c5"
@@ -61,6 +63,32 @@ def test_utan_certifikat_anvands_cloudfronts_egen_doman(
     _, konfiguration = _distributionen(mallar_utan_certifikat["site"])
 
     assert "Aliases" not in konfiguration
+
+
+# --- Sajtens adress och /api/* (T426) ---------------------------------------------------
+
+
+@pytest.mark.scenario("001", "us6_s4")
+def test_us6_s4_basadressen_ar_djpiggvar_se() -> None:
+    """Testerna läser `BAS_URL` ur koden, så värdet låses här."""
+    assert BAS_URL == "https://djpiggvar.se"
+
+
+@pytest.mark.scenario("001", "us6_s4")
+def test_us6_s4_basadressen_ar_det_forsta_namnet_i_cdk_json(domaner: list[str]) -> None:
+    """De övriga namnen i `domaner` leder till det första (test_omskrivningen.py)."""
+    assert f"https://{domaner[0]}" == BAS_URL
+
+
+@pytest.mark.scenario("001", "us6_s3")
+def test_us6_s3_anrop_till_api_t_omdirigeras_inte(mallar: dict[str, Template]) -> None:
+    """Ett POST kan bli ett GET vid 301, och då försvinner förfrågan (research R62 punkt 8).
+    Omdirigeringen görs av en funktion, så `/api/*` får inte ha någon."""
+    _, konfiguration = _distributionen(mallar["site"])
+    (api_t,) = [b for b in konfiguration["CacheBehaviors"] if b["PathPattern"] == "/api/*"]
+
+    assert api_t.get("FunctionAssociations", []) == []
+    assert api_t.get("LambdaFunctionAssociations", []) == []
 
 
 # --- ALIAS-posterna ---------------------------------------------------------------------

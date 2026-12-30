@@ -4,6 +4,7 @@ import json
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
+from datetime import date, timedelta
 from email.message import Message
 
 
@@ -19,6 +20,18 @@ class _FoljInte(urllib.request.HTTPRedirectHandler):
 
     def redirect_request(self, *_args: object, **_kwargs: object) -> None:
         return None
+
+
+def grundpaketet_i_linkoping() -> dict[str, object]:
+    """Prisförfrågan i US1-1: 3 timmar, inga tillval, Linköping."""
+    return {
+        "eventtyp": "privatfest",
+        "datum": (date.today() + timedelta(days=60)).isoformat(),
+        "starttid": "20:00",
+        "timmar": 3,
+        "postnummer": "582 22",
+        "tillval": [],
+    }
 
 
 class Sajt:

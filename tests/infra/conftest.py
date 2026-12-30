@@ -115,6 +115,12 @@ def ses_doman() -> str:
 
 
 @pytest.fixture(scope="session")
+def domaner() -> list[str]:
+    """Produktionens namn i infra/cdk.json, med sajtens adress först (T426)."""
+    return list(cdk_kontext()["domaner"])
+
+
+@pytest.fixture(scope="session")
 def zon_id() -> str:
     """Id:t i Route 53 för zonen djpiggvar.se, i infra/cdk.json (T424)."""
     return str(cdk_kontext()["zon_id"])

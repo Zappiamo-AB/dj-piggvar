@@ -29,7 +29,6 @@ VOKABULARENS_VERSION = "30.1"
 https://schema.org/version/latest/schemaorg-current-https.jsonld (research R54 punkt 6)."""
 VOKABULARENS_SHA256 = "0a4b8c4c910fc831ec8695196510973390906a5ee34dc6b862dfec4d21a12f74"
 
-BAS_URL = "https://djpiggvar.zappiamo.se"
 JSON_LD = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.DOTALL)
 
 EVENTTYPSIDOR = {

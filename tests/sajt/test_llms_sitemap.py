@@ -17,12 +17,12 @@ import pytest
 from sajtkatalog import djarnas_adresser
 
 from djpiggvar.gemensamt.adaptrar.mallar import datum
+from djpiggvar.ingangar.sokvagar import BAS_URL
 
 ROT = Path(__file__).resolve().parents[2]
 PRISREGLER = tomllib.loads((ROT / "config" / "prisregler.toml").read_text(encoding="utf-8"))
 UI = tomllib.loads((ROT / "content" / "sv" / "ui.toml").read_text(encoding="utf-8"))
 
-BAS_URL = "https://djpiggvar.zappiamo.se"
 SITEMAP = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
 ALLA_ADRESSER = [
     "/",

@@ -40,6 +40,7 @@ from djpiggvar.forfragningar import (
 from djpiggvar.gemensamt.adaptrar.mallar import kronor
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
 from djpiggvar.gemensamt.doman.organisationsnummer import Organisationsnummer
+from djpiggvar.ingangar.sokvagar import BAS_URL
 from djpiggvar.prissattning import (
     Kommunkoppling,
     Prisforfragan,
@@ -151,7 +152,7 @@ def mejl(foretag: Foretagsuppgifter) -> JinjaMejl:
         foretag=foretag,
         regler=las_prisregler(PROJEKTROT / "config" / "prisregler.toml"),
         kommuner=KOMMUNER,
-        bas_url="https://djpiggvar.zappiamo.se",
+        bas_url=BAS_URL,
         villkor=FastVillkor(date(2026, 12, 12)),
     )
     return JinjaMejl(PROJEKTROT / "templates", underlag)

@@ -9,9 +9,9 @@ adressens sökväg, till exempel `/dj/stig/`.
 
 import pytest
 
+from djpiggvar.ingangar.sokvagar import BAS_URL
 from djpiggvar.webbplats.tillampning import omdirigeringar
 
-BAS_URL = "https://djpiggvar.zappiamo.se"
 STIG = "/dj/stig/"
 TURE = "/dj/ture-exempel/"
 GAMMAL = "/dj/gammal-dj/"
@@ -93,6 +93,17 @@ def test_utan_driftsatt_sitemap_tas_en_aterpublicerad_slug_bort() -> None:
     )
 
     assert andring.ta_bort == frozenset({TURE})
+
+
+def test_bytet_av_adress_ger_bara_den_forsvunna_dj_sidan_en_omdirigering() -> None:
+    """Vid bytet har den driftsatta sitemapen den gamla adressen och den nya har den nya (T426)."""
+    foregaende = _sitemap(STIG, TURE).replace(BAS_URL, "https://djpiggvar.zappiamo.se")
+    ny = _sitemap(STIG).replace(BAS_URL, "https://djpiggvar.se")
+
+    andring = omdirigeringar.omdirigeringar(befintliga=frozenset(), foregaende=foregaende, ny=ny)
+
+    assert andring.lagg_till == frozenset({TURE})
+    assert andring.ta_bort == frozenset()
 
 
 def test_nyckeln_ar_sokvagen_utan_vard() -> None:

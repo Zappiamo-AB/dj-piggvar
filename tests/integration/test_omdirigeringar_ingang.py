@@ -26,8 +26,8 @@ from typing import Any
 import pytest
 
 from djpiggvar.ingangar import omdirigeringar
+from djpiggvar.ingangar.sokvagar import BAS_URL
 
-BAS_URL = "https://djpiggvar.zappiamo.se"
 OM_OSS = "/om-oss/"
 STIG = "/dj/stig/"
 TURE = "/dj/ture-exempel/"

@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
+from djpiggvar.ingangar.sokvagar import BAS_URL
 from djpiggvar.webbplats.tillampning import omdirigeringar
 
-BAS_URL = "https://djpiggvar.zappiamo.se"
 BORTTAGEN = "/dj/gammal-dj/"
 
 
