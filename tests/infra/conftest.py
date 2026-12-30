@@ -1,10 +1,10 @@
 """Gemensamt för CDK assertions-testerna: bygger båda stegen mot ett fejkat Lambda-paket.
 
 Nycklarna utan prefix (`api`, `site`, `drift`) är produktionen, och `test_api` och `test_site`
-är teststeget (research R29, T148). `doman` är stacken med zonen (research R62). SES-domänen
-och testmiljöns tillåtna mottagare läses ur infra/cdk.json, så att testerna prövar de värden
-som driftsätts (T077, T189). Apparna får boundaryn på alla roller med `satt_grans`, som i
-infra/app.py (research R53 punkt 2, T310).
+är teststeget (research R29, T148). `doman` är stacken med zonen (research R62). Produktionens
+namn och certifikat, SES-domänen och testmiljöns tillåtna mottagare läses ur infra/cdk.json,
+så att testerna prövar de värden som driftsätts (T077, T189, T424). Apparna får boundaryn på
+alla roller med `satt_grans`, som i infra/app.py (research R53 punkt 2, T310).
 """
 
 import json
@@ -27,7 +27,6 @@ from stackar.grans import satt_grans
 from stackar.steg import skapa_steg
 from stackar.steg_installningar import steg_for_produktion, steg_for_test
 
-CERTIFIKAT = "arn:aws:acm:us-east-1:111111111111:certificate/00000000-0000-0000-0000-000000000000"
 TESTCERTIFIKAT = (
     "arn:aws:acm:us-east-1:111111111111:certificate/11111111-1111-1111-1111-111111111111"
 )
@@ -44,11 +43,13 @@ def _bygg(paket: Path, certifikat_arn: str | None) -> dict[str, Template]:
     app = cdk.App()
     kontext = cdk_kontext()
     stockholm = cdk.Environment(account="111111111111", region="eu-north-1")
+    doman = _doman_stack(app, kontext["google_verifiering"] or None)
     produktion = skapa_steg(
         app,
-        steg_for_produktion("djpiggvar.zappiamo.se", certifikat_arn, str(paket)),
+        steg_for_produktion(kontext["domaner"], certifikat_arn, str(paket)),
         env=stockholm,
         ses_doman=kontext["ses_doman"],
+        zon=doman.zon,
     )
     test = skapa_steg(
         app,
@@ -77,14 +78,14 @@ def _bygg(paket: Path, certifikat_arn: str | None) -> dict[str, Template]:
         "test_api": Template.from_stack(test.api),
         "test_site": Template.from_stack(test.site),
         "drift": Template.from_stack(drift),
+        "doman": Template.from_stack(doman),
     }
 
 
-def bygg_doman(google_verifiering: str | None) -> Template:
-    """Stacken med zonen, i en egen app eftersom den inte behöver de andra stackarna (T420)."""
-    app = cdk.App()
+def _doman_stack(app: cdk.App, google_verifiering: str | None) -> DomanStack:
+    """Stacken med zonen, med de andra värdena ur infra/cdk.json."""
     kontext = cdk_kontext()
-    stack = DomanStack(
+    return DomanStack(
         app,
         "DjPiggvarDoman",
         installningar=Zoninstallningar(
@@ -96,6 +97,12 @@ def bygg_doman(google_verifiering: str | None) -> Template:
         ),
         env=cdk.Environment(account="111111111111", region="eu-north-1"),
     )
+
+
+def bygg_doman(google_verifiering: str | None) -> Template:
+    """Stacken med zonen, i en egen app eftersom den inte behöver de andra stackarna (T420)."""
+    app = cdk.App()
+    stack = _doman_stack(app, google_verifiering)
     satt_grans(app)
     return Template.from_stack(stack)
 
@@ -133,8 +140,8 @@ def mall_doman() -> Template:
 
 
 @pytest.fixture(scope="session")
-def mallar(lambdapaket: Path, mall_doman: Template) -> dict[str, Template]:
-    return {**_bygg(lambdapaket, CERTIFIKAT), "doman": mall_doman}
+def mallar(lambdapaket: Path) -> dict[str, Template]:
+    return _bygg(lambdapaket, cdk_kontext()["certifikat_arn"])
 
 
 @pytest.fixture(scope="session")
