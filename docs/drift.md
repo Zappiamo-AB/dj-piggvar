@@ -732,6 +732,10 @@ Före merge av PR:en för T420–T422:
 - [ ] Exekveringspolicyn med Route 53: `AWS_PROFILE=zappiamo scripts/skapa_exekveringspolicy.sh`.
       Bootstrap behöver inte göras om, eftersom rollen redan har policyn.
 
+Lita inte på `dig @<server>` i stegen. På ägarens dator svarar en lokal resolver även när
+servern inte finns (prövat 2026-12-30), så en gammal DS-post kan se ut att vara borta och tvärtom.
+Fråga över HTTPS i stället.
+
 Efter merge, i den här ordningen:
 
 1. [ ] Kontrollera att driftsättningen har skapat zonen, och läs namnservrarna:
@@ -746,15 +750,45 @@ Efter merge, i den här ordningen:
 3. [ ] Lägg till `djpiggvar.se` som domänalias i Google Workspace (admin.google.com → Account →
        Domains). Skriv hela TXT-värdet från Google under `google_verifiering` i `infra/cdk.json`
        och driftsätt.
-4. [ ] Fråga en av Route 53:s namnservrar direkt och kontrollera MX, TXT och DKIM innan något byts:
-       `dig @<namnserver> djpiggvar.se MX +short`.
+4. [ ] Fråga Route 53 vad zonen svarar innan något byts. Kontrollera MX och TXT för
+       `djpiggvar.se` och `bounce.djpiggvar.se`, TXT för `_dmarc.djpiggvar.se` och de tre
+       CNAME-posterna för DKIM:
+
+   ```sh
+   zon=$(aws route53 list-hosted-zones-by-name --dns-name djpiggvar.se --profile zappiamo \
+     --query "HostedZones[0].Id" --output text)
+   aws route53 test-dns-answer --hosted-zone-id "$zon" --record-name djpiggvar.se \
+     --record-type MX --profile zappiamo
+   ```
+
 5. [ ] Stäng av DNSSEC för djpiggvar.se hos Loopia.
-6. [ ] Vänta tills `dig djpiggvar.se DS +short` är tomt hos flera resolvrar (`@1.1.1.1`, `@8.8.8.8`)
-       och hos `.se` (`dig @a.ns.se djpiggvar.se DS +short`), och sedan minst postens TTL till.
-7. [ ] Byt namnservrarna hos Loopia till de fyra från steg 1. Kontrollera med
-       `dig djpiggvar.se NS +short`. Det kan ta upp till två dygn innan alla ser bytet.
+6. [ ] Vänta tills båda svaren saknar `Answer`, och sedan minst postens TTL till (3600 sekunder
+       2026-12-30):
+
+   ```sh
+   curl -s "https://dns.google/resolve?name=djpiggvar.se&type=DS"
+   curl -s -H "accept: application/dns-json" \
+     "https://cloudflare-dns.com/dns-query?name=djpiggvar.se&type=DS"
+   ```
+
+7. [ ] Byt namnservrarna hos Loopia till de fyra från steg 1. Kontrollera med samma kommandon och
+       `type=NS`. Det kan ta upp till två dygn innan alla ser bytet.
 8. [ ] Verifiera domänen i Google Workspace, och kontrollera att SES-identiteten har DKIM och
-       MAIL FROM `SUCCESS` (kommandot i §6, med `djpiggvar.se`).
+       MAIL FROM `SUCCESS` (kommandot i §6, med `djpiggvar.se`). SES letar efter posterna i
+       72 timmar från merge. Har det gått längre är `FAILED` väntat, och då startas kontrollen om
+       med samma värden som i stacken. Kommandona är inte prövade än. Kontrollera efteråt att
+       DKIM-namnen är desamma som i zonen:
+
+   ```sh
+   aws sesv2 put-email-identity-mail-from-attributes --email-identity djpiggvar.se \
+     --mail-from-domain bounce.djpiggvar.se --behavior-on-mx-failure USE_DEFAULT_VALUE \
+     --profile zappiamo --region eu-north-1
+   aws sesv2 put-email-identity-dkim-signing-attributes --email-identity djpiggvar.se \
+     --signing-attributes-origin AWS_SES \
+     --signing-attributes NextSigningKeyLength=RSA_2048_BIT \
+     --profile zappiamo --region eu-north-1
+   ```
+
 9. [ ] Skapa Googles DKIM-nyckel för djpiggvar.se i Workspace (Apps → Gmail → Authenticate email)
        och lägg den i zonen i en PR.
 10. [ ] Godkänn DMARC-rapporterna hos GoDaddy för zappiamo.com: TXT `djpiggvar.se._report._dmarc`

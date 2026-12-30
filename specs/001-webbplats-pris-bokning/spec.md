@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-11
 
-**Status**: Approved. Revision 17 (2026-12-30) godkänns med merge av PR:en för T420–T423.
+**Status**: Approved. Revision 17 (2026-12-30) godkänns med merge av PR:en för T420–T422.
 Revision 10 2026-12-21 (PR #152).
 Revision 9 2026-12-19, revision 8 2026-12-18 (PR #135), revision 7 godkändes 2026-12-18 (PR #132), revision 6 godkändes 2026-12-17 (PR #127), revision 5 2026-12-15 (PR #113), revision 4 2026-12-13 (PR #80), revision 3 2026-12-13, revision 2 2026-12-12 och
 revision 1 2026-12-11.

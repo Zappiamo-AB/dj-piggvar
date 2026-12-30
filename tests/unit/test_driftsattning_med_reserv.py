@@ -47,7 +47,7 @@ PUBLICERA = arbetsfloden.ARBETSFLODEN / "publicera.yml"
 STEGEN = ("test", "produktion")
 STEGETS_STACK = {"test": "DjPiggvarTestSite", "produktion": "DjPiggvarSite"}
 STEGETS_CDK = {
-    "test": ("DjPiggvarTestApi", "DjPiggvarTestSite", "DjPiggvarDrift"),
+    "test": ("DjPiggvarTestApi", "DjPiggvarTestSite", "DjPiggvarDrift", "DjPiggvarDoman"),
     "produktion": ("DjPiggvarApi", "DjPiggvarSite"),
 }
 STEGETS_PROJEKT = {"test": "projekt-test", "produktion": "projekt-produktion"}

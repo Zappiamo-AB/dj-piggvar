@@ -446,7 +446,7 @@ adresserna. Skicka en förfrågan, kontrollera avsändaren och svara på bekräf
 
 - [ ] T420 [US6] Skriv testerna för zonen i `tests/infra/test_doman_stack.py`: stacken `DjPiggvarDoman` har zonen `djpiggvar.se` som behålls när stacken tas bort, MX till Google Workspace, SPF, DMARC, SES-identiteten med Easy DKIM och MAIL FROM `bounce.djpiggvar.se` med sina poster, och namnservrarna som utdata (research R62 punkt 2, 5 och 6). Exekveringspolicyn tillåter Route 53 (`tests/infra/test_exekveringspolicy.py`), och `deploy.yml` driftsätter stacken (`tests/infra/test_driftsattning.py`). Luckorna för US6-1 till US6-5 läggs i `config/kravmatris-baslinje.json` med motiveringen att testerna skrivs i T424, T426 och T429
 - [ ] T421 [US6] Lägg till Route 53 i `infra/policyer/exekvering.json`, med bara de åtgärder som CloudFormation behöver för zonen och posterna. Ägaren kör `scripts/skapa_exekveringspolicy.sh` före merge (`docs/drift.md` §1)
-- [ ] T422 [US6] Skapa `infra/stackar/doman_stack.py` och lägg stacken i `infra/app.py` och i `.github/workflows/deploy.yml`, före sajtstackarna, så att T420 går igenom. TXT-posten för Google Workspace läses ur `infra/cdk.json`
+- [ ] T422 [US6] Skapa `infra/stackar/doman_stack.py` och lägg stacken i `infra/app.py` och i `.github/workflows/deploy.yml`, före produktionens sajtstack, så att T420 går igenom. TXT-posten för Google Workspace läses ur `infra/cdk.json`
 - [ ] T423 [US6] Skriv stegen i `docs/drift.md` och utför dem med ägaren: aliaset `boka` på gruppen djpiggvar och domänaliaset djpiggvar.se i Google Workspace, TXT-posten hos GoDaddy som godkänner DMARC-rapporterna, DNSSEC av hos Loopia, kontroll av att DS-posten är borta och har löpt ut ur cacharna, och byte av namnservrar. Kontrollera att SES-identiteten är verifierad och att ett mejl till `boka@djpiggvar.se` kommer fram. Lägg in Googles DKIM-nyckel i zonen när Workspace har skapat den
 
 ### PR B: sajten svarar på alla namnen
@@ -458,7 +458,7 @@ Förutsätter T423 och ägarens beslut i issue #241.
 
 ### PR C: bytet
 
-- [ ] T426 [US6] Skriv testerna för US6-2, US6-3 och US6-4: omdirigeringen i `tests/infra/test_omskrivningen.py` (båda namnen, sökväg, frågesträng, DJ-sida som har försvunnit, CloudFronts egen adress omdirigeras inte), att `/api/*` inte omdirigeras, och att bara den nya adressen finns i det byggda och i anmälan till IndexNow. Testerna läser basadressen från ett ställe i stället för en egen kopia per fil
+- [ ] T426 [US6] Skriv testerna för US6-2, US6-3 och US6-4, och ändra testet för US2-14 till den nya adressen i DJ-mejlet: omdirigeringen i `tests/infra/test_omskrivningen.py` (båda namnen, sökväg, frågesträng, DJ-sida som har försvunnit, CloudFronts egen adress omdirigeras inte), att `/api/*` inte omdirigeras, och att bara den nya adressen finns i det byggda och i anmälan till IndexNow. Testerna läser basadressen från ett ställe i stället för en egen kopia per fil
 - [ ] T427 [US6] Byt `BAS_URL` till `https://djpiggvar.se`, låt `scripts/indexnow.py` använda samma värde, och lägg omdirigeringen i `infra/stackar/site_stack.py`, så att T426 går igenom. Uppdatera `contracts/`, `quickstart.md`, `plan.md`, `docs/`, `SECURITY.md` och `CLAUDE.md`
 - [ ] T428 [US6] Efter driftsättningen, med ägaren: domänegenskapen djpiggvar.se, webbplatskartan och adressändringen i Search Console, sajten i Bing Webmaster Tools, CORS i båda Sanity-projekten (research R62) och länkar till sajten på andra ställen. Anteckna i `docs/drift.md`
 
