@@ -266,6 +266,16 @@ Spec Kit. Huvudagenten skriver inte koden. Tre skäl:
     en skrivning med `Bash` utanför området är ett fel i arbetet, inte något att gå runt.
     Subagenten behöver inte rapportera ett skalkommando inom sitt område.
 
+15. **Förutsättningarna kontrolleras före en fråga** (T418, issue #171, ägarens beslut
+    2026-12-30). Huvudagenten bad ägaren bekräfta en rättelse i Sanity, fast sajten då inte
+    läste från Sanity, så frågan behövdes inte. Innan huvudagenten föreslår en tolkning
+    kontrollerar den i koden att förutsättningen stämmer, eller väntar på `utforskare`. Arbete
+    som ägaren och sessionen kommer överens om utan task-id blir en rad i `tasks.md` eller en
+    issue innan sessionen slutar.
+16. **Ögonblicksbilden ändras av `testskrivare`** (T418, issue #171, ägarens beslut
+    2026-12-30). Den är innehåll men ligger under `tests/data/`, där `implementerare` inte får
+    skriva. Huvudagenten ber aldrig en roll om något som rollens gränser förbjuder.
+
 **Prov av arbetssättet** (T217, PR #81, 2026-12-13). T216 byggdes med arbetssättet, från
 dialogen till uppföljningen efter merge. Det tog 37 minuter från den nya grenen till merge,
 ägarens svarstid inräknad.

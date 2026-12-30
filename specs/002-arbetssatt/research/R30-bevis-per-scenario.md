@@ -31,6 +31,10 @@ obligatoriskt i grenskyddet, så det körs och blir grönt i stället för att u
 *Ändrat 2026-12-29 (T378):* Listan har också Studio i `cms/` och dess tester (`tests/sanity/`,
 `tests/innehall/` och `tests/data/sanity/`), eftersom sajten byggs utan dem.
 
+*Ändrat 2026-12-30 (T415, issue #234):* Skärmbilden tas först när alla bilder på sidan har
+laddats. Foton med `loading="lazy"` laddas annars först när de syns, och i underlaget för #232
+såg *Om oss* därför ändrad ut, fast PR:en inte ändrade sajten.
+
 **Motivering**: Ägaren granskar genom att se resultatet, inte genom att läsa varje rad (constitution
 II). Före- och efterbilderna visar oväntade ändringar i utseendet, och bevisen kopplar varje
 scenario i specen till något som syns.
