@@ -101,9 +101,10 @@ röktesterna går igenom. För hand:
 **Innehållet vid en driftsättning** (T382, T409, research R61): teststeget byggs från Sanity.
 Produktionen byggs från ögonblicksbilden tills repo-variabeln `SANITY_PROJEKT_ID_PRODUKTION` är
 inlagd (T118), och därefter också från Sanity. Klarar det senaste innehållet inte kontrollerna
-används det senast fungerande, och går inte heller det att bygga driftsätts bara servern. Ett felmejl säger vilket. Rätta då innehållet i Studio och publicera, eller
-kör om *Driftsättning* under Actions. Är körningen röd i jobbet sist har sidorna inte uppdaterats,
-så en säkerhetsrättelse i sidorna har inte nått ut.
+används det senast fungerande, och går inte heller det att bygga driftsätts bara servern. Ett
+felmejl säger vilket. Rätta då innehållet i Studio och publicera, eller kör om *Driftsättning*
+under Actions. Är körningen röd i jobbet sist har sidorna inte uppdaterats, så en
+säkerhetsrättelse i sidorna har inte nått ut.
 
 Driftsatta resurser (eu-north-1): HTTP API `otyiljqdf4`, CloudFront `E3I5ENTN4T7DEC`
 (`delkodtg3ccwo.cloudfront.net`), bucket `djpiggvarsite-sajtbucket2728c516-l6a3covsa1nd`.
@@ -522,8 +523,8 @@ Kontaktsidan visar den.
       `SANITY_PROJEKT_ID` i samma miljö (2026-12-26). Tokenen finns också i 1Password.
 - [x] `sanity documents validate --file` kräver inloggning. Reglerna prövas med `cms/validera.ts`
       i stället (R31, *Utfall 2026-12-27*).
-- Produktionsprojektet `djpiggvar` har id `f43iy1ga` (T104, 2026-12-29). Datasetet `production`
-  svarar och är tomt. Det är publikt (ägarens skärmbild 2026-12-29).
+- Produktionsprojektet `djpiggvar` har id `f43iy1ga` (T104, 2026-12-29). Datasetet `production` är
+  publikt (ägarens skärmbild 2026-12-29).
 - [ ] Produktionsprojektet är på provperioden för Growth och går över till gratisplanen när den är slut,
       omkring 2027-01-25 (ägaren 2026-12-29). Använd inget som bara finns i Growth, som privata dataset eller fler
       roller. Kontrollera efter bytet att planen är Free, att `production` är publikt och vilka
@@ -539,9 +540,9 @@ Kontaktsidan visar den.
   I Sanity finns bara DJ:arnas uppgifter och omdömen, aldrig besökarnas (FR-033, R18).
 - **Gratisplanen** (kontrollerat 2026-12-29): 20 platser, 2 publika dataset, 10 000 dokument och bara
   rollerna Administrator och Viewer ([priser](https://www.sanity.io/pricing)).
-- Studio för testprojektet: `https://djpiggvar-test.sanity.studio`. Produktionens Studio blir
-  `https://djpiggvar.sanity.studio` (T118, ägarens beslut 2026-12-27). Namnen väljs första gången
-  `npx sanity deploy` körs i `cms/` och kan inte bytas utan en ny driftsättning.
+- Studio för testprojektet: `https://djpiggvar-test.sanity.studio`. Produktionens Studio:
+  `https://djpiggvar.sanity.studio` (T118, ägarens beslut 2026-12-27). Namnen valdes vid den första
+  driftsättningen och kan inte bytas utan en ny.
 - [x] Studio och schemat för testprojektet är driftsatta (2026-12-29), med app-id
       `mctrwo6wjeqlmcc2mjd2ou5i`. Samma kommando driftsätter båda, i `cms/` och inloggad med
       `npx --no-install sanity login --provider google`:
@@ -556,15 +557,35 @@ Kontaktsidan visar den.
 
       Studio kan också köras lokalt mot testprojektet: `SANITY_STUDIO_PROJEKT_ID=7r3tatui npx
       --no-install sanity dev` i `cms/`, på `http://localhost:3333`.
+
+- [x] Studio och schemat för produktionen är driftsatta på `https://djpiggvar.sanity.studio`
+      (T118, 2026-12-30), med app-id `ue4urwb3k78yo0yvu7g3izeg`. En ändring i `cms/` driftsätts med:
+
+      ```bash
+      SANITY_STUDIO_PROJEKT_ID=f43iy1ga SANITY_STUDIO_APP_ID=ue4urwb3k78yo0yvu7g3izeg \
+        npx --no-install sanity deploy --no-auto-updates --schema-required
+      ```
+
+- [x] Produktionens innehåll är kopierat från testprojektet (T118, 2026-12-30), med `sanity dataset
+      export` och `sanity dataset import --missing`: 42 dokument och 2 bilder, lika i båda projekten.
+      Sajttesterna går igenom på bygget från produktionsprojektet. Mot ögonblicksbilden skiljer
+      bara bildernas filnamn, datumen och att svaren i den strukturerade datan på
+      Vanliga frågor har `<p>`-taggar.
+- [ ] Kvar för produktionen (T118), i den här ordningen: ägaren går igenom innehållet och lägger in
+      DJ Ture, sajttesterna körs på det, webhooken med miljön `produktion`,
+      `SANITY_PROJEKT_ID_PRODUKTION`, en säkerhetskopia med innehåll, inbjudningarna (efter T119).
 - [x] Repo-variablerna som `publicera.yml` läser (T114, T115, Settings → Secrets and variables →
       Actions → Variables): `SANITY_PROJEKT_ID_TEST` = `7r3tatui`, `SANITY_PROJEKT_ID_PRODUKTION`
-      (efter T118; så länge den saknas hoppar produktionen och nattkörningen i `publicera.yml` över
-      sig med ett meddelande, och `deploy.yml` bygger produktionen från ögonblicksbilden. När den
-      läggs in byter produktionen till innehållet i Sanity vid nästa driftsättning eller publicering), `PUBLICERING_MOTTAGARE` (felmejlets mottagare, åtskilda med kommatecken) och
+      (efter T118), `PUBLICERING_MOTTAGARE` (felmejlets mottagare, åtskilda med kommatecken) och
       `PUBLICERING_MOTTAGARE_TEST` = `success@simulator.amazonses.com`. Satta 2026-12-27 utom
       `SANITY_PROJEKT_ID_PRODUKTION`, och `PUBLICERING_MOTTAGARE` = `djpiggvar@zappiamo.se` (R19).
+      Så länge `SANITY_PROJEKT_ID_PRODUKTION` saknas hoppar produktionen och nattkörningen i
+      `publicera.yml` över sig med ett meddelande, och `deploy.yml` bygger produktionen från
+      ögonblicksbilden. När den läggs in byter produktionen till innehållet i Sanity vid nästa
+      driftsättning eller publicering.
 - [x] Webhooken mot `publicera.yml` med miljön `test` (T154, T159, research R19 punkt 2).
-      Krävs för att T159 ska kunna bli grön efter merge av PR C:
+      Prövad med Studio på `https://djpiggvar-test.sanity.studio` 2026-12-30: ett ändrat DJ-namn
+      syntes på testsajten efter 3 minuter och 4 sekunder. Så skapades den:
       1. GitHub → Settings → Developer settings → Fine-grained tokens → *Generate new token*:
          namn `sanity-webhook-test`, ägare Zappiamo-AB, bara repot `dj-piggvar`, behörigheten
          *Actions: Read and write* och inget annat, giltig i ett år. Spara den i 1Password.
@@ -576,8 +597,7 @@ Kontaktsidan visar den.
          - HTTP method `POST`, API version den senaste
          - HTTP headers `Authorization: Bearer <tokenen>`, `Accept: application/vnd.github+json`
            och `X-GitHub-Api-Version: 2022-11-28`
-      3. Publicera en ändring i Studio (lokalt med `npx sanity dev` tills Studio för
-         testprojektet är driftsatt, se ovan) och kontrollera att webhookens logg (*Attempts
+      3. Publicera en ändring i testprojektets Studio och kontrollera att webhookens logg (*Attempts
          log*) visar svaret 204 och att en körning av *Publicering till test* startar.
          Tokenen förnyas en gång per år (R19).
       Felsökning: 401 med `Requires authentication` betyder att headern `Authorization` saknas
@@ -746,3 +766,4 @@ Importen startar webhooken, så varje dokument kan starta en körning av `public
 | 2026-12-29 | Första säkerhetskopian | Claude | T117. Körningen 52611988565 lade `production/2026-12-29-52611988565-1.tar.gz` i bucketen. Arkivet är helt men har inga dokument, eftersom produktionen är tom till T118 |
 | 2026-12-29 | Återställningen prövad i `djpiggvar-test` | Claude, Jonas | T117, ägarens ja. DJ Stig, fotot och ett utkast togs bort och en ingress ändrades. Efter importen med `--replace` var alla 43 dokument och båda bilderna lika med exporten, utom `_rev` och `_updatedAt`. Provets utkast och filer är borttagna |
 | 2026-12-29 | Studio och schemat för `djpiggvar-test` | Claude | T154, ägarens ja. `https://djpiggvar-test.sanity.studio` svarar. Inloggningen och en publicering därifrån provas av ägaren |
+| 2026-12-30 | Testbokning i produktion raderad | Claude | Ägarens testbokning DP-59VRCV. Förfrågan och dubblettnyckeln raderade ur tabellen `djpiggvar`, båda mejlen var skickade |

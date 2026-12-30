@@ -30,13 +30,19 @@ interface Resultat {
 
 const schema = createSchema({ name: "validera", types: schemaTyper });
 
-// En klient som aldrig går mot nätet. Alla frågor i reglerna har formen `!defined(...)` och
-// frågar om ett annat dokument krockar, så svaret är alltid sant.
+// Svaret från ett dataset utan andra dokument. En fråga med formen `!defined(...)` frågar om
+// värdet är ledigt, och det är det alltid. Andra frågor hämtar en lista ur de andra dokumenten,
+// som DJ:arnas namn, och den är tom.
+async function svaretUtanAndraDokument(fraga: string): Promise<true | []> {
+  return fraga.startsWith("!defined(") ? true : [];
+}
+
+// En klient som aldrig går mot nätet.
 const klientUtanNatet = {
-  fetch: async () => true,
+  fetch: svaretUtanAndraDokument,
   getDataUrl: (operation: string) => `/data/${operation}`,
   request: async () => ({}),
-  observable: { fetch: () => Promise.resolve(true) },
+  observable: { fetch: svaretUtanAndraDokument },
   withConfig: () => klientUtanNatet,
 } as unknown as ValidationClient;
 

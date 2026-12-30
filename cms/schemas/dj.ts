@@ -4,10 +4,14 @@ import { defineArrayMember, defineField, defineType } from "sanity";
 import { langd } from "./falt/regler.ts";
 import { sprakRikText } from "./falt/rikText.ts";
 import { sprakText } from "./falt/text.ts";
+import { arUniktDjnamn } from "./falt/unikt.ts";
 import { mix } from "./mix.ts";
 import { oforandradEfterPublicering, slugensTecken } from "./slug.ts";
 
 const FORSTA_ARET = 1970;
+
+// DJ-sidans titel är "<namn> | DJ Piggvar" och får ha högst 60 tecken (contracts/sajt.md, T412).
+const NAMNETS_LANGD = 47;
 
 function arRimligtArtal(ar: number, iar: number): boolean {
   return Number.isInteger(ar) && ar >= FORSTA_ARET && ar <= iar;
@@ -19,17 +23,22 @@ function spelarSedan(ar: number | undefined): true | string {
   return `Ett årtal mellan ${FORSTA_ARET} och ${iar}.`;
 }
 
+const namnet = defineField({
+  name: "namn",
+  title: "Namn",
+  type: "string",
+  validation: (regel) => [
+    regel.custom<string>(langd(1, NAMNETS_LANGD)),
+    regel.custom<string>(arUniktDjnamn),
+  ],
+});
+
 export const dj = defineType({
   name: "dj",
   title: "DJ",
   type: "document",
   fields: [
-    defineField({
-      name: "namn",
-      title: "Namn",
-      type: "string",
-      validation: (regel) => regel.custom<string>(langd(1, 60)),
-    }),
+    namnet,
     defineField({
       name: "slug",
       title: "Slug",
