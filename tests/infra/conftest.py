@@ -90,6 +90,7 @@ def bygg_doman(google_verifiering: str | None) -> Template:
         installningar=Zoninstallningar(
             doman=kontext["ny_doman"],
             google_verifiering=google_verifiering,
+            google_dkim=kontext["google_dkim"],
             dmarc_rapporter=kontext["dmarc_rapporter"],
             certifikatvalidering=kontext["certifikatvalidering"],
         ),
@@ -117,6 +118,12 @@ def ses_doman() -> str:
 def certifikatvalidering() -> dict[str, str]:
     """Certifikatets valideringsposter i infra/cdk.json, från postens namn till värdet (T432)."""
     return dict(cdk_kontext()["certifikatvalidering"])
+
+
+@pytest.fixture(scope="session")
+def google_dkim() -> str:
+    """Googles DKIM-nyckel för djpiggvar.se i infra/cdk.json (T423)."""
+    return str(cdk_kontext()["google_dkim"])
 
 
 @pytest.fixture(scope="session")

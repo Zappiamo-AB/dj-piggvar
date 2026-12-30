@@ -1,11 +1,12 @@
 """Zonen djpiggvar.se med posterna för mejlen och SES-identiteten (T420, research R62).
 
 Stacken `DjPiggvarDoman` har zonen i Route 53 (punkt 2), SES-identiteten med Easy DKIM och en
-egen MAIL FROM (punkt 5), MX, SPF och DMARC för Google Workspace (punkt 6) samt certifikatets
-valideringsposter (punkt 7, T432). Värdena för domänen, DMARC-rapporterna och
-valideringsposterna kommer ur infra/cdk.json, som i infra/app.py.
+egen MAIL FROM (punkt 5), MX, SPF, DMARC och Googles DKIM-nyckel för Google Workspace (punkt 6)
+samt certifikatets valideringsposter (punkt 7, T432). Värdena för domänen, DMARC-rapporterna,
+DKIM-nyckeln och valideringsposterna kommer ur infra/cdk.json, som i infra/app.py.
 """
 
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -18,6 +19,7 @@ SPF_GOOGLE = '"v=spf1 include:_spf.google.com ~all"'
 SPF_SES = '"v=spf1 include:amazonses.com ~all"'
 DMARC = '"v=DMARC1; p=none; rua=mailto:dmarc@zappiamo.com"'
 VERIFIERING = "google-site-verification=exempel"
+LANGSTA_TXT_STRANG = 255
 
 
 def _enda_resursen(mall: Template, typ: str) -> tuple[str, dict[str, Any]]:
@@ -44,6 +46,11 @@ def _vardena(mall: Template, namn: str, typ: str) -> list[Any]:
         if _utan_slutpunkt(post["Name"]) == namn and post["Type"] == typ
     ]
     return [_utan_slutpunkt(varde) for varde in posten["ResourceRecords"]]
+
+
+def _txt_strangarna(varde: str) -> list[str]:
+    """De citerade strängarna i ett TXT-värde, utan citattecken."""
+    return re.findall(r'"([^"]*)"', varde)
 
 
 # --- Zonen ------------------------------------------------------------------------------
@@ -105,6 +112,15 @@ def test_googles_verifiering_ligger_i_samma_postmangd_som_spf(
 ) -> None:
     """Route 53 tillåter en postmängd per namn och typ."""
     assert set(_vardena(doman_med_verifiering(verifiering), DOMAN, "TXT")) == vardena
+
+
+def test_googles_dkim_nyckel_ligger_i_zonen(mall_doman: Template, google_dkim: str) -> None:
+    """En TXT-sträng i DNS får vara högst 255 tecken, så nyckeln delas i flera (T423)."""
+    (vardet,) = _vardena(mall_doman, f"google._domainkey.{DOMAN}", "TXT")
+    strangarna = _txt_strangarna(vardet)
+
+    assert [strang for strang in strangarna if len(strang) > LANGSTA_TXT_STRANG] == []
+    assert "".join(strangarna) == google_dkim
 
 
 # --- Certifikatet -----------------------------------------------------------------------

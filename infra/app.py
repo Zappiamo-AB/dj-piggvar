@@ -77,6 +77,7 @@ DomanStack(
     installningar=Zoninstallningar(
         doman=str(_kontext("ny_doman")),
         google_verifiering=_kontext("google_verifiering"),
+        google_dkim=str(_kontext("google_dkim")),
         dmarc_rapporter=str(_kontext("dmarc_rapporter")),
         certifikatvalidering=_poster("certifikatvalidering"),
     ),
