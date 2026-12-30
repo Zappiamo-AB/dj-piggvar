@@ -39,6 +39,8 @@ FAKTAN = CMS / "schemas" / "fakta.ts"
 
 Sokvagar = dict[str, list[list[Any]]]
 """Sökvägarna till de markerade fälten per dokument."""
+Texter = dict[str, list[str]]
+"""Texterna som redigeraren ser vid fälten med fel, per dokument."""
 
 
 @dataclass(frozen=True)
@@ -48,6 +50,7 @@ class Resultat:
     status: int
     fel: Sokvagar
     varningar: Sokvagar
+    feltexter: Texter
 
     def sokvagar(self, dokument: str) -> list[list[Any]]:
         """Sökvägarna till fälten med fel i dokumentet."""
@@ -58,10 +61,17 @@ def _nivans_sokvagar(rad: dict[str, Any], niva: str) -> list[list[Any]]:
     return [list(m["path"]) for m in rad.get("markers", []) if m.get("level") == niva]
 
 
+def _raderna(utdata: str) -> list[dict[str, Any]]:
+    return [json.loads(rad) for rad in utdata.splitlines() if rad.startswith("{")]
+
+
 def _per_dokument(utdata: str, niva: str) -> Sokvagar:
-    rader = [json.loads(rad) for rad in utdata.splitlines() if rad.startswith("{")]
-    markerade = {rad["documentId"]: _nivans_sokvagar(rad, niva) for rad in rader}
+    markerade = {rad["documentId"]: _nivans_sokvagar(rad, niva) for rad in _raderna(utdata)}
     return {dokument: sokvagar for dokument, sokvagar in markerade.items() if sokvagar}
+
+
+def _felens_texter(rad: dict[str, Any]) -> list[str]:
+    return [m["message"] for m in rad.get("markers", []) if m.get("level") == "error"]
 
 
 def _validera(filnamn: str) -> Resultat:
@@ -77,6 +87,7 @@ def _validera(filnamn: str) -> Resultat:
         korning.returncode,
         fel=_per_dokument(korning.stdout, "error"),
         varningar=_per_dokument(korning.stdout, "warning"),
+        feltexter={rad["documentId"]: _felens_texter(rad) for rad in _raderna(korning.stdout)},
     )
 
 
@@ -166,7 +177,9 @@ def test_ordningen_0_godkanns(giltiga: Resultat, dokument: str) -> None:
 
 @pytest.mark.scenario("001", "us4_s5")
 def test_us4_s5_en_dj_med_48_tecken_i_namnet_underkanns(ogiltiga: Resultat) -> None:
+    """Texten står i contracts/innehallsmodell.md, *Vad bygget hämtar*."""
     assert ogiltiga.sokvagar("dj-namn-48-tecken") == [["namn"]]
+    assert ogiltiga.feltexter["dj-namn-48-tecken"] == ["Högst 47 tecken, nu 48."]
 
 
 def test_en_dj_med_47_tecken_i_namnet_godkanns(giltiga: Resultat) -> None:

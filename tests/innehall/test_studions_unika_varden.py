@@ -9,6 +9,9 @@ validering direkt, med schemat i `cms/schemas/` och en klient vars `fetch(fråga
 räknar ut svaret på GROQ-frågan ur datasetet med `groq-js`. Regeln får alltså ställa vilken fråga
 den vill, bara den går genom `getClient(...).fetch(...)`. `groq-js` följer med paketet `sanity`.
 Testet kräver Studios paket (`npm ci --prefix cms`).
+
+Testerna jämför också texten vid fältet, eftersom Sanity gör ett undantag i en regel till ett fel på
+samma fält. Texten står i contracts/innehallsmodell.md, *Vad bygget hämtar*.
 """
 
 import json
@@ -20,7 +23,8 @@ from typing import Any
 import pytest
 
 CMS = Path(__file__).resolve().parents[2] / "cms"
-FALTEN_MED_FEL = """
+NAMNET_FINNS = "Namnet finns redan hos en annan DJ. Välj ett annat namn."
+FELEN_I_DOKUMENTET = """
 import { readFileSync } from "node:fs";
 import { validateDocument } from "@sanity/validation";
 import { evaluate, parse } from "groq-js";
@@ -45,20 +49,21 @@ const { markers } = await validateDocument({
   validateReferenceTypes: false,
 });
 const felen = markers.filter((markering) => markering.level === "error");
-console.log(JSON.stringify(felen.map((markering) => markering.path[0])));
+console.log(JSON.stringify(felen.map(({ path, message }) => ({ falt: path[0], text: message }))));
 """
-"""Läser dokumentet och datasetet från standard in och skriver namnen på fälten med fel."""
+"""Läser dokumentet och datasetet från standard in och skriver felen, med fältets namn och texten
+som redigeraren ser."""
 
 Dokument = dict[str, Any]
 
 
-def _falten_med_fel(dokument: Dokument, dataset: list[Dokument]) -> list[str]:
-    """Fälten med fel när dokumentet prövas i ett dataset med de här dokumenten."""
+def _feltexterna(falt: str, dokument: Dokument, dataset: list[Dokument]) -> list[str]:
+    """Texterna vid fältet när dokumentet prövas i ett dataset med de här dokumenten."""
     node = shutil.which("node")
     assert node is not None, "node saknas"
     assert (CMS / "node_modules").is_dir(), "cms/node_modules saknas: kör npm ci --prefix cms"
     korning = subprocess.run(
-        [node, "--input-type=module", "--eval", FALTEN_MED_FEL],
+        [node, "--input-type=module", "--eval", FELEN_I_DOKUMENTET],
         cwd=CMS,
         input=json.dumps({"dokument": dokument, "dataset": dataset}),
         capture_output=True,
@@ -66,8 +71,8 @@ def _falten_med_fel(dokument: Dokument, dataset: list[Dokument]) -> list[str]:
         check=False,
     )
     assert korning.returncode == 0, korning.stderr
-    falten: list[str] = json.loads(korning.stdout.splitlines()[-1])
-    return falten
+    felen: list[dict[str, str]] = json.loads(korning.stdout.splitlines()[-1])
+    return [fel["text"] for fel in felen if fel["falt"] == falt]
 
 
 def _dj(id_: str, namn: str) -> Dokument:
@@ -91,24 +96,28 @@ def test_us4_s5_samma_namn_som_en_annan_dj_underkanns(publicerat: str, nytt: str
     """`DJ Ture` och `dj ture` är samma namn (ägarens beslut 2026-12-30)."""
     utkast = _dj("drafts.dj-ny", nytt)
 
-    assert "namn" in _falten_med_fel(utkast, [_dj("dj-ture", publicerat), utkast])
+    texterna = _feltexterna("namn", utkast, [_dj("dj-ture", publicerat), utkast])
+
+    assert texterna == [NAMNET_FINNS]
 
 
 def test_ett_namn_som_ingen_annan_dj_har_godkanns() -> None:
     utkast = _dj("drafts.dj-ny", "DJ Ture")
 
-    assert "namn" not in _falten_med_fel(utkast, [_dj("dj-stig", "DJ Stig"), utkast])
+    assert _feltexterna("namn", utkast, [_dj("dj-stig", "DJ Stig"), utkast]) == []
 
 
 @pytest.mark.parametrize("provad", ["dj-ture", "drafts.dj-ture"], ids=["publicerad", "utkast"])
 def test_utkastet_och_den_publicerade_versionen_krockar_inte(provad: str) -> None:
     dataset = [_dj("dj-ture", "DJ Ture"), _dj("drafts.dj-ture", "DJ Ture")]
 
-    assert "namn" not in _falten_med_fel(_dj(provad, "DJ Ture"), dataset)
+    assert _feltexterna("namn", _dj(provad, "DJ Ture"), dataset) == []
 
 
 def test_tva_tillvalstexter_for_samma_tillval_underkanns() -> None:
-    """Regeln för tillvalstexterna är som förut (T412 ändrar bara DJ:ns namn)."""
+    """Regeln för tillvalstexterna är som förut (T412 ändrar bara DJ:ns namn). Utan den andra
+    texten finns inget fel, så felet är krocken och inte ett undantag i regeln."""
     text = {"_id": "drafts.ny", "_type": "tillval_text", "tillval_id": "toppar"}
 
-    assert "tillval_id" in _falten_med_fel(text, [{**text, "_id": "toppar"}, text])
+    assert _feltexterna("tillval_id", text, [{**text, "_id": "toppar"}, text])
+    assert _feltexterna("tillval_id", text, [text]) == []
