@@ -26,8 +26,8 @@ export function arUnikt(falt: string): CustomValidator<string | undefined> {
   };
 }
 
-// Namnet som bygget jämför det: utan blanksteg först och sist och utan skillnad på gemener och
-// versaler (T412).
+// Namnet så som bygget jämför det: utan blanksteg först och sist och utan skillnad på gemener
+// och versaler (T412).
 function jamforbart(namn: string): string {
   return namn.trim().toLowerCase();
 }
