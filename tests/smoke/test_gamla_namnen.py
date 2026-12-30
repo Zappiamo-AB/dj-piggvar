@@ -33,6 +33,16 @@ def test_us6_s2_det_gamla_namnet_leder_till_samma_sida(adress: str, sokvag: str)
 
 @pytest.mark.scenario("001", "us6_s3")
 @pytest.mark.parametrize("adress", GAMLA_ADRESSERNA)
+def test_us6_s3_stilmallen_svarar_pa_det_gamla_namnet(adress: str) -> None:
+    """HTML-svaren från `/api/*` hämtar sina filer från samma namn."""
+    svar = Sajt(adress).hamta_utan_att_folja("/css/bundle.css")
+
+    assert svar.status == 200
+    assert svar.huvuden.get_content_type() == "text/css"
+
+
+@pytest.mark.scenario("001", "us6_s3")
+@pytest.mark.parametrize("adress", GAMLA_ADRESSERNA)
 def test_us6_s3_prisforslaget_fungerar_pa_det_gamla_namnet(adress: str) -> None:
     """US1-1: 3 timmar, inga tillval, Linköping ger 4 000 kr inklusive moms."""
     svar = Sajt(adress).skicka_json("/api/prisforslag", grundpaketet_i_linkoping())

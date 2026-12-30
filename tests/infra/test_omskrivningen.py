@@ -5,10 +5,11 @@ Koden tas ur den syntetiserade mallen, så att testet prövar det som driftsätt
 som CDK sätter in för KeyValueStore. Stubben svarar att en nyckel finns när den står i
 `NYCKLAR_I_STOREN`, och antecknar vilken store som öppnas och vilka nycklar som läses.
 
-Händelsen har värdnamnet i `headers.host.value` och frågesträngen som ett objekt, som i
-CloudFront (AWS, *CloudFront Functions event structure*). Dokumentationen säger inte om värdena i
-frågesträngen är avkodade. Stubben lämnar dem som de står i länken, och röktestet i
-tests/smoke/test_gamla_namnen.py prövar det mot den driftsatta sajten.
+Händelsen har värdnamnet i `headers.host.value`, som i CloudFront (AWS, *CloudFront Functions event
+structure*). `request.rawQueryString()` ger frågesträngen oförändrad (AWS, *General helper
+methods*): utan `?`, tom när bara `?` finns och `undefined` när den saknas. I objektet
+`request.querystring` är värdena avkodade här, så att testerna faller om funktionen bygger ihop
+frågesträngen själv.
 """
 
 import json
@@ -17,7 +18,7 @@ import subprocess
 from datetime import date, time
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 import aws_cdk as cdk
 import pytest
@@ -34,6 +35,14 @@ GAMLA_NAMNEN = ["www.djpiggvar.se", "djpiggvar.zappiamo.se"]
 TESTMILJONS_NAMN = "test.djpiggvar.zappiamo.se"
 CLOUDFRONTS_ADRESS = "d111111abcdef8.cloudfront.net"
 SOKVAGAR = ["/", "/pris-och-boka/", "/om-oss", "/dj/stig/", "/sitemap.xml"]
+SIDORNAS_FILER = [
+    "/css/bundle.css",
+    "/js/kalkylator.js",
+    "/fonts/ibm-plex-sans-latin-400-normal.woff2",
+    "/bilder/dj-piggvar-ikon.svg",
+]
+"""En fil i varje katalog som inte omdirigeras. tests/sajt/test_us6_resurserna.py prövar att
+sidorna bara hämtar filer från de fyra katalogerna."""
 CERTIFIKAT = "arn:aws:acm:us-east-1:111111111111:certificate/11111111-1111-1111-1111-111111111111"
 EN_TIMME = "max-age=3600"
 """Cachetiden för 301 (research R62 punkt 10)."""
@@ -61,7 +70,9 @@ export default {
 KORNINGEN = """
 import { anrop } from 'cloudfront';
 import { handler } from './omskrivning.mjs';
-const svar = await handler({ request: JSON.parse(process.argv[2]) });
+const { request, ra } = JSON.parse(process.argv[2]);
+request.rawQueryString = () => ra;
+const svar = await handler({ request });
 console.log(JSON.stringify({ svar, ...anrop }));
 """
 
@@ -155,27 +166,30 @@ def _parameter(varden: list[str]) -> dict[str, Any]:
 
 
 def _som_objekt(fragestrang: str) -> dict[str, Any]:
-    """Frågesträngen som CloudFront lämnar den till funktionen, tom när den saknas."""
+    """Frågesträngen som objektet `request.querystring`, med avkodade namn och värden."""
     varden: dict[str, list[str]] = {}
     for del_ in filter(None, fragestrang.split("&")):
         namn, _, varde = del_.partition("=")
-        varden.setdefault(namn, []).append(varde)
+        varden.setdefault(unquote(namn), []).append(unquote(varde))
     return {namn: _parameter(lista) for namn, lista in varden.items()}
 
 
 def _kor(
-    katalog: Path, uri: str, *, vard: str = SAJTENS_NAMN, fragestrang: str = ""
+    katalog: Path, uri: str, *, vard: str = SAJTENS_NAMN, fragestrang: str | None = None
 ) -> dict[str, Any]:
     """Kör funktionen för adressen och returnerar svaret och anropen till storen."""
     begaran = {
         "method": "GET",
         "uri": uri,
-        "querystring": _som_objekt(fragestrang),
+        "querystring": _som_objekt(fragestrang or ""),
         "headers": {"host": {"value": vard}},
     }
+    handelsen: dict[str, Any] = {"request": begaran}
+    if fragestrang is not None:
+        handelsen["ra"] = fragestrang
     miljo = {**os.environ, "NYCKLAR_I_STOREN": json.dumps(NYCKLAR_I_STOREN)}
     utdata = subprocess.run(
-        ["node", "kor.mjs", json.dumps(begaran)],
+        ["node", "kor.mjs", json.dumps(handelsen)],
         cwd=katalog,
         env=miljo,
         capture_output=True,
@@ -266,14 +280,26 @@ def test_us6_s2_lanken_i_ett_aldre_mejl_behaller_fragestrangen(
 
 @pytest.mark.scenario("001", "us6_s2")
 @pytest.mark.parametrize("vard", GAMLA_NAMNEN)
-def test_us6_s2_en_parameter_utan_varde_ar_kvar(produktionen: Path, vard: str) -> None:
-    """`?kampanj` och `?kampanj=` betyder samma sak och ser likadana ut för funktionen."""
-    svar = _kor(produktionen, "/brollop/", vard=vard, fragestrang="kampanj=&timmar=4")["svar"]
+@pytest.mark.parametrize(
+    "fragestrang",
+    ["kampanj&timmar=4", "kampanj=&timmar=4", "kampanj=rock%26pop&timmar=4"],
+    ids=["utan_likhetstecken", "utan_varde", "kodat_och_tecken"],
+)
+def test_us6_s2_fragestrangen_ar_oforandrad(
+    produktionen: Path, vard: str, fragestrang: str
+) -> None:
+    svar = _kor(produktionen, "/brollop/", vard=vard, fragestrang=fragestrang)["svar"]
 
-    assert _omdirigeringens_mal(svar) in {
-        "https://djpiggvar.se/brollop/?kampanj=&timmar=4",
-        "https://djpiggvar.se/brollop/?kampanj&timmar=4",
-    }
+    assert _omdirigeringens_mal(svar) == f"https://djpiggvar.se/brollop/?{fragestrang}"
+
+
+@pytest.mark.scenario("001", "us6_s2")
+@pytest.mark.parametrize("vard", GAMLA_NAMNEN)
+def test_us6_s2_bara_ett_fragetecken_leder_till_samma_sida(produktionen: Path, vard: str) -> None:
+    """Frågesträngen är tom, så frågetecknet får vara kvar eller falla bort."""
+    svar = _kor(produktionen, "/brollop/", vard=vard, fragestrang="")["svar"]
+
+    assert _omdirigeringens_mal(svar).removesuffix("?") == "https://djpiggvar.se/brollop/"
 
 
 @pytest.mark.scenario("001", "us6_s2")
@@ -297,6 +323,31 @@ def test_us6_s2_en_forsvunnen_dj_sida_leds_forst_till_sajtens_namn_och_sedan_til
 
     assert _omdirigeringens_mal(forsta) == "https://djpiggvar.se/dj/borta/"
     assert _omdirigeringens_mal(andra) == OM_OSS
+
+
+@pytest.mark.scenario("001", "us6_s3")
+@pytest.mark.parametrize("vard", GAMLA_NAMNEN)
+@pytest.mark.parametrize("uri", SIDORNAS_FILER)
+def test_us6_s3_sidornas_filer_svarar_pa_det_gamla_namnet(
+    produktionen: Path, vard: str, uri: str
+) -> None:
+    """HTML-svaren från `/api/*` hämtar filerna från samma namn. Innehållspolicyn
+    `default-src 'self'` blockerar dem efter en omdirigering (ägarens beslut 2026-12-30)."""
+    svar = _kor(produktionen, uri, vard=vard)["svar"]
+
+    assert "statusCode" not in svar, svar
+    assert svar["uri"] == uri
+
+
+@pytest.mark.scenario("001", "us6_s2")
+@pytest.mark.parametrize("vard", GAMLA_NAMNEN)
+@pytest.mark.parametrize("uri", ["/bilder-fran-festen/", "/js-kurs", "/dj/bilder/"])
+def test_us6_s2_en_sida_som_liknar_en_katalog_med_filer_omdirigeras(
+    produktionen: Path, vard: str, uri: str
+) -> None:
+    svar = _kor(produktionen, uri, vard=vard)["svar"]
+
+    assert _omdirigeringens_mal(svar) == f"https://djpiggvar.se{uri}"
 
 
 @pytest.mark.parametrize("vard", [SAJTENS_NAMN, CLOUDFRONTS_ADRESS])
