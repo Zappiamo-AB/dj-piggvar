@@ -545,6 +545,11 @@ Kontaktsidan visar den.
 - [x] Robot-token `github-ci` med rollen Editor, bara för testprojektet, som hemligheten
       `SANITY_TEST_TOKEN` i GitHub-miljön `sanity-test`. Projekt-id:t är variabeln
       `SANITY_PROJEKT_ID` i samma miljö (2026-12-26). Tokenen finns också i 1Password.
+      Den går ut 2027-12-26. Förnya den före dess, annars fallerar testerna mot Sanity.
+- [x] Alla tokens är genomgångna (2026-12-30, #250): `github-ci` och `github-sakerhetskopia` är de
+      enda i Sanity, och båda har en beskrivning där. De och webhookarnas två GitHub-tokens går ut
+      i slutet av december 2027. Ägarens kalender påminner om förnyelsen 2027-12-06. Förnya så här:
+      skapa en ny, byt den där den används, prova och ta sedan bort den gamla.
 - [x] `sanity documents validate --file` kräver inloggning. Reglerna prövas med `cms/validera.ts`
       i stället (R31, *Utfall 2026-12-27*).
 - Produktionsprojektet `djpiggvar` har id `f43iy1ga` (T104, 2026-12-29). Datasetet `production` är
@@ -901,3 +906,4 @@ Efter merge, i den här ordningen:
 | 2026-12-30 | Domänen djpiggvar.se verifierad i Google Workspace | Jonas | T423. Typen är *User alias domain*. SES hade då MAIL FROM `SUCCESS` och DKIM `PENDING` |
 | 2026-12-30 | Mejl till `boka@djpiggvar.se` | Jonas | T423. Testmejl utifrån kom fram |
 | 2026-12-30 | Certifikatet för de tre namnen utfärdat | Claude | T433. `ISSUED` kl. 13.41, sex minuter efter mergen av #246 |
+| 2026-12-30 | Tokens i båda Sanity-projekten genomgångna | Jonas | #250. Behörighet, giltighetstid, beskrivning och sidan Security. Inget byttes. Förnyas i december 2027, se §10 |
