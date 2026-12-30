@@ -1,6 +1,6 @@
 # R62. Domänen djpiggvar.se (beslut 2026-12-30)
 
-Del av [research för 001-webbplats-pris-bokning](../research.md). Gäller US6, T420–T431 och issue
+Del av [research för 001-webbplats-pris-bokning](../research.md). Gäller US6, T420–T433 och issue
 #211. Ändrar R4 och R6, som gäller för `zappiamo.se` tills varje steg nedan är driftsatt.
 
 **Bakgrund**: Ägaren köpte djpiggvar.se 2026-12-26. Sajten och mejlen använder underdomäner till
@@ -35,6 +35,9 @@ zappiamo.se, vars DNS sköts för hand hos GoDaddy.
    går till en annan domän måste zappiamo.com godkänna det med en TXT-post hos GoDaddy.
 7. **Certifikatet.** En distribution har ett certifikat, så ett nytt med alla tre namnen skapas
    i us-east-1 med `scripts/skapa_certifikat.sh`. Det gamla är kvar tills det nya används.
+   CloudFront nekar ett certifikat som inte är utfärdat, och ACM kan behöva flera timmar efter att
+   valideringsposterna finns. Posterna driftsätts därför före namnen, i en egen PR (ägaren
+   2026-12-30). En begäran som inte har validerats inom 72 timmar går ut.
 8. **`/api/*` omdirigeras inte.** En webbläsare får göra om ett POST till ett GET vid 301, och då
    försvinner förfrågan från en sida som var öppen vid bytet. Sidorna anropar API:t med relativa
    adresser, så det fungerar på alla tre namnen.
@@ -42,6 +45,9 @@ zappiamo.se, vars DNS sköts för hand hos GoDaddy.
    använder CloudFronts egen adress.
 10. **301 får en kort cachetid**, en timme, så att bytet går att backa. Den förlängs inte förrän
     adressen har fungerat ett tag.
+11. **Skyddet mot DDoS (issue #241) kommer senare.** #211 behåller dagens uppsättning av
+    CloudFront, med alla namnen på samma distribution. Skyddet tas i #241 före uppgraderingen
+    till betalplanen, senast i maj 2027 (ägaren 2026-12-30).
 
 ## Ordningen
 
@@ -50,16 +56,14 @@ Varje steg är en PR som driftsätts och prövas innan nästa mergas.
 | Steg | PR | Efteråt |
 |------|----|---------|
 | A | Zonen, posterna för mejl och SES-identiteten. Sedan stängs DNSSEC av och namnservrarna byts | Mejl till `boka@djpiggvar.se` kommer fram. Sajten och mejlen är oförändrade |
-| B | Certifikatet, namnen på distributionen och ALIAS-posterna | Sajten svarar på alla namnen, med den gamla adressen som kanonisk |
+| B1 | Certifikatet och dess valideringsposter i zonen. Får mergas före T423 | Certifikatet är utfärdat. Sajten och mejlen är oförändrade |
+| B2 | Namnen och certifikatet på distributionen, och ALIAS-posterna i sajtstacken | Sajten svarar på alla namnen, med den gamla adressen som kanonisk |
 | C | Basadressen, 301, IndexNow. Sedan Search Console, Bing och CORS i Sanity | `djpiggvar.se` är sajtens adress |
 | D | Avsändaren och mottagaren i `config/foretag.toml` och rätten i SES | Mejlen skickas från `boka@djpiggvar.se` |
 
-B och C är två steg, så att 301 aldrig pekar på ett namn som ännu inte svarar. D kommer efter A,
-eftersom svaren på mejlen annars studsar. Mellan bytet av namnservrar och steg B visar
+B2 och C är två steg, så att 301 aldrig pekar på ett namn som ännu inte svarar. D kommer efter A,
+eftersom svaren på mejlen annars studsar. Mellan bytet av namnservrar och steg B2 visar
 djpiggvar.se ingen sida. Där ligger bara Loopias parkeringssida i dag.
-
-Skyddet mot DDoS (issue #241) utreds före steg B. Valet kan påverka om alla namnen kan ligga på
-samma distribution och var omdirigeringen byggs.
 
 ## CORS i Sanity (steg C)
 

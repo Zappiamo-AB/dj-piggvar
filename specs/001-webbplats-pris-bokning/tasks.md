@@ -437,7 +437,7 @@ till inkorgen som issue #183 (ägarens beslut 2026-12-23).
 ## Phase 9: User Story 6 - Nå DJ Piggvar på djpiggvar.se (Priority: P4)
 
 **Goal**: Sajten och mejlen använder djpiggvar.se, och de gamla adresserna leder dit (issue #211,
-research R62). Fyra PR:er, A–D, som driftsätts och prövas i ordning
+research R62). PR:erna A, B1, B2, C och D driftsätts och prövas i ordning
 
 **Independent Test**: Öppna en sida på `https://djpiggvar.se` och samma sida på de två andra
 adresserna. Skicka en förfrågan, kontrollera avsändaren och svara på bekräftelsen.
@@ -449,12 +449,20 @@ adresserna. Skicka en förfrågan, kontrollera avsändaren och svara på bekräf
 - [X] T422 [US6] Skapa `infra/stackar/doman_stack.py` och lägg stacken i `infra/app.py` och i `.github/workflows/deploy.yml`, före produktionens sajtstack, så att T420 går igenom. TXT-posten för Google Workspace läses ur `infra/cdk.json`
 - [ ] T423 [US6] Skriv stegen i `docs/drift.md` och utför dem med ägaren: aliaset `boka` på gruppen djpiggvar och domänaliaset djpiggvar.se i Google Workspace, TXT-posten hos GoDaddy som godkänner DMARC-rapporterna, DNSSEC av hos Loopia, kontroll av att DS-posten är borta och har löpt ut ur cacharna, och byte av namnservrar. Kontrollera att SES-identiteten är verifierad och att ett mejl till `boka@djpiggvar.se` kommer fram. Lägg in Googles DKIM-nyckel i zonen när Workspace har skapat den
 
-### PR B: sajten svarar på alla namnen
+### PR B1: certifikatet
 
-Förutsätter T423 och ägarens beslut i issue #241.
+Ändrar inget för mejlen, så den får mergas före T423. Certifikatet måste vara utfärdat före PR B2
+(research R62 punkt 7).
 
-- [ ] T424 [US6] Skriv testerna: distributionen har de tre namnen och det nya certifikatet, zonen har ALIAS-poster (A och AAAA) för djpiggvar.se och www, och certifikatets valideringsposter finns (`tests/infra/`). US6-1 prövas mot den driftsatta sajten i `tests/smoke/`
-- [ ] T425 [US6] Låt `scripts/skapa_certifikat.sh` begära ett certifikat med flera namn, begär det för djpiggvar.se, www.djpiggvar.se och djpiggvar.zappiamo.se efter ägarens ja, och lägg in ARN:en, namnen och posterna i `infra/`. Valideringsposten hos GoDaddy är kvar. Anteckna i `docs/drift.md`
+- [ ] T432 [US6] Skriv testerna för certifikatets valideringsposter i zonen (`tests/infra/test_doman_stack.py`): en CNAME-post för djpiggvar.se och en för www.djpiggvar.se, med namnen och värdena i `certifikatvalidering` i `infra/cdk.json`
+- [ ] T433 [US6] Låt `scripts/skapa_certifikat.sh` begära ett certifikat med flera namn, begär det för djpiggvar.se, www.djpiggvar.se och djpiggvar.zappiamo.se, och lägg valideringsposterna i `infra/stackar/doman_stack.py`, så att T432 går igenom. Valideringsposten hos GoDaddy är kvar. Anteckna i `docs/drift.md`
+
+### PR B2: sajten svarar på alla namnen
+
+Förutsätter T423, att mejl till `boka@djpiggvar.se` kommer fram och att certifikatet är utfärdat.
+
+- [ ] T424 [US6] Skriv testerna: distributionen har de tre namnen och det nya certifikatet, och zonen har ALIAS-poster (A och AAAA) för djpiggvar.se och www (`tests/infra/`). US6-1 prövas mot den driftsatta sajten i `tests/smoke/`
+- [ ] T425 [US6] Lägg in certifikatets ARN och namnen i `infra/`, och ALIAS-posterna i `infra/stackar/site_stack.py`, så att T424 går igenom. Anteckna i `docs/drift.md`
 
 ### PR C: bytet
 
@@ -483,7 +491,7 @@ Förutsätter T423 och ägarens beslut i issue #241.
 - **US3 (Phase 5)**: Efter Foundational. Använder prislogiken (T046) för prisavsnitt, områdessidor och `llms.txt`. Bygger från ögonblicksbilden och beror inte på Sanity
 - **US4 (Phase 6)**: Efter US3, eftersom Sanity-källan ersätter ögonblicksbilden för samma sidor
 - **US5 (Phase 7)**: Efter US4, eftersom mixar och omdömen redigeras i Sanity och visas på DJ-sidorna
-- **US6 (Phase 9)**: Efter US3, och oberoende av US4 och US5. PR A–D görs i ordning, och PR B väntar på beslutet i issue #241
+- **US6 (Phase 9)**: Efter US3, och oberoende av US4 och US5. PR A, B1, B2, C och D görs i ordning. Bara B1 får mergas före T423
 - **Polish (Phase 8)**: Efter de user stories som ska lanseras
 
 ### User Story Dependencies

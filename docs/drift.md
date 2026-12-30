@@ -68,6 +68,17 @@ Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas 
 - [x] Lägg in CNAME `djpiggvar` → `delkodtg3ccwo.cloudfront.net` (2026-12-12) (stackens utdata
       `DistributionDoman`) hos GoDaddy och kontrollera att https://djpiggvar.zappiamo.se svarar.
 
+- [ ] Certifikatet för djpiggvar.se, www.djpiggvar.se och djpiggvar.zappiamo.se (T433, research
+      R62 punkt 7): `AWS_PROFILE=zappiamo scripts/skapa_certifikat.sh`. ARN:
+      `arn:aws:acm:us-east-1:830393773877:certificate/ace43e21-3c9b-4f42-a6cf-3e159c7709c5`
+      (begärt 2026-12-30). De två namnen under djpiggvar.se valideras av posterna i zonen
+      (`certifikatvalidering` i `infra/cdk.json`), och djpiggvar.zappiamo.se av posten som redan
+      finns hos GoDaddy. Ta inte bort någon av dem, då förnyas certifikatet inte.
+      Kör skriptet igen för att se läget. Certifikatet måste vara `ISSUED` innan det skrivs in
+      under `certifikat_arn` (T425). Har det inte validerats inom 72 timmar går begäran ut. Då
+      begär skriptet ett nytt med en annan ARN. Kontrollera då att posterna är desamma.
+      Det gamla certifikatet tas inte bort.
+
 - [x] Hemligheten för headern från CloudFront till API:t (2026-12-12) (T177, research R7), **innan** stackarna
       med T177 driftsätts. Annars går driftsättningen från `main` inte igenom:
       `AWS_PROFILE=zappiamo scripts/skapa_ursprungshemlighet.sh`. Värdet ligger i SSM
@@ -78,7 +89,7 @@ Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas 
 - [x] Certifikatet för testmiljön (T149, research R29), ett eget certifikat för
       `test.djpiggvar.zappiamo.se`. ACM kan inte lägga till namn i ett befintligt certifikat, och ett
       nytt gemensamt certifikat hade krävt att produktionens distribution bytte certifikat:
-      `DOMAN=test.djpiggvar.zappiamo.se AWS_PROFILE=zappiamo scripts/skapa_certifikat.sh`.
+      `DOMANER=test.djpiggvar.zappiamo.se AWS_PROFILE=zappiamo scripts/skapa_certifikat.sh`.
       ARN: `arn:aws:acm:us-east-1:830393773877:certificate/9abda8bd-58b0-4b7e-8a62-4a6ef80325ab`
       (begärt 2026-12-13).
 - [x] Lägg in valideringsposten hos GoDaddy för zappiamo.se (typ CNAME), 2026-12-13:
@@ -865,3 +876,4 @@ Efter merge, i den här ordningen:
 | 2026-12-30 | Gruppaliaset `boka` på djpiggvar | Jonas | T423. `boka@zappiamo.com` tar emot mejl. `boka@zappiamo.se` studsade samma dag, väntas följa med senare som `faktura` |
 | 2026-12-30 | DNSSEC avstängt hos Loopia | Jonas | T423. DS-posten fanns kvar i `.se` kl. 11.33 |
 | 2026-12-30 | Domänen djpiggvar.se tillagd i Google Workspace | Jonas | T423. Inte verifierad än, det görs efter bytet av namnservrar. TXT-värdet driftsätts med #245 |
+| 2026-12-30 | Certifikatet för de tre namnen begärt i us-east-1 | Claude | T433. `djpiggvar.zappiamo.se` validerades direkt av posten hos GoDaddy. De två andra väntar på posterna i zonen |
