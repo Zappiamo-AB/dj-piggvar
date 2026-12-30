@@ -30,6 +30,8 @@ class Zoninstallningar:
     doman: str
     # Hela TXT-värdet från Google Workspace. None: ägaren har inte fått det än (T423).
     google_verifiering: str | None
+    # Den publika nyckeln från Google Workspace, hela TXT-värdet.
+    google_dkim: str
     dmarc_rapporter: str
     # Posternas fullständiga namn och värden från ACM, utan punkt sist (T433).
     certifikatvalidering: Mapping[str, str]
@@ -49,6 +51,7 @@ class DomanStack(Stack):
         self.zon = route53.PublicHostedZone(self, "Zon", zone_name=installningar.doman)
         self.zon.apply_removal_policy(RemovalPolicy.RETAIN)
         self._ta_emot_mejl_i_google_workspace(installningar.google_verifiering)
+        self._publicera_googles_dkim_nyckel(installningar.google_dkim)
         self._begar_dmarc_rapporter(installningar.dmarc_rapporter)
         self._skicka_mejl_med_ses(installningar.doman)
         self._validera_certifikatet(installningar.certifikatvalidering)
@@ -72,6 +75,19 @@ class DomanStack(Stack):
         if google_verifiering:
             varden.append(google_verifiering)
         route53.TxtRecord(self, "SpfOchVerifiering", zone=self.zon, values=varden)
+
+    def _publicera_googles_dkim_nyckel(self, nyckel: str) -> None:
+        """Google signerar mejlen som skickas från Gmail. SES har egna nycklar.
+
+        Nyckeln är längre än 255 tecken, och CDK delar den i flera strängar i samma post.
+        """
+        route53.TxtRecord(
+            self,
+            "GooglesDkim",
+            zone=self.zon,
+            record_name="google._domainkey",
+            values=[nyckel],
+        )
 
     def _begar_dmarc_rapporter(self, mottagare: str) -> None:
         """Rapporterna går till en annan domän, som godkänner det med en egen post (T423)."""

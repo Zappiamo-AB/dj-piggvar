@@ -760,14 +760,14 @@ Efter merge, i den här ordningen:
 
 2. [x] Lägg till aliaset `boka` på Google-gruppen djpiggvar i Google Admin (2026-12-30). Gruppen tar redan emot
        mejl utifrån, och den som svarar väljer mottagare (§7).
-3. [ ] Lägg till `djpiggvar.se` som domänalias i Google Workspace (admin.google.com → Account →
+3. [x] Lägg till `djpiggvar.se` som domänalias i Google Workspace (admin.google.com → Account →
        Domains) med typen *User alias domain*. En *Secondary domain* ger inte grupperna någon
        adress på domänen automatiskt. Skriv hela TXT-värdet från Google under `google_verifiering` i `infra/cdk.json`
-       och driftsätt. Domänen lades till 2026-12-30, och värdet driftsätts med #245.
-4. [ ] Fråga Route 53 vad zonen svarar innan något byts. Kontrollera MX och TXT för
+       och driftsätt. Klart 2026-12-30 med #245.
+4. [x] Fråga Route 53 vad zonen svarar innan något byts. Kontrollera MX och TXT för
        `djpiggvar.se` och `bounce.djpiggvar.se`, TXT för `_dmarc.djpiggvar.se` och de tre
-       CNAME-posterna för DKIM. Alla svarade rätt 2026-12-30. Kvar är TXT för `djpiggvar.se` när
-       Googles värde är driftsatt: svaret ska ha både SPF och `google-site-verification`.
+       CNAME-posterna för DKIM. TXT för `djpiggvar.se` ska ha
+       både SPF och `google-site-verification`. Alla svarade rätt 2026-12-30.
 
    ```sh
    zon=$(aws route53 list-hosted-zones-by-name --dns-name djpiggvar.se --profile zappiamo \
@@ -777,8 +777,8 @@ Efter merge, i den här ordningen:
    ```
 
 5. [x] Stäng av DNSSEC för djpiggvar.se hos Loopia (2026-12-30).
-6. [ ] Vänta tills båda svaren saknar `Answer`, och sedan minst postens TTL till (3600 sekunder
-       2026-12-30):
+6. [x] Vänta tills båda svaren saknar `Answer`, och sedan minst postens TTL till (3600 sekunder
+       2026-12-30). Posten var borta kl. 11.48, och ägaren valde att byta efter 45 minuter:
 
    ```sh
    curl -s "https://dns.google/resolve?name=djpiggvar.se&type=DS"
@@ -786,9 +786,10 @@ Efter merge, i den här ordningen:
      "https://cloudflare-dns.com/dns-query?name=djpiggvar.se&type=DS"
    ```
 
-7. [ ] Byt namnservrarna hos Loopia till de fyra från steg 1. Kontrollera med samma kommandon och
-       `type=NS`. Det kan ta upp till två dygn innan alla ser bytet.
-8. [ ] Verifiera domänen i Google Workspace, och kontrollera att SES-identiteten har DKIM och
+7. [x] Byt namnservrarna hos Loopia till de fyra från steg 1. Kontrollera med samma kommandon och
+       `type=NS`. Det kan ta upp till två dygn innan alla ser bytet. Bytet stod i `.se`-registret
+       2026-12-30 kl. 12.32 (`whois -h whois.iis.se djpiggvar.se`) och syntes hos Google kl. 13.09.
+8. [ ] Verifiera domänen i Google Workspace (klart 2026-12-30), och kontrollera att SES-identiteten har DKIM och
        MAIL FROM `SUCCESS` (kommandot i §6, med `djpiggvar.se`). SES letar efter posterna i
        72 timmar från merge. Har det gått längre är `FAILED` väntat, och då startas kontrollen om
        med samma värden som i stacken. Kommandona är inte prövade än. Kontrollera efteråt att
@@ -805,9 +806,10 @@ Efter merge, i den här ordningen:
    ```
 
 9. [ ] Skapa Googles DKIM-nyckel för djpiggvar.se i Workspace (Apps → Gmail → Authenticate email)
-       och lägg den i zonen i en PR.
-10. [ ] Godkänn DMARC-rapporterna hos GoDaddy för zappiamo.com: TXT `djpiggvar.se._report._dmarc`
-        med värdet `v=DMARC1`.
+       och lägg den i zonen i en PR, under `google_dkim` i `infra/cdk.json`. Tryck på *Confirm* hos
+       Google när posten är driftsatt.
+10. [x] Godkänn DMARC-rapporterna hos GoDaddy för zappiamo.com: TXT `djpiggvar.se._report._dmarc`
+        med värdet `v=DMARC1`. Klart 2026-12-30.
 11. [ ] Skicka ett mejl utifrån till `boka@djpiggvar.se` och kontrollera att det kommer fram. En
         studs med `NoSuchUser` kommer från Google, och kan betyda att aliaset inte har slagit
         igenom än. Avsändaren byts inte (T430) förrän mejlet har kommit fram.
@@ -879,3 +881,6 @@ Efter merge, i den här ordningen:
 | 2026-12-30 | DNSSEC avstängt hos Loopia | Jonas | T423. DS-posten fanns kvar i `.se` kl. 11.33 |
 | 2026-12-30 | Domänen djpiggvar.se tillagd i Google Workspace | Jonas | T423. Inte verifierad än, det görs efter bytet av namnservrar. TXT-värdet driftsätts med #245 |
 | 2026-12-30 | Certifikatet för de tre namnen begärt i us-east-1 | Claude | T433. `djpiggvar.zappiamo.se` validerades direkt av posten hos GoDaddy. De två andra väntar på posterna i zonen |
+| 2026-12-30 | Namnservrarna för djpiggvar.se bytta till Route 53 | Jonas | T423. I `.se`-registret kl. 12.32, hos Google kl. 13.09. DNSSEC är av |
+| 2026-12-30 | DMARC-rapporterna för djpiggvar.se godkända | Jonas | T423. TXT hos GoDaddy för zappiamo.com, syns hos Google och Cloudflare |
+| 2026-12-30 | Domänen djpiggvar.se verifierad i Google Workspace | Jonas | T423. Typen är *User alias domain*. SES hade då MAIL FROM `SUCCESS` och DKIM `PENDING` |
