@@ -19,11 +19,6 @@ DMARC = '"v=DMARC1; p=none; rua=mailto:dmarc@zappiamo.com"'
 VERIFIERING = "google-site-verification=exempel"
 
 
-@pytest.fixture
-def mall(mallar: dict[str, Template]) -> Template:
-    return mallar["doman"]
-
-
 def _enda_resursen(mall: Template, typ: str) -> tuple[str, dict[str, Any]]:
     """Det logiska id:t och resursen, när mallen ska ha precis en av typen."""
     ((logiskt_id, resurs),) = mall.find_resources(typ).items()
@@ -53,30 +48,30 @@ def _vardena(mall: Template, namn: str, typ: str) -> list[Any]:
 # --- Zonen ------------------------------------------------------------------------------
 
 
-def test_stacken_har_zonen_for_djpiggvar_se(mall: Template) -> None:
-    _, zonen = _enda_resursen(mall, "AWS::Route53::HostedZone")
+def test_stacken_har_zonen_for_djpiggvar_se(mall_doman: Template) -> None:
+    _, zonen = _enda_resursen(mall_doman, "AWS::Route53::HostedZone")
 
     assert _utan_slutpunkt(zonen["Properties"]["Name"]) == DOMAN
 
 
-def test_zonen_behalls_nar_stacken_tas_bort(mall: Template) -> None:
-    _, zonen = _enda_resursen(mall, "AWS::Route53::HostedZone")
+def test_zonen_behalls_nar_stacken_tas_bort(mall_doman: Template) -> None:
+    _, zonen = _enda_resursen(mall_doman, "AWS::Route53::HostedZone")
 
     assert zonen["DeletionPolicy"] == "Retain"
 
 
-def test_alla_poster_ligger_i_zonen(mall: Template) -> None:
-    zonens_id, _ = _enda_resursen(mall, "AWS::Route53::HostedZone")
-    posterna = _posterna(mall)
+def test_alla_poster_ligger_i_zonen(mall_doman: Template) -> None:
+    zonens_id, _ = _enda_resursen(mall_doman, "AWS::Route53::HostedZone")
+    posterna = _posterna(mall_doman)
 
     assert posterna
     assert [post for post in posterna if post["HostedZoneId"] != {"Ref": zonens_id}] == []
 
 
-def test_namnservrarna_visas_efter_driftsattningen(mall: Template) -> None:
+def test_namnservrarna_visas_efter_driftsattningen(mall_doman: Template) -> None:
     """Ägaren lägger in dem hos Loopia (T423)."""
-    zonens_id, _ = _enda_resursen(mall, "AWS::Route53::HostedZone")
-    (utdata,) = mall.find_outputs("Namnservrar").values()
+    zonens_id, _ = _enda_resursen(mall_doman, "AWS::Route53::HostedZone")
+    (utdata,) = mall_doman.find_outputs("Namnservrar").values()
     _, namnservrarna = utdata["Value"]["Fn::Join"]
 
     assert namnservrarna == {"Fn::GetAtt": [zonens_id, "NameServers"]}
@@ -85,16 +80,16 @@ def test_namnservrarna_visas_efter_driftsattningen(mall: Template) -> None:
 # --- Google Workspace -------------------------------------------------------------------
 
 
-def test_mejlen_till_domanen_gar_till_google_workspace(mall: Template) -> None:
-    assert _vardena(mall, DOMAN, "MX") == ["1 smtp.google.com"]
+def test_mejlen_till_domanen_gar_till_google_workspace(mall_doman: Template) -> None:
+    assert _vardena(mall_doman, DOMAN, "MX") == ["1 smtp.google.com"]
 
 
-def test_spf_slapper_igenom_google_workspace(mall: Template) -> None:
-    assert SPF_GOOGLE in _vardena(mall, DOMAN, "TXT")
+def test_spf_slapper_igenom_google_workspace(mall_doman: Template) -> None:
+    assert SPF_GOOGLE in _vardena(mall_doman, DOMAN, "TXT")
 
 
-def test_dmarc_skickar_rapporterna_till_zappiamo_com(mall: Template) -> None:
-    assert _vardena(mall, f"_dmarc.{DOMAN}", "TXT") == [DMARC]
+def test_dmarc_skickar_rapporterna_till_zappiamo_com(mall_doman: Template) -> None:
+    assert _vardena(mall_doman, f"_dmarc.{DOMAN}", "TXT") == [DMARC]
 
 
 @pytest.mark.parametrize(
@@ -115,9 +110,9 @@ def test_googles_verifiering_ligger_i_samma_postmangd_som_spf(
 
 
 def test_ses_identiteten_for_djpiggvar_se_har_easy_dkim_och_egen_mail_from(
-    mall: Template,
+    mall_doman: Template,
 ) -> None:
-    _, identiteten = _enda_resursen(mall, "AWS::SES::EmailIdentity")
+    _, identiteten = _enda_resursen(mall_doman, "AWS::SES::EmailIdentity")
     egenskaper = identiteten["Properties"]
 
     assert egenskaper["EmailIdentity"] == DOMAN
@@ -127,10 +122,10 @@ def test_ses_identiteten_for_djpiggvar_se_har_easy_dkim_och_egen_mail_from(
 
 
 @pytest.mark.parametrize("nummer", [1, 2, 3])
-def test_dkim_posterna_pekar_pa_identitetens_nycklar(mall: Template, nummer: int) -> None:
-    identitetens_id, _ = _enda_resursen(mall, "AWS::SES::EmailIdentity")
+def test_dkim_posterna_pekar_pa_identitetens_nycklar(mall_doman: Template, nummer: int) -> None:
+    identitetens_id, _ = _enda_resursen(mall_doman, "AWS::SES::EmailIdentity")
     namn = {"Fn::GetAtt": [identitetens_id, f"DkimDNSTokenName{nummer}"]}
-    (posten,) = [post for post in _posterna(mall) if post["Name"] == namn]
+    (posten,) = [post for post in _posterna(mall_doman) if post["Name"] == namn]
 
     assert posten["Type"] == "CNAME"
     assert posten["ResourceRecords"] == [
@@ -138,11 +133,11 @@ def test_dkim_posterna_pekar_pa_identitetens_nycklar(mall: Template, nummer: int
     ]
 
 
-def test_mail_from_har_mx_till_ses(mall: Template) -> None:
-    vardena = _vardena(mall, MAIL_FROM, "MX")
+def test_mail_from_har_mx_till_ses(mall_doman: Template) -> None:
+    vardena = _vardena(mall_doman, MAIL_FROM, "MX")
 
     assert vardena == ["10 feedback-smtp.eu-north-1.amazonses.com"]
 
 
-def test_mail_from_har_spf_for_ses(mall: Template) -> None:
-    assert _vardena(mall, MAIL_FROM, "TXT") == [SPF_SES]
+def test_mail_from_har_spf_for_ses(mall_doman: Template) -> None:
+    assert _vardena(mall_doman, MAIL_FROM, "TXT") == [SPF_SES]

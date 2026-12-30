@@ -7,7 +7,6 @@ som driftsätts (T077, T189). Apparna får boundaryn på alla roller med `satt_g
 infra/app.py (research R53 punkt 2, T310).
 """
 
-import importlib
 import json
 import sys
 import zipfile
@@ -22,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "infra"))
 import aws_cdk as cdk
 from aws_cdk.assertions import Template
 
+from stackar.doman_stack import DomanStack, Zoninstallningar
 from stackar.drift_stack import DriftStack, SesIdentitet
 from stackar.grans import satt_grans
 from stackar.steg import skapa_steg
@@ -81,18 +81,13 @@ def _bygg(paket: Path, certifikat_arn: str | None) -> dict[str, Template]:
 
 
 def bygg_doman(google_verifiering: str | None) -> Template:
-    """Stacken med zonen, i en egen app eftersom den inte behöver de andra stackarna (T420).
-
-    Importen ligger här, så att bara testerna av zonen fallerar om stacken inte går att läsa in.
-    """
-    doman_stack = importlib.import_module("stackar.doman_stack")
-
+    """Stacken med zonen, i en egen app eftersom den inte behöver de andra stackarna (T420)."""
     app = cdk.App()
     kontext = cdk_kontext()
-    stack = doman_stack.DomanStack(
+    stack = DomanStack(
         app,
         "DjPiggvarDoman",
-        installningar=doman_stack.Zoninstallningar(
+        installningar=Zoninstallningar(
             doman=kontext["ny_doman"],
             google_verifiering=google_verifiering,
             dmarc_rapporter=kontext["dmarc_rapporter"],
@@ -101,16 +96,6 @@ def bygg_doman(google_verifiering: str | None) -> Template:
     )
     satt_grans(app)
     return Template.from_stack(stack)
-
-
-class Mallar(dict[str, Template]):
-    """Stackarnas mallar. Mallen `doman` byggs första gången ett test läser den."""
-
-    def __missing__(self, nyckel: str) -> Template:
-        if nyckel != "doman":
-            raise KeyError(nyckel)
-        self[nyckel] = bygg_doman(cdk_kontext()["google_verifiering"] or None)
-        return self[nyckel]
 
 
 @pytest.fixture(scope="session")
@@ -128,8 +113,14 @@ def ses_doman() -> str:
 
 
 @pytest.fixture(scope="session")
-def mallar(lambdapaket: Path) -> dict[str, Template]:
-    return Mallar(_bygg(lambdapaket, CERTIFIKAT))
+def mall_doman() -> Template:
+    """Stacken med zonen, med värdena i infra/cdk.json."""
+    return bygg_doman(cdk_kontext()["google_verifiering"] or None)
+
+
+@pytest.fixture(scope="session")
+def mallar(lambdapaket: Path, mall_doman: Template) -> dict[str, Template]:
+    return {**_bygg(lambdapaket, CERTIFIKAT), "doman": mall_doman}
 
 
 @pytest.fixture(scope="session")

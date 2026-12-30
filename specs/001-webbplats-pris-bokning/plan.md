@@ -245,8 +245,8 @@ slutar med något som fungerar och är driftsatt eller driftsättningsbart (cons
 | 7b. Lokal synlighet | Områdessidor, omdömen och frågor per område, fakta och kundlogotyper, IndexNow, Search Console, Bing Webmaster Tools, `docs/ai-fragor.md` | US3-6 och US3-8 går igenom. Första mätningen av SC-008 och SC-011 är loggad |
 | 8. DJ-sidor och bilder | Dokumenttypen `dj`, bilder via Sanity till S3, `/dj/<slug>/`, Om oss, omdirigeringar | US4-3, US4-4 och US4-7 går igenom |
 | 9. Musik och omdömen | Mixkort och `mixspelare.ts`, CSP, dokumenttypen `omdome`, nätverkstest för tredje part | US5-1–US5-4 och SC-010 går igenom |
-| 11. Domänen djpiggvar.se | Zonen i Route 53, mejlmottagning, certifikat, 301, ny avsändare, i fyra PR:er (R62) | US6-1–US6-6 går igenom |
 | 10. Drift och lansering | Budget, larm, röktest, `docs/drift.md`, instruktion för redigerare (SC-009), manuell kontroll av strukturerad data | SC-004, SC-007 och SC-009 är verifierade. Sajten är lanserad |
+| 11. Domänen djpiggvar.se | Zonen i Route 53, mejlmottagning, certifikat, 301, ny avsändare, i fyra PR:er (R62) | US6-1–US6-6 går igenom |
 
 US1 (P1) är användbar efter skiva 2. Skivorna 5–9 kan börja efter skiva 2 om CMS:et prioriteras
 före bokningsflödet. Skiva 7 kräver då skiva 5.

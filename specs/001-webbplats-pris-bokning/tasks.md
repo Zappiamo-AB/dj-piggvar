@@ -459,13 +459,13 @@ Förutsätter T423 och ägarens beslut i issue #241.
 ### PR C: bytet
 
 - [ ] T426 [US6] Skriv testerna för US6-2, US6-3 och US6-4, och ändra testet för US2-14 till den nya adressen i DJ-mejlet: omdirigeringen i `tests/infra/test_omskrivningen.py` (båda namnen, sökväg, frågesträng, DJ-sida som har försvunnit, CloudFronts egen adress omdirigeras inte), att `/api/*` inte omdirigeras, och att bara den nya adressen finns i det byggda och i anmälan till IndexNow. Testerna läser basadressen från ett ställe i stället för en egen kopia per fil
-- [ ] T427 [US6] Byt `BAS_URL` till `https://djpiggvar.se`, låt `scripts/indexnow.py` använda samma värde, och lägg omdirigeringen i `infra/stackar/site_stack.py`, så att T426 går igenom. Uppdatera `contracts/`, `quickstart.md`, `plan.md`, `docs/`, `SECURITY.md` och `CLAUDE.md`
+- [ ] T427 [US6] Byt `BAS_URL` till `https://djpiggvar.se`, låt `scripts/indexnow.py` använda samma värde, och lägg omdirigeringen i `infra/stackar/site_stack.py`, så att T426 går igenom. Uppdatera `contracts/`, `quickstart.md`, `plan.md`, `docs/`, `SECURITY.md` och `CLAUDE.md`, och ta bort "gäller från T427" i `spec.md`
 - [ ] T428 [US6] Efter driftsättningen, med ägaren: domänegenskapen djpiggvar.se, webbplatskartan och adressändringen i Search Console, sajten i Bing Webmaster Tools, CORS i båda Sanity-projekten (research R62) och länkar till sajten på andra ställen. Anteckna i `docs/drift.md`
 
 ### PR D: avsändaren
 
 - [ ] T429 [US6] Skriv testerna för US6-5: avsändaren, mottagaren och Reply-To i båda mejlen, och att mejl-Lambdan och driftsättningsrollen bara får skicka från `boka@djpiggvar.se` via den nya identiteten
-- [ ] T430 [US6] Byt `epost` i `config/foretag.toml` och `ses_doman` i `infra/cdk.json`, så att T429 går igenom. Uppdatera `contracts/mejl.md`, `data-model.md`, `design-system/components/Footer/preview.html` och `docs/redigerare.md`
+- [ ] T430 [US6] Byt `epost` i `config/foretag.toml` och `ses_doman` i `infra/cdk.json`, så att T429 går igenom. Uppdatera `contracts/mejl.md`, `data-model.md`, `design-system/components/Footer/preview.html` och `docs/redigerare.md`, och ta bort "gäller från T430" i `spec.md`
 - [ ] T431 [US6] Kontrollera US6-6 i produktion med ägaren: skicka en förfrågan, kontrollera DKIM och DMARC i mejlets källa, svara på bekräftelsen och på ett äldre mejl. Fråga sedan ägaren om SES-identiteten för zappiamo.se ska tas bort. Anteckna i `docs/drift.md`
 
 **Checkpoint**: Sajten och mejlen använder djpiggvar.se, och gamla länkar och svar fungerar.
