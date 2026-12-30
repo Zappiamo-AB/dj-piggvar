@@ -48,4 +48,5 @@ def test_us6_s1_sidan_visas_fran_adressen(sajt: Sajt) -> None:
 @pytest.mark.scenario("001", "us6_s1")
 def test_us6_s1_http_leder_till_https(sajt: Sajt) -> None:
     svar = sajt.hamta_over_http("/pris-och-boka/")
+    assert svar.status == 301
     assert svar.huvuden["Location"] == f"{sajt.adress}/pris-och-boka/"
