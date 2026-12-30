@@ -46,10 +46,9 @@ def _bygg(paket: Path, certifikat_arn: str | None) -> dict[str, Template]:
     doman = _doman_stack(app, kontext["google_verifiering"] or None)
     produktion = skapa_steg(
         app,
-        steg_for_produktion(kontext["domaner"], certifikat_arn, str(paket)),
+        steg_for_produktion(kontext["domaner"], certifikat_arn, str(paket), doman.zon),
         env=stockholm,
         ses_doman=kontext["ses_doman"],
-        zon=doman.zon,
     )
     test = skapa_steg(
         app,
