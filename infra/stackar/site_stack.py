@@ -6,8 +6,10 @@ med en fil som stänger ute alla sökmotorer, direkt från CloudFront.
 
 Produktionen svarar på flera namn (research R62). Namnen i zonen från DomanStack får ALIAS-poster
 här, eftersom posterna behöver distributionen. De andra pekas hit hos GoDaddy (docs/drift.md).
+Det första namnet är sajtens adress, och de övriga leder dit med 301 (US6-2).
 """
 
+import json
 from collections.abc import Sequence
 
 from aws_cdk import CfnOutput, Duration, RemovalPolicy, Stack
@@ -35,11 +37,40 @@ INNEHALLSPOLICY = (
 # Skriver om /sida/ till /sida/index.html och /sida till /sida/index.html. En DJ-sida som har
 # försvunnit och finns som nyckel i KeyValueStore besvaras med 301 till Om oss (US4-7, R21).
 # Nyckeln är sidans adress med / sist, så /dj/x, /dj/x/ och /dj/x/index.html ger samma nyckel.
-# KVS_ID byts mot storens id när stacken byggs.
+#
+# De gamla namnen leder till samma sida på sajtens namn (US6-2, R62). Det prövas först, så att en
+# försvunnen DJ-sida på ett gammalt namn leds vidare i två steg. Andra värdnamn, som CloudFronts
+# egen adress, omdirigeras inte. 301 får sparas i en timme, så att bytet går att backa.
+#
+# KVS_ID, SAJTENS_NAMN och GAMLA_NAMNEN byts mot stegets värden när stacken byggs.
 OMSKRIVNING = """
 import cf from 'cloudfront';
 
 const omdirigeringar = cf.kvs('KVS_ID');
+const sajtensNamn = SAJTENS_NAMN;
+const gamlaNamnen = GAMLA_NAMNEN;
+
+function flyttadPermanent(headers) {
+  return { statusCode: 301, statusDescription: 'Moved Permanently', headers: headers };
+}
+
+function fragestrangen(parametrar) {
+  const delar = [];
+  for (const namn in parametrar) {
+    const varden = parametrar[namn].multiValue || [parametrar[namn]];
+    varden.forEach((varde) => delar.push(namn + '=' + varde.value));
+  }
+  return delar.length > 0 ? '?' + delar.join('&') : '';
+}
+
+function tillSajtensNamn(request) {
+  return flyttadPermanent({
+    location: {
+      value: 'https://' + sajtensNamn + request.uri + fragestrangen(request.querystring)
+    },
+    'cache-control': { value: 'max-age=3600' }
+  });
+}
 
 async function forsvunnenDjSida(uri) {
   if (!uri.startsWith('/dj/')) {
@@ -53,12 +84,11 @@ async function forsvunnenDjSida(uri) {
 async function handler(event) {
   var request = event.request;
   var uri = request.uri;
+  if (gamlaNamnen.includes(request.headers.host.value)) {
+    return tillSajtensNamn(request);
+  }
   if (await forsvunnenDjSida(uri)) {
-    return {
-      statusCode: 301,
-      statusDescription: 'Moved Permanently',
-      headers: { location: { value: '/om-oss/' } }
-    };
+    return flyttadPermanent({ location: { value: '/om-oss/' } });
   }
   if (uri.endsWith('/')) {
     request.uri = uri + 'index.html';
@@ -115,7 +145,7 @@ class SiteStack(Stack):
             default_root_object="index.html",
             price_class=cloudfront.PriceClass.PRICE_CLASS_100,
             http_version=cloudfront.HttpVersion.HTTP2_AND_3,
-            default_behavior=self._sidornas_beteende(sajt_origin, sakerhetshuvuden),
+            default_behavior=self._sidornas_beteende(sajt_origin, sakerhetshuvuden, steg.domaner),
             additional_behaviors={
                 "/api/*": self._api_beteende(api_doman, sakerhetshuvuden),
                 **self._robots_for_test(steg.testmiljo, sajt_origin, sakerhetshuvuden),
@@ -162,15 +192,26 @@ class SiteStack(Stack):
             ],
         )
 
+    def _omskrivningens_kod(self, domaner: Sequence[str]) -> str:
+        """Funktionens kod med stegets store och namn. Det första namnet är sajtens adress."""
+        sajtens_namn, *gamla_namnen = domaner
+        return (
+            OMSKRIVNING.replace("KVS_ID", self.omdirigeringar.key_value_store_id)
+            .replace("SAJTENS_NAMN", json.dumps(sajtens_namn))
+            .replace("GAMLA_NAMNEN", json.dumps(gamla_namnen))
+        )
+
     def _sidornas_beteende(
-        self, sajt_origin: cloudfront.IOrigin, sakerhetshuvuden: cloudfront.IResponseHeadersPolicy
+        self,
+        sajt_origin: cloudfront.IOrigin,
+        sakerhetshuvuden: cloudfront.IResponseHeadersPolicy,
+        domaner: Sequence[str],
     ) -> cloudfront.BehaviorOptions:
-        """Sidorna från bucketen, med cache, omskrivning och omdirigeringarna för DJ-sidor."""
-        kod = OMSKRIVNING.replace("KVS_ID", self.omdirigeringar.key_value_store_id)
+        """Sidorna från bucketen, med cache, omskrivning och omdirigeringarna."""
         omskrivning = cloudfront.Function(
             self,
             "Omskrivning",
-            code=cloudfront.FunctionCode.from_inline(kod),
+            code=cloudfront.FunctionCode.from_inline(self._omskrivningens_kod(domaner)),
             runtime=cloudfront.FunctionRuntime.JS_2_0,
             key_value_store=self.omdirigeringar,
         )

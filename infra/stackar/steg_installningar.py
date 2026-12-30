@@ -36,7 +36,8 @@ class Zon:
 @dataclass(frozen=True)
 class Steg:
     prefix: str
-    # Alla namn som sajten svarar på. Certifikatet måste ha dem (research R62).
+    # Alla namn som sajten svarar på. Certifikatet måste ha dem. Det första är sajtens adress, och
+    # de övriga leder dit med 301 (research R62).
     domaner: tuple[str, ...]
     certifikat_arn: str | None
     tabellnamn: str
