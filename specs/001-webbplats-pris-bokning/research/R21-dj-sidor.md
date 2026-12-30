@@ -21,6 +21,14 @@ driftsättnings sitemap (sparad i S3) för att hitta borttagna sidor.
 3. **CI-rollen får rätten att skriva i KeyValueStore** redan i T113, begränsad till sajtens
    store. Resten av T116 är kvar i sin uppgift.
 
+**Tillägg 2026-12-30 (T434, issue #243)**: Adressen till en avpublicerad DJ kan ge 404 en kort
+stund innan den alltid ger 301, också i produktionen. Synken tar bort sidan innan
+omdirigeringen skrivs, och därefter når den nya nyckeln troligen CloudFronts noder olika snabbt.
+I nattkörningen 52721066631 handlade det om högst omkring en minut. Loggen visar inte vilken nod
+som svarade, så den andra orsaken är en slutsats. Driftsättningen lämnas som den är, eftersom
+glappet rättar sig självt och US4-7 inte har någon tidsgräns. Skrevs omdirigeringen före synken
+skulle en misslyckad synk ge 301 för en sida som finns kvar.
+
 **Motivering**: US4-7. KeyValueStore kan ändras utan att funktionen driftsätts om, och läsningar
 ingår i funktionens pris.
 
