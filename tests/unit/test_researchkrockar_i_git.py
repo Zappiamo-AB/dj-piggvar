@@ -8,6 +8,8 @@ på `main`. Diffen kommer här från git i en tillfällig katalog, så att citer
 - Bara ett beslut som diffen tar bort eller byter namn på räknas bort från `main`. Ett beslut som
   bara ändras räknas kvar, så ett nytt beslut med samma nummer är en krock.
 - Ett omdöpt beslut som behåller sitt nummer är ingen krock (T334).
+- Ett beslut som döps om till ett nummer som ett annat beslut på `main` har är en krock, också
+  utan ändrat innehåll. Diffen har då bara `rename from` och `rename to`.
 """
 
 import os
@@ -32,6 +34,8 @@ NYTT_R47_CITERAT = f"{RESEARCH}/R47-beslut-på-två-språk.md"
 NYTT_R48 = f"{RESEARCH}/R48-annat-beslut.md"
 R47_NYTT_NAMN = f"{RESEARCH}/R47-snabbare-kontroller.md"
 R47_NYTT_NUMMER = f"{RESEARCH}/R52-snabbare-make-check.md"
+R47_MED_NUMMER_48 = f"{RESEARCH}/R48-snabbare-make-check.md"
+R48_MED_NUMMER_47 = f"{RESEARCH}/R47-språk-för-gäster.md"
 R48_NYTT_NAMN = f"{RESEARCH}/R48-tilltal.md"
 R48_NYTT_NAMN_CITERAT = f"{RESEARCH}/R48-tilltal-för-gäster.md"
 
@@ -107,14 +111,30 @@ def _nytt_beslut_nar_det_citerade_pa_main_andras(rot: Path) -> None:
     _skriv(rot, NYTT_R48)
 
 
+def _omdopt_till_ett_taget_nummer(rot: Path) -> None:
+    _dop_om(rot, R47, R47_MED_NUMMER_48)
+
+
+def _citerat_omdopt_till_ett_taget_nummer(rot: Path) -> None:
+    _dop_om(rot, R48, R48_MED_NUMMER_47)
+
+
 @pytest.mark.parametrize(
     ("andringen", "krockar"),
     [
         (_nytt_beslut_med_citerat_namn, ["R47"]),
         (_nytt_beslut_nar_det_pa_main_andras, ["R47"]),
         (_nytt_beslut_nar_det_citerade_pa_main_andras, ["R48"]),
+        (_omdopt_till_ett_taget_nummer, ["R48"]),
+        (_citerat_omdopt_till_ett_taget_nummer, ["R47"]),
     ],
-    ids=["citerat-namn", "beslutet-andras", "citerat-beslut-andras"],
+    ids=[
+        "citerat-namn",
+        "beslutet-andras",
+        "citerat-beslut-andras",
+        "omdopt-till-taget-nummer",
+        "citerat-omdopt-till-taget-nummer",
+    ],
 )
 def test_nytt_beslut_med_ett_nummer_som_finns_pa_main_ar_en_krock(
     rot: Path, andringen: Callable[[Path], None], krockar: list[str]

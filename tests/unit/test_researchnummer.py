@@ -300,6 +300,15 @@ def _r52_med_a_a_o_i_en_oppen_pr(repo: Repo) -> None:
     (repo.gh / "pr-lista.json").write_text('[{"number": 7}]')
 
 
+def _r52_genom_omdopning_i_en_oppen_pr(repo: Repo) -> None:
+    """PR:en döper om R50 till R52 utan att ändra innehållet, så diffen har inga `+++`-rader."""
+    annan = repo.rot.parent / "annan-klon"
+    _git(repo.rot.parent, repo.miljo, "clone", "--quiet", str(repo.origin), str(annan))
+    _git(annan, repo.miljo, "mv", R50_I_SPEC_001, R52_I_SPEC_002)
+    _git(annan, repo.miljo, "diff", "--cached", f"--output={repo.gh / 'pr-7.diff'}")
+    (repo.gh / "pr-lista.json").write_text('[{"number": 7}]')
+
+
 def _r52_i_arbetskopian(repo: Repo) -> None:
     _skriv(repo.rot, R52_I_SPEC_002)
 
@@ -313,6 +322,7 @@ def _r52_i_arbetskopian(repo: Repo) -> None:
         _r52_i_arbetskopian,
         _r52_med_a_a_o_pa_main,
         _r52_med_a_a_o_i_en_oppen_pr,
+        _r52_genom_omdopning_i_en_oppen_pr,
     ],
     ids=lambda kalla: kalla.__name__.removeprefix("_r52_"),
 )
