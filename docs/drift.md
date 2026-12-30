@@ -934,6 +934,7 @@ Efter merge, i den här ordningen:
 | 2026-12-30 | Domänen djpiggvar.se verifierad i Google Workspace | Jonas | T423. Typen är *User alias domain*. SES hade då MAIL FROM `SUCCESS` och DKIM `PENDING` |
 | 2026-12-30 | Mejl till `boka@djpiggvar.se` | Jonas | T423. Testmejl utifrån kom fram |
 | 2026-12-30 | Certifikatet för de tre namnen utfärdat | Claude | T433. `ISSUED` kl. 13.41, sex minuter efter mergen av #246 |
+| 2026-12-30 | Sajten svarar på djpiggvar.se, www.djpiggvar.se och djpiggvar.zappiamo.se | Claude | T425, US6-1. Körningen 52762369784. Röktesterna gick igenom mot alla tre namnen kl. 14.56. Det gamla certifikatet finns kvar men används inte |
 | 2026-12-30 | Tokens i båda Sanity-projekten genomgångna | Jonas | #250. Behörighet, giltighetstid, beskrivning och sidan Security. Inget byttes. Förnyas i december 2027, se §10 |
 | 2026-12-30 | `https://djpiggvar.se` är sajtens adress | Claude | T427. Körningen 52822095523. 13 röktester gröna mot produktionen, också 301 från de två gamla namnen med oförändrad frågesträng. IndexNow svarade 202 för 17 sidor, 0 nya omdirigeringar |
 | 2026-12-30 | Search Console och Bing Webmaster Tools för djpiggvar.se | Jonas | T428. Egenskapen, webbplatskartan, adressändringen och importen till Bing, se §9 |
