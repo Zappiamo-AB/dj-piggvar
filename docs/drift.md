@@ -729,7 +729,7 @@ DS-posten har löpt ut.** Annars slutar domänen fungera för många.
 
 Före merge av PR:en för T420–T422:
 
-- [ ] Exekveringspolicyn med Route 53: `AWS_PROFILE=zappiamo scripts/skapa_exekveringspolicy.sh`.
+- [x] Exekveringspolicyn med Route 53 (2026-12-30): `AWS_PROFILE=zappiamo scripts/skapa_exekveringspolicy.sh`.
       Bootstrap behöver inte göras om, eftersom rollen redan har policyn.
 
 Lita inte på `dig @<server>` i stegen. På ägarens dator svarar en lokal resolver även när
@@ -738,21 +738,23 @@ Fråga över HTTPS i stället.
 
 Efter merge, i den här ordningen:
 
-1. [ ] Kontrollera att driftsättningen har skapat zonen, och läs namnservrarna:
+1. [x] Kontrollera att driftsättningen har skapat zonen, och läs namnservrarna (2026-12-30):
 
    ```sh
    aws cloudformation describe-stacks --stack-name DjPiggvarDoman --profile zappiamo \
      --region eu-north-1 --query "Stacks[0].Outputs"
    ```
 
-2. [ ] Lägg till aliaset `boka` på Google-gruppen djpiggvar i Google Admin. Gruppen tar redan emot
+2. [x] Lägg till aliaset `boka` på Google-gruppen djpiggvar i Google Admin (2026-12-30). Gruppen tar redan emot
        mejl utifrån, och den som svarar väljer mottagare (§7).
 3. [ ] Lägg till `djpiggvar.se` som domänalias i Google Workspace (admin.google.com → Account →
-       Domains). Skriv hela TXT-värdet från Google under `google_verifiering` i `infra/cdk.json`
-       och driftsätt.
+       Domains) med typen *User alias domain*. En *Secondary domain* ger inte grupperna någon
+       adress på domänen automatiskt. Skriv hela TXT-värdet från Google under `google_verifiering` i `infra/cdk.json`
+       och driftsätt. Domänen lades till 2026-12-30, och värdet driftsätts med #245.
 4. [ ] Fråga Route 53 vad zonen svarar innan något byts. Kontrollera MX och TXT för
        `djpiggvar.se` och `bounce.djpiggvar.se`, TXT för `_dmarc.djpiggvar.se` och de tre
-       CNAME-posterna för DKIM:
+       CNAME-posterna för DKIM. Alla svarade rätt 2026-12-30. Kvar är TXT för `djpiggvar.se` när
+       Googles värde är driftsatt: svaret ska ha både SPF och `google-site-verification`.
 
    ```sh
    zon=$(aws route53 list-hosted-zones-by-name --dns-name djpiggvar.se --profile zappiamo \
@@ -761,7 +763,7 @@ Efter merge, i den här ordningen:
      --record-type MX --profile zappiamo
    ```
 
-5. [ ] Stäng av DNSSEC för djpiggvar.se hos Loopia.
+5. [x] Stäng av DNSSEC för djpiggvar.se hos Loopia (2026-12-30).
 6. [ ] Vänta tills båda svaren saknar `Answer`, och sedan minst postens TTL till (3600 sekunder
        2026-12-30):
 
@@ -793,7 +795,9 @@ Efter merge, i den här ordningen:
        och lägg den i zonen i en PR.
 10. [ ] Godkänn DMARC-rapporterna hos GoDaddy för zappiamo.com: TXT `djpiggvar.se._report._dmarc`
         med värdet `v=DMARC1`.
-11. [ ] Skicka ett mejl utifrån till `boka@djpiggvar.se` och kontrollera att det kommer fram.
+11. [ ] Skicka ett mejl utifrån till `boka@djpiggvar.se` och kontrollera att det kommer fram. En
+        studs med `NoSuchUser` kommer från Google, och kan betyda att aliaset inte har slagit
+        igenom än. Avsändaren byts inte (T430) förrän mejlet har kommit fram.
 
 ## Logg
 
@@ -856,3 +860,8 @@ Efter merge, i den här ordningen:
 | 2026-12-30 | Säkerhetskopian med innehåll kontrollerad | Claude | T118. Körningen 52709730073, `production/2026-12-30-52709730073-1.tar.gz`: 42 publicerade dokument, ett utkast och 2 bilder |
 | 2026-12-30 | DJ Stig inbjuden till `djpiggvar` i Sanity | Jonas | T118. Kontot på `zappiamo.com`, enligt `docs/redigerare.md` |
 | 2026-12-30 | Gruppaliaset `faktura@zappiamo.se` | Jonas | Testmejl utifrån kom fram via gruppen Ekonomi. Rättar raden från 2026-12-25, se §8 |
+| 2026-12-30 | Exekveringspolicyn med Route 53 | Jonas | T421, T423. `djpiggvar-cdk-exekvering` v2, samma innehåll som `infra/policyer/exekvering.json`. Kontrollerat i AWS |
+| 2026-12-30 | Zonen djpiggvar.se skapad | Claude | T422, T423. Körningen 52728844980. Route 53 svarar rätt för alla poster (`test-dns-answer`). Namnservrarna är inte bytta än |
+| 2026-12-30 | Gruppaliaset `boka` på djpiggvar | Jonas | T423. `boka@zappiamo.com` tar emot mejl. `boka@zappiamo.se` studsade samma dag, väntas följa med senare som `faktura` |
+| 2026-12-30 | DNSSEC avstängt hos Loopia | Jonas | T423. DS-posten fanns kvar i `.se` kl. 11.33 |
+| 2026-12-30 | Domänen djpiggvar.se tillagd i Google Workspace | Jonas | T423. Inte verifierad än, det görs efter bytet av namnservrar. TXT-värdet driftsätts med #245 |
