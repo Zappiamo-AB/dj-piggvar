@@ -1,8 +1,9 @@
 """Sidorna hämtar bara filer från `/css/`, `/js/`, `/fonts/` och `/bilder/` (US6-3, T426, R62).
 
 De fyra katalogerna svarar utan omdirigering på de gamla namnen (tests/infra/test_omskrivningen.py).
-HTML-svaren från `/api/*` på ett gammalt namn hämtar sina filer därifrån, och en fil på ett annat
-ställe skulle omdirigeras och blockeras av innehållspolicyn `default-src 'self'`.
+HTML-svaren från `/api/*` på ett gammalt namn hämtar sina filer därifrån. En fil i en annan katalog
+skulle omdirigeras, och en fil med ett värdnamn i adressen ligger på ett annat namn än sidan. Båda
+blockeras av innehållspolicyn `default-src 'self'`.
 """
 
 import re
@@ -11,7 +12,7 @@ from datetime import date, timedelta
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlencode, urljoin, urlsplit
+from urllib.parse import urlencode, urljoin
 
 import pytest
 
@@ -19,8 +20,11 @@ from djpiggvar.ingangar import lambda_api
 
 KATALOGERNA = ("/css/", "/js/", "/fonts/", "/bilder/")
 SAJTEN = "https://sajten.exempel"
-"""Ett påhittat namn för sajten, så att relativa adresser går att räkna ut."""
-CSS_ADRESS = re.compile(r"""url\(\s*["']?([^"')]+)""")
+"""Ett påhittat namn som sidan visas på, som ett av de gamla namnen. En fil med sajtens riktiga
+adress ligger alltså på ett annat namn."""
+BILD_I_ADRESSEN = "data:image/"
+"""Policyn tillåter `data:` för bilder (`INNEHALLSPOLICY` i infra/stackar/site_stack.py)."""
+CSS_ADRESS = re.compile(r"""(?:url\(\s*["']?|@import\s+["'])([^"')]+)""")
 LANKAR_SOM_INTE_HAMTAS = {"canonical", "alternate"}
 SVG_ELEMENT_MED_HREF = {"use", "image"}
 
@@ -82,16 +86,19 @@ def _resurser(markup: str) -> list[str]:
     return tolk.adresser
 
 
-def _sokvagar_pa_sajten(sidan: str, adresser: list[str]) -> list[str]:
-    """Sökvägen till varje fil på sajten. `sidan` är sökvägen som en relativ adress räknas från."""
-    hela = [urlsplit(urljoin(SAJTEN + sidan, adress)) for adress in adresser]
-    return [adress.path for adress in hela if f"{adress.scheme}://{adress.netloc}" == SAJTEN]
+def _hela_adresser(sidan: str, adresser: list[str]) -> list[str]:
+    """Adresserna med värdnamn. `sidan` är sökvägen som en relativ adress räknas från. En adress
+    som redan har ett värdnamn behåller det, också när det är sajtens egen `BAS_URL`."""
+    return [urljoin(SAJTEN + sidan, adress) for adress in adresser]
 
 
-def _utanfor_katalogerna(sokvagar: list[str]) -> list[str]:
-    """Filerna i en annan katalog. Det måste finnas någon att pröva."""
-    assert sokvagar, "hittade inga filer"
-    return sorted({sokvag for sokvag in sokvagar if not sokvag.startswith(KATALOGERNA)})
+def _otillatna(adresser: list[str]) -> list[str]:
+    """Filerna på ett annat namn än sidans eller i en annan katalog. Bilder i `data:` är
+    tillåtna. Det måste finnas någon fil att pröva."""
+    filerna = {adress for adress in adresser if not adress.startswith(BILD_I_ADRESSEN)}
+    assert filerna, "hittade inga filer"
+    tillatna = tuple(SAJTEN + katalog for katalog in KATALOGERNA)
+    return sorted(fil for fil in filerna if not fil.startswith(tillatna))
 
 
 def _skicka(slutpunkt: str, uppgifter: dict[str, str]) -> dict[str, Any]:
@@ -131,26 +138,26 @@ def _tom_minnet() -> None:
 def test_us6_s3_de_byggda_sidorna_hamtar_bara_filer_fran_katalogerna(
     html_sidor: dict[str, str],
 ) -> None:
-    sokvagar = [
-        sokvag
+    adresser = [
+        adress
         for namn, markup in html_sidor.items()
-        for sokvag in _sokvagar_pa_sajten(f"/{namn}", _resurser(markup))
+        for adress in _hela_adresser(f"/{namn}", _resurser(markup))
     ]
 
-    assert _utanfor_katalogerna(sokvagar) == []
+    assert _otillatna(adresser) == []
 
 
 @pytest.mark.scenario("001", "us6_s3")
 def test_us6_s3_stilmallarna_hamtar_bara_filer_fran_katalogerna(dist: Path) -> None:
-    sokvagar = [
-        sokvag
+    adresser = [
+        adress
         for fil in sorted(dist.rglob("*.css"))
-        for sokvag in _sokvagar_pa_sajten(
+        for adress in _hela_adresser(
             f"/{fil.relative_to(dist)}", CSS_ADRESS.findall(fil.read_text(encoding="utf-8"))
         )
     ]
 
-    assert _utanfor_katalogerna(sokvagar) == []
+    assert _otillatna(adresser) == []
 
 
 @pytest.mark.scenario("001", "us6_s3")
@@ -158,10 +165,10 @@ def test_us6_s3_html_svaren_fran_api_t_hamtar_bara_filer_fran_katalogerna(
     api_svaren: list[dict[str, Any]],
 ) -> None:
     assert [svar["statusCode"] for svar in api_svaren] == [kod for _, _, kod in FORMULAREN]
-    sokvagar = [
-        sokvag
+    adresser = [
+        adress
         for svar in api_svaren
-        for sokvag in _sokvagar_pa_sajten("/api/forfragan", _resurser(svar["body"]))
+        for adress in _hela_adresser("/api/forfragan", _resurser(svar["body"]))
     ]
 
-    assert _utanfor_katalogerna(sokvagar) == []
+    assert _otillatna(adresser) == []
