@@ -245,5 +245,8 @@ efter merge av #146):
     kan skilja färgerna åt eller läser kommentaren där Mermaid inte ritas. Värdena står också
     i tabellen. Vilken version av Mermaid GitHub kör är inte dokumenterat, så grafen prövas i
     beskrivningen av PR:en för T414: jobbet `matt_kommentar` kör skriptet från `main` och visar
-    den nya grafen först efter merge. Visar GitHub ingen förklaring ritas i stället en graf per
-    mått, med måttets namn som titel.
+    den nya grafen först efter merge. Reserven, om GitHub inte visade någon förklaring,
+    var en graf per mått med måttets namn som titel.
+
+    *Utfall 2026-12-30 (PR #239):* GitHub kör Mermaid v12.4.1 och visar förklaringen med alla
+    fyra namnen (kontrollerat av ägaren i PR-beskrivningen). Reserven behövs inte.
