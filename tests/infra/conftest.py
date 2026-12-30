@@ -1,11 +1,13 @@
 """Gemensamt för CDK assertions-testerna: bygger båda stegen mot ett fejkat Lambda-paket.
 
 Nycklarna utan prefix (`api`, `site`, `drift`) är produktionen, och `test_api` och `test_site`
-är teststeget (research R29, T148). SES-domänen och testmiljöns tillåtna mottagare läses ur
-infra/cdk.json, så att testerna prövar de värden som driftsätts (T077, T189). Appen får
-boundaryn på alla roller med `satt_grans`, som i infra/app.py (research R53 punkt 2, T310).
+är teststeget (research R29, T148). `doman` är stacken med zonen (research R62). SES-domänen
+och testmiljöns tillåtna mottagare läses ur infra/cdk.json, så att testerna prövar de värden
+som driftsätts (T077, T189). Apparna får boundaryn på alla roller med `satt_grans`, som i
+infra/app.py (research R53 punkt 2, T310).
 """
 
+import importlib
 import json
 import sys
 import zipfile
@@ -78,6 +80,37 @@ def _bygg(paket: Path, certifikat_arn: str | None) -> dict[str, Template]:
     }
 
 
+def bygg_doman(google_verifiering: str | None) -> Template:
+    """Stacken med zonen, i en egen app eftersom den inte behöver de andra stackarna (T420).
+
+    Importen ligger här, så att bara testerna av zonen fallerar om stacken inte går att läsa in.
+    """
+    doman_stack = importlib.import_module("stackar.doman_stack")
+
+    app = cdk.App()
+    kontext = cdk_kontext()
+    stack = doman_stack.DomanStack(
+        app,
+        "DjPiggvarDoman",
+        doman=kontext["ny_doman"],
+        google_verifiering=google_verifiering,
+        dmarc_rapporter=kontext["dmarc_rapporter"],
+        env=cdk.Environment(account="111111111111", region="eu-north-1"),
+    )
+    satt_grans(app)
+    return Template.from_stack(stack)
+
+
+class Mallar(dict[str, Template]):
+    """Stackarnas mallar. Mallen `doman` byggs första gången ett test läser den."""
+
+    def __missing__(self, nyckel: str) -> Template:
+        if nyckel != "doman":
+            raise KeyError(nyckel)
+        self[nyckel] = bygg_doman(cdk_kontext()["google_verifiering"] or None)
+        return self[nyckel]
+
+
 @pytest.fixture(scope="session")
 def lambdapaket(tmp_path_factory: pytest.TempPathFactory) -> Path:
     paket = tmp_path_factory.mktemp("lambda") / "lambda.zip"
@@ -94,12 +127,21 @@ def ses_doman() -> str:
 
 @pytest.fixture(scope="session")
 def mallar(lambdapaket: Path) -> dict[str, Template]:
-    return _bygg(lambdapaket, CERTIFIKAT)
+    return Mallar(_bygg(lambdapaket, CERTIFIKAT))
 
 
 @pytest.fixture(scope="session")
 def mallar_utan_certifikat(lambdapaket: Path) -> dict[str, Template]:
     return _bygg(lambdapaket, None)
+
+
+DomanByggare = Callable[[str | None], Template]
+
+
+@pytest.fixture
+def doman_med_verifiering() -> DomanByggare:
+    """Bygger stacken med zonen med ett visst värde för Googles verifiering, eller utan."""
+    return bygg_doman
 
 
 Satser = Callable[[Template, str], list[dict[str, Any]]]

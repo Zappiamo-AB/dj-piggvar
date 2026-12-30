@@ -1,8 +1,8 @@
 """deploy.yml driftsätter varje stack i infra/app.py (T150).
 
 deploy.yml räknar upp stackarna med --exclusively, i två jobb (T382, research R61 punkt 7):
-`test` med teststeget och DjPiggvarDrift, och sedan `produktion`. En ny stack i app.py som inte
-läggs till där skulle aldrig driftsättas, och inget annat varnar för det.
+`test` med teststeget, DjPiggvarDrift och DjPiggvarDoman, och sedan `produktion`. En ny stack
+i app.py som inte läggs till där skulle aldrig driftsättas, och inget annat varnar för det.
 """
 
 import json
@@ -52,6 +52,6 @@ def test_deploy_yml_driftsatter_alla_stackar_i_appen(lambdapaket: Path, tmp_path
 
 def test_teststeget_driftsatts_fore_produktionen() -> None:
     """Att produktionen väntar på `test` prövas i test_driftsattning_med_reserv.py."""
-    teststeget = {"DjPiggvarTestApi", "DjPiggvarTestSite", "DjPiggvarDrift"}
+    teststeget = {"DjPiggvarTestApi", "DjPiggvarTestSite", "DjPiggvarDrift", "DjPiggvarDoman"}
     assert _stackarna_i_jobbet("test") == teststeget
     assert _stackarna_i_jobbet("produktion") == {"DjPiggvarApi", "DjPiggvarSite"}
