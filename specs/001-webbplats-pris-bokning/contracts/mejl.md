@@ -33,7 +33,7 @@ Mejlet är skrivet så att kunden kan läsa det, eftersom DJ:ns svar citerar det
 research R41). Inget i texten är bara för DJ:n.
 
 Innehåll, i den här ordningen:
-0. Rubriken `Förfrågan DP-7K3M9Q som den skickades via djpiggvar.zappiamo.se` (US2-14), i
+0. Rubriken `Förfrågan DP-7K3M9Q som den skickades via djpiggvar.se` (US2-14), i
    HTML-delen och i textdelen.
 1. Märkningen **Priset är inte komplett. DJ Piggvar sätter pris på det här i svaret:** om resa
    eller tillval saknar pris (US2-4), med en rad per del som saknar pris: "Resa (platsen ligger

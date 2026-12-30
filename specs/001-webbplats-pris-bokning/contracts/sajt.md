@@ -33,7 +33,11 @@ bekräftelsen, så att datumet i mejlet följer CMS:et utan ny driftsättning (F
 beslut 2026-12-15).
 
 - Alla URL:er slutar med `/`. CloudFront skriver om dem till `index.html`.
-- `https://djpiggvar.zappiamo.se` är enda värden (FR-025). HTTP leder till HTTPS med 301.
+- `https://djpiggvar.se` är sajtens enda adress (FR-025). HTTP leder till HTTPS med 301.
+- `www.djpiggvar.se` och `djpiggvar.zappiamo.se` leder med 301 till samma sökväg och frågesträng
+  på `https://djpiggvar.se`, utom `/api/*`, som svarar på alla tre namnen (US6-2, US6-3, FR-061,
+  research R62). Omdirigeringen får sparas i en timme. En DJ-sida som har försvunnit leds från ett
+  gammalt namn först till sajtens adress och sedan till `/om-oss/`.
 - Okänd URL ger en egen 404-sida med länkar till Start och Pris och boka.
 - En DJ-sida som har avpublicerats eller tagits bort leder med 301 till `/om-oss/` (US4-7,
   research R21).
@@ -187,12 +191,12 @@ synk. Format enligt llmstxt.org:
 - Övriga Sverige: på förfrågan
 
 ## Sidor
-- [Pris och boka](https://djpiggvar.zappiamo.se/pris-och-boka/): räkna ut pris och skicka förfrågan
-- [Bröllop](https://djpiggvar.zappiamo.se/brollop/): ...
+- [Pris och boka](https://djpiggvar.se/pris-och-boka/): räkna ut pris och skicka förfrågan
+- [Bröllop](https://djpiggvar.se/brollop/): ...
 ...
 
 ## DJ:ar
-- [Namn](https://djpiggvar.zappiamo.se/dj/namn/): kort presentation, genrer
+- [Namn](https://djpiggvar.se/dj/namn/): kort presentation, genrer
 ```
 
 Ett test kontrollerar att varje sida i sitemap finns i `llms.txt` och att beloppen i

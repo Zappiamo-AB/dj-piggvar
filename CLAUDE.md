@@ -1,6 +1,6 @@
 # DJ Piggvar – vägledning för agenten
 
-Webbplatsen för DJ Piggvar (djpiggvar.zappiamo.se): prisförslag direkt, bokningsförfrågan med
+Webbplatsen för DJ Piggvar (djpiggvar.se): prisförslag direkt, bokningsförfrågan med
 mejlbekräftelse och statiska sidor som hittas av sökmotorer och AI-assistenter. Projektet är
 också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet är en del av leveransen.
 
