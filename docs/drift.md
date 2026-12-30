@@ -80,7 +80,7 @@ Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas 
       under `certifikat_arn` (T425). Har det inte validerats inom 72 timmar går begäran ut. Då
       begär skriptet ett nytt med en annan ARN. Kontrollera då att posterna är desamma.
       Det gamla certifikatet tas inte bort.
-- [x] Sajten på alla tre namnen (2026-12-30) (T425): `domaner` och `certifikat_arn` i `infra/cdk.json`.
+- [x] Sajten på alla tre namnen (T425, 2026-12-30): `domaner` och `certifikat_arn` i `infra/cdk.json`.
       ALIAS-posterna för djpiggvar.se och www.djpiggvar.se skapas av `DjPiggvarSite`. Merga inte
       förrän certifikatet är `ISSUED` (annars rullas sajtstacken tillbaka) och mejl till
       `boka@djpiggvar.se` kommer fram (§11). SES behöver inte ha godkänt DKIM. Kontrollera efter
@@ -90,7 +90,7 @@ Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas 
       Det går eftersom zonens id står i `infra/cdk.json` (`zon_id`) och inte importeras från
       `DjPiggvarDoman`. Skapas zonen om får den ett nytt id, som då skrivs in där.
 - [x] `https://djpiggvar.se` är sajtens adress, och de två andra namnen leder dit med 301
-      (2026-12-30) (T427, research R62). Det första namnet under `domaner` i `infra/cdk.json` är adressen och måste vara
+      (T427, research R62, 2026-12-30). Det första namnet under `domaner` i `infra/cdk.json` är adressen och måste vara
       samma som `BAS_URL` i `src/djpiggvar/ingangar/sokvagar.py`. Kontrollera efter driftsättningen:
       1. `uv run pytest tests/smoke --base-url https://djpiggvar.se` går igenom. Det prövar också
          301, `/api/prisforslag` och stilmallen på de gamla namnen
@@ -594,8 +594,9 @@ Kontaktsidan visar den.
       origins. Sajtens adress har inte *Allow credentials*, det har bara Studio och
       `http://localhost:3333`. Pröva med
       `curl -sD - -o /dev/null -H "Origin: https://djpiggvar.se"
-      "https://f43iy1ga.api.sanity.io/v2021-10-21/data/query/production?query=1"`, som ska svara 200
-      med `access-control-allow-origin`. En adress som saknas får 403.
+      "https://f43iy1ga.api.sanity.io/v2025-02-19/data/query/production?query=1"`, som ska svara 200
+      med `access-control-allow-origin`. En adress som saknas får 403. Testprojektet prövas på samma
+      sätt, med `7r3tatui` och `https://test.djpiggvar.zappiamo.se`.
 - Studio för testprojektet: `https://djpiggvar-test.sanity.studio`. Produktionens Studio:
   `https://djpiggvar.sanity.studio` (T118, ägarens beslut 2026-12-27). Namnen valdes vid den första
   driftsättningen och kan inte bytas utan en ny.
