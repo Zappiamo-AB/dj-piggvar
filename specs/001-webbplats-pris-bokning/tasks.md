@@ -147,7 +147,7 @@ tabellen i data-model.md §4. Gör om US1-1 och US1-9 med JavaScript avstängt.
 
 ### Datumfältet (issue #260)
 
-- [ ] T437 [US1] Datumfältet i kalkylatorn går vidare till månaden när årtalet har fyra siffror (US1-19). Fältet i `templates/delar/kalkylator.html.j2` får `max="9999-12-31"`, eftersom Chrome annars tillåter fler än fyra siffror i årtalet. Gränsen är fast, och regeln om högst 24 månader framåt kontrolleras som i dag. Testet skriver datumet siffra för siffra i Chromium med svensk språkinställning, eftersom `fill()` inte visar felet. Acceptanstest med `bevis(page, "us1_s19")` *(Tillagd 2026-12-31, ägarens beslut.)*
+- [X] T437 [US1] Datumfältet i kalkylatorn går vidare till månaden när årtalet har fyra siffror (US1-19). Fältet i `templates/delar/kalkylator.html.j2` får `max="9999-12-31"`, eftersom Chrome annars tillåter fler än fyra siffror i årtalet. Gränsen är fast, och regeln om högst 24 månader framåt kontrolleras som i dag. Testet skriver datumet siffra för siffra i Chromium med svensk språkinställning, eftersom `fill()` inte visar felet. Acceptanstest med `bevis(page, "us1_s19")` *(Tillagd 2026-12-31, ägarens beslut.)*
 
 **Checkpoint**: US1 fungerar i produktion och kan lanseras som MVP.
 
