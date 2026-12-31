@@ -49,7 +49,8 @@
         </div>
         <div class="{{ faltklass('datum') }}">
           {{ obligatorisk_etikett("datum", t("kalkylator.datum")) }}
-          <input class="dp-input" id="datum" name="datum"{{ namnfran('datum') }} type="date" value="{{ varden.get('datum', '') }}" required data-fel-text="{{ t('fel.datum_ogiltigt') }}"{{ beskrivning('datum') }}>
+          {# Utan max tillåter Chrome fler än fyra siffror i årtalet, och markören går inte vidare till månaden (US1-19). #}
+          <input class="dp-input" id="datum" name="datum"{{ namnfran('datum') }} type="date" max="9999-12-31" value="{{ varden.get('datum', '') }}" required data-fel-text="{{ t('fel.datum_ogiltigt') }}"{{ beskrivning('datum') }}>
           {{ felmeddelande("datum") }}
         </div>
         <div class="{{ faltklass('starttid') }}">

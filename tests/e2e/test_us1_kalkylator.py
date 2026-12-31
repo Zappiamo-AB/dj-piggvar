@@ -1,10 +1,12 @@
 """Acceptanstesterna för US1 i webbläsaren (T056): kalkylatorn på Pris och boka.
 
 US1-1 till US1-10, US1-13 och klubb i US1-14 till US1-18 med JavaScript, US1-1, US1-9 och US1-18
-utan JavaScript, och att prisförslaget uppdateras inom en sekund efter en ändring (SC-001).
+utan JavaScript, US1-19 i Chromium med svenskt datumformat, och att prisförslaget uppdateras inom
+en sekund efter en ändring (SC-001).
 Varje acceptanstest sparar en skärmbild som bevis i PR:ens granskningsunderlag (research R30).
 """
 
+import json
 import re
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
@@ -209,6 +211,51 @@ def test_us1_s12_tillvalen_visar_text(sida: Page, bevis: Bevis) -> None:
     expect(rokmaskin).to_contain_text("Rökmaskin. Den hyrs in och bekräftas i DJ Piggvars svar.")
     expect(rokmaskin.locator("img")).to_have_count(0)
     bevis(sida, "us1_s12")
+
+
+# --- Datumet siffra för siffra (US1-19, T437) --------------------------------------------------
+
+# Chromium visar datumfältet i webbläsarens eget språk. Playwrights `locale` och `--lang` ändrar
+# inte det, och Playwrights Chromium utan fönster visar mm/dd/yyyy. Med den här funktionen följer
+# fältet sidans `lang="sv"` i stället, oberoende av datorns språk.
+FALTET_FOLJER_SIDANS_SPRAK = "--enable-blink-features=LangAttributeAwareFormControlUI"
+# Fältets delar kan vara byggda innan fältet ligger i sidan och har fått dess språk. Bytet av typ
+# bygger om dem. Attributen från mallen är kvar.
+BYGG_OM_FALTET = "falt => { falt.type = 'text'; falt.type = 'date'; }"
+FALTETS_DELAR = re.compile("-webkit-datetime-edit-(year|month|day)-field")
+
+
+@pytest.fixture
+def sida_med_svenskt_datumformat(
+    launch_browser: Callable[..., Browser], bas_url: str
+) -> Iterator[Page]:
+    webblasare = launch_browser(args=[FALTET_FOLJER_SIDANS_SPRAK])
+    page = webblasare.new_page()
+    page.goto(f"{bas_url}/pris-och-boka/")
+    page.get_by_label("Datum").evaluate(BYGG_OM_FALTET)
+    yield page
+    webblasare.close()
+
+
+def _datumfaltets_ordning(sida: Page) -> list[str]:
+    """Datumfältets delar i den ordning de visas. Bara Chromiums felsökningsprotokoll når dem."""
+    sessionen = sida.context.new_cdp_session(sida)
+    dokumentet = sessionen.send("DOM.getDocument", {"depth": -1, "pierce": True})
+    return FALTETS_DELAR.findall(json.dumps(dokumentet))
+
+
+@pytest.mark.only_browser("chromium")
+@pytest.mark.scenario("001", "us1_s19")
+def test_us1_s19_datumet_skrivs_siffra_for_siffra(
+    sida_med_svenskt_datumformat: Page, bevis: Bevis
+) -> None:
+    """`fill()` sätter hela värdet på en gång och visar inte om markören stannar i årtalet."""
+    sida = sida_med_svenskt_datumformat
+    assert _datumfaltets_ordning(sida) == ["year", "month", "day"]
+    datum = sida.get_by_label("Datum")
+    datum.press_sequentially("20270614")
+    expect(datum).to_have_value("2027-06-14")
+    bevis(sida, "us1_s19")
 
 
 # --- Klubb utan tillval (US1-14 till US1-18, FR-060, T326) ------------------------------------

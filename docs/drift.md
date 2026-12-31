@@ -451,11 +451,11 @@ Kall start mäts igen efter US2, när mejl-Lambdan och fler beroenden kommer.
 Från och med T430 skickas mejlen från `boka@djpiggvar.se` via identiteten `djpiggvar.se` i
 `DjPiggvarDoman` (§11). Felsök den med kommandot sist i avsnittet och `djpiggvar.se` som identitet.
 
-Den gamla identiteten `zappiamo.se` tas bort ur `DjPiggvarDrift` med T436, eftersom den nya
-avsändaren är prövad i produktion (T431, T435). Resten av avsnittet beskriver hur den sattes upp.
+Den gamla identiteten `zappiamo.se` är borttagen ur `DjPiggvarDrift` (T436, 2026-12-31), eftersom
+den nya avsändaren är prövad i produktion (T431, T435). Resten av avsnittet beskriver hur den sattes upp.
 
-- [ ] Ta bort den gamla identitetens fem poster hos GoDaddy för zappiamo.se (ägaren, efter
-      driftsättningen av T436):
+- [x] Ta bort den gamla identitetens fem poster hos GoDaddy för zappiamo.se (ägaren, efter
+      driftsättningen av T436), gjort 2026-12-31:
   - CNAME `3o46koydq3h4z3yateydasarxpzcxkx4._domainkey`
   - CNAME `u4uryyrfc6rktarjrpzbusxczew7btar._domainkey`
   - CNAME `a4mlqdyqecp2wogy4qsumgdetn44shka._domainkey`
@@ -971,3 +971,4 @@ Efter merge, i den här ordningen:
 | 2026-12-31 | Avsändarens namn i produktion | Claude | T435. Körningen 52972866274. DP-3NTFX5: `DJ Piggvar <boka@djpiggvar.se>` i bekräftelsen och `DJ Piggvar webbplats <boka@djpiggvar.se>` i DJ-mejlet, enligt mejlens källa. DKIM, SPF och DMARC `pass`. T431 är därmed klar |
 | 2026-12-31 | Städning efter T435 | Claude | Ägarens ja. DP-3NTFX5 med dubblettnyckeln och DP-F8J4HT raderade ur tabellen `djpiggvar` |
 | 2026-12-31 | SES-identiteten `zappiamo.se` tas bort | Claude | T436, ägarens beslut. Ingen av kontots 26 roller får skicka via den. Den försvinner vid driftsättningen av PR:en |
+| 2026-12-31 | Den gamla identitetens fem poster borttagna hos GoDaddy | Jonas | T436. Claude kontrollerade mot ns71.domaincontrol.com: de tre DKIM-CNAME och MX och TXT för `bounce` är borta. Företagets MX, SPF, DKIM och DMARC, CNAME för `djpiggvar` och `test.djpiggvar` och certifikatens två valideringsposter finns kvar |
