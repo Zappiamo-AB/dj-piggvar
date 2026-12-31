@@ -40,6 +40,7 @@ DJ-verksamhet."
 | 15 | 2026-12-23 | Ägarens beslut efter textgranskningen av #182 (research R54 punkt 9–11): Bokningsvillkor tar upp musiklicenser från Stim och SAMI, som kunden eller den som kunden hyr lokalen av ansvarar för och betalar (ändrad FR-048). Områdessidorna blir två, Linköping och Östergötland på en sida och Göteborgsregionen (ändrad FR-046 och US3-6) |
 | 16 | 2026-12-23 | Ägarens beslut i dialogen om skivan med startsidan: grundpaketet och tillvalen beskrivs på en egen sida, Utrustning (`/utrustning/`), som huvudmenyn länkar till (ändrade FR-020 och FR-050, ny US3-13). Beslutet står i research R55 |
 | 17 | 2026-12-30 | Ägarens beslut i issue #211: sajtens adress blir djpiggvar.se, och www.djpiggvar.se och djpiggvar.zappiamo.se omdirigeras dit. Mejlen skickas från boka@djpiggvar.se, och DJ Piggvars mejl går dit (ny US6 och FR-061, ändrade FR-015, FR-016, FR-025, US2, US2-14 och antagandena om e-post och DNS). Bytet görs i fyra steg, så den gamla adressen gäller tills varje steg är driftsatt. Besluten står i research R62 |
+| 18 | 2026-12-31 | Ägarens beslut i issue #260: årtalet i datumfältet har högst fyra siffror, så att besökaren kan skriva hela datumet i en följd. Fältet får den fasta gränsen 9999-12-31, och regeln om högst 24 månader framåt kontrolleras som tidigare (ny US1-19) |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -110,6 +111,10 @@ nedan och jämföra resultatet med förväntade belopp.
     eventtyp till klubb, **Then** tas tillvalen bort och visas inte, och prisförslaget har inga
     tillvalsrader. Utan JavaScript visas tillvalen i formuläret, men prisförslaget och
     förfrågan räknas utan dem när eventtypen är klubb (FR-060).
+19. *(Ny i revision 18.)* **Given** en webbläsare som visar datumet som `åååå-mm-dd` och
+    markören på året i datumfältet, **When** besökaren skriver `20270614` siffra för siffra,
+    **Then** går markören vidare till månaden efter årtalets fyra siffror och sedan till dagen,
+    och datumet blir 2027-06-14.
 
 ---
 
