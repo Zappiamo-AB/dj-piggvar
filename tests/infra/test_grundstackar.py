@@ -113,48 +113,9 @@ def test_oidc_rollen_litar_bara_pa_main_i_repot_med_id(mallar: dict[str, Templat
     )
 
 
-def test_ses_identiteten_har_easy_dkim_och_egen_mail_from(mallar: dict[str, Template]) -> None:
-    """Research R6: DKIM signerar för zappiamo.se, och SPF för zappiamo.se rörs inte."""
-    mallar["drift"].has_resource_properties(
-        "AWS::SES::EmailIdentity",
-        {
-            "EmailIdentity": "zappiamo.se",
-            "DkimAttributes": {"SigningEnabled": True},
-            "DkimSigningAttributes": {"NextSigningKeyLength": "RSA_2048_BIT"},
-            "MailFromAttributes": {
-                "MailFromDomain": "bounce.zappiamo.se",
-                "BehaviorOnMxFailure": "USE_DEFAULT_VALUE",
-            },
-        },
-    )
-
-
 def test_t077_larmamnet_har_namnet_som_larmet_pekar_pa(mallar: dict[str, Template]) -> None:
     """Larmet för kön med misslyckade utskick når ämnet med ett ARN (test_api_stack.py)."""
     mallar["drift"].has_resource_properties("AWS::SNS::Topic", {"TopicName": LARMAMNE})
-
-
-def test_ses_identiteten_skapas_bara_i_driftstacken(mallar: dict[str, Template]) -> None:
-    """Identiteten gäller hela kontot i regionen. ApiStack finns i både test och produktion."""
-    mallar["drift"].resource_count_is("AWS::SES::EmailIdentity", 1)
-    mallar["api"].resource_count_is("AWS::SES::EmailIdentity", 0)
-    mallar["site"].resource_count_is("AWS::SES::EmailIdentity", 0)
-
-
-@pytest.mark.parametrize("nummer", [1, 2, 3])
-@pytest.mark.parametrize(("del_", "attribut"), [("Namn", "Name"), ("Varde", "Value")])
-def test_dkim_posterna_visas_efter_driftsattningen(
-    mallar: dict[str, Template], nummer: int, del_: str, attribut: str
-) -> None:
-    """De tre CNAME som ska läggas in hos GoDaddy (docs/drift.md §6).
-
-    Varje utdata pekar på rätt attribut, så att namn och värde inte byter plats.
-    """
-    (identitet,) = mallar["drift"].find_resources("AWS::SES::EmailIdentity")
-    mallar["drift"].has_output(
-        f"SesDkim{nummer}{del_}",
-        {"Value": {"Fn::GetAtt": [identitet, f"DkimDNSToken{attribut}{nummer}"]}},
-    )
 
 
 def _oidc_rollen_har_satsen(mall: Template, sats: dict[str, object]) -> None:

@@ -450,8 +450,20 @@ Kall start mäts igen efter US2, när mejl-Lambdan och fler beroenden kommer.
 
 Från och med T430 skickas mejlen från `boka@djpiggvar.se` via identiteten `djpiggvar.se` i
 `DjPiggvarDoman` (§11). Felsök den med kommandot sist i avsnittet och `djpiggvar.se` som identitet.
-Resten av avsnittet gäller den gamla identiteten `zappiamo.se` i `DjPiggvarDrift`, som är kvar tills
-den nya avsändaren är prövad i produktion (T431).
+
+Den gamla identiteten `zappiamo.se` tas bort ur `DjPiggvarDrift` med T436, eftersom den nya
+avsändaren är prövad i produktion (T431, T435). Resten av avsnittet beskriver hur den sattes upp.
+
+- [ ] Ta bort den gamla identitetens fem poster hos GoDaddy för zappiamo.se (ägaren, efter
+      driftsättningen av T436):
+  - CNAME `3o46koydq3h4z3yateydasarxpzcxkx4._domainkey`
+  - CNAME `u4uryyrfc6rktarjrpzbusxczew7btar._domainkey`
+  - CNAME `a4mlqdyqecp2wogy4qsumgdetn44shka._domainkey`
+  - MX `bounce`
+  - TXT `bounce`
+
+  Rör inte `google._domainkey`, SPF, DMARC och MX för själva zappiamo.se, som hör till företagets
+  mejl, och inte `djpiggvar` och `test.djpiggvar`, som hör till sajten.
 
 Stegen följer quickstart.md §8 steg 3–5 och research R6. SES-kontot i eu-north-1 har
 produktionsåtkomst (ärende 179712109400620, status GRANTED, kontrollerat 2026-12-13), så mejl
@@ -956,3 +968,6 @@ Efter merge, i den här ordningen:
 | 2026-12-31 | Provförfrågan i produktion efter bytet av avsändare | Jonas | T431, US6-6. DP-2ZWC6S: båda mejlen framme, DKIM, SPF och DMARC `pass` för djpiggvar.se. Svaret på bekräftelsen, på ett äldre mejl till `djpiggvar@zappiamo.se` och på DJ-mejlet kom fram. Avsändarens namn saknades (T435) |
 | 2026-12-31 | Städning efter T431 | Claude | Ägarens ja. DP-2ZWC6S och dubblettnyckeln raderade ur tabellen `djpiggvar` |
 | 2026-12-31 | Tillfällig IAM-roll `djpiggvar-prov-ses` | Claude | T435, ägarens ja. Samma SES-sats som mejl-Lambdan i testmiljön, prövad mot SES-simulatorn. `DJ Piggvar <boka@djpiggvar.se>` och `DJ Piggvar webbplats <boka@djpiggvar.se>` godkändes och `DJ Piggvar <annan@djpiggvar.se>` nekades, så `ses:FromAddress` jämför bara adressen. Rollen borttagen direkt efteråt |
+| 2026-12-31 | Avsändarens namn i produktion | Claude | T435. Körningen 52972866274. DP-3NTFX5: `DJ Piggvar <boka@djpiggvar.se>` i bekräftelsen och `DJ Piggvar webbplats <boka@djpiggvar.se>` i DJ-mejlet, enligt mejlens källa. DKIM, SPF och DMARC `pass`. T431 är därmed klar |
+| 2026-12-31 | Städning efter T435 | Claude | Ägarens ja. DP-3NTFX5 med dubblettnyckeln och DP-F8J4HT raderade ur tabellen `djpiggvar` |
+| 2026-12-31 | SES-identiteten `zappiamo.se` tas bort | Claude | T436, ägarens beslut. Ingen av kontots 26 roller får skicka via den. Den försvinner vid driftsättningen av PR:en |

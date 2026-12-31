@@ -12,7 +12,7 @@ import os
 import aws_cdk as cdk
 
 from stackar.doman_stack import DomanStack, Zoninstallningar
-from stackar.drift_stack import DriftStack, SesIdentitet
+from stackar.drift_stack import DriftStack
 from stackar.grans import satt_grans
 from stackar.steg import skapa_steg
 from stackar.steg_installningar import Zon, steg_for_produktion, steg_for_test
@@ -72,9 +72,6 @@ drift = DriftStack(
     env=stockholm,
 )
 drift.lat_publiceringen_mejla(ses_doman)
-# Identiteten för djpiggvar.se ligger i DomanStack. Den gamla är kvar tills den nya avsändaren är
-# prövad i produktion (research R62 punkt 5, T431). Byts domänen här ersätts identiteten.
-SesIdentitet(drift, "SesIdentitet", doman=str(_kontext("gammal_ses_doman")))
 DomanStack(
     app,
     "DjPiggvarDoman",

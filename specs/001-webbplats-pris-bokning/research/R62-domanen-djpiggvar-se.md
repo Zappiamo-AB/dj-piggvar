@@ -36,6 +36,10 @@ zappiamo.se, vars DNS sköts för hand hos GoDaddy.
    `gammal_ses_doman`, och `ses_doman` styr bara vem som får skicka (ägaren 2026-12-31). Domänen
    på en identitet går inte att ändra: `cdk diff` visar att CloudFormation ersätter identiteten,
    och djpiggvar.se finns redan i `DjPiggvarDoman`.
+   *Ändrat 2026-12-31 (T436):* den nya avsändaren är prövad i produktion (T431, T435), och ägaren
+   har beslutat att identiteten för zappiamo.se tas bort. Ingen roll i kontot får skicka via den.
+   Dess fem poster hos GoDaddy tas bort efter driftsättningen. Den som vill skicka från
+   zappiamo.se igen skapar en ny identitet, med nya DKIM-poster.
 6. **SPF och DMARC** för djpiggvar.se är som för zappiamo.se: SPF släpper igenom Google
    Workspace, och DMARC är `p=none` med rapporter till `dmarc@zappiamo.com`. Eftersom rapporterna
    går till en annan domän måste zappiamo.com godkänna det med en TXT-post hos GoDaddy.
@@ -72,6 +76,8 @@ Varje steg är en PR som driftsätts och prövas innan nästa mergas.
 | B2 | Namnen och certifikatet på distributionen, och ALIAS-posterna i sajtstacken | Sajten svarar på alla namnen, med den gamla adressen som kanonisk |
 | C | Basadressen, 301, IndexNow. Sedan Search Console, Bing och CORS i Sanity | `djpiggvar.se` är sajtens adress |
 | D | Avsändaren och mottagaren i `config/foretag.toml` och rätten i SES | Mejlen skickas från `boka@djpiggvar.se` |
+| E | Avsändarens namn skickas till SES (T435) | Mejlen visar `DJ Piggvar` och `DJ Piggvar webbplats` |
+| F | SES-identiteten för zappiamo.se tas bort (T436) | Ägaren tar bort dess fem poster hos GoDaddy |
 
 B2 och C är två steg, så att 301 aldrig pekar på ett namn som ännu inte svarar. D kommer efter A,
 eftersom svaren på mejlen annars studsar, och när SES har godkänt DKIM för djpiggvar.se. Mellan bytet av namnservrar och steg B2 visar
