@@ -4,8 +4,8 @@ Domänen är registrerad hos Loopia, där ägaren byter till namnservrarna i sta
 gång. Zonen behålls när stacken tas bort, eftersom en ny zon får andra namnservrar.
 
 Google Workspace tar emot mejlen till domänen. SES skickar sajtens mejl med en egen identitet,
-och dess poster för DKIM och MAIL FROM läggs i zonen av CDK. Den gamla identiteten för
-zappiamo.se ligger kvar i DriftStack tills den nya avsändaren är prövad i produktion (T431).
+och dess poster för DKIM och MAIL FROM läggs i zonen av CDK. Identiteten gäller hela kontot i
+regionen och är den enda, för både test och produktion.
 
 Certifikatet för sajten skapas med scripts/skapa_certifikat.sh, och posterna som validerar namnen
 under domänen läggs i zonen (T433). ACM läser dem också vid varje förnyelse.

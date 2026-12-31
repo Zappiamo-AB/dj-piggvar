@@ -1,4 +1,4 @@
-"""Drift: GitHub OIDC-roll, larmämne och SES-identitet (constitution VII).
+"""Drift: GitHub OIDC-roll och larmämne (constitution VII).
 
 Budgeten skapas med scripts/skapa_budget.sh.
 
@@ -9,14 +9,9 @@ GitHub anger repot med organisationens och repots id-nummer (`Organisation@id/re
 inte går att återanvända om repot döps om eller tas bort. `github_oidc_repo` i cdk.json har
 det formatet.
 
-SES-identiteten för zappiamo.se, den gamla avsändarens domän, gäller hela kontot i regionen och
-skapas därför här, en gång, och inte i ApiStack, som finns i både test och produktion (research R4,
-R6, T188). Easy DKIM signerar för domänen, och den egna MAIL FROM-domänen gör att domänens SPF-post
-inte behöver ändras. Identiteten för djpiggvar.se, som mejlen skickas via, ligger i DomanStack
-(research R62).
-
-OIDC-rollen får också skicka publiceringens felmejl via identiteten för djpiggvar.se, men bara
-från företagets adress i config/foretag.toml (US4-5, T116). Mottagarna begränsas inte, så att
+OIDC-rollen får också skicka publiceringens felmejl via SES-identiteten för djpiggvar.se, som
+ligger i DomanStack (research R62), men bara från företagets adress i config/foretag.toml (US4-5,
+T116). Mottagarna begränsas inte, så att
 repo-variablerna `PUBLICERING_MOTTAGARE` och `PUBLICERING_MOTTAGARE_TEST` kan ändras utan
 driftsättning (ägarens beslut 2026-12-27).
 
@@ -24,15 +19,15 @@ Säkerhetskopiorna av innehållet har en egen bucket och en egen roll (`sakerhet
 Innehållsreserven har en egen bucket som OIDC-rollen läser och skriver i (`innehallsreserv.py`,
 T409), och rollen får läsa den här stackens utdata för bucketens namn.
 
-Larmen på SES-kontots rykte ligger här av samma skäl (research R51 punkt 5, T329). Trösklarna
+Larmen på SES-kontots rykte gäller hela kontot i regionen och ligger därför här, en gång, och inte
+i ApiStack, som finns i både test och produktion (research R51 punkt 5, T329). Trösklarna
 är de som AWS rekommenderar för larm, under nivåerna där AWS granskar eller pausar kontot.
 """
 
-from aws_cdk import CfnOutput, Duration, Stack
+from aws_cdk import Duration, Stack
 from aws_cdk import aws_cloudwatch as cloudwatch
 from aws_cdk import aws_cloudwatch_actions as cloudwatch_atgarder
 from aws_cdk import aws_iam as iam
-from aws_cdk import aws_ses as ses
 from aws_cdk import aws_sns as sns
 from aws_cdk import aws_sns_subscriptions as prenumerationer
 from constructs import Construct
@@ -156,35 +151,3 @@ class DriftStack(Stack):
     def _distributionens_arn(self, sajt: SiteStack) -> str:
         distribution_id = sajt.distribution.distribution_id
         return f"arn:aws:cloudfront::{self.account}:distribution/{distribution_id}"
-
-
-class SesIdentitet(Construct):
-    """Domänidentiteten i SES, med DKIM-posterna som utdata för GoDaddy (docs/drift.md §6).
-
-    Läggs i DriftStack av app.py, så att stacken inte behöver ännu ett argument.
-    """
-
-    def __init__(self, scope: Construct, construct_id: str, *, doman: str) -> None:
-        super().__init__(scope, construct_id)
-        self.identitet = ses.EmailIdentity(
-            self,
-            "Identitet",
-            identity=ses.Identity.domain(doman),
-            dkim_signing=True,
-            dkim_identity=ses.DkimIdentity.easy_dkim(ses.EasyDkimSigningKeyLength.RSA_2048_BIT),
-            mail_from_domain=f"bounce.{doman}",
-            mail_from_behavior_on_mx_failure=ses.MailFromBehaviorOnMxFailure.USE_DEFAULT_VALUE,
-        )
-        self._visa_dkim_poster()
-
-    def _visa_dkim_poster(self) -> None:
-        """Utdata direkt i stacken, så att namnen blir SesDkim1Namn och inte får ett suffix."""
-        stack = Stack.of(self)
-        dkim_poster = (
-            (self.identitet.dkim_dns_token_name1, self.identitet.dkim_dns_token_value1),
-            (self.identitet.dkim_dns_token_name2, self.identitet.dkim_dns_token_value2),
-            (self.identitet.dkim_dns_token_name3, self.identitet.dkim_dns_token_value3),
-        )
-        for nummer, (namn, varde) in enumerate(dkim_poster, start=1):
-            CfnOutput(stack, f"SesDkim{nummer}Namn", value=namn)
-            CfnOutput(stack, f"SesDkim{nummer}Varde", value=varde)
