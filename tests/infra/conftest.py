@@ -25,7 +25,7 @@ import aws_cdk as cdk
 from aws_cdk.assertions import Template
 
 from stackar.doman_stack import DomanStack, Zoninstallningar
-from stackar.drift_stack import DriftStack, SesIdentitet
+from stackar.drift_stack import DriftStack
 from stackar.grans import satt_grans
 from stackar.steg import skapa_steg
 from stackar.steg_installningar import Zon, steg_for_produktion, steg_for_test
@@ -72,7 +72,6 @@ def _bygg(paket: Path, certifikat_arn: str | None) -> dict[str, Template]:
         sajter=[produktion.site, test.site],
         env=stockholm,
     )
-    SesIdentitet(drift, "SesIdentitet", doman=kontext["gammal_ses_doman"])
     drift.lat_publiceringen_mejla(kontext["ses_doman"])
     satt_grans(app)
     return {

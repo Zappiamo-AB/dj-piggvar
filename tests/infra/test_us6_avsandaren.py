@@ -1,4 +1,4 @@
-"""Bara `boka@djpiggvar.se` får skicka mejl, via identiteten för djpiggvar.se (US6-5, T429).
+"""Bara `boka@djpiggvar.se` får skicka mejl, via identiteten för djpiggvar.se (US6-5, T429, T436).
 
 Adressen och domänerna står ordagrant här, som i specen och research R62 punkt 4 och 5. De andra
 testerna jämför med config/foretag.toml och infra/cdk.json och märker därför inte om värdena där
@@ -14,7 +14,6 @@ Mallar = dict[str, dict[str, Any]]
 
 ADRESSEN = "boka@djpiggvar.se"
 DOMANEN = "djpiggvar.se"
-GAMLA_DOMANEN = "zappiamo.se"
 STACKAR_SOM_MEJLAR = ["DjPiggvarApi", "DjPiggvarTestApi", "DjPiggvarDrift"]
 """Mejl-Lambdan i produktionen och i teststeget, och driftsättningsrollen."""
 
@@ -55,13 +54,12 @@ def test_us6_s5_stacken_far_bara_skicka_via_identiteten_for_djpiggvar_se(
     assert resursen["Fn::Join"][1][-1].endswith(f":identity/{DOMANEN}")
 
 
-@pytest.mark.parametrize(
-    ("stack", "doman"), [("DjPiggvarDrift", GAMLA_DOMANEN), ("DjPiggvarDoman", DOMANEN)]
-)
-def test_t430_identiteten_ligger_kvar_i_sin_stack(
-    mallar_fran_appen: Mallar, stack: str, doman: str
-) -> None:
-    """En ändrad domän ersätter identiteten, och djpiggvar.se finns redan i DjPiggvarDoman."""
-    identiteter = _egenskaperna(mallar_fran_appen[stack], "AWS::SES::EmailIdentity")
+def test_t436_djpiggvar_se_ar_den_enda_ses_identiteten(mallar_fran_appen: Mallar) -> None:
+    """Identiteten gäller hela kontot i regionen, så alla stackar räknas (research R62 punkt 5)."""
+    identiteter = [
+        (stack, identitet["EmailIdentity"])
+        for stack, mall in mallar_fran_appen.items()
+        for identitet in _egenskaperna(mall, "AWS::SES::EmailIdentity")
+    ]
 
-    assert [identitet["EmailIdentity"] for identitet in identiteter] == [doman]
+    assert identiteter == [("DjPiggvarDoman", DOMANEN)]
