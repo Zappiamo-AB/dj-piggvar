@@ -482,7 +482,7 @@ Förutsätter att T423 är klar, med SES-identiteten verifierad. Annars nekar SE
 
 ### PR E: avsändarens namn
 
-- [ ] T435 [US6] Mejlen visar avsändarens namn enligt `contracts/mejl.md`: `DJ Piggvar webbplats` till DJ Piggvar och `DJ Piggvar` till besökaren. `SesMejlSandare` skickar bara adressen i `FromEmailAddress`, och namnet i mejlets From-huvud försvinner på vägen. SES ska få hela avsändaren, med namnet. Testerna jämför hela avsändaren som SES får den, inte bara adressen *(Tillagd 2026-12-31. Syntes i ägarens provförfrågan för T431. Felet fanns redan före T430.)*
+- [X] T435 [US6] Mejlen visar avsändarens namn enligt `contracts/mejl.md`: `DJ Piggvar webbplats` till DJ Piggvar och `DJ Piggvar` till besökaren. `SesMejlSandare` skickar bara adressen i `FromEmailAddress`, och namnet i mejlets From-huvud försvinner på vägen. SES ska få hela avsändaren, med namnet. Testerna jämför hela avsändaren som SES får den, inte bara adressen *(Tillagd 2026-12-31. Syntes i ägarens provförfrågan för T431. Felet fanns redan före T430.)*
 
 **Checkpoint**: Sajten och mejlen använder djpiggvar.se, och gamla länkar och svar fungerar.
 
