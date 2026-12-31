@@ -17,6 +17,8 @@ anges med `Code.from_asset`.
 `DriftStack`, inte i `ApiStack`. Identiteten gäller hela kontot i regionen och ska bara skapas en
 gång, men `ApiStack` driftsätts både i teststeget och i produktion (R29). `ApiStack` har kvar
 mejl-Lambdan, kön för misslyckade utskick och larmen.
+*Ändrat 2026-12-31 (T436):* identiteten `zappiamo.se` är borttagen. Den enda är `djpiggvar.se`, i
+`DomanStack` (R62 punkt 5).
 
 **Motivering**: Samma språk som resten. `cdk synth` ger den "syntes av infrastrukturen" som
 CI-grinden i constitution kräver. CDK är också vanligt i AWS-certifieringarnas övningsmaterial.

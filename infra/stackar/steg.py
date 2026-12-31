@@ -2,7 +2,7 @@
 
 Inställningarna per steg finns i stackar/steg_installningar.py. Mejlutskicket
 (stackar/mejlutskick.py) läggs i stegets ApiStack, bredvid tabellen det läser strömmen från.
-SES-identiteten och OIDC-rollen i DriftStack är gemensamma för båda stegen.
+SES-identiteten i DomanStack och OIDC-rollen i DriftStack är gemensamma för båda stegen.
 """
 
 from dataclasses import dataclass

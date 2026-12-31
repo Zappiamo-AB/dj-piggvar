@@ -76,6 +76,8 @@ Varje steg är en PR som driftsätts och prövas innan nästa mergas.
 | B2 | Namnen och certifikatet på distributionen, och ALIAS-posterna i sajtstacken | Sajten svarar på alla namnen, med den gamla adressen som kanonisk |
 | C | Basadressen, 301, IndexNow. Sedan Search Console, Bing och CORS i Sanity | `djpiggvar.se` är sajtens adress |
 | D | Avsändaren och mottagaren i `config/foretag.toml` och rätten i SES | Mejlen skickas från `boka@djpiggvar.se` |
+| E | Avsändarens namn skickas till SES (T435) | Mejlen visar `DJ Piggvar` och `DJ Piggvar webbplats` |
+| F | SES-identiteten för zappiamo.se tas bort (T436) | Ägaren tar bort dess fem poster hos GoDaddy |
 
 B2 och C är två steg, så att 301 aldrig pekar på ett namn som ännu inte svarar. D kommer efter A,
 eftersom svaren på mejlen annars studsar, och när SES har godkänt DKIM för djpiggvar.se. Mellan bytet av namnservrar och steg B2 visar
