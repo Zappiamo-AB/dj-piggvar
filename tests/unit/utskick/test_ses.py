@@ -1,12 +1,19 @@
-"""SES-adapterns sändningsfel i CloudWatch (T257, contracts/mejl.md, Leverans).
+"""SES-adapterns sändningsfel i CloudWatch (T257) och avsändarens namn (T435, contracts/mejl.md).
 
 Ett fel från SES ger `SandningMisslyckades` med AWS felkod, så att loggen visar varför
 mejlet inte gick iväg. Felmeddelandet följer inte med, eftersom det kan innehålla e-postadresser.
 SES svarar med en botocore-stubbe, utan nätverk.
+
+Avsändarens namn kommer ur config/foretag.toml och kan ha å, ä eller ö. SES kräver då att
+namnet är kodat enligt RFC 2047, eftersom avsändaren bara får ha ASCII-tecken.
 """
 
 from collections.abc import Iterator
+from email.header import decode_header, make_header
+from email.headerregistry import Address
 from email.message import EmailMessage
+from typing import Any
+from unittest.mock import Mock
 
 import boto3
 import pytest
@@ -59,3 +66,20 @@ def test_t257_sandningsfelet_har_inte_ses_meddelandet_eller_adresserna(
     ses_som_nekar: SesMejlSandare, personuppgift: str
 ) -> None:
     assert personuppgift not in _orsaken(ses_som_nekar)
+
+
+def _avsandaren_hos_ses(namn: str) -> str:
+    """Avsändaren som SES får för ett mejl från `namn`."""
+    klient: Any = Mock()
+    klient.send_email.return_value = {"MessageId": "ses-1"}
+    meddelande = _mejl()
+    meddelande.replace_header("From", Address(namn, addr_spec=AVSANDARE))
+    SesMejlSandare(klient).skicka(meddelande)
+    return str(klient.send_email.call_args.kwargs["FromEmailAddress"])
+
+
+def test_t435_avsandarens_namn_med_svenska_tecken_nar_ses_kodat() -> None:
+    avsandaren = _avsandaren_hos_ses("DJ Åke Näsström")
+
+    assert avsandaren.isascii()
+    assert str(make_header(decode_header(avsandaren))) == f"DJ Åke Näsström <{AVSANDARE}>"

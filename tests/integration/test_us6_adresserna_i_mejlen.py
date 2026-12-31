@@ -1,5 +1,7 @@
 """Adresserna i mejlen: från och till `boka@djpiggvar.se`, med länkar till sajten (US6-5, T429).
 
+Avsändaren prövas också som SES får den, med namnet (T435, contracts/mejl.md avsnitt 1 och 2).
+
 Mejlen byggs med mejl-Lambdans byggare, som läser config/foretag.toml. De andra mejltesterna
 använder tests/data/foretag.toml och märker därför inte vilken adress produktionen har.
 Adresserna står ordagrant här, som i specen.
@@ -9,6 +11,7 @@ import re
 from datetime import UTC, date, datetime, time
 from email.message import EmailMessage
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -28,6 +31,7 @@ from djpiggvar.prissattning import (
     las_prisregler,
 )
 from djpiggvar.utskick.adaptrar.jinja_mejl import JinjaMejl
+from djpiggvar.utskick.adaptrar.ses import SesMejlSandare
 
 PROJEKTROT = Path(__file__).resolve().parents[2]
 MEJLADRESSEN = "boka@djpiggvar.se"
@@ -41,6 +45,24 @@ class FastVillkor:
 
     def galler_fran(self) -> date:
         return date(2026, 12, 12)
+
+
+class SesSomSparar:
+    """SES-klienten som sparar parametrarna i det senaste anropet, utan nätverk."""
+
+    def __init__(self) -> None:
+        self.anrop: dict[str, Any] = {}
+
+    def send_email(self, **parametrar: Any) -> dict[str, str]:
+        self.anrop = parametrar
+        return {"MessageId": "ses-1"}
+
+
+def _anropet_till_ses(meddelande: EmailMessage) -> dict[str, Any]:
+    """Parametrarna som SES får när mejlet skickas."""
+    ses = SesSomSparar()
+    SesMejlSandare(ses).skicka(meddelande)  # type: ignore[arg-type]
+    return ses.anrop
 
 
 @pytest.fixture
@@ -136,3 +158,33 @@ def test_us6_s5_lankarna_i_mejlen_gar_till_djpiggvar_se(
     assert i_bekraftelsen, "hittade inga länkar i bekräftelsen"
     fel = [a for a in i_bekraftelsen + i_dj_mejlet if not a.startswith(SAJTENS_ADRESS)]
     assert fel == []
+
+
+@pytest.mark.scenario("001", "us6_s5")
+def test_us6_s5_ses_far_dj_mejlets_avsandare_med_namnet(
+    mejl: JinjaMejl, forfragan: Bokningsforfragan
+) -> None:
+    anrop = _anropet_till_ses(mejl.till_dj(forfragan))
+
+    assert anrop["FromEmailAddress"] == "DJ Piggvar webbplats <boka@djpiggvar.se>"
+
+
+@pytest.mark.scenario("001", "us6_s5")
+def test_us6_s5_ses_far_bekraftelsens_avsandare_med_namnet(
+    mejl: JinjaMejl, forfragan: Bokningsforfragan
+) -> None:
+    anrop = _anropet_till_ses(mejl.till_besokare(forfragan))
+
+    assert anrop["FromEmailAddress"] == "DJ Piggvar <boka@djpiggvar.se>"
+
+
+@pytest.mark.scenario("001", "us6_s5")
+def test_us6_s5_ses_far_mottagaren_och_mejlet_som_det_byggdes(
+    mejl: JinjaMejl, forfragan: Bokningsforfragan
+) -> None:
+    meddelande = mejl.till_besokare(forfragan)
+
+    anrop = _anropet_till_ses(meddelande)
+
+    assert anrop["Destination"] == {"ToAddresses": [BESOKARENS_ADRESS]}
+    assert anrop["Content"] == {"Raw": {"Data": meddelande.as_bytes()}}
