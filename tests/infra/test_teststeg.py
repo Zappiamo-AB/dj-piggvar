@@ -243,4 +243,4 @@ def test_t268_teststeget_far_inte_skicka_till_foretagets_adress(
     mallar: dict[str, Template], satser_for_funktion: Satser
 ) -> None:
     sats = _mejl_lambdans_ses_sats(mallar["test_api"], satser_for_funktion)
-    assert "djpiggvar@zappiamo.se" not in _tillatna_mottagare(sats)
+    assert "boka@djpiggvar.se" not in _tillatna_mottagare(sats)

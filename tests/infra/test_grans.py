@@ -21,9 +21,6 @@ exempel `s3:GetObject*`, tillåts bara av ett mönster som omfattar den, till ex
 
 import fnmatch
 import json
-import os
-import subprocess
-import sys
 from pathlib import Path
 from typing import Any
 
@@ -77,29 +74,15 @@ def test_varje_roll_i_stacken_har_boundaryn(mallar: dict[str, Template], stack: 
     assert _roller_utan_boundaryn(resurser) == []
 
 
-def _mallarna_fran_appen(lambdapaket: Path, utkatalog: Path) -> dict[str, dict[str, Any]]:
-    """Kör infra/app.py som cdk gör och läser mallen för varje stack, med stackens namn.
-
-    Manifestet har `stackName` bara när namnet skiljer sig från artefaktens id."""
-    kontext = json.loads((INFRA / "cdk.json").read_text(encoding="utf-8"))["context"]
-    kontext["lambda_paket"] = str(lambdapaket)
-    miljo = {**os.environ, "CDK_CONTEXT_JSON": json.dumps(kontext), "CDK_OUTDIR": str(utkatalog)}
-    subprocess.run([sys.executable, "app.py"], cwd=INFRA, env=miljo, check=True)
-    manifest = json.loads((utkatalog / "manifest.json").read_text(encoding="utf-8"))
-    return {
-        artefakt["properties"].get("stackName", namn): json.loads(
-            (utkatalog / artefakt["properties"]["templateFile"]).read_text("utf-8")
-        )
-        for namn, artefakt in manifest["artifacts"].items()
-        if artefakt["type"] == "aws:cloudformation:stack"
+def test_app_py_satter_boundaryn_pa_varje_roll(
+    mallar_fran_appen: dict[str, dict[str, Any]],
+) -> None:
+    saknar = {
+        stack: _roller_utan_boundaryn(mall["Resources"])
+        for stack, mall in mallar_fran_appen.items()
     }
 
-
-def test_app_py_satter_boundaryn_pa_varje_roll(lambdapaket: Path, tmp_path: Path) -> None:
-    mallarna = _mallarna_fran_appen(lambdapaket, tmp_path / "cdk.out")
-    saknar = {stack: _roller_utan_boundaryn(mall["Resources"]) for stack, mall in mallarna.items()}
-
-    assert mallarna
+    assert mallar_fran_appen
     assert {stack: roller for stack, roller in saknar.items() if roller} == {}
 
 
@@ -135,10 +118,10 @@ def _matchar_inget(namnen: list[str], monstren: list[str]) -> list[str]:
 
 @pytest.mark.parametrize("sid", ROLLSATSERNA)
 def test_varje_roll_i_appen_har_ett_namn_som_exekveringspolicyn_tillater(
-    lambdapaket: Path, tmp_path: Path, sid: str
+    mallar_fran_appen: dict[str, dict[str, Any]], sid: str
 ) -> None:
     monstren = _rollnamnsmonstren(sid)
-    namnen = _rollnamnen(_mallarna_fran_appen(lambdapaket, tmp_path / "cdk.out"))
+    namnen = _rollnamnen(mallar_fran_appen)
 
     assert monstren, f"satsen {sid} gäller inga roller"
     assert namnen

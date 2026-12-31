@@ -71,7 +71,10 @@ drift = DriftStack(
     sajter=[produktion.site, test.site],
     env=stockholm,
 )
-SesIdentitet(drift, "SesIdentitet", doman=ses_doman)
+drift.lat_publiceringen_mejla(ses_doman)
+# Identiteten för djpiggvar.se ligger i DomanStack. Den gamla är kvar tills den nya avsändaren är
+# prövad i produktion (research R62 punkt 5, T431). Byts domänen här ersätts identiteten.
+SesIdentitet(drift, "SesIdentitet", doman=str(_kontext("gammal_ses_doman")))
 DomanStack(
     app,
     "DjPiggvarDoman",

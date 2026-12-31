@@ -9,14 +9,16 @@ GitHub anger repot med organisationens och repots id-nummer (`Organisation@id/re
 inte går att återanvända om repot döps om eller tas bort. `github_oidc_repo` i cdk.json har
 det formatet.
 
-SES-identiteten gäller hela kontot i regionen och skapas därför här, en gång, och inte i
-ApiStack, som finns i både test och produktion (research R4, R6, T188). Easy DKIM signerar för
-domänen, och den egna MAIL FROM-domänen gör att domänens SPF-post inte behöver ändras.
+SES-identiteten för zappiamo.se, den gamla avsändarens domän, gäller hela kontot i regionen och
+skapas därför här, en gång, och inte i ApiStack, som finns i både test och produktion (research R4,
+R6, T188). Easy DKIM signerar för domänen, och den egna MAIL FROM-domänen gör att domänens SPF-post
+inte behöver ändras. Identiteten för djpiggvar.se, som mejlen skickas via, ligger i DomanStack
+(research R62).
 
-OIDC-rollen får också skicka publiceringens felmejl via identiteten, men bara från företagets
-adress i config/foretag.toml (US4-5, T116). Mottagarna begränsas inte, så att repo-variablerna
-`PUBLICERING_MOTTAGARE` och `PUBLICERING_MOTTAGARE_TEST` kan ändras utan driftsättning
-(ägarens beslut 2026-12-27).
+OIDC-rollen får också skicka publiceringens felmejl via identiteten för djpiggvar.se, men bara
+från företagets adress i config/foretag.toml (US4-5, T116). Mottagarna begränsas inte, så att
+repo-variablerna `PUBLICERING_MOTTAGARE` och `PUBLICERING_MOTTAGARE_TEST` kan ändras utan
+driftsättning (ägarens beslut 2026-12-27).
 
 Säkerhetskopiorna av innehållet har en egen bucket och en egen roll (`sakerhetskopia.py`, T117).
 Innehållsreserven har en egen bucket som OIDC-rollen läser och skriver i (`innehallsreserv.py`,
@@ -110,6 +112,22 @@ class DriftStack(Stack):
         Innehallsreserv(self, "Innehallsreserv", roll=self.driftsattningsroll)
         Sakerhetskopia(self, "Sakerhetskopia", github=leverantor, github_oidc_repo=github_oidc_repo)
 
+    def lat_publiceringen_mejla(self, ses_doman: str) -> None:
+        """OIDC-rollen får skicka felmejlet från företagets adress (T116).
+
+        SES v2 med rått innehåll prövas mot `ses:SendRawEmail`, så satsen har båda åtgärderna
+        (T261). app.py anropar metoden, så att stacken inte behöver ännu ett argument.
+        """
+        identitet = self.format_arn(service="ses", resource="identity", resource_name=ses_doman)
+        self.driftsattningsroll.add_to_policy(
+            iam.PolicyStatement(
+                sid="Publiceringsfel",
+                actions=["ses:SendEmail", "ses:SendRawEmail"],
+                resources=[identitet],
+                conditions={"StringEquals": {"ses:FromAddress": foretagets_adress(ses_doman)}},
+            )
+        )
+
     def _larma_om_ses_ryktet(self) -> None:
         """Larm när andelen studsar eller klagomål når tröskeln (T329)."""
         for namn, matvarde, troskel in SES_RYKTE:
@@ -158,27 +176,6 @@ class SesIdentitet(Construct):
             mail_from_behavior_on_mx_failure=ses.MailFromBehaviorOnMxFailure.USE_DEFAULT_VALUE,
         )
         self._visa_dkim_poster()
-        self._ge_publiceringen_felmejlet(doman)
-
-    def _ge_publiceringen_felmejlet(self, doman: str) -> None:
-        """OIDC-rollen får skicka felmejlet från företagets adress (T116).
-
-        SES v2 med rått innehåll prövas mot `ses:SendRawEmail`, så satsen har båda åtgärderna
-        (T261). Konstruktionen läggs i DriftStack av app.py, och där finns rollen.
-        """
-        stack = Stack.of(self)
-        if not isinstance(stack, DriftStack):
-            raise TypeError("SesIdentitet ska ligga i DriftStack")
-        stack.driftsattningsroll.add_to_policy(
-            iam.PolicyStatement(
-                sid="Publiceringsfel",
-                actions=["ses:SendEmail", "ses:SendRawEmail"],
-                resources=[
-                    stack.format_arn(service="ses", resource="identity", resource_name=doman)
-                ],
-                conditions={"StringEquals": {"ses:FromAddress": foretagets_adress(doman)}},
-            )
-        )
 
     def _visa_dkim_poster(self) -> None:
         """Utdata direkt i stacken, så att namnen blir SesDkim1Namn och inte får ett suffix."""

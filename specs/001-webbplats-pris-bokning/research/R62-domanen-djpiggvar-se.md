@@ -28,10 +28,14 @@ zappiamo.se, vars DNS sköts för hand hos GoDaddy.
    och gruppen djpiggvar får aliaset `boka`. Ett gruppalias följer med till ett domänalias
    (`docs/drift.md` §8, prövat med `faktura` 2026-12-30), så ingen ny grupp behövs.
    Samma grupp tar emot larmen och svar på äldre mejl, som i dag. `ekonomi@zappiamo.se`
-   ändras inte.
+   ändras inte. Larmen, budgetlarmet och publiceringens felmejl (`PUBLICERING_MOTTAGARE`) går
+   fortfarande till `djpiggvar@zappiamo.se` (ägaren 2026-12-31).
 5. **SES.** djpiggvar.se får en egen identitet med Easy DKIM och MAIL FROM `bounce.djpiggvar.se`,
    med posterna i zonen. Identiteten för zappiamo.se är kvar tills den nya avsändaren är prövad
-   i produktion.
+   i produktion. Den ligger kvar i `DriftStack` under en egen nyckel i `infra/cdk.json`,
+   `gammal_ses_doman`, och `ses_doman` styr bara vem som får skicka (ägaren 2026-12-31). Domänen
+   på en identitet går inte att ändra: `cdk diff` visar att CloudFormation ersätter identiteten,
+   och djpiggvar.se finns redan i `DjPiggvarDoman`.
 6. **SPF och DMARC** för djpiggvar.se är som för zappiamo.se: SPF släpper igenom Google
    Workspace, och DMARC är `p=none` med rapporter till `dmarc@zappiamo.com`. Eftersom rapporterna
    går till en annan domän måste zappiamo.com godkänna det med en TXT-post hos GoDaddy.
