@@ -438,7 +438,7 @@ till inkorgen som issue #183 (ägarens beslut 2026-12-23).
 ## Phase 9: User Story 6 - Nå DJ Piggvar på djpiggvar.se (Priority: P4)
 
 **Goal**: Sajten och mejlen använder djpiggvar.se, och de gamla adresserna leder dit (issue #211,
-research R62). PR:erna A, B1, B2, C och D driftsätts och prövas i ordning
+research R62). PR:erna A, B1, B2, C, D och E driftsätts och prövas i ordning
 
 **Independent Test**: Öppna en sida på `https://djpiggvar.se` och samma sida på de två andra
 adresserna. Skicka en förfrågan, kontrollera avsändaren och svara på bekräftelsen.
@@ -480,6 +480,10 @@ Förutsätter att T423 är klar, med SES-identiteten verifierad. Annars nekar SE
 - [X] T430 [US6] Byt `epost` i `config/foretag.toml` och `ses_doman` i `infra/cdk.json`, så att T429 går igenom. Identiteten för zappiamo.se ligger kvar oförändrad i `DriftStack`, med domänen i `gammal_ses_doman` (research R62 punkt 5). Uppdatera `contracts/mejl.md`, `data-model.md`, `quickstart.md` och `design-system/components/Footer/preview.html`, och ta bort "gäller från T430" i `spec.md`
 - [ ] T431 [US6] Kontrollera US6-6 i produktion med ägaren: skicka en förfrågan, kontrollera DKIM och DMARC i mejlets källa, svara på bekräftelsen och på ett äldre mejl. Fråga sedan ägaren om SES-identiteten för zappiamo.se ska tas bort. Anteckna i `docs/drift.md`
 
+### PR E: avsändarens namn
+
+- [ ] T435 [US6] Mejlen visar avsändarens namn enligt `contracts/mejl.md`: `DJ Piggvar webbplats` till DJ Piggvar och `DJ Piggvar` till besökaren. `SesMejlSandare` skickar bara adressen i `FromEmailAddress`, och namnet i mejlets From-huvud försvinner på vägen. SES ska få hela avsändaren, med namnet. Testerna jämför hela avsändaren som SES får den, inte bara adressen *(Tillagd 2026-12-31. Syntes i ägarens provförfrågan för T431. Felet fanns redan före T430.)*
+
 **Checkpoint**: Sajten och mejlen använder djpiggvar.se, och gamla länkar och svar fungerar.
 
 ---
@@ -495,7 +499,7 @@ Förutsätter att T423 är klar, med SES-identiteten verifierad. Annars nekar SE
 - **US3 (Phase 5)**: Efter Foundational. Använder prislogiken (T046) för prisavsnitt, områdessidor och `llms.txt`. Bygger från ögonblicksbilden och beror inte på Sanity
 - **US4 (Phase 6)**: Efter US3, eftersom Sanity-källan ersätter ögonblicksbilden för samma sidor
 - **US5 (Phase 7)**: Efter US4, eftersom mixar och omdömen redigeras i Sanity och visas på DJ-sidorna
-- **US6 (Phase 9)**: Efter US3, och oberoende av US4 och US5. PR A, B1, B2, C och D görs i ordning. B1 och B2 får mergas innan T423 är klar, men inte D
+- **US6 (Phase 9)**: Efter US3, och oberoende av US4 och US5. PR A, B1, B2, C, D och E görs i ordning. B1 och B2 får mergas innan T423 är klar, men inte D
 - **Polish (Phase 8)**: Efter de user stories som ska lanseras
 
 ### User Story Dependencies
