@@ -448,6 +448,11 @@ Kall start mäts igen efter US2, när mejl-Lambdan och fler beroenden kommer.
 
 ## 6. Mejl via SES (T080, T188)
 
+Från och med T430 skickas mejlen från `boka@djpiggvar.se` via identiteten `djpiggvar.se` i
+`DjPiggvarDoman` (§11). Felsök den med kommandot sist i avsnittet och `djpiggvar.se` som identitet.
+Resten av avsnittet gäller den gamla identiteten `zappiamo.se` i `DjPiggvarDrift`, som är kvar tills
+den nya avsändaren är prövad i produktion (T431).
+
 Stegen följer quickstart.md §8 steg 3–5 och research R6. SES-kontot i eu-north-1 har
 produktionsåtkomst (ärende 179712109400620, status GRANTED, kontrollerat 2026-12-13), så mejl
 kan gå till alla adresser när identiteten är verifierad.
