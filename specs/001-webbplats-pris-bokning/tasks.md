@@ -438,7 +438,7 @@ till inkorgen som issue #183 (ägarens beslut 2026-12-23).
 ## Phase 9: User Story 6 - Nå DJ Piggvar på djpiggvar.se (Priority: P4)
 
 **Goal**: Sajten och mejlen använder djpiggvar.se, och de gamla adresserna leder dit (issue #211,
-research R62). PR:erna A, B1, B2, C och D driftsätts och prövas i ordning
+research R62). PR:erna A, B1, B2, C, D och E driftsätts och prövas i ordning
 
 **Independent Test**: Öppna en sida på `https://djpiggvar.se` och samma sida på de två andra
 adresserna. Skicka en förfrågan, kontrollera avsändaren och svara på bekräftelsen.
@@ -499,7 +499,7 @@ Förutsätter att T423 är klar, med SES-identiteten verifierad. Annars nekar SE
 - **US3 (Phase 5)**: Efter Foundational. Använder prislogiken (T046) för prisavsnitt, områdessidor och `llms.txt`. Bygger från ögonblicksbilden och beror inte på Sanity
 - **US4 (Phase 6)**: Efter US3, eftersom Sanity-källan ersätter ögonblicksbilden för samma sidor
 - **US5 (Phase 7)**: Efter US4, eftersom mixar och omdömen redigeras i Sanity och visas på DJ-sidorna
-- **US6 (Phase 9)**: Efter US3, och oberoende av US4 och US5. PR A, B1, B2, C och D görs i ordning. B1 och B2 får mergas innan T423 är klar, men inte D
+- **US6 (Phase 9)**: Efter US3, och oberoende av US4 och US5. PR A, B1, B2, C, D och E görs i ordning. B1 och B2 får mergas innan T423 är klar, men inte D
 - **Polish (Phase 8)**: Efter de user stories som ska lanseras
 
 ### User Story Dependencies
