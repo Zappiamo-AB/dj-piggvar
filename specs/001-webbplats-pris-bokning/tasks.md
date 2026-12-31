@@ -438,7 +438,7 @@ till inkorgen som issue #183 (ägarens beslut 2026-12-23).
 ## Phase 9: User Story 6 - Nå DJ Piggvar på djpiggvar.se (Priority: P4)
 
 **Goal**: Sajten och mejlen använder djpiggvar.se, och de gamla adresserna leder dit (issue #211,
-research R62). PR:erna A, B1, B2, C, D och E driftsätts och prövas i ordning
+research R62). PR:erna A, B1, B2, C, D, E och F driftsätts och prövas i ordning
 
 **Independent Test**: Öppna en sida på `https://djpiggvar.se` och samma sida på de två andra
 adresserna. Skicka en förfrågan, kontrollera avsändaren och svara på bekräftelsen.
@@ -484,6 +484,10 @@ Förutsätter att T423 är klar, med SES-identiteten verifierad. Annars nekar SE
 
 - [X] T435 [US6] Mejlen visar avsändarens namn enligt `contracts/mejl.md`: `DJ Piggvar webbplats` till DJ Piggvar och `DJ Piggvar` till besökaren. `SesMejlSandare` skickar bara adressen i `FromEmailAddress`, och namnet i mejlets From-huvud försvinner på vägen. SES ska få hela avsändaren, med namnet. Testerna jämför hela avsändaren som SES får den, inte bara adressen *(Tillagd 2026-12-31. Syntes i ägarens provförfrågan för T431. Felet fanns redan före T430.)*
 
+### PR F: den gamla identiteten
+
+- [ ] T436 [US6] Ta bort SES-identiteten för zappiamo.se ur `DriftStack`, med utdata för dess DKIM-poster och `gammal_ses_doman` i `infra/cdk.json` (research R62 punkt 5). Testet kräver att `DjPiggvarDoman` har den enda identiteten, för djpiggvar.se. Rätten att skicka och larmen på SES-kontots rykte ändras inte. Uppdatera `quickstart.md` och `docs/drift.md`, med de poster som ägaren tar bort hos GoDaddy efter driftsättningen *(Tillagd 2026-12-31, ägarens beslut efter T431)*
+
 **Checkpoint**: Sajten och mejlen använder djpiggvar.se, och gamla länkar och svar fungerar.
 
 ---
@@ -499,7 +503,7 @@ Förutsätter att T423 är klar, med SES-identiteten verifierad. Annars nekar SE
 - **US3 (Phase 5)**: Efter Foundational. Använder prislogiken (T046) för prisavsnitt, områdessidor och `llms.txt`. Bygger från ögonblicksbilden och beror inte på Sanity
 - **US4 (Phase 6)**: Efter US3, eftersom Sanity-källan ersätter ögonblicksbilden för samma sidor
 - **US5 (Phase 7)**: Efter US4, eftersom mixar och omdömen redigeras i Sanity och visas på DJ-sidorna
-- **US6 (Phase 9)**: Efter US3, och oberoende av US4 och US5. PR A, B1, B2, C, D och E görs i ordning. B1 och B2 får mergas innan T423 är klar, men inte D
+- **US6 (Phase 9)**: Efter US3, och oberoende av US4 och US5. PR A, B1, B2, C, D, E och F görs i ordning. B1 och B2 får mergas innan T423 är klar, men inte D
 - **Polish (Phase 8)**: Efter de user stories som ska lanseras
 
 ### User Story Dependencies

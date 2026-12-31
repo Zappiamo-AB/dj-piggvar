@@ -36,6 +36,10 @@ zappiamo.se, vars DNS sköts för hand hos GoDaddy.
    `gammal_ses_doman`, och `ses_doman` styr bara vem som får skicka (ägaren 2026-12-31). Domänen
    på en identitet går inte att ändra: `cdk diff` visar att CloudFormation ersätter identiteten,
    och djpiggvar.se finns redan i `DjPiggvarDoman`.
+   *Ändrat 2026-12-31 (T436):* den nya avsändaren är prövad i produktion (T431, T435), och ägaren
+   har beslutat att identiteten för zappiamo.se tas bort. Ingen roll i kontot får skicka via den.
+   Dess fem poster hos GoDaddy tas bort efter driftsättningen. Den som vill skicka från
+   zappiamo.se igen skapar en ny identitet, med nya DKIM-poster.
 6. **SPF och DMARC** för djpiggvar.se är som för zappiamo.se: SPF släpper igenom Google
    Workspace, och DMARC är `p=none` med rapporter till `dmarc@zappiamo.com`. Eftersom rapporterna
    går till en annan domän måste zappiamo.com godkänna det med en TXT-post hos GoDaddy.
