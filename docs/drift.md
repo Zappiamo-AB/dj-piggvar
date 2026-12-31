@@ -831,8 +831,10 @@ Efter merge, i den här ordningen:
 7. [x] Byt namnservrarna hos Loopia till de fyra från steg 1. Kontrollera med samma kommandon och
        `type=NS`. Det kan ta upp till två dygn innan alla ser bytet. Bytet stod i `.se`-registret
        2026-12-30 kl. 12.32 (`whois -h whois.iis.se djpiggvar.se`) och syntes hos Google kl. 13.09.
-8. [ ] Verifiera domänen i Google Workspace (klart 2026-12-30), och kontrollera att SES-identiteten har DKIM och
-       MAIL FROM `SUCCESS` (kommandot i §6, med `djpiggvar.se`). SES letar efter posterna i
+8. [x] Verifiera domänen i Google Workspace (klart 2026-12-30), och kontrollera att SES-identiteten har DKIM och
+       MAIL FROM `SUCCESS` (kommandot i §6, med `djpiggvar.se`). Klart 2026-12-31, utan omstart. SES
+       fick gamla svar från Loopia i knappt ett dygn efter bytet, och MAIL FROM växlade under tiden
+       mellan `SUCCESS` och `TEMPORARY_FAILURE`. SES letar efter posterna i
        72 timmar från merge. Har det gått längre är `FAILED` väntat, och då startas kontrollen om
        med samma värden som i stacken. Kommandona är inte prövade än. Kontrollera efteråt att
        DKIM-namnen är desamma som i zonen:
@@ -943,3 +945,4 @@ Efter merge, i den här ordningen:
 | 2026-12-30 | Search Console och Bing Webmaster Tools för djpiggvar.se | Jonas | T428. Egenskapen, webbplatskartan, adressändringen och importen till Bing, se §9 |
 | 2026-12-30 | Länkarna till sajten på andra ställen bytta | Jonas | T428. Till `https://djpiggvar.se` |
 | 2026-12-30 | CORS i båda Sanity-projekten | Jonas | T428. Kontrollerat med `curl`: sajtens adress svarar 200 utan inloggningsuppgifter, en okänd adress 403 |
+| 2026-12-31 | SES har godkänt djpiggvar.se | Claude | T423. DKIM `SUCCESS` kl. 12.04 och MAIL FROM `SUCCESS`. DKIM-namnen är desamma som i zonen. Identiteten får skicka mejl |
