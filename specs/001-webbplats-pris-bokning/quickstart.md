@@ -194,11 +194,8 @@ Stegen görs en gång och dokumenteras i `docs/drift.md` när de är gjorda.
    CNAME för validering hos GoDaddy för namn under zappiamo.se, och i `infra/cdk.json`
    (`certifikatvalidering`) för namn under djpiggvar.se. Vänta tills certifikatet är utfärdat och
    skriv in dess ARN i `infra/cdk.json`.
-3. Driftsätt `SiteStack`, `ApiStack` och `DriftStack`. SES-identiteten `zappiamo.se`, för den
-   gamla avsändaren, skapas av `DriftStack` (T188, research R4 och R62). Lägg in hos GoDaddy:
-   - CNAME `djpiggvar` → CloudFront-domänen.
-   - Tre DKIM-CNAME från SES-identiteten i `DriftStack` för `zappiamo.se`.
-   - MX och SPF (TXT) för `bounce.zappiamo.se` enligt SES.
+3. Driftsätt `SiteStack`, `ApiStack` och `DriftStack`. Lägg in CNAME `djpiggvar` →
+   CloudFront-domänen hos GoDaddy.
    Zonen för djpiggvar.se och SES-identiteten som mejlen skickas via skapas av `DomanStack`
    (research R62). Stegen hos Loopia, i Google Workspace och hos GoDaddy står i `docs/drift.md`
    §11.
