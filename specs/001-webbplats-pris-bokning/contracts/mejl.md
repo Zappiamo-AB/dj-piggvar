@@ -24,8 +24,8 @@ från webbläsaren (FR-014, US2-2).
 
 | Huvud | Värde |
 |-------|-------|
-| From | `DJ Piggvar webbplats <djpiggvar@zappiamo.se>` |
-| To | `djpiggvar@zappiamo.se` (konfiguration, inte hårdkodat). I teststeget `success@simulator.amazonses.com` via `DJPIGGVAR_DJ_MOTTAGARE` (T268, research R29) |
+| From | `DJ Piggvar webbplats <boka@djpiggvar.se>` |
+| To | `boka@djpiggvar.se` (konfiguration, inte hårdkodat). I teststeget `success@simulator.amazonses.com` via `DJPIGGVAR_DJ_MOTTAGARE` (T268, research R29) |
 | Reply-To | Besökarens namn och e-post. Ett svar går direkt till besökaren |
 | Subject | `[Pris kompletteras i svaret] ` (om flaggan är satt, US2-4, ändrat 2026-12-19) + `Förfrågan DP-7K3M9Q – Bröllop lör 12 jun 2027, Norrköping`. Är kommunen okänd står postnumret i stället: `…, 590 10` (ägarens beslut 2026-12-15) |
 
@@ -60,9 +60,9 @@ Skickas inte när `mejl_besokare` är `over_taket` (revision 11, FR-059, US2-15)
 
 | Huvud | Värde |
 |-------|-------|
-| From | `DJ Piggvar <djpiggvar@zappiamo.se>` |
+| From | `DJ Piggvar <boka@djpiggvar.se>` |
 | To | Besökarens e-post |
-| Reply-To | `djpiggvar@zappiamo.se` |
+| Reply-To | `boka@djpiggvar.se` |
 | Subject | `Vi har tagit emot din förfrågan (DP-7K3M9Q)` |
 
 Innehåll:
@@ -98,7 +98,7 @@ Innehåll:
 
 ## Leverans
 
-- SES i eu-north-1, identiteten `zappiamo.se` med DKIM, MAIL FROM `bounce.zappiamo.se`.
+- SES i eu-north-1, identiteten `djpiggvar.se` med DKIM, MAIL FROM `bounce.djpiggvar.se` (research R62).
 - Varje mejl har ett eget statusfält och skickas högst en gång (data-model avsnitt 5).
 - Taket för bekräftelser (FR-059): API-Lambdan loggar `bekraftelsetak_natt` med
   referensnumret för varje förfrågan över taket. Ett mätfilter på loggen ger ett larm till

@@ -321,7 +321,7 @@ sparas med `mejl_besokare = over_taket`.
 | Komponent | Rättigheter |
 |-----------|-------------|
 | API-Lambda | `PutItem`, `GetItem`, `UpdateItem` på tabellen |
-| Mejl-Lambda | `GetItem` och `UpdateItem` på tabellen, läsa strömmen, `ses:SendEmail` och `ses:SendRawEmail` (SES v2 `SendEmail` med rått innehåll prövas mot `ses:SendRawEmail`) på identiteten `zappiamo.se`, bara från företagets adress i `config/foretag.toml` (villkoret `ses:FromAddress`, T256, T261), `sqs:SendMessage` till kön för misslyckade |
+| Mejl-Lambda | `GetItem` och `UpdateItem` på tabellen, läsa strömmen, `ses:SendEmail` och `ses:SendRawEmail` (SES v2 `SendEmail` med rått innehåll prövas mot `ses:SendRawEmail`) på identiteten `djpiggvar.se`, bara från företagets adress i `config/foretag.toml` (villkoret `ses:FromAddress`, T256, T261), `sqs:SendMessage` till kön för misslyckade |
 
 ---
 
@@ -383,7 +383,7 @@ Fil: `config/foretag.toml`. Läses av bygget och av Lambdan (research R25).
 | `f_skatt` | sant/falskt | Godkänd för F-skatt |
 | `postadress` | objekt | `gata`, `postnummer`, `ort` |
 | `fakturaadress` | objekt eller saknas | Saknas = samma som postadressen |
-| `epost` | text | djpiggvar@zappiamo.se |
+| `epost` | text | boka@djpiggvar.se |
 | `telefon` | text eller saknas | Visas bara om det finns. Saknas i den här versionen (ägarens beslut 2026-12-12) |
 | `faktura_epost` | text | Obligatoriskt |
 | `personuppgiftsbitraden` | lista av `{namn, syfte, land}` | AWS, Sanity. Visas på Integritet |

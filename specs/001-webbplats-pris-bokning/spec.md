@@ -450,14 +450,13 @@ en förfrågan, kontrollera avsändaren i mejlen och svara på bekräftelsen.
   prisrader, referensnummer och, där det gäller, märkningen för pris som saknas (US2-4).
   Mejlet ska gå att besvara direkt till besökaren. Eftersom svaret citerar mejlet MÅSTE det
   vara skrivet för kunden också: en rubrik som säger att det är förfrågan som den skickades,
-  och inga ord som bara är för DJ:n (US2-14). *(Ändrad i revision 9 och 17. Adressen gäller från
-  T430.)*
+  och inga ord som bara är för DJ:n (US2-14). *(Ändrad i revision 9 och 17.)*
 - **FR-016**: Systemet MÅSTE skicka ett bekräftelsemejl till besökaren från
   boka@djpiggvar.se med sammanfattning, referensnummer och tydlig information om att det är
   en förfrågan. Mejlet MÅSTE avslutas med företagsuppgifterna enligt FR-041. *(Ändrad i
   revision 2.)* Mejlet MÅSTE ha DJ Piggvars logotyp, inbäddad i mejlet, och en länk till Pris
   och boka med eventets uppgifter ifyllda enligt FR-057, utan personuppgifter i länken.
-  *(Ändrad i revision 5 och 17. Adressen gäller från T430.)*
+  *(Ändrad i revision 5 och 17.)*
 - **FR-017**: Systemet MÅSTE spara varje förfrågan innan mejlen skickas, så att ingen förfrågan
   går förlorad om ett mejlutskick misslyckas. Misslyckade utskick MÅSTE göras om och, om de
   fortfarande misslyckas, larma.
