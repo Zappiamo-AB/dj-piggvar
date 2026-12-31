@@ -478,7 +478,7 @@ Förutsätter att T423 är klar, med SES-identiteten verifierad. Annars nekar SE
 
 - [X] T429 [US6] Skriv testerna för US6-5: avsändaren, mottagaren och Reply-To i båda mejlen, och att mejl-Lambdan och driftsättningsrollen bara får skicka från `boka@djpiggvar.se` via den nya identiteten
 - [X] T430 [US6] Byt `epost` i `config/foretag.toml` och `ses_doman` i `infra/cdk.json`, så att T429 går igenom. Identiteten för zappiamo.se ligger kvar oförändrad i `DriftStack`, med domänen i `gammal_ses_doman` (research R62 punkt 5). Uppdatera `contracts/mejl.md`, `data-model.md`, `quickstart.md` och `design-system/components/Footer/preview.html`, och ta bort "gäller från T430" i `spec.md`
-- [ ] T431 [US6] Kontrollera US6-6 i produktion med ägaren: skicka en förfrågan, kontrollera DKIM och DMARC i mejlets källa, svara på bekräftelsen och på ett äldre mejl. Fråga sedan ägaren om SES-identiteten för zappiamo.se ska tas bort. Anteckna i `docs/drift.md`
+- [X] T431 [US6] Kontrollera US6-6 i produktion med ägaren: skicka en förfrågan, kontrollera DKIM och DMARC i mejlets källa, svara på bekräftelsen och på ett äldre mejl. Fråga sedan ägaren om SES-identiteten för zappiamo.se ska tas bort. Anteckna i `docs/drift.md`
 
 ### PR E: avsändarens namn
 
@@ -486,7 +486,7 @@ Förutsätter att T423 är klar, med SES-identiteten verifierad. Annars nekar SE
 
 ### PR F: den gamla identiteten
 
-- [ ] T436 [US6] Ta bort SES-identiteten för zappiamo.se ur `DriftStack`, med utdata för dess DKIM-poster och `gammal_ses_doman` i `infra/cdk.json` (research R62 punkt 5). Testet kräver att `DjPiggvarDoman` har den enda identiteten, för djpiggvar.se. Rätten att skicka och larmen på SES-kontots rykte ändras inte. Uppdatera `quickstart.md` och `docs/drift.md`, med de poster som ägaren tar bort hos GoDaddy efter driftsättningen *(Tillagd 2026-12-31, ägarens beslut efter T431)*
+- [X] T436 [US6] Ta bort SES-identiteten för zappiamo.se ur `DriftStack`, med utdata för dess DKIM-poster och `gammal_ses_doman` i `infra/cdk.json` (research R62 punkt 5). Testet kräver att `DjPiggvarDoman` har den enda identiteten, för djpiggvar.se. Rätten att skicka och larmen på SES-kontots rykte ändras inte. Uppdatera `quickstart.md` och `docs/drift.md`, med de poster som ägaren tar bort hos GoDaddy efter driftsättningen *(Tillagd 2026-12-31, ägarens beslut efter T431)*
 
 **Checkpoint**: Sajten och mejlen använder djpiggvar.se, och gamla länkar och svar fungerar.
 
