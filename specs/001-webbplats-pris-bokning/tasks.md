@@ -476,8 +476,8 @@ certifikatet är utfärdat. Den väntar inte på att SES godkänner DKIM (ägare
 
 Förutsätter att T423 är klar, med SES-identiteten verifierad. Annars nekar SES mejlen.
 
-- [ ] T429 [US6] Skriv testerna för US6-5: avsändaren, mottagaren och Reply-To i båda mejlen, och att mejl-Lambdan och driftsättningsrollen bara får skicka från `boka@djpiggvar.se` via den nya identiteten
-- [ ] T430 [US6] Byt `epost` i `config/foretag.toml` och `ses_doman` i `infra/cdk.json`, så att T429 går igenom. Identiteten för zappiamo.se ligger kvar oförändrad i `DriftStack`, med domänen i `gammal_ses_doman` (research R62 punkt 5). Uppdatera `contracts/mejl.md`, `data-model.md`, `quickstart.md` och `design-system/components/Footer/preview.html`, och ta bort "gäller från T430" i `spec.md`
+- [X] T429 [US6] Skriv testerna för US6-5: avsändaren, mottagaren och Reply-To i båda mejlen, och att mejl-Lambdan och driftsättningsrollen bara får skicka från `boka@djpiggvar.se` via den nya identiteten
+- [X] T430 [US6] Byt `epost` i `config/foretag.toml` och `ses_doman` i `infra/cdk.json`, så att T429 går igenom. Identiteten för zappiamo.se ligger kvar oförändrad i `DriftStack`, med domänen i `gammal_ses_doman` (research R62 punkt 5). Uppdatera `contracts/mejl.md`, `data-model.md`, `quickstart.md` och `design-system/components/Footer/preview.html`, och ta bort "gäller från T430" i `spec.md`
 - [ ] T431 [US6] Kontrollera US6-6 i produktion med ägaren: skicka en förfrågan, kontrollera DKIM och DMARC i mejlets källa, svara på bekräftelsen och på ett äldre mejl. Fråga sedan ägaren om SES-identiteten för zappiamo.se ska tas bort. Anteckna i `docs/drift.md`
 
 **Checkpoint**: Sajten och mejlen använder djpiggvar.se, och gamla länkar och svar fungerar.
