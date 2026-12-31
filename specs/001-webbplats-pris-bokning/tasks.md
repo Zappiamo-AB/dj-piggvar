@@ -480,6 +480,10 @@ Förutsätter att T423 är klar, med SES-identiteten verifierad. Annars nekar SE
 - [X] T430 [US6] Byt `epost` i `config/foretag.toml` och `ses_doman` i `infra/cdk.json`, så att T429 går igenom. Identiteten för zappiamo.se ligger kvar oförändrad i `DriftStack`, med domänen i `gammal_ses_doman` (research R62 punkt 5). Uppdatera `contracts/mejl.md`, `data-model.md`, `quickstart.md` och `design-system/components/Footer/preview.html`, och ta bort "gäller från T430" i `spec.md`
 - [ ] T431 [US6] Kontrollera US6-6 i produktion med ägaren: skicka en förfrågan, kontrollera DKIM och DMARC i mejlets källa, svara på bekräftelsen och på ett äldre mejl. Fråga sedan ägaren om SES-identiteten för zappiamo.se ska tas bort. Anteckna i `docs/drift.md`
 
+### PR E: avsändarens namn
+
+- [ ] T435 [US6] Mejlen visar avsändarens namn enligt `contracts/mejl.md`: `DJ Piggvar webbplats` till DJ Piggvar och `DJ Piggvar` till besökaren. `SesMejlSandare` skickar bara adressen i `FromEmailAddress`, och namnet i mejlets From-huvud försvinner på vägen. SES ska få hela avsändaren, med namnet. Testerna jämför hela avsändaren som SES får den, inte bara adressen *(Tillagd 2026-12-31. Syntes i ägarens provförfrågan för T431. Felet fanns redan före T430.)*
+
 **Checkpoint**: Sajten och mejlen använder djpiggvar.se, och gamla länkar och svar fungerar.
 
 ---
