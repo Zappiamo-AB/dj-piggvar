@@ -836,8 +836,10 @@ Efter merge, i den här ordningen:
 7. [x] Byt namnservrarna hos Loopia till de fyra från steg 1. Kontrollera med samma kommandon och
        `type=NS`. Det kan ta upp till två dygn innan alla ser bytet. Bytet stod i `.se`-registret
        2026-12-30 kl. 12.32 (`whois -h whois.iis.se djpiggvar.se`) och syntes hos Google kl. 13.09.
-8. [ ] Verifiera domänen i Google Workspace (klart 2026-12-30), och kontrollera att SES-identiteten har DKIM och
-       MAIL FROM `SUCCESS` (kommandot i §6, med `djpiggvar.se`). SES letar efter posterna i
+8. [x] Verifiera domänen i Google Workspace (klart 2026-12-30), och kontrollera att SES-identiteten har DKIM och
+       MAIL FROM `SUCCESS` (kommandot i §6, med `djpiggvar.se`). Klart 2026-12-31, utan omstart. SES
+       fick gamla svar från Loopia i knappt ett dygn efter bytet, och MAIL FROM växlade under tiden
+       mellan `SUCCESS` och `TEMPORARY_FAILURE`. SES letar efter posterna i
        72 timmar från merge. Har det gått längre är `FAILED` väntat, och då startas kontrollen om
        med samma värden som i stacken. Kommandona är inte prövade än. Kontrollera efteråt att
        DKIM-namnen är desamma som i zonen:
@@ -852,9 +854,11 @@ Efter merge, i den här ordningen:
      --profile zappiamo --region eu-north-1
    ```
 
-9. [ ] Skapa Googles DKIM-nyckel för djpiggvar.se i Workspace (Apps → Gmail → Authenticate email)
-       och lägg den i zonen i en PR, under `google_dkim` i `infra/cdk.json`. Tryck på *Confirm* hos
-       Google när posten är driftsatt. Svaret ska ha hela nyckeln:
+9. [x] Skapa Googles DKIM-nyckel för djpiggvar.se i Workspace (Apps → Gmail → Authenticate email)
+       och lägg den i zonen i en PR, under `google_dkim` i `infra/cdk.json`. Tryck på
+       *Start authentication* hos Google när posten är driftsatt. Klart 2026-12-30: statusen är
+       *Authenticating email with DKIM*. Tryck inte på *Generate new record*, då slutar nyckeln i
+       zonen att stämma. Svaret ska ha hela nyckeln:
 
    ```sh
    curl -s "https://dns.google/resolve?name=google._domainkey.djpiggvar.se&type=TXT"
@@ -939,8 +943,11 @@ Efter merge, i den här ordningen:
 | 2026-12-30 | Domänen djpiggvar.se verifierad i Google Workspace | Jonas | T423. Typen är *User alias domain*. SES hade då MAIL FROM `SUCCESS` och DKIM `PENDING` |
 | 2026-12-30 | Mejl till `boka@djpiggvar.se` | Jonas | T423. Testmejl utifrån kom fram |
 | 2026-12-30 | Certifikatet för de tre namnen utfärdat | Claude | T433. `ISSUED` kl. 13.41, sex minuter efter mergen av #246 |
+| 2026-12-30 | Sajten svarar på djpiggvar.se, www.djpiggvar.se och djpiggvar.zappiamo.se | Claude | T425, US6-1. Körningen 52762369784. Röktesterna gick igenom mot alla tre namnen kl. 14.56. Det gamla certifikatet finns kvar men används inte |
+| 2026-12-30 | Googles DKIM för djpiggvar.se påslagen | Jonas | T423. Nyckeln i DNS är densamma som i Google Admin. Statusen är *Authenticating email with DKIM* |
 | 2026-12-30 | Tokens i båda Sanity-projekten genomgångna | Jonas | #250. Behörighet, giltighetstid, beskrivning och sidan Security. Inget byttes. Förnyas i december 2027, se §10 |
 | 2026-12-30 | `https://djpiggvar.se` är sajtens adress | Claude | T427. Körningen 52822095523. 13 röktester gröna mot produktionen, också 301 från de två gamla namnen med oförändrad frågesträng. IndexNow svarade 202 för 17 sidor, 0 nya omdirigeringar |
 | 2026-12-30 | Search Console och Bing Webmaster Tools för djpiggvar.se | Jonas | T428. Egenskapen, webbplatskartan, adressändringen och importen till Bing, se §9 |
 | 2026-12-30 | Länkarna till sajten på andra ställen bytta | Jonas | T428. Till `https://djpiggvar.se` |
 | 2026-12-30 | CORS i båda Sanity-projekten | Jonas | T428. Kontrollerat med `curl`: sajtens adress svarar 200 utan inloggningsuppgifter, en okänd adress 403 |
+| 2026-12-31 | SES har godkänt djpiggvar.se | Claude | T423. DKIM `SUCCESS` kl. 12.04 och MAIL FROM `SUCCESS`. DKIM-namnen är desamma som i zonen. Identiteten får skicka mejl |
