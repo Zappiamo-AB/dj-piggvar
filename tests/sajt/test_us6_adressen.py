@@ -100,7 +100,7 @@ def test_us6_s4_filen_har_bara_adresser_pa_djpiggvar_se(
 @pytest.mark.scenario("001", "us6_s4")
 @pytest.mark.parametrize("namnet", [GAMLA_VARDNAMNET, WWW_NAMNET], ids=["gamla", "www"])
 def test_us6_s4_namnen_som_omdirigeras_finns_inte_i_det_byggda(dist: Path, namnet: bytes) -> None:
-    """Mejladresserna på zappiamo.se är kvar till T430 och är inte ett värdnamn för sajten."""
+    """Värdnamnen söks, inte domänen: `ekonomi@zappiamo.se` ändras inte (research R62 punkt 4)."""
     filerna = [fil for fil in sorted(dist.rglob("*")) if fil.is_file()]
 
     assert filerna, "bygget är tomt"

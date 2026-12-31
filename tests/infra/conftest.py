@@ -5,9 +5,12 @@ Nycklarna utan prefix (`api`, `site`, `drift`) är produktionen, och `test_api` 
 namn, certifikat och zon, SES-domänen och testmiljöns tillåtna mottagare läses ur
 infra/cdk.json, så att testerna prövar de värden som driftsätts (T077, T189, T424). Apparna får
 boundaryn på alla roller med `satt_grans`, som i infra/app.py (research R53 punkt 2, T310).
+`mallar_fran_appen` är i stället mallarna som infra/app.py själv syntetiserar.
 """
 
 import json
+import os
+import subprocess
 import sys
 import zipfile
 from collections.abc import Callable
@@ -69,7 +72,8 @@ def _bygg(paket: Path, certifikat_arn: str | None) -> dict[str, Template]:
         sajter=[produktion.site, test.site],
         env=stockholm,
     )
-    SesIdentitet(drift, "SesIdentitet", doman=kontext["ses_doman"])
+    SesIdentitet(drift, "SesIdentitet", doman=kontext["gammal_ses_doman"])
+    drift.lat_publiceringen_mejla(kontext["ses_doman"])
     satt_grans(app)
     return {
         "api": Template.from_stack(produktion.api),
@@ -152,6 +156,32 @@ def mallar(lambdapaket: Path, mall_doman: Template) -> dict[str, Template]:
 @pytest.fixture(scope="session")
 def mallar_utan_certifikat(lambdapaket: Path) -> dict[str, Template]:
     return _bygg(lambdapaket, None)
+
+
+def _syntetisera_appen(lambdapaket: Path, utkatalog: Path) -> dict[str, dict[str, Any]]:
+    """Kör infra/app.py som cdk gör och läser mallen för varje stack, med stackens namn.
+
+    Manifestet har `stackName` bara när namnet skiljer sig från artefaktens id."""
+    infra = Path(__file__).resolve().parents[2] / "infra"
+    kontext = {**cdk_kontext(), "lambda_paket": str(lambdapaket)}
+    miljo = {**os.environ, "CDK_CONTEXT_JSON": json.dumps(kontext), "CDK_OUTDIR": str(utkatalog)}
+    subprocess.run([sys.executable, "app.py"], cwd=infra, env=miljo, check=True)
+    manifest = json.loads((utkatalog / "manifest.json").read_text(encoding="utf-8"))
+    return {
+        artefakt["properties"].get("stackName", namn): json.loads(
+            (utkatalog / artefakt["properties"]["templateFile"]).read_text("utf-8")
+        )
+        for namn, artefakt in manifest["artifacts"].items()
+        if artefakt["type"] == "aws:cloudformation:stack"
+    }
+
+
+@pytest.fixture(scope="session")
+def mallar_fran_appen(
+    lambdapaket: Path, tmp_path_factory: pytest.TempPathFactory
+) -> dict[str, dict[str, Any]]:
+    """Mallarna som infra/app.py syntetiserar, med stackarnas namn i drift."""
+    return _syntetisera_appen(lambdapaket, tmp_path_factory.mktemp("appen") / "cdk.out")
 
 
 DomanByggare = Callable[[str | None], Template]
