@@ -1,12 +1,13 @@
 """Skickar mejl med Amazon SES v2 i eu-north-1 (T075, research R6, R29).
 
 Mejlet skickas som ett färdigbyggt `EmailMessage`. Avsändaren och mottagaren läses ur dess
-huvuden, så att SES får samma adresser som mejlet visar. `send_email` i SES v2 med ett
+huvuden, så att SES får samma adresser som mejlet visar. Avsändaren skickas med namnet, eftersom
+mottagaren annars bara ser adressen (T435, contracts/mejl.md). `send_email` i SES v2 med ett
 färdigbyggt mejl (`Content.Raw`) prövas mot `ses:SendRawEmail`, så Lambdan har både
 `ses:SendEmail` och `ses:SendRawEmail` på identiteten (data-model §6, T261).
 """
 
-from email.utils import getaddresses, parseaddr
+from email.utils import formataddr, getaddresses, parseaddr
 from typing import TYPE_CHECKING
 
 import boto3
@@ -25,7 +26,8 @@ class SesMejlSandare:
         self._klient = klient or boto3.client("sesv2")
 
     def skicka(self, meddelande: "EmailMessage") -> str:
-        avsandare = parseaddr(str(meddelande["From"]))[1]
+        # formataddr kodar å, ä och ö i namnet, eftersom SES bara tar emot ASCII i avsändaren.
+        avsandare = formataddr(parseaddr(str(meddelande["From"])))
         mottagare = [adress for _, adress in getaddresses([str(meddelande["To"])])]
         try:
             svar = self._klient.send_email(
