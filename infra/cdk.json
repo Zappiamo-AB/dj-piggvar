@@ -1,7 +1,7 @@
 {
   "app": "uv run python app.py",
   "context": {
-    "domaner": ["djpiggvar.se", "www.djpiggvar.se", "djpiggvar.zappiamo.se"],
+    "domaner": ["djpiggvar.se", "www.djpiggvar.se"],
     "github_repo": "Zappiamo-AB/dj-piggvar",
     "github_oidc_repo": "Zappiamo-AB@368043067/dj-piggvar@1493283400",
     "larm_epost": "djpiggvar@zappiamo.se",

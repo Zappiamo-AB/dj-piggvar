@@ -87,9 +87,8 @@ före uppgraderingen.
   skriver alltid över ett värde som besökaren själv har skickat.
 - AWS policy `AllViewerExceptHostHeader` skickar den vidare. Den skickar också besökarens övriga
   headers och cookies. API:t läser dem inte, och de loggas inte.
-- API-Lambdan läser den nya headern först och annars `CloudFront-Viewer-Address`, eftersom API:t
-  driftsätts före sajtstacken. Den gamla tas bort i PR B. Tills dess når ett värde som besökaren
-  själv skickar i den gamla headern aldrig fram, eftersom den nya alltid finns.
+- API-Lambdan läser bara den headern. Under PR A lästes också `CloudFront-Viewer-Address`, eftersom
+  API:t driftsätts före sajtstacken. Den togs bort i PR B (T451).
 
 ## Den gamla adressen (PR B)
 

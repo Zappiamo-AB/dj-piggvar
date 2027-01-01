@@ -9,13 +9,13 @@ Del av [research för 001-webbplats-pris-bokning](../research.md).
 - **Begränsning per avsändare** i DynamoDB: högst 5 förfrågningar per IP-adress och timme,
   högst 20 per dygn, och högst 3 per e-postadress och dygn. Prisförslag: högst 120 per IP och
   timme. Överskridet ger HTTP 429 och en vänlig text.
-- IP-adressen tas från headern `CloudFront-Viewer-Address`. Den skickas vidare via en origin
-  request policy, eftersom API Gateway annars bara ser CloudFronts adress. Den sparas bara som
+- IP-adressen tas från headern `x-djpiggvar-besokare`, som en funktion i CloudFront skriver (R63),
+  eftersom API Gateway annars bara ser CloudFronts adress. Den sparas bara som
   SHA-256-hash och raderas med TTL efter högst 24 timmar.
 - API Gatewayns gräns för hela API:t (till exempel 20 anrop/s, burst 40) skyddar mot
   kostnadsattacker.
 - **API:t nås bara via CloudFront** (T177, ägarens beslut 2026-12-12). Annars kan den som
-  anropar `execute-api`-adressen direkt skicka en egen `CloudFront-Viewer-Address` och
+  anropar `execute-api`-adressen direkt skicka en egen `x-djpiggvar-besokare` och
   komma runt gränsen per IP. CloudFront lägger till headern `x-djpiggvar-ursprung` med ett
   hemligt värde, och Lambdan svarar 403 om den saknas eller är fel, innan något räknas.
   Har Lambdan en tabell men ingen hemlighet är driften felkonfigurerad, och då avvisas alla

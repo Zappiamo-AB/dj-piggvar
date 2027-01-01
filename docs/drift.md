@@ -57,7 +57,7 @@ Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas 
       `_4d68871b916f45f5ae140ec1a5726814.wzccmgtwzk.acm-validations.aws.`
 - [x] Certifikatet utfärdat (ISSUED) 2026-12-12 och inskrivet under `certifikat_arn` i
       `infra/cdk.json`. ACM förnyar det automatiskt så länge valideringsposten finns kvar hos
-      GoDaddy: ta inte bort den.
+      GoDaddy. *Används inte längre:* certifikatet och posten tas bort i T451 (sist i avsnittet).
 - [x] Budgetlarm 5 USD per månad: `AWS_PROFILE=zappiamo scripts/skapa_budget.sh` (2026-12-12).
 - [x] Samma kommando igen, så att budgeten räknar förbrukningen före krediterna (T450, research
       R63, 2027-01-01). Skriptet uppdaterar budgeten som finns. Mejladressen och gränserna ändras inte.
@@ -72,6 +72,18 @@ Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas 
 - [x] Lägg in CNAME `djpiggvar` → `delkodtg3ccwo.cloudfront.net` (2026-12-12) (stackens utdata
       `DistributionDoman`) hos GoDaddy och kontrollera att https://djpiggvar.zappiamo.se svarar.
 
+- [ ] Lägg ner `djpiggvar.zappiamo.se` (T451, research R63, *Den gamla adressen*), i den här ordningen:
+      1. Begär ett certifikat för `djpiggvar.se` och `www.djpiggvar.se`:
+         `AWS_PROFILE=zappiamo scripts/skapa_certifikat.sh`. Posterna i zonen validerar det redan.
+         Skriv in ARN:en under `certifikat_arn` i `infra/cdk.json` när det är `ISSUED`.
+      2. Merga. Kontrollera `https://djpiggvar.se` och att `https://www.djpiggvar.se` leder dit.
+      3. Ägaren tar bort två CNAME-poster hos GoDaddy: `djpiggvar` och
+         `_699f72ebe22d3a169b73ba880392c10c.djpiggvar`. Posterna med `test.djpiggvar` i namnet är
+         testmiljöns och ska vara kvar.
+      4. Ta bort de två certifikat som har den gamla adressen ur ACM i us-east-1: `01ccb8c3-…` och
+         `ace43e21-…`.
+
+      Backa före steg 3 genom att återställa PR:en. Därefter måste posterna först läggas in igen.
 - [x] Certifikatet för djpiggvar.se, www.djpiggvar.se och djpiggvar.zappiamo.se (T433, research
       R62 punkt 7): `AWS_PROFILE=zappiamo scripts/skapa_certifikat.sh`. ARN:
       `arn:aws:acm:us-east-1:830393773877:certificate/ace43e21-3c9b-4f42-a6cf-3e159c7709c5`
@@ -576,7 +588,7 @@ Kontaktsidan visar den.
       Webbplatskartan skickas in med `djpiggvar.se` vald. Under `zappiamo.se` nekas den med
       *Feed url is not part of the site*.
 - [x] Länkar till sajten på andra ställen pekar på `https://djpiggvar.se` (T428, 2026-12-30).
-      Gamla länkar fungerar så länge 301 finns kvar.
+      Länkar till den gamla adressen slutar fungera när den läggs ner (T451, avsnitt 2).
 
 ## 10. Sanity (T104, T154)
 
