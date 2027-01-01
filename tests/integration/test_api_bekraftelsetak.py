@@ -100,7 +100,7 @@ def _handelse(kropp: str, content_type: str) -> dict[str, Any]:
         "headers": {
             "content-type": content_type,
             "accept": accept,
-            "cloudfront-viewer-address": "198.51.100.10:46532",
+            "x-djpiggvar-besokare": "198.51.100.10",
             lambda_api.URSPRUNGSHEADER: HEMLIGHET,
         },
         "requestContext": {"http": {"method": "POST", "path": SOKVAG}},

@@ -47,7 +47,7 @@ def utan_cms(browser: Browser) -> Iterator[UtanCms]:
     """Ett eget "besökar-IP", så att begränsningarna för förfrågningar inte delas med andra
     tester (som i test_us2_forfragan.py)."""
     kontext = browser.new_context()
-    kontext.set_extra_http_headers({"cloudfront-viewer-address": "203.0.113.251:4711"})
+    kontext.set_extra_http_headers({"x-djpiggvar-besokare": "203.0.113.251"})
     utan = UtanCms(kontext.new_page())
     kontext.route(SANITY, utan.blockera)
     yield utan

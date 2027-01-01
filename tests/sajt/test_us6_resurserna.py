@@ -1,7 +1,7 @@
 """Sidorna hämtar bara filer från `/css/`, `/js/`, `/fonts/` och `/bilder/` (US6-3, T426, R62).
 
-De fyra katalogerna svarar utan omdirigering på de gamla namnen (tests/infra/test_omskrivningen.py).
-HTML-svaren från `/api/*` på ett gammalt namn hämtar sina filer därifrån. En fil i en annan katalog
+De fyra katalogerna svarar utan omdirigering på www (tests/infra/test_omskrivningen.py).
+HTML-svaren från `/api/*` på www hämtar sina filer därifrån. En fil i en annan katalog
 skulle omdirigeras, och en fil med ett värdnamn i adressen ligger på ett annat namn än sidan. Båda
 blockeras av innehållspolicyn `default-src 'self'`.
 """
@@ -20,7 +20,7 @@ from djpiggvar.ingangar import lambda_api
 
 KATALOGERNA = ("/css/", "/js/", "/fonts/", "/bilder/")
 SAJTEN = "https://sajten.exempel"
-"""Ett påhittat namn som sidan visas på, som ett av de gamla namnen. En fil med sajtens riktiga
+"""Ett påhittat namn som sidan visas på, som www. En fil med sajtens riktiga
 adress ligger alltså på ett annat namn."""
 BILD_I_ADRESSEN = "data:image/"
 """Innehållspolicyn tillåter `data:` för bilder (config/sakerhetshuvuden.toml)."""
@@ -110,7 +110,7 @@ def _skicka(slutpunkt: str, uppgifter: dict[str, str]) -> dict[str, Any]:
         "headers": {
             "content-type": "application/x-www-form-urlencoded",
             "accept": "text/html",
-            "cloudfront-viewer-address": "198.51.100.62:46532",
+            "x-djpiggvar-besokare": "198.51.100.62",
         },
         "requestContext": {"http": {"method": "POST", "path": sokvag}},
         "body": urlencode(uppgifter),

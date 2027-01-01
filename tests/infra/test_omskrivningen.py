@@ -1,6 +1,6 @@
 """Funktionen på anropet till sidorna i CloudFront, körd i Node (cloudfrontfunktioner.py).
 
-Den skriver om en sidas adress till filen i bucketen, och leder de gamla namnen till sajtens namn
+Den skriver om en sidas adress till filen i bucketen, och leder www till sajtens namn
 (T426, US6-2, research R62). Försvunna DJ-sidor prövas i test_omdirigeringar.py.
 
 I objektet `request.querystring` är värdena avkodade här, så att testerna faller om funktionen
@@ -21,8 +21,8 @@ from djpiggvar.utskick.adaptrar.jinja_mejl import andra_lank
 from stackar.site_stack import SiteStack
 from stackar.steg_installningar import steg_for_produktion
 
-GAMLA_NAMNEN = ["www.djpiggvar.se", "djpiggvar.zappiamo.se"]
-"""Namnen som leder till `https://djpiggvar.se` (US6-2, research R62 punkt 1)."""
+WWW = "www.djpiggvar.se"
+"""Namnet som leder till `https://djpiggvar.se` (US6-2, FR-061)."""
 TESTMILJONS_NAMN = "test.djpiggvar.zappiamo.se"
 CLOUDFRONTS_ADRESS = "d111111abcdef8.cloudfront.net"
 SOKVAGAR = ["/", "/pris-och-boka/", "/om-oss", "/dj/stig/", "/sitemap.xml"]
@@ -99,7 +99,7 @@ def test_en_sidas_adress_skrivs_om_till_index_html(sajten: Template, uri: str) -
     assert _kor(sajten, uri)["uri"] == "/dj/stig/index.html"
 
 
-# --- US6-2: de gamla namnen leder till https://djpiggvar.se -------------------------------------
+# --- US6-2: www leder till https://djpiggvar.se -------------------------------------------------
 
 
 def _omdirigeringens_mal(svar: dict[str, Any]) -> str:
@@ -108,8 +108,8 @@ def _omdirigeringens_mal(svar: dict[str, Any]) -> str:
     return str(svar["headers"]["location"]["value"])
 
 
-def _lanken_i_ett_aldre_mejl() -> str:
-    """Länken i en bekräftelse som skickades före bytet (US2-11), med två tillval."""
+def _lanken_till_ett_ifyllt_event() -> str:
+    """En länk med eventets uppgifter, som i bekräftelsen (US2-11), med två tillval."""
     event = Eventuppgifter(
         eventtyp="brollop",
         datum=date(2027, 6, 12),
@@ -121,105 +121,92 @@ def _lanken_i_ett_aldre_mejl() -> str:
         antal_gaster=None,
         fritext=None,
     )
-    return andra_lank("https://djpiggvar.zappiamo.se", event)
+    return andra_lank(f"https://{WWW}", event)
 
 
 @pytest.mark.scenario("001", "us6_s2")
-@pytest.mark.parametrize("vard", GAMLA_NAMNEN)
 @pytest.mark.parametrize("uri", SOKVAGAR)
-def test_us6_s2_ett_gammalt_namn_leder_till_samma_sida(
-    produktionen: Template, vard: str, uri: str
-) -> None:
-    svar = _kor(produktionen, uri, vard=vard)
+def test_us6_s2_www_leder_till_samma_sida(produktionen: Template, uri: str) -> None:
+    svar = _kor(produktionen, uri, vard=WWW)
 
     assert _omdirigeringens_mal(svar) == f"https://djpiggvar.se{uri}"
 
 
 @pytest.mark.scenario("001", "us6_s2")
-@pytest.mark.parametrize("vard", GAMLA_NAMNEN)
-def test_us6_s2_lanken_i_ett_aldre_mejl_behaller_fragestrangen(
-    produktionen: Template, vard: str
+def test_us6_s2_lanken_till_ett_ifyllt_event_behaller_fragestrangen(
+    produktionen: Template,
 ) -> None:
-    lanken = urlsplit(_lanken_i_ett_aldre_mejl())
+    lanken = urlsplit(_lanken_till_ett_ifyllt_event())
     assert "starttid=21%3A30" in lanken.query
     assert lanken.query.count("tillval=") == 2
 
-    svar = _kor(produktionen, lanken.path, vard=vard, fragestrang=lanken.query)
+    svar = _kor(produktionen, lanken.path, vard=WWW, fragestrang=lanken.query)
 
     assert _omdirigeringens_mal(svar) == f"https://djpiggvar.se{lanken.path}?{lanken.query}"
 
 
 @pytest.mark.scenario("001", "us6_s2")
-@pytest.mark.parametrize("vard", GAMLA_NAMNEN)
 @pytest.mark.parametrize(
     "fragestrang",
     ["kampanj&timmar=4", "kampanj=&timmar=4", "kampanj=rock%26pop&timmar=4"],
     ids=["utan_likhetstecken", "utan_varde", "kodat_och_tecken"],
 )
-def test_us6_s2_fragestrangen_ar_oforandrad(
-    produktionen: Template, vard: str, fragestrang: str
-) -> None:
-    svar = _kor(produktionen, "/brollop/", vard=vard, fragestrang=fragestrang)
+def test_us6_s2_fragestrangen_ar_oforandrad(produktionen: Template, fragestrang: str) -> None:
+    svar = _kor(produktionen, "/brollop/", vard=WWW, fragestrang=fragestrang)
 
     assert _omdirigeringens_mal(svar) == f"https://djpiggvar.se/brollop/?{fragestrang}"
 
 
 @pytest.mark.scenario("001", "us6_s2")
-@pytest.mark.parametrize("vard", GAMLA_NAMNEN)
 def test_us6_s2_bara_ett_fragetecken_leder_till_samma_sida(
-    produktionen: Template, vard: str
+    produktionen: Template,
 ) -> None:
     """Frågesträngen är tom, så frågetecknet får vara kvar eller falla bort."""
-    svar = _kor(produktionen, "/brollop/", vard=vard, fragestrang="")
+    svar = _kor(produktionen, "/brollop/", vard=WWW, fragestrang="")
 
     assert _omdirigeringens_mal(svar).removesuffix("?") == "https://djpiggvar.se/brollop/"
 
 
 @pytest.mark.scenario("001", "us6_s2")
-@pytest.mark.parametrize("vard", GAMLA_NAMNEN)
-def test_us6_s2_omdirigeringen_far_sparas_i_en_timme(produktionen: Template, vard: str) -> None:
+def test_us6_s2_omdirigeringen_far_sparas_i_en_timme(produktionen: Template) -> None:
     """Så att bytet går att backa (research R62 punkt 10)."""
-    svar = _kor(produktionen, "/", vard=vard)
+    svar = _kor(produktionen, "/", vard=WWW)
 
     assert _omdirigeringens_mal(svar) == "https://djpiggvar.se/"
     assert EN_TIMME in svar["headers"]["cache-control"]["value"].replace(" ", "").split(",")
 
 
 @pytest.mark.scenario("001", "us6_s3")
-@pytest.mark.parametrize("vard", GAMLA_NAMNEN)
 @pytest.mark.parametrize("uri", SIDORNAS_FILER)
-def test_us6_s3_sidornas_filer_svarar_pa_det_gamla_namnet(
-    produktionen: Template, vard: str, uri: str
-) -> None:
+def test_us6_s3_sidornas_filer_svarar_pa_www(produktionen: Template, uri: str) -> None:
     """HTML-svaren från `/api/*` hämtar filerna från samma namn. Innehållspolicyn
     `default-src 'self'` blockerar dem efter en omdirigering (ägarens beslut 2026-12-30)."""
-    svar = _kor(produktionen, uri, vard=vard)
+    svar = _kor(produktionen, uri, vard=WWW)
 
     assert "statusCode" not in svar, svar
     assert svar["uri"] == uri
 
 
 @pytest.mark.scenario("001", "us6_s2")
-@pytest.mark.parametrize("vard", GAMLA_NAMNEN)
 @pytest.mark.parametrize("uri", ["/bilder-fran-festen/", "/js-kurs", "/dj/bilder/"])
 def test_us6_s2_en_sida_som_liknar_en_katalog_med_filer_omdirigeras(
-    produktionen: Template, vard: str, uri: str
+    produktionen: Template, uri: str
 ) -> None:
-    svar = _kor(produktionen, uri, vard=vard)
+    svar = _kor(produktionen, uri, vard=WWW)
 
     assert _omdirigeringens_mal(svar) == f"https://djpiggvar.se{uri}"
 
 
 @pytest.mark.parametrize("vard", [SAJTENS_NAMN, CLOUDFRONTS_ADRESS])
 def test_produktionens_ovriga_namn_omdirigeras_inte(produktionen: Template, vard: str) -> None:
-    """Bara de två gamla namnen omdirigeras (research R62 punkt 9)."""
+    """Bara www omdirigeras (FR-061)."""
     svar = _kor(produktionen, "/pris-och-boka/", vard=vard, fragestrang="timmar=4")
 
     assert svar.get("uri") == "/pris-och-boka/index.html", svar
     assert svar["querystring"] == {"timmar": {"value": "4"}}
 
 
-@pytest.mark.parametrize("vard", [TESTMILJONS_NAMN, CLOUDFRONTS_ADRESS, *GAMLA_NAMNEN])
+@pytest.mark.parametrize("vard", [TESTMILJONS_NAMN, CLOUDFRONTS_ADRESS, WWW])
 def test_testmiljon_omdirigerar_inget_namn(testmiljon: Template, vard: str) -> None:
     svar = _kor(testmiljon, "/pris-och-boka/", vard=vard)
 
@@ -233,7 +220,7 @@ def test_de_ovriga_namnen_i_domaner_leder_till_det_forsta(sajt_med_andra_namn: T
     assert _omdirigeringens_mal(svar) == "https://exempel.se/om-oss/"
 
 
-@pytest.mark.parametrize("vard", ["exempel.se", *GAMLA_NAMNEN])
+@pytest.mark.parametrize("vard", ["exempel.se", WWW])
 def test_ett_namn_som_ar_forst_eller_saknas_i_domaner_omdirigeras_inte(
     sajt_med_andra_namn: Template, vard: str
 ) -> None:

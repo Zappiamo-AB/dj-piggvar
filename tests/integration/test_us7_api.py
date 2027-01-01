@@ -163,7 +163,7 @@ def test_us7_s2_en_okand_adress_ger_404_med_sakerhetshuvudena() -> None:
 @pytest.mark.scenario("001", "us7_s2")
 @formaten
 def test_us7_s2_over_gransen_ger_429_med_sakerhetshuvudena(content_type: str) -> None:
-    _na_gransen(x_djpiggvar_besokare=BESOKAREN, cloudfront_viewer_address=f"{BESOKAREN}:46532")
+    _na_gransen(x_djpiggvar_besokare=BESOKAREN)
     data = {**GILTIG, "epost": "sist@exempel.se"}
     kropp = urlencode(data, doseq=True) if content_type == FORMULAR else json.dumps(data)
 
@@ -172,7 +172,6 @@ def test_us7_s2_over_gransen_ger_429_med_sakerhetshuvudena(content_type: str) ->
         kropp,
         content_type,
         x_djpiggvar_besokare=BESOKAREN,
-        cloudfront_viewer_address=f"{BESOKAREN}:46532",
     )
 
     assert svar["statusCode"] == 429
@@ -245,6 +244,16 @@ def test_en_annan_besokare_med_samma_gamla_header_har_en_egen_grans() -> None:
     assert _skicka(MAX_PER_IP_OCH_TIMME, x_djpiggvar_besokare="198.51.100.11", **gamla) == 201
 
 
+def test_cloudfront_viewer_address_ger_ingen_egen_grans() -> None:
+    """Headern läses inte längre (T451), så en ny adress i den för varje anrop hjälper inte."""
+    statusarna = [
+        _skicka(nummer, cloudfront_viewer_address=f"203.0.113.{nummer}:4711")
+        for nummer in range(MAX_PER_IP_OCH_TIMME + 1)
+    ]
+
+    assert statusarna == [201] * MAX_PER_IP_OCH_TIMME + [429]
+
+
 @pytest.mark.parametrize(
     ("headers", "avsandare"),
     [
@@ -254,13 +263,15 @@ def test_en_annan_besokare_med_samma_gamla_header_har_en_egen_grans() -> None:
             {"x-djpiggvar-besokare": BESOKAREN, "cloudfront-viewer-address": "203.0.113.7:4711"},
             BESOKAREN,
         ),
-        ({"cloudfront-viewer-address": "203.0.113.7:4711"}, "203.0.113.7"),
+        ({"cloudfront-viewer-address": "203.0.113.7:4711"}, "192.0.2.1"),
         ({}, "192.0.2.1"),
     ],
-    ids=["ipv4", "ipv6", "fore_den_gamla", "bara_den_gamla", "ingen"],
+    ids=["ipv4", "ipv6", "bada", "bara_den_gamla", "ingen"],
 )
-def test_avsandaren_lases_ur_den_nya_headern_forst(headers: dict[str, str], avsandare: str) -> None:
-    """Den nya headern har ingen port. Den gamla gäller tills sajtstacken är driftsatt."""
+def test_avsandaren_lases_bara_ur_funktionens_header(
+    headers: dict[str, str], avsandare: str
+) -> None:
+    """Utan den gäller adressen som API Gateway ser, som lokalt och i test."""
     http = {"method": "POST", "sourceIp": "192.0.2.1"}
     handelse = {"headers": headers, "requestContext": {"http": http}}
 

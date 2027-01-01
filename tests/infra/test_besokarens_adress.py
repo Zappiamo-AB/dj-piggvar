@@ -2,7 +2,7 @@
 
 Funktionen på anropet till `/api/*` skriver `x-djpiggvar-besokare` med adressen som CloudFront ser.
 Att API-Lambdan räknar på den headern prövas i tests/integration/. Funktionen får inte svara själv
-eller ändra anropet i övrigt, så att en förfrågan från det gamla namnet kommer fram (US6-3).
+eller ändra anropet i övrigt, så att en förfrågan från www kommer fram (US6-3).
 """
 
 import pytest
@@ -10,7 +10,7 @@ from aws_cdk.assertions import Template
 from cloudfrontfunktioner import API_T, PA_ANROPET, begaran, kopplingar, kor_pa_anropet
 
 SAJTER = ["site", "test_site"]
-GAMLA_NAMNEN = ["www.djpiggvar.se", "djpiggvar.zappiamo.se"]
+WWW = "www.djpiggvar.se"
 BESOKARHEADERN = "x-djpiggvar-besokare"
 PAHITTAD_IP = "198.51.100.99"
 FORFRAGAN = "/api/forfragan"
@@ -47,7 +47,7 @@ def test_us7_s3_flera_pahittade_ip_adresser_skrivs_over(mallar: dict[str, Templa
 
 
 @pytest.mark.scenario("001", "us6_s3")
-@pytest.mark.parametrize("vard", ["djpiggvar.se", *GAMLA_NAMNEN])
+@pytest.mark.parametrize("vard", ["djpiggvar.se", WWW])
 def test_us6_s3_anropet_till_api_t_ar_i_ovrigt_oforandrat(
     mallar: dict[str, Template], vard: str
 ) -> None:
