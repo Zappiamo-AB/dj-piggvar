@@ -42,6 +42,7 @@ DJ-verksamhet."
 | 17 | 2026-12-30 | Ägarens beslut i issue #211: sajtens adress blir djpiggvar.se, och www.djpiggvar.se och djpiggvar.zappiamo.se omdirigeras dit. Mejlen skickas från boka@djpiggvar.se, och DJ Piggvars mejl går dit (ny US6 och FR-061, ändrade FR-015, FR-016, FR-025, US2, US2-14 och antagandena om e-post och DNS). Bytet görs i fyra steg, så den gamla adressen gäller tills varje steg är driftsatt. Besluten står i research R62 |
 | 18 | 2026-12-31 | Ägarens beslut i issue #260: årtalet i datumfältet har högst fyra siffror, så att besökaren kan skriva hela datumet i en följd. Fältet får den fasta gränsen 9999-12-31, och regeln om högst 24 månader framåt kontrolleras som tidigare (ny US1-19) |
 | 19 | 2027-01-01 | Ägarens beslut i issue #241: sajten flyttas till CloudFronts plan med fast pris, nivån Free, så att en attack inte ger en räkning. Budgetlarmet räknas före krediterna, och sidan för en adress som inte finns får AWS färdiga säkerhetshuvuden (ny US7 och FR-062). Besluten står i research R63 |
+| 20 | 2027-01-01 | Ägarens beslut i issue #241: den gamla adressen djpiggvar.zappiamo.se läggs ner i stället för att omdirigeras. Det finns inga kunder, sökmotorerna har den nya adressen, och den gamla är inte spridd. www.djpiggvar.se omdirigeras som förut (ändrade US6-2, US6-3, US7-5 och FR-061, research R62 och R63) |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -323,14 +324,15 @@ inget anrop görs till en annan tjänst förrän besökaren klickar på Spela, o
 
 ### User Story 6 - Nå DJ Piggvar på djpiggvar.se (Priority: P4)
 
-En besökare når sajten på djpiggvar.se och får mejl från samma domän. Den som har en gammal
-länk, till exempel i ett mejl eller en sökträff, kommer till samma sida på den nya adressen.
+En besökare når sajten på djpiggvar.se och får mejl från samma domän. Den som skriver
+www.djpiggvar.se kommer till samma sida på djpiggvar.se. Den gamla adressen
+djpiggvar.zappiamo.se är nedlagd *(revision 20)*.
 
 **Why this priority**: En egen adress är lättare att minnas och ger mer förtroende än en
 underdomän till bolaget. Den är bäst att byta tidigt, innan sökmotorer och kunder har lärt sig
 den gamla. Sajten fungerar utan bytet.
 
-**Independent Test**: Öppna en sida på den nya adressen och samma sida på de två andra. Skicka
+**Independent Test**: Öppna en sida på djpiggvar.se och samma sida på www.djpiggvar.se. Skicka
 en förfrågan, kontrollera avsändaren i mejlen och svara på bekräftelsen.
 
 **Acceptance Scenarios**:
@@ -338,13 +340,12 @@ en förfrågan, kontrollera avsändaren i mejlen och svara på bekräftelsen.
 1. **Given** adressen `https://djpiggvar.se`, **When** besökaren öppnar en sida där, **Then**
    visas sidan från den adressen. **When** besökaren använder HTTP, **Then** leder sajten till
    HTTPS.
-2. **Given** en länk till en sida på `www.djpiggvar.se` eller `djpiggvar.zappiamo.se`, med eller
-   utan frågesträng, **When** besökaren följer den, **Then** leder en permanent omdirigering
-   (301) till samma sida på `https://djpiggvar.se`, med sökvägen och frågesträngen kvar. Länken
-   i ett äldre bekräftelsemejl (US2-11) fyller alltså fortfarande i kalkylatorn.
-3. **Given** en besökare som öppnade Pris och boka på `djpiggvar.zappiamo.se` före bytet,
-   **When** besökaren räknar ut ett pris eller skickar förfrågan från den sidan efter bytet,
-   **Then** fungerar det som vanligt, och ingen förfrågan går förlorad.
+2. **Given** en länk till en sida på `www.djpiggvar.se`, med eller utan frågesträng, **When**
+   besökaren följer den, **Then** leder en permanent omdirigering (301) till samma sida på
+   `https://djpiggvar.se`, med sökvägen och frågesträngen kvar.
+3. **Given** ett svar från formuläret utan JavaScript som visas på `www.djpiggvar.se`, **When**
+   besökaren räknar ut ett pris eller skickar förfrågan därifrån, **Then** fungerar det som vanligt,
+   svaret visas med sidans stil, och ingen förfrågan går förlorad.
 4. **Given** den driftsatta sajten efter bytet, **When** en sökmotor eller AI-assistent läser
    den, **Then** har kanoniska adresser, Open Graph, den strukturerade datan, sitemap,
    `robots.txt`, `llms.txt` och anmälan till IndexNow bara adresser på `https://djpiggvar.se`.
@@ -381,7 +382,7 @@ anrop än gränsen från en adress och se att de stoppas medan en annan adress n
    den också.
 4. **Given** en adress som skickar fler anrop på 5 minuter än gränsen i research R63, **When** den
    skickar ett anrop till, **Then** stoppas det, och besökare från andra adresser märker inget.
-5. **Given** produktionen, den gamla adressen och testmiljön, **When** någon av dem får hur mycket
+5. **Given** produktionen och testmiljön, **When** någon av dem får hur mycket
    trafik som helst, **Then** kostar trafiken via CloudFront inget utöver planens fasta pris.
 
 ---
@@ -667,13 +668,13 @@ anrop än gränsen från en adress och se att de stoppas medan en annan adress n
   (WCAG 2.1 AA, kriterium 2.4.7). Ett element som skriptet flyttar fokus till, som rubriken i
   ett nytt steg och kvittot på Pris och boka, MÅSTE visa fokusringen när besökaren använder
   tangentbordet *(revision 7)*. Sidans innehåll, hopplänkens mål, får ingen ring.
-- **FR-061** *(ny 2026-12-30, revision 17, issue #211)*: `www.djpiggvar.se` och
-  `djpiggvar.zappiamo.se` MÅSTE leda till samma sida på `https://djpiggvar.se` med en permanent
+- **FR-061** *(ny 2026-12-30, revision 17, issue #211)*: `www.djpiggvar.se`
+  MÅSTE leda till samma sida på `https://djpiggvar.se` med en permanent
   omdirigering som behåller sökvägen och frågesträngen. Anrop till `/api/` omdirigeras inte,
   eftersom en förfrågan då kan gå förlorad, och inte heller sidornas stilmallar, skript, typsnitt
   och bilder, eftersom svaret på förfrågan då visas utan stil. Den som läser sajten maskinellt MÅSTE bara få
   adresser på `https://djpiggvar.se`. Sajten och mejlen MÅSTE fungera under hela bytet.
-  Testmiljön behåller sin adress.
+  Testmiljön behåller sin adress. `djpiggvar.zappiamo.se` är nedlagd *(revision 20)*.
 - **FR-060** *(ny 2026-12-21, revision 12, issue #18)*: DJ till klubb MÅSTE bokas utan tillval,
   eftersom klubben har egen utrustning. När eventtypen är klubb visas inga tillval, tillval
   som redan är valda tas bort, och servern räknar priset och sparar förfrågan utan tillval även

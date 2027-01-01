@@ -26,7 +26,7 @@ def _fraga_om_pris(page: Page, bas_url: str) -> None:
     page.request.post(
         f"{bas_url}/api/prisforslag",
         data="{}",
-        headers={"content-type": "application/json", "cloudfront-viewer-address": f"{IP}:4711"},
+        headers={"content-type": "application/json", "x-djpiggvar-besokare": IP},
     )
 
 

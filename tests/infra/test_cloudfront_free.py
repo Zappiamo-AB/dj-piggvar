@@ -5,11 +5,13 @@ alla beteenden AWS färdiga policyer. Planen tillåter högst 5 beteenden.
 """
 
 import json
+from pathlib import Path
 
 import pytest
 from aws_cdk.assertions import Template
 from cloudfrontfunktioner import API_T, beteenden
 
+GRANSEN = Path(__file__).resolve().parents[2] / "infra" / "policyer" / "grans.json"
 SAJTER = ["site", "test_site"]
 SECURITY_HEADERS_POLICY = "67f7725c-6f97-4210-82d7-5512b31e9d03"
 """Id:t för AWS policy `SecurityHeadersPolicy`."""
@@ -42,6 +44,11 @@ def test_ci_rollen_har_ingen_ratt_i_keyvaluestore(mallar: dict[str, Template], s
     policyer = mallar[stack].find_resources("AWS::IAM::Policy")
 
     assert "cloudfront-keyvaluestore:" not in json.dumps(policyer)
+
+
+def test_boundaryn_tillater_inget_i_keyvaluestore() -> None:
+    """Ingen roll i appen använder en store längre (T451)."""
+    assert "cloudfront-keyvaluestore:" not in GRANSEN.read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize("sajt", SAJTER)

@@ -16,9 +16,6 @@
         "lambda:InvokeFunction",
         "cloudfront:CreateInvalidation",
         "cloudfront:GetInvalidation",
-        "cloudfront-keyvaluestore:DescribeKeyValueStore",
-        "cloudfront-keyvaluestore:ListKeys",
-        "cloudfront-keyvaluestore:UpdateKeys",
         "cloudformation:DescribeStacks"
       ],
       "Resource": "*"

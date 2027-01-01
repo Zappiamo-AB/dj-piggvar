@@ -13,7 +13,7 @@ from aws_cdk.assertions import Template
 from cloudfrontfunktioner import SIDORNA, begaran, kor_pa_anropet, sidans_svar
 
 SAJTER = ["site", "test_site"]
-GAMLA_NAMNEN = ["www.djpiggvar.se", "djpiggvar.zappiamo.se"]
+WWW = "www.djpiggvar.se"
 MARKERINGEN = "x-amz-meta-omdirigering"
 OM_OSS = "/om-oss/"
 LISTAN = "/omdirigeringar.json"
@@ -106,12 +106,11 @@ def test_cloudfront_far_inte_lasa_listan(mallar: dict[str, Template], sajt: str)
 
 
 @pytest.mark.scenario("001", "us6_s2")
-@pytest.mark.parametrize("vard", GAMLA_NAMNEN)
-def test_us6_s2_en_forsvunnen_dj_sida_leds_forst_till_sajtens_namn_och_sedan_till_om_oss(
-    mallar: dict[str, Template], vard: str
+def test_us6_s2_en_forsvunnen_dj_sida_pa_www_leds_forst_till_sajtens_namn_och_sedan_till_om_oss(
+    mallar: dict[str, Template],
 ) -> None:
     """Ägarens beslut 2026-12-30: två omdirigeringar efter varandra."""
-    forsta = kor_pa_anropet(mallar["site"], SIDORNA, begaran("/dj/borta/", vard=vard))
+    forsta = kor_pa_anropet(mallar["site"], SIDORNA, begaran("/dj/borta/", vard=WWW))
     andra = _markerad_sida(mallar["site"], OM_OSS)
 
     assert forsta["statusCode"] == 301

@@ -57,10 +57,10 @@ Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas 
       `_4d68871b916f45f5ae140ec1a5726814.wzccmgtwzk.acm-validations.aws.`
 - [x] Certifikatet utfärdat (ISSUED) 2026-12-12 och inskrivet under `certifikat_arn` i
       `infra/cdk.json`. ACM förnyar det automatiskt så länge valideringsposten finns kvar hos
-      GoDaddy: ta inte bort den.
+      GoDaddy. *Används inte längre:* certifikatet och posten tas bort i T451 (sist i avsnittet).
 - [x] Budgetlarm 5 USD per månad: `AWS_PROFILE=zappiamo scripts/skapa_budget.sh` (2026-12-12).
-- [ ] Kör samma kommando igen, så att budgeten räknar förbrukningen före krediterna (T450, research
-      R63). Skriptet uppdaterar budgeten som finns. Mejladressen och gränserna ändras inte.
+- [x] Samma kommando igen, så att budgeten räknar förbrukningen före krediterna (T450, research
+      R63, 2027-01-01). Skriptet uppdaterar budgeten som finns. Mejladressen och gränserna ändras inte.
 - [x] Driftsätt (första gången manuellt 2026-12-12, från grenen 001-fas1-fas2-sparljus):
       `scripts/paketera_lambda.sh` och sedan
       `cd infra && AWS_PROFILE=zappiamo npx --no-install cdk deploy --all --app "uv run python app.py"`.
@@ -72,6 +72,21 @@ Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas 
 - [x] Lägg in CNAME `djpiggvar` → `delkodtg3ccwo.cloudfront.net` (2026-12-12) (stackens utdata
       `DistributionDoman`) hos GoDaddy och kontrollera att https://djpiggvar.zappiamo.se svarar.
 
+- [ ] Lägg ner `djpiggvar.zappiamo.se` (T451, research R63, *Den gamla adressen*), i den här ordningen:
+      1. Begär ett certifikat för `djpiggvar.se` och `www.djpiggvar.se`:
+         `AWS_PROFILE=zappiamo scripts/skapa_certifikat.sh`. Posterna i zonen validerar det redan.
+         Skriv in ARN:en under `certifikat_arn` i `infra/cdk.json` när det är `ISSUED`.
+         Begärt och utfärdat 2027-01-01: `arn:aws:acm:us-east-1:830393773877:certificate/c737b807-fc13-442c-9833-489b0b477c13`.
+      2. Merga. Kontrollera `https://djpiggvar.se` och att `https://www.djpiggvar.se` leder dit.
+      3. Ägaren tar bort två CNAME-poster hos GoDaddy: `djpiggvar` och
+         `_699f72ebe22d3a169b73ba880392c10c.djpiggvar`. Posterna med `test.djpiggvar` i namnet är
+         testmiljöns och ska vara kvar.
+      4. Ta bort de två certifikat som har den gamla adressen ur ACM i us-east-1: `01ccb8c3-…` och
+         `ace43e21-…`.
+      5. Uppdatera boundaryn i AWS, så att rättigheterna till KeyValueStore försvinner också där:
+         `AWS_PROFILE=zappiamo scripts/skapa_exekveringspolicy.sh`. Driftsättningen gör det inte.
+
+      Backa före steg 3 genom att återställa PR:en. Därefter måste posterna först läggas in igen.
 - [x] Certifikatet för djpiggvar.se, www.djpiggvar.se och djpiggvar.zappiamo.se (T433, research
       R62 punkt 7): `AWS_PROFILE=zappiamo scripts/skapa_certifikat.sh`. ARN:
       `arn:aws:acm:us-east-1:830393773877:certificate/ace43e21-3c9b-4f42-a6cf-3e159c7709c5`
@@ -576,7 +591,7 @@ Kontaktsidan visar den.
       Webbplatskartan skickas in med `djpiggvar.se` vald. Under `zappiamo.se` nekas den med
       *Feed url is not part of the site*.
 - [x] Länkar till sajten på andra ställen pekar på `https://djpiggvar.se` (T428, 2026-12-30).
-      Gamla länkar fungerar så länge 301 finns kvar.
+      Länkar till den gamla adressen slutar fungera när den läggs ner (T451, avsnitt 2).
 
 ## 10. Sanity (T104, T154)
 
@@ -979,3 +994,6 @@ Efter merge, i den här ordningen:
 | 2026-12-31 | Den gamla identitetens fem poster borttagna hos GoDaddy | Jonas | T436. Claude kontrollerade mot ns71.domaincontrol.com: de tre DKIM-CNAME och MX och TXT för `bounce` är borta. Företagets MX, SPF, DKIM och DMARC, CNAME för `djpiggvar` och `test.djpiggvar` och certifikatens två valideringsposter finns kvar |
 | 2027-01-01 | Kontrollen av redigeringen i produktion avslutad | Jonas, Claude | T120. US4-6 kontrolleras inte, ägarens beslut: Sanity ansvarar för sin inloggning. Publiceringen inom 10 minuter är inte följd hela vägen från Studio i produktionen, men delarna är prövade 2026-12-30: webhooken startade körningen 52708563690 från Studio, som hoppade över publiceringen eftersom variabeln saknades, och körningen 52709725072, som Claude startade vid bytet till Sanity, publicerade på knappt 4 minuter (körningens tid). Hela vägen prövas mot testmiljön av T159 |
 | 2027-01-01 | Omdirigeringarna i KeyValueStore behöver inte flyttas | Claude | T450, före merge. Nycklarna gick inte att läsa med AWS-verktyget, så loggarna från *Driftsätt* och *Publicera* sedan 2026-12-26 är genomgångna. Produktionen har inte fått någon omdirigering. Testmiljön har fått sju, alla för tillfälliga sidor från testerna mot Sanity (`/dj/test-…-publicerad/`) |
+| 2027-01-01 | Budgeten räknar förbrukningen före krediterna | Claude | T450, ägarens ja. `scripts/skapa_budget.sh` mot `djpiggvar-manadsbudget`. Utfallet för januari gick från 0 till 0,52 USD. Gränserna och mejladressen är oförändrade |
+| 2027-01-01 | Sajtstackarna klarar planen Free | Claude | T450, #266. Körningen 53197677721, röktesterna gröna i båda stegen. Huvudena stämmer med kontraktet, `/omdirigeringar.json` svarar 404 och de två KeyValueStore är borttagna. Testmiljön: 120 av 130 prisförslag med påhittade IP-adresser släpptes igenom och 10 fick 429. Testet mot Sanity (körningen 53199258853) avpublicerade en DJ, och sidan svarade 301 till `/om-oss/`. Gränsen och omdirigeringen är inte prövade i produktionen |
+| 2027-01-01 | Certifikat för `djpiggvar.se` och `www.djpiggvar.se` utfärdat i us-east-1 | Claude | T451, ägarens ja. Validerades av posterna i zonen på under en minut |

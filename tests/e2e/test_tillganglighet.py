@@ -291,7 +291,7 @@ def test_hopplankens_mal_far_ingen_fokusring(page: Page, bas_url: str) -> None:
 def pris_och_boka(browser: Browser, bas_url: str) -> Iterator[Page]:
     kontext = browser.new_context()
     ip = f"198.51.100.{uuid.uuid4().int % 250 + 1}"
-    kontext.set_extra_http_headers({"cloudfront-viewer-address": f"{ip}:4711"})
+    kontext.set_extra_http_headers({"x-djpiggvar-besokare": ip})
     sida = kontext.new_page()
     sida.goto(f"{bas_url}/pris-och-boka/")
     yield sida

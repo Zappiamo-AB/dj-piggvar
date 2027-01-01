@@ -526,12 +526,12 @@ Fungerar med dagens betalning per användning. AWS-projektet uppgraderas inte ä
 
 ### PR B: den gamla adressen
 
-- [ ] T451 [US7] Ge `djpiggvar.zappiamo.se` en egen distribution som bara omdirigerar, med undantagen i research R62 punkt 8 och 9, så att US6-2 och US6-3 fortfarande gäller. Testerna skrivs först. Planera flytten av namnet och posten hos GoDaddy med ägaren. Ta bort `CloudFront-Viewer-Address` i `src/djpiggvar/ingangar/http.py` och rättigheterna till KeyValueStore i `infra/policyer/grans.json`
+- [ ] T451 [US7] Lägg ner `djpiggvar.zappiamo.se` (ägaren 2027-01-01, research R63, *Den gamla adressen*): ta bort namnet ur `infra/cdk.json`, byt till ett certifikat för `djpiggvar.se` och `www.djpiggvar.se`, och låt `scripts/skapa_certifikat.sh` jämföra alla namnen. `www.djpiggvar.se` omdirigeras som förut (US6-2, US6-3). Testerna skrivs först. Ta bort `CloudFront-Viewer-Address` i `src/djpiggvar/ingangar/http.py` och rättigheterna till KeyValueStore i `infra/policyer/grans.json`. Efter driftsättningen: ägaren tar bort posterna hos GoDaddy, de två certifikaten med den gamla adressen tas bort, och `scripts/skapa_exekveringspolicy.sh` körs så att ändringen i `grans.json` gäller i AWS. Stegen står i `docs/drift.md`, avsnitt 2
 
 ### PR C: planen och WAF
 
 - [ ] T452 [US7] Skapa en web ACL per distribution i us-east-1 med ett skript, med en gräns per IP-adress (US7-4, research R63, *Planen*), och koppla den i `infra/stackar/site_stack.py`. Ägaren bestämmer gränsen. Testerna skrivs först, och luckorna för US7-4 och US7-5 tas bort ur `config/kravmatris-baslinje.json`
-- [ ] T453 [US7] Med ägaren: uppgradera AWS-projektet till betalplanen, sätt utgiftsgränsen i AWS Settings och aktivera planen Free på de tre distributionerna, med zonen på produktionens plan (US7-5). Uppgraderingen går inte att ångra
+- [ ] T453 [US7] Med ägaren: uppgradera AWS-projektet till betalplanen, sätt utgiftsgränsen i AWS Settings och aktivera planen Free på de två distributionerna, med zonen på produktionens plan (US7-5). Uppgraderingen går inte att ångra
 - [ ] T454 [US7] Skriv i `docs/drift.md` vad ägaren gör vid en attack, hur API:t stryps och vad som händer när utgiftsgränsen nås. Pröva gränsen per IP-adress i testmiljön och att ett budgetmejl kommer fram till djpiggvar@zappiamo.se
 
 **Checkpoint**: En attack stoppas eller ryms i planen, och trafiken ger ingen räkning.

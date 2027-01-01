@@ -1,8 +1,8 @@
 """Namnen som sajten svarar på: distributionen, certifikatet och ALIAS-posterna (T424, R62).
 
-Produktionen svarar på djpiggvar.se, www.djpiggvar.se och djpiggvar.zappiamo.se (punkt 1) med
-ett certifikat för alla tre (punkt 7). ALIAS-posterna för namnen under djpiggvar.se ligger i
-sajtstacken, i zonen från `DjPiggvarDoman`. Posten för djpiggvar.zappiamo.se ligger hos GoDaddy.
+Produktionen svarar på djpiggvar.se och www.djpiggvar.se. Den gamla adressen djpiggvar.zappiamo.se
+är nedlagd (T451, FR-061, research R63, *Den gamla adressen*). ALIAS-posterna för de två namnen
+ligger i sajtstacken, i zonen från `DjPiggvarDoman`.
 Namnen, certifikatet och zonens id kommer ur infra/cdk.json, som i infra/app.py.
 """
 
@@ -15,9 +15,8 @@ from aws_cdk.assertions import Template
 
 from djpiggvar.ingangar.sokvagar import BAS_URL
 
-NAMNEN = {"djpiggvar.se", "www.djpiggvar.se", "djpiggvar.zappiamo.se"}
-# Certifikatet för de tre namnen (docs/drift.md §2, T433).
-CERTIFIKATET = "arn:aws:acm:us-east-1:830393773877:certificate/ace43e21-3c9b-4f42-a6cf-3e159c7709c5"
+NAMNEN = ["djpiggvar.se", "www.djpiggvar.se"]
+DEN_NEDLAGDA_ADRESSEN = "djpiggvar.zappiamo.se"
 ALIAS_POSTERNA = [
     ("djpiggvar.se", "A"),
     ("djpiggvar.se", "AAAA"),
@@ -45,16 +44,24 @@ def _posterna(mall: Template) -> list[dict[str, Any]]:
 # --- Distributionen ---------------------------------------------------------------------
 
 
-def test_distributionen_svarar_pa_de_tre_namnen(mallar: dict[str, Template]) -> None:
+def test_distributionen_svarar_bara_pa_de_tva_namnen(mallar: dict[str, Template]) -> None:
     _, konfiguration = _distributionen(mallar["site"])
 
-    assert sorted(konfiguration["Aliases"]) == sorted(NAMNEN)
+    assert sorted(konfiguration["Aliases"]) == NAMNEN
 
 
-def test_distributionen_har_certifikatet_for_de_tre_namnen(mallar: dict[str, Template]) -> None:
+def test_produktionens_sajtstack_namner_inte_den_nedlagda_adressen(
+    mallar: dict[str, Template],
+) -> None:
+    assert DEN_NEDLAGDA_ADRESSEN not in json.dumps(mallar["site"].to_json())
+
+
+def test_distributionen_har_certifikatet_i_cdk_json(
+    mallar: dict[str, Template], kontext: dict[str, Any]
+) -> None:
     _, konfiguration = _distributionen(mallar["site"])
 
-    assert konfiguration["ViewerCertificate"]["AcmCertificateArn"] == CERTIFIKATET
+    assert konfiguration["ViewerCertificate"]["AcmCertificateArn"] == kontext["certifikat_arn"]
 
 
 def test_utan_certifikat_anvands_cloudfronts_egen_doman(
@@ -86,7 +93,6 @@ def test_us6_s4_basadressen_ar_det_forsta_namnet_i_cdk_json(domaner: list[str]) 
 def test_sajtstacken_har_bara_alias_poster_for_namnen_i_zonen(
     mallar: dict[str, Template],
 ) -> None:
-    """djpiggvar.zappiamo.se ligger inte i zonen, så det namnet får ingen post här."""
     assert sorted(map(_namn_och_typ, _posterna(mallar["site"]))) == ALIAS_POSTERNA
 
 

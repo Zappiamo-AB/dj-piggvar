@@ -74,7 +74,7 @@ def _handelse(
         "headers": {
             "content-type": content_type,
             "accept": accept,
-            "cloudfront-viewer-address": f"{ip}:46532",
+            "x-djpiggvar-besokare": ip,
             lambda_api.URSPRUNGSHEADER: HEMLIGHET,
         },
         "requestContext": {"http": {"method": "POST", "path": "/api/prisforslag"}},

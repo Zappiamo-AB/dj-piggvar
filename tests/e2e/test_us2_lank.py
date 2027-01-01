@@ -34,7 +34,7 @@ RUTA_BASLADA = re.compile("^Baslåda")
 @pytest.fixture
 def sida(browser: Browser) -> Iterator[Page]:
     kontext = browser.new_context(java_script_enabled=True)
-    kontext.set_extra_http_headers({"cloudfront-viewer-address": "203.0.113.200:4711"})
+    kontext.set_extra_http_headers({"x-djpiggvar-besokare": "203.0.113.200"})
     yield kontext.new_page()
     kontext.close()
 

@@ -104,15 +104,5 @@ def _sakerhetshuvuden() -> dict[str, str]:
 
 
 def _avsandare(headers: Mapping[str, str], http: Mapping[str, Any]) -> str:
-    """IP-adressen från CloudFront, annars den API Gateway ser (lokalt och i test).
-
-    API:t driftsätts före sajtstacken, så `CloudFront-Viewer-Address` (`ip:port`) läses när den
-    nya headern saknas. Den tas bort i T451.
-    """
-    besokaren = headers.get(BESOKAREN)
-    if besokaren:
-        return besokaren
-    adress = headers.get("cloudfront-viewer-address")
-    if adress:
-        return adress.rsplit(":", 1)[0]
-    return str(http.get("sourceIp", "okänd"))
+    """IP-adressen från CloudFront, annars den API Gateway ser (lokalt och i test)."""
+    return headers.get(BESOKAREN) or str(http.get("sourceIp", "okänd"))

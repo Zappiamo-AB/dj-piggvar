@@ -35,10 +35,10 @@ _ip_nummer = count(1)
 
 
 def _ny_kontext(browser: Browser, *, javascript: bool) -> BrowserContext:
-    """Ett eget "besökar-IP" i headern som CloudFront skickar (`cloudfront-viewer-address`)."""
+    """Ett eget "besökar-IP" i headern som CloudFront skickar (`x-djpiggvar-besokare`)."""
     kontext = browser.new_context(java_script_enabled=javascript)
     ip = f"203.0.113.{next(_ip_nummer) % 250 + 1}"
-    kontext.set_extra_http_headers({"cloudfront-viewer-address": f"{ip}:4711"})
+    kontext.set_extra_http_headers({"x-djpiggvar-besokare": ip})
     return kontext
 
 

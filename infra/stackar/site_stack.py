@@ -37,17 +37,17 @@ SAKERHETSHUVUDEN = Path(__file__).resolve().parents[2] / "config" / "sakerhetshu
 
 # Skriver om /sida/ till /sida/index.html och /sida till /sida/index.html.
 #
-# De gamla namnen leder till samma sida på sajtens namn (US6-2, R62). Det prövas först, så att en
-# försvunnen DJ-sida på ett gammalt namn leds vidare i två steg. Andra värdnamn, som CloudFronts
-# egen adress, omdirigeras inte. 301 får sparas i en timme, så att bytet går att backa.
-# Sidornas filer svarar också på de gamla namnen. API:ts HTML-svar där hämtar dem från samma namn,
+# De övriga namnen i `domaner`, i dag bara www, leder till samma sida på sajtens namn (US6-2, R62).
+# Det prövas först, så att en försvunnen DJ-sida på www leds vidare i två steg. Andra värdnamn, som
+# CloudFronts egen adress, omdirigeras inte. 301 får sparas i en timme, så att bytet går att backa.
+# Sidornas filer svarar också på de namnen. API:ts HTML-svar där hämtar dem från samma namn,
 # och Content-Security-Policy blockerar en fil som omdirigeras till ett annat namn (US6-3, R62
 # punkt 9).
 #
-# SAJTENS_NAMN och GAMLA_NAMNEN byts mot stegets värden när stacken byggs.
+# SAJTENS_NAMN och OVRIGA_NAMNEN byts mot stegets värden när stacken byggs.
 OMSKRIVNING = """
 const sajtensNamn = SAJTENS_NAMN;
-const gamlaNamnen = GAMLA_NAMNEN;
+const ovrigaNamnen = OVRIGA_NAMNEN;
 const sidornasFiler = ['/css/', '/js/', '/fonts/', '/bilder/'];
 
 function flyttadPermanent(headers) {
@@ -56,7 +56,7 @@ function flyttadPermanent(headers) {
 
 function skaTillSajtensNamn(request) {
   const arEnFil = sidornasFiler.some((katalog) => request.uri.startsWith(katalog));
-  return gamlaNamnen.includes(request.headers.host.value) && !arEnFil;
+  return ovrigaNamnen.includes(request.headers.host.value) && !arEnFil;
 }
 
 function tillSajtensNamn(request) {
@@ -141,9 +141,9 @@ function handler(event) {
 
 def omskrivningens_kod(domaner: Sequence[str]) -> str:
     """Funktionens kod med stegets namn. Det första namnet är sajtens adress."""
-    sajtens_namn, *gamla_namnen = domaner
+    sajtens_namn, *ovriga_namnen = domaner
     return OMSKRIVNING.replace("SAJTENS_NAMN", json.dumps(sajtens_namn)).replace(
-        "GAMLA_NAMNEN", json.dumps(gamla_namnen)
+        "OVRIGA_NAMNEN", json.dumps(ovriga_namnen)
     )
 
 

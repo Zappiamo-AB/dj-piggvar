@@ -34,11 +34,11 @@ beslut 2026-12-15).
 
 - Alla URL:er slutar med `/`. CloudFront skriver om dem till `index.html`.
 - `https://djpiggvar.se` är sajtens enda adress (FR-025). HTTP leder till HTTPS med 301.
-- `www.djpiggvar.se` och `djpiggvar.zappiamo.se` leder med 301 till samma sökväg och frågesträng
+- `www.djpiggvar.se` leder med 301 till samma sökväg och frågesträng
   på `https://djpiggvar.se`, utom `/api/*`, `/css/`, `/js/`, `/fonts/` och `/bilder/`, som svarar
-  på alla tre namnen (US6-2, US6-3, FR-061, research R62). En ny katalog med filer som sidorna
-  hämtar läggs till i undantaget i `infra/stackar/site_stack.py`. Omdirigeringen får sparas i en timme. En DJ-sida som har försvunnit leds från ett
-  gammalt namn först till sajtens adress och sedan till `/om-oss/`.
+  på båda namnen (US6-2, US6-3, FR-061, research R62). En ny katalog med filer som sidorna
+  hämtar läggs till i undantaget i `infra/stackar/site_stack.py`. Omdirigeringen får sparas i en timme. En DJ-sida som har försvunnit leds från
+  `www.djpiggvar.se` först till sajtens adress och sedan till `/om-oss/`.
 - Okänd URL ger en egen 404-sida med länkar till Start och Pris och boka.
 - En DJ-sida som har avpublicerats eller tagits bort leder med 301 till `/om-oss/` (US4-7,
   research R21).
@@ -224,5 +224,5 @@ Undantag: sidan för en adress som inte finns (404) har bara AWS policy `Securit
 `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: SAMEORIGIN` och
 `X-XSS-Protection: 1; mode=block`, utan `Content-Security-Policy` och `X-Robots-Tag` (ägarens beslut
 2027-01-01). Detsamma gäller ett fel som API-Lambdan inte själv svarar på, till exempel API Gateways
-egna fel. Listan gäller inte heller 301 från de gamla namnen och testmiljöns `robots.txt`, som
+egna fel. Listan gäller inte heller 301 från `www.djpiggvar.se` och testmiljöns `robots.txt`, som
 CloudFront svarar med direkt.

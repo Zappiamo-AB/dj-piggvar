@@ -1,7 +1,7 @@
 {
   "app": "uv run python app.py",
   "context": {
-    "domaner": ["djpiggvar.se", "www.djpiggvar.se", "djpiggvar.zappiamo.se"],
+    "domaner": ["djpiggvar.se", "www.djpiggvar.se"],
     "github_repo": "Zappiamo-AB/dj-piggvar",
     "github_oidc_repo": "Zappiamo-AB@368043067/dj-piggvar@1493283400",
     "larm_epost": "djpiggvar@zappiamo.se",
@@ -17,7 +17,7 @@
     },
     "test_tillatna_mottagare": [],
     "budget_usd": 5,
-    "certifikat_arn": "arn:aws:acm:us-east-1:830393773877:certificate/ace43e21-3c9b-4f42-a6cf-3e159c7709c5",
+    "certifikat_arn": "arn:aws:acm:us-east-1:830393773877:certificate/c737b807-fc13-442c-9833-489b0b477c13",
     "test_doman": "test.djpiggvar.zappiamo.se",
     "test_certifikat_arn": "arn:aws:acm:us-east-1:830393773877:certificate/9abda8bd-58b0-4b7e-8a62-4a6ef80325ab",
     "lambda_paket": "../build/lambda.zip",
