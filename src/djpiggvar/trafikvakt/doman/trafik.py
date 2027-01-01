@@ -32,10 +32,19 @@ def trafiken_sedan(tidpunkt: datetime, matpunkter: Iterable[Matpunkt]) -> Trafik
 
 @dataclass(frozen=True)
 class Trafikgrans:
-    """Ett antal anrop och en datamängd. Gränsen är nådd när något av dem är nått."""
+    """Ett antal anrop och en datamängd. Gränsen är nådd när något av dem är nått.
+
+    Båda är större än 0, annars är gränsen alltid nådd.
+    """
 
     anrop: int
     byte: int
+
+    def __post_init__(self) -> None:
+        if self.anrop <= 0 or self.byte <= 0:
+            raise ValueError(
+                f"Trafikgränsen {self.anrop} anrop och {self.byte} byte ska ha tal större än 0."
+            )
 
     def ar_nadd(self, *, anrop: int, byte: int) -> bool:
         return anrop >= self.anrop or byte >= self.byte
