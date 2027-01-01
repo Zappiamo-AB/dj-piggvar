@@ -36,7 +36,7 @@ R21 (omdirigeringarna).
 | KeyValueStore | 301 för försvunna DJ-sidor (R21) | En markering i bucketen |
 | Egna policyer för svarshuvuden | CSP, HSTS, `X-Frame-Options`, `noindex` i test | AWS färdiga policy, en funktion och API-Lambdan |
 | Egna policyer för anrop till origin | `CloudFront-Viewer-Address` (R7) | En funktion skriver en egen header |
-| Fler än en toppdomän per plan | `djpiggvar.zappiamo.se` | En egen distribution (PR B) |
+| Fler än en toppdomän per plan | `djpiggvar.zappiamo.se` | Adressen läggs ner (PR B) |
 
 Ombyggnaden fungerar också med dagens betalning per användning, så PR A och B driftsätts och prövas
 före uppgraderingen.
@@ -75,7 +75,7 @@ före uppgraderingen.
   Svaren har `no-store`, de flesta är svar på POST, och testmiljöns `robots.txt` stänger ute
   sökmotorerna.
 - Ett svar som en funktion ger direkt på anropet går till besökaren utan att svarsfunktionen körs.
-  Det gäller 301 från de gamla namnen och testmiljöns `robots.txt`, som inte visar någon sida.
+  Det gäller 301 från `www.djpiggvar.se` och testmiljöns `robots.txt`, som inte visar någon sida.
 - Alla beteenden har AWS policy `SecurityHeadersPolicy`. Den skriver inte över huvuden som redan
   finns, utom `nosniff`, som är samma värde.
 - **Avvikelsen**: 404-sidan får bara AWS policy, alltså ingen CSP, `SAMEORIGIN` i stället för `DENY`
@@ -93,10 +93,24 @@ före uppgraderingen.
 
 ## Den gamla adressen (PR B)
 
-En plan gäller en distribution med högst en toppdomän. `djpiggvar.zappiamo.se` får därför en egen
-distribution som bara omdirigerar och släpper igenom det som US6-3 och R62 punkt 8 och 9 kräver.
-Ett namn kan bara ligga på en distribution åt gången, och DNS-posten ligger hos GoDaddy, så
-ordningen i flytten planeras i PR B.
+En plan gäller en distribution med högst en toppdomän, så `djpiggvar.zappiamo.se` kan inte ligga kvar
+på produktionens distribution. Ägaren lägger ner adressen (2027-01-01): det finns inga kunder, Google
+och Bing har den nya adressen, och den gamla är inte spridd. Länkar dit slutar fungera, också de i
+bekräftelsemejl från före 2026-12-30.
+
+Testmiljön ligger kvar på `test.djpiggvar.zappiamo.se`. Den har en egen distribution, ett eget
+certifikat och egna poster hos GoDaddy, som inte får tas bort.
+
+Ordningen:
+
+1. Ett nytt certifikat för `djpiggvar.se` och `www.djpiggvar.se`. Det som används i dag har också den
+   gamla adressen, och ACM förnyar bara ett certifikat när alla namnen kan valideras.
+   Valideringsposterna för de två namnen finns redan i zonen. `scripts/skapa_certifikat.sh` jämför
+   alla namnen, inte bara det första, så att det inte återanvänder det gamla.
+2. Namnet och certifikatet byts i `infra/cdk.json` och driftsätts.
+3. Ägaren tar bort CNAME-posten `djpiggvar` hos GoDaddy direkt efteråt, så att den inte pekar på en
+   distribution som inte svarar på namnet, och valideringsposten `_699f….djpiggvar`.
+4. De två certifikat som har den gamla adressen tas bort ur ACM.
 
 ## Planen (PR C)
 
@@ -106,7 +120,7 @@ ordningen i flytten planeras i PR B.
 - **Planen**: resursen `AWS::PricingPlanManager::Subscription` i CloudFormation, om den finns i
   eu-north-1, annars AWS CLI. Free aktiveras direkt. Zonen för djpiggvar.se kopplas till
   produktionens plan.
-- **Antal**: kontot får ha tre Free-planer, alltså produktionen, den gamla adressen och testmiljön.
+- **Antal**: kontot får ha tre Free-planer. Två används, för produktionen och testmiljön.
 
 ## Känd rest
 

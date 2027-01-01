@@ -229,7 +229,7 @@ Efter varje merge körs röktesterna först mot testmiljön (research R29, T150)
 driftsätts bara om de går igenom.
 
 **Förväntat**: alla sidor svarar 200 över HTTPS, `/llms.txt` och `/sitemap.xml` finns, och
-`POST /api/prisforslag` för US1-1 ger 4 000 kr. `www.djpiggvar.se` och `djpiggvar.zappiamo.se`
+`POST /api/prisforslag` för US1-1 ger 4 000 kr. `www.djpiggvar.se`
 leder med 301 till samma sida på `https://djpiggvar.se`, men svarar på `/api/prisforslag` (US6-2,
 US6-3). Testet skickar ingen förfrågan.
 
