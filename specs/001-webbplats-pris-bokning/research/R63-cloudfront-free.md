@@ -51,6 +51,8 @@ före uppgraderingen.
 - Listan över alla omdirigeringar ligger i `omdirigeringar.json` i bucketens rot, som ett JSON-objekt
   från sökväg till mål: `{"/dj/stig/": "/om-oss/"}`. Driftsättningen läser den och räknar ut ändringen
   som i dag (R21 punkt 2). Varje adress i listan får en markering.
+- Listan är inte publik, eftersom den samlar namnen på alla DJ:ar som har tagits bort. Bucketens
+  policy nekar CloudFront att läsa den, så adressen `/omdirigeringar.json` svarar 404.
 - Ordningen: den nya listan sparas, synken hoppar över listan och alla omdirigerade sidor, därefter
   skrivs markeringarna, och sist invalideras cachen. Den gamla sidan ligger kvar tills markeringen
   har ersatt den, så den korta stunden med 404 (R21, tillägget 2026-12-30) försvinner. Misslyckas

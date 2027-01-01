@@ -522,6 +522,7 @@ Fungerar med dagens betalning per användning. AWS-projektet uppgraderas inte ä
 - [ ] T448 [US7] Bygg om `infra/stackar/site_stack.py`, så att T446 går igenom. Uppdatera `contracts/sajt.md`, ordlistan och `docs/drift.md`
 - [ ] T449 [US7] `scripts/skapa_budget.sh` räknar förbrukningen före krediterna och uppdaterar en budget som redan finns (US7-1). Testet skrivs först
 - [ ] T450 [US7] Före merge: läs nycklarna i båda stegens KeyValueStore. Finns det några skrivs de till `omdirigeringar.json` i stegets bucket, eftersom storen tas bort vid driftsättningen. Efter driftsättningen, med ägaren: kör skriptet för budgeten och kontrollera huvudena, en omdirigering och gränsen per avsändare i testmiljön och produktionen. Anteckna i `docs/drift.md`
+- [ ] T455 [US7] `scripts/synka_sajt.sh` skriver bara de markeringar som saknas eller har ett annat mål. I dag skrivs alla om vid varje driftsättning, och testmiljöns lista växer med en adress för varje körning av testerna mot Sanity. Testet skrivs först (förgranskningen av #266)
 
 ### PR B: den gamla adressen
 

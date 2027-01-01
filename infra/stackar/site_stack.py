@@ -20,6 +20,7 @@ from aws_cdk import CfnOutput, RemovalPolicy, Stack
 from aws_cdk import aws_certificatemanager as acm
 from aws_cdk import aws_cloudfront as cloudfront
 from aws_cdk import aws_cloudfront_origins as origins
+from aws_cdk import aws_iam as iam
 from aws_cdk import aws_route53 as route53
 from aws_cdk import aws_route53_targets as targets
 from aws_cdk import aws_s3 as s3
@@ -168,6 +169,7 @@ class SiteStack(Stack):
             enforce_ssl=True,
             removal_policy=RemovalPolicy.RETAIN,
         )
+        self._dolj_omdirigeringslistan()
         sajt_origin = origins.S3BucketOrigin.with_origin_access_control(self.bucket)
 
         self.distribution = cloudfront.Distribution(
@@ -198,6 +200,18 @@ class SiteStack(Stack):
         CfnOutput(self, "SajtBucketNamn", value=self.bucket.bucket_name)
         CfnOutput(self, "DistributionId", value=self.distribution.distribution_id)
         CfnOutput(self, "DistributionDoman", value=self.distribution.distribution_domain_name)
+
+    def _dolj_omdirigeringslistan(self) -> None:
+        """CloudFront får inte läsa listan, som har namnen på alla borttagna DJ:ar (R63)."""
+        self.bucket.add_to_resource_policy(
+            iam.PolicyStatement(
+                sid="OmdirigeringslistanArIntePublik",
+                effect=iam.Effect.DENY,
+                principals=[iam.ServicePrincipal("cloudfront.amazonaws.com")],
+                actions=["s3:GetObject"],
+                resources=[self.bucket.arn_for_objects("omdirigeringar.json")],
+            )
+        )
 
     def _sidornas_beteende(
         self, sajt_origin: cloudfront.IOrigin, steg: Steg

@@ -220,6 +220,8 @@ Testmiljöns sidor och filer har också `X-Robots-Tag: noindex`.
 
 Undantag: sidan för en adress som inte finns (404) har bara AWS policy `SecurityHeadersPolicy`:
 `Strict-Transport-Security: max-age=31536000`, `X-Content-Type-Options: nosniff`,
-`Referrer-Policy: strict-origin-when-cross-origin` och `X-Frame-Options: SAMEORIGIN`, utan
-`Content-Security-Policy` och `X-Robots-Tag` (ägarens beslut 2027-01-01). Listan gäller inte heller
-301 från de gamla namnen och testmiljöns `robots.txt`, som CloudFront svarar med direkt.
+`Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: SAMEORIGIN` och
+`X-XSS-Protection: 1; mode=block`, utan `Content-Security-Policy` och `X-Robots-Tag` (ägarens beslut
+2027-01-01). Detsamma gäller ett fel som API-Lambdan inte själv svarar på, till exempel API Gateways
+egna fel. Listan gäller inte heller 301 från de gamla namnen och testmiljöns `robots.txt`, som
+CloudFront svarar med direkt.
