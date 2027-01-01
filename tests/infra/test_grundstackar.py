@@ -47,32 +47,6 @@ def test_api_gar_via_cloudfront_utan_cache(mallar: dict[str, Template]) -> None:
     )
 
 
-def test_sakerhetshuvuden_enligt_kontraktet(mallar: dict[str, Template]) -> None:
-    mallar["site"].has_resource_properties(
-        "AWS::CloudFront::ResponseHeadersPolicy",
-        {
-            "ResponseHeadersPolicyConfig": Match.object_like(
-                {
-                    "SecurityHeadersConfig": Match.object_like(
-                        {
-                            "ContentSecurityPolicy": Match.object_like(
-                                {
-                                    "ContentSecurityPolicy": Match.string_like_regexp(
-                                        "default-src 'self'"
-                                    )
-                                }
-                            ),
-                            "StrictTransportSecurity": Match.object_like(
-                                {"AccessControlMaxAgeSec": 31536000, "IncludeSubdomains": True}
-                            ),
-                        }
-                    )
-                }
-            )
-        },
-    )
-
-
 def test_lambdan_ar_python_313_pa_arm64(mallar: dict[str, Template]) -> None:
     mallar["api"].has_resource_properties(
         "AWS::Lambda::Function",

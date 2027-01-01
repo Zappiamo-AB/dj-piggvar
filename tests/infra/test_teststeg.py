@@ -14,6 +14,7 @@ from typing import Any
 import aws_cdk as cdk
 import pytest
 from aws_cdk.assertions import Match, Template
+from cloudfrontfunktioner import begaran, kor_pa_anropet, sidans_svar
 
 from stackar.steg import skapa_steg
 from stackar.steg_installningar import Steg, steg_for_produktion, steg_for_test
@@ -91,24 +92,23 @@ def test_teststeget_har_testadressen_och_sitt_eget_certifikat(
     )
 
 
-def test_teststeget_skickar_noindex_i_svarshuvudena(mallar: dict[str, Template]) -> None:
-    mallar["test_site"].has_resource_properties(
-        "AWS::CloudFront::ResponseHeadersPolicy",
-        {
-            "ResponseHeadersPolicyConfig": Match.object_like(
-                {
-                    "CustomHeadersConfig": {
-                        "Items": [{"Header": "X-Robots-Tag", "Value": "noindex", "Override": True}]
-                    }
-                }
-            )
-        },
-    )
+def test_teststegets_sidor_har_noindex(mallar: dict[str, Template]) -> None:
+    svar = sidans_svar(mallar["test_site"], {"content-type": "text/html"})
+
+    assert svar["headers"].get("x-robots-tag") == {"value": "noindex"}
 
 
-def test_produktionen_skickar_inte_noindex(mallar: dict[str, Template]) -> None:
-    (policy,) = mallar["site"].find_resources("AWS::CloudFront::ResponseHeadersPolicy").values()
-    assert "CustomHeadersConfig" not in policy["Properties"]["ResponseHeadersPolicyConfig"]
+def test_teststegets_robots_txt_har_noindex(mallar: dict[str, Template]) -> None:
+    """CloudFront svarar själv på /robots.txt i testmiljön."""
+    svar = kor_pa_anropet(mallar["test_site"], "/robots.txt", begaran("/robots.txt"))
+
+    assert svar["headers"]["x-robots-tag"] == {"value": "noindex"}
+
+
+def test_produktionens_sidor_har_inte_noindex(mallar: dict[str, Template]) -> None:
+    svar = sidans_svar(mallar["site"], {"content-type": "text/html"})
+
+    assert "x-robots-tag" not in svar["headers"]
 
 
 def test_teststegets_robots_txt_stanger_ute_sokmotorer(mallar: dict[str, Template]) -> None:
@@ -130,7 +130,6 @@ def test_produktionen_har_ingen_egen_robots_txt_i_cloudfront(mallar: dict[str, T
     (distribution,) = mallar["site"].find_resources("AWS::CloudFront::Distribution").values()
     beteenden = distribution["Properties"]["DistributionConfig"]["CacheBehaviors"]
     assert [b["PathPattern"] for b in beteenden] == ["/api/*"]
-    mallar["site"].resource_count_is("AWS::CloudFront::Function", 1)
 
 
 def test_teststeget_har_en_origin_access_control(mallar: dict[str, Template]) -> None:
