@@ -76,7 +76,8 @@ Det som PR A byggde om fungerar med betalning per användning och ligger kvar. D
 - **Stoppet**: mejlet skickas av vakten via samma ämne. En distribution som redan är avstängd rörs
   inte och ger inget nytt mejl. Går en inte att stänga prövas den andra ändå, och mejlet säger
   vilken som fortfarande är öppen. Mejlet skriver varje distribution med sajtens adress, det första
-  namnet i distributionens `Aliases`, och distributionens id.
+  namnet i distributionens `Aliases`, och distributionens id. Saknas `Aliases` används CloudFronts
+  eget domännamn.
 - **Efter att ägaren har öppnat sajten** räknas bara trafiken efter distributionens senaste ändring
   (`LastModifiedTime`). Annars hade dygnsgränsen stängt den igen direkt. Vakten behöver därför inget
   eget minne. Det gäller också `AnropPerTimme` och `BytesPerTimme`, så att larmet och stoppet räknar

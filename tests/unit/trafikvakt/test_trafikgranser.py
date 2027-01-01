@@ -42,3 +42,18 @@ def test_us7_gransen_ar_nadd_nar_anropen_eller_datamangden_ar_pa_eller_over_niva
     anrop: int, byte: int
 ) -> None:
     assert GRANS.ar_nadd(anrop=anrop, byte=byte)
+
+
+@pytest.mark.parametrize(
+    ("anrop", "byte"),
+    [
+        pytest.param(0, 20 * GB, id="0-anrop"),
+        pytest.param(-1, 20 * GB, id="negativt-antal-anrop"),
+        pytest.param(50_000, 0, id="0-byte"),
+        pytest.param(50_000, -1, id="negativ-datamangd"),
+    ],
+)
+def test_fr_062_en_grans_som_inte_ar_storre_an_0_gar_inte_att_skapa(anrop: int, byte: int) -> None:
+    """En sådan gräns är alltid nådd, så vakten hade stängt sajten utan trafik (research R63)."""
+    with pytest.raises(ValueError, match="Trafikgräns"):
+        Trafikgrans(anrop=anrop, byte=byte)

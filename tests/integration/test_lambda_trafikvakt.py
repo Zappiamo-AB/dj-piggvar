@@ -124,6 +124,24 @@ class Drift:
         self.andrad(self.produktion, sedan=sedan)
         self.andrad(self.test, sedan=sedan)
 
+    def oppna_bara(self, distribution: str, *, sedan: timedelta) -> None:
+        """Ägaren öppnar en stängd distribution och låter den andra vara stängd."""
+        cloudfront = boto3.client("cloudfront")
+        svar = cloudfront.get_distribution(Id=distribution)
+        cloudfront.update_distribution(
+            Id=distribution,
+            IfMatch=svar["ETag"],
+            DistributionConfig={**svar["Distribution"]["DistributionConfig"], "Enabled": True},
+        )
+        self.andrad(distribution, sedan=sedan)
+
+    def stoppad_av_vakten(self, *, sedan: timedelta) -> None:
+        """Vakten har stängt båda distributionerna efter en attack."""
+        self.delad_trafik(anrop=50_000, sedan=sedan)
+        self.kontrollera()
+        self.andrad(self.produktion, sedan=sedan)
+        self.andrad(self.test, sedan=sedan)
+
 
 def _ny_distribution(namn: str, *adresser: str, oppen: bool = True) -> str:
     svar = boto3.client("cloudfront").create_distribution(
@@ -439,6 +457,32 @@ def test_us7_s6_bara_den_som_ar_oppen_stangs(drift: Drift, monkeypatch: pytest.M
     assert len(drift.mejl()) == 1
 
 
+def test_fr_062_ar_bada_stangda_skrivs_matvardet_0(drift: Drift) -> None:
+    """Avstängningen tar några minuter, så en stängd sajt får trafik också efter stoppet."""
+    drift.stoppad_av_vakten(sedan=FOR_EN_HALVTIMME_SEDAN)
+    drift.delad_trafik(anrop=50_000, byte=20 * GB, sedan=FOR_TIO_MINUTER_SEDAN)
+
+    drift.kontrollera()
+
+    assert drift.matvarden() == {"AnropPerTimme": 0, "BytesPerTimme": 0}
+
+
+def test_fr_062_utan_egen_adress_skriver_mejlet_cloudfronts_domannamn(
+    drift: Drift, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    utan_adress = _ny_distribution("utan-adress")
+    svar = boto3.client("cloudfront").get_distribution(Id=utan_adress)
+    monkeypatch.setenv("DJPIGGVAR_DISTRIBUTIONER", utan_adress)
+    lambda_trafikvakt.starta.cache_clear()
+    drift.trafik(utan_adress, anrop=50_000, sedan=FOR_EN_HALVTIMME_SEDAN)
+
+    drift.kontrollera()
+
+    (mejl,) = drift.mejl()
+    domannamn = svar["Distribution"]["DomainName"]
+    assert _namns_med_adress_och_id(mejl["Message"], domannamn, utan_adress)
+
+
 # US7-8: ägaren har öppnat sajten igen
 
 
@@ -482,6 +526,31 @@ def test_us7_s8_larmet_och_stoppet_raknar_bara_trafiken_efter_oppnandet(drift: D
     assert drift.ar_oppen(drift.produktion)
     assert drift.ar_oppen(drift.test)
     assert drift.mejl() == []
+
+
+@pytest.mark.scenario("001", "us7_s8")
+@pytest.mark.parametrize(
+    ("oppnad", "stangd"),
+    [("produktion", "test"), ("test", "produktion")],
+    ids=["bara-produktionen-oppnad", "bara-testmiljon-oppnad"],
+)
+def test_us7_s8_den_oppnade_forblir_oppen_nar_den_andra_ar_stangd(
+    drift: Drift, oppnad: str, stangd: str
+) -> None:
+    """Den stängda har fått trafik över timmens och dygnets gräns efter stoppet, eftersom
+    avstängningen tar några minuter. Varken stoppet eller larmet räknar den."""
+    den_oppnade, den_stangda = getattr(drift, oppnad), getattr(drift, stangd)
+    drift.stoppad_av_vakten(sedan=FOR_TRE_KVART_SEDAN)
+    drift.trafik(den_stangda, anrop=300_000, byte=30 * GB, sedan=FOR_EN_HALVTIMME_SEDAN)
+    drift.oppna_bara(den_oppnade, sedan=FOR_EN_HALVTIMME_SEDAN)
+    drift.trafik(den_oppnade, anrop=1_000, byte=GB, sedan=FOR_TIO_MINUTER_SEDAN)
+
+    drift.kontrollera()
+
+    assert drift.ar_oppen(den_oppnade)
+    assert not drift.ar_oppen(den_stangda)
+    assert drift.mejl() == []
+    assert drift.matvarden() == {"AnropPerTimme": 1_000, "BytesPerTimme": GB}
 
 
 # US7-9: den ena går inte att stänga
