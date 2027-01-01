@@ -41,7 +41,7 @@ Tekniskt angreppssätt (detaljer och alternativ i [research.md](./research.md)):
 - **Hittbarhet**: JSON-LD per sida (`Person` och `ProfilePage` på DJ-sidorna), `sitemap.xml`,
   `robots.txt` och `llms.txt` genereras vid varje bygge (R12).
 - **Arkitektur**: domändriven design med sju avgränsade kontexter (Prissättning som kärna,
-  Förfrågningar, Utskick, Innehåll, Webbplats, Företaget), lagren `doman`, `tillampning` och
+  Förfrågningar, Utskick, Innehåll, Webbplats, Företaget, Trafikvakt), lagren `doman`, `tillampning` och
   `adaptrar` per kontext, ett aggregat (`Bokningsforfragan`) och en domänhändelse
   (`ForfraganMottagen`). Principerna från The Pragmatic Programmer styr arbetssättet, och
   skiva 0 är ett spårljus genom hela kedjan (R27, R28, `docs/doman/`).
