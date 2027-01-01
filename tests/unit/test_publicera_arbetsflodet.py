@@ -50,7 +50,6 @@ BYGGET_MED_SANITY = ("djpiggvar.ingangar.bygg --innehall sanity", "INNEHALL=sani
 SAJTTESTERNA = ("tests/sajt", "make sajttest")
 LIGHTHOUSE = ("scripts/lighthouse.sh",)
 SYNKEN = "synka_sajt.sh"
-SKRIV_OMDIRIGERINGAR = "cloudfront-keyvaluestore update-keys"
 INDEXNOW = "indexnow.py skicka"
 FELMEJLET = "scripts/publiceringsfel.py"
 PROJEKT_ID_TEST = "vars.SANITY_PROJEKT_ID_TEST"
@@ -367,10 +366,10 @@ def test_us4_s5_felmejlet_skiljer_ett_fel_i_driftsattningen() -> None:
 
 
 def test_synk_och_omdirigeringar_ligger_i_en_action_som_deploy_yml_ocksa_anvander() -> None:
+    """Att actionen skriver omdirigeringarna prövas i test_driftsattning_omdirigeringar.py."""
     actions = [uses for uses in _gemensamma_actions() if SYNKEN in _actionens_text(uses)]
 
-    assert actions, "ingen action med synken används av både publicera.yml och deploy.yml"
-    assert SKRIV_OMDIRIGERINGAR in _actionens_text(actions[0])
+    assert actions == [DRIFTSATT_SAJT]
 
 
 @pytest.mark.parametrize("fil", [PUBLICERA, DEPLOY], ids=["publicera", "deploy"])

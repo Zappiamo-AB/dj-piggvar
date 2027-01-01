@@ -55,7 +55,7 @@ STEGETS_MOTTAGARE = {"test": "test@exempel.se", "produktion": "produktion@exempe
 SYNKEN = "synka_sajt.sh"
 BYGGET = "bygg_med_reserv.sh"
 FELMEJLET = "publiceringsfel.py"
-OMDIRIGERINGARNA = "cloudfront-keyvaluestore"
+OMDIRIGERINGARNA = "omdirigeringar"
 INDEXNOW = "indexnow.py skicka"
 MAIN = {"main", "refs/heads/main", "${{ github.event.repository.default_branch }}"}
 
@@ -148,7 +148,6 @@ def test_sajten_synkas_nar_en_kalla_fungerar(steget: str, kallan: str, kor: Kor)
 
     assert korningen.lyckades
     assert len(korningen.med(SYNKEN, STEGETS_STACK[steget])) == 1
-    assert korningen.med(OMDIRIGERINGARNA)
 
 
 def test_produktionen_ger_besked_till_indexnow_efter_synken(kor: Kor) -> None:

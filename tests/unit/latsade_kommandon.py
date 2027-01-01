@@ -15,6 +15,7 @@ Lambda-paketet, och S3 med fel bucket eller en fil som saknas.
 
 import json
 import os
+import subprocess
 import sys
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -22,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 import jmespath
+import latsad_s3
 
 DRIFTSTACKEN = "DjPiggvarDrift"
 SVARET = Path("build") / "sanity-svaret.json"
@@ -33,8 +35,9 @@ SAJTENS_UTDATA = {
     "SajtBucketNamn": "exempel-sajt",
     "DistributionId": "EEXEMPEL",
     "DistributionDoman": "exempel.cloudfront.net",
-    "OmdirigeringarArn": "arn:aws:cloudfront::111111111111:key-value-store/exempel",
 }
+
+INGANGEN_FOR_OMDIRIGERINGARNA = "djpiggvar.ingangar.omdirigeringar"
 
 LYCKAT = 0
 FEL = 1
@@ -132,6 +135,13 @@ def _hamta(kommando: Kommando) -> int:
 
 
 def _s3(kommando: Kommando) -> int:
+    """Sajtens bucket, som är tom före driftsättningen, eller innehållsreservens."""
+    if SAJTENS_UTDATA["SajtBucketNamn"] in kommando.text():
+        return latsad_s3.kor(kommando.runner / "sajtens-bucket", kommando.argument)
+    return _reservens_s3(kommando)
+
+
+def _reservens_s3(kommando: Kommando) -> int:
     bucket = kommando.plan["reservens_bucket"]
     if not bucket or bucket not in kommando.text():
         return FEL
@@ -147,8 +157,7 @@ def _aws(kommando: Kommando) -> int:
         return _describe_stacks(kommando)
     if kommando.argument[0] in ("s3", "s3api"):
         return _s3(kommando)
-    print(json.dumps({"Items": []}))
-    return LYCKAT
+    return latsad_s3.kor(kommando.runner / "sajtens-bucket", kommando.argument)
 
 
 # --- npx, uv och skripten -----------------------------------------------------------------------
@@ -175,9 +184,16 @@ def _uv(kommando: Kommando) -> int:
     if "djpiggvar.ingangar.bygg" in kommando.argument:
         _skapa_sajten()
         _skriv(SVARET, "{}")
-    if "djpiggvar.ingangar.omdirigeringar" in kommando.argument:
-        _skriv(Path(kommando.argument[-1]), json.dumps({"Puts": [], "Deletes": []}))
+    if INGANGEN_FOR_OMDIRIGERINGARNA in kommando.argument:
+        return _rakna_ut_omdirigeringarna(kommando)
     return LYCKAT
+
+
+def _rakna_ut_omdirigeringarna(kommando: Kommando) -> int:
+    """Den riktiga ingången, eftersom den inte behöver nätet."""
+    borjan = kommando.argument.index(INGANGEN_FOR_OMDIRIGERINGARNA)
+    svaret = subprocess.run([sys.executable, "-m", *kommando.argument[borjan:]], check=False)
+    return svaret.returncode
 
 
 def _bygg_med_reserv(kommando: Kommando) -> int:
