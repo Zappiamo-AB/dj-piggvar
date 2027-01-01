@@ -592,10 +592,12 @@ Kontaktsidan visar den.
       i stället (R31, *Utfall 2026-12-27*).
 - Produktionsprojektet `djpiggvar` har id `f43iy1ga` (T104, 2026-12-29). Datasetet `production` är
   publikt (ägarens skärmbild 2026-12-29).
-- [ ] Produktionsprojektet är på provperioden för Growth och går över till gratisplanen när den är slut,
+- [x] Produktionsprojektet är på provperioden för Growth och går över till gratisplanen när den är slut,
       omkring 2027-01-25 (ägaren 2026-12-29). Använd inget som bara finns i Growth, som privata dataset eller fler
       roller. Kontrollera efter bytet att planen är Free, att `production` är publikt och vilka
-      roller medlemmarna har. T104 är klar när planen är Free och rollerna är kontrollerade.
+      roller medlemmarna har. Ägarens kalender påminner om kontrollen 2027-01-26, så T104 är klar
+      (ägarens beslut 2027-01-01). Medlemmarna är Jonas och Stig, båda Administrator (ägarens
+      skärmbild 2027-01-01).
 - **Var datan lagras** (kontrollerat 2026-12-29): innehållet ligger hos Google Cloud i Belgien, som
   är primär plats. Sanity anger också USA som behandlingsplats, och bilder och svar kan cachas i
   andra länder ([säkerhetssidan](https://www.sanity.io/security),
@@ -683,7 +685,7 @@ Kontaktsidan visar den.
       eller inte börjar med `Bearer ` (GitHub läser inte en token utan prefix); `Bad credentials`
       betyder att tokenen är fel eller utgången; 404 att URL:en eller tokenens åtkomst till repot
       är fel. Prövad 2026-12-28: en publicering i Studio startade körningen 52262538210.
-- [ ] Produktionsprojektet `djpiggvar` (T104).
+- [x] Produktionsprojektet `djpiggvar` (T104, 2027-01-01).
 
 Testinnehållet laddas upp med `SANITY_PROJEKT_ID=7r3tatui SANITY_TEST_TOKEN=... uv run python
 scripts/ladda_testinnehall.py`. Skriptet läser först testprojektet och skriver bara dokument som
