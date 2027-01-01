@@ -33,6 +33,7 @@ TJANSTERNA = {
     "AWS::CloudFront": "cloudfront",
     "AWS::CloudWatch": "cloudwatch",
     "AWS::DynamoDB": "dynamodb",
+    "AWS::Events": "events",
     "AWS::IAM": "iam",
     "AWS::Lambda": "lambda",
     "AWS::Logs": "logs",
@@ -78,6 +79,16 @@ ZONATGARDERNA = [
     "route53:GetHostedZone",
     "route53:ChangeResourceRecordSets",
     "route53:GetChange",
+]
+# Åtgärderna som skapar, ändrar och tar bort trafikvaktens schema (T456, research R63
+# *Behörigheter*). Appen har en tagg på alla resurser, så schemat taggas också.
+SCHEMATS_ATGARDER = [
+    "events:PutRule",
+    "events:DescribeRule",
+    "events:DeleteRule",
+    "events:PutTargets",
+    "events:RemoveTargets",
+    "events:TagResource",
 ]
 STACKARNA = ["api", "site", "test_api", "test_site", "drift", "doman"]
 TILLATNA_IAM_TYPER = {"AWS::IAM::Role", "AWS::IAM::Policy"}
@@ -139,8 +150,8 @@ def _tjansten(typ: str) -> str | None:
     return TJANSTERNA.get(namnrymd, f"okänd namnrymd {namnrymd}, lägg till den i TJANSTERNA")
 
 
-def _tjansterna_i_stacken(mall: Template) -> set[str]:
-    typerna = {resurs["Type"] for resurs in mall.to_json()["Resources"].values()}
+def _tjansterna_i_mallen(mall: dict[str, Any]) -> set[str]:
+    typerna = {resurs["Type"] for resurs in mall["Resources"].values()}
     return {tjanst for tjanst in map(_tjansten, typerna) if tjanst is not None}
 
 
@@ -185,9 +196,20 @@ def test_exekveringspolicyn_tillater_inte_alla_atgarder() -> None:
 def test_exekveringspolicyn_tillater_varje_tjanst_i_stacken(
     mallar: dict[str, Template], stack: str
 ) -> None:
-    saknas = _tjansterna_i_stacken(mallar[stack]) - _tillatna_tjanster()
+    saknas = _tjansterna_i_mallen(mallar[stack].to_json()) - _tillatna_tjanster()
 
     assert saknas == set()
+
+
+def test_exekveringspolicyn_tillater_varje_tjanst_i_appen(
+    mallar_fran_appen: dict[str, dict[str, Any]],
+) -> None:
+    """Mallarna från infra/app.py har också det som appen lägger till, som trafikvakten (T456)."""
+    tjansterna = {
+        tjanst for mall in mallar_fran_appen.values() for tjanst in _tjansterna_i_mallen(mall)
+    }
+
+    assert tjansterna - _tillatna_tjanster() == set()
 
 
 def _tillatna_atgarder_i_route53() -> list[str]:
@@ -212,6 +234,26 @@ def test_exekveringspolicyn_raknar_upp_atgarderna_i_route53() -> None:
     atgarderna = _tillatna_atgarder_i_route53()
 
     assert {atgard.split(":")[0].lower() for atgard in atgarderna} == {"route53"}
+    assert [atgard for atgard in atgarderna if "*" in atgard] == []
+
+
+@pytest.mark.parametrize("atgard", SCHEMATS_ATGARDER)
+def test_exekveringspolicyn_tillater_att_trafikvaktens_schema_skapas(atgard: str) -> None:
+    satserna = _satserna(_policyn("exekvering.json"), "Allow")
+
+    assert [sats for sats in satserna if _galler(sats, atgard)], f"{atgard} tillåts inte"
+
+
+def test_exekveringspolicyn_raknar_upp_atgarderna_i_eventbridge() -> None:
+    """Policyn får bara det som CloudFormation behöver för schemat (research R63)."""
+    atgarderna = [
+        atgard
+        for sats in _satserna(_policyn("exekvering.json"), "Allow")
+        for atgard in _som_lista(sats["Action"])
+        if atgard.lower().startswith("events:")
+    ]
+
+    assert atgarderna
     assert [atgard for atgard in atgarderna if "*" in atgard] == []
 
 
