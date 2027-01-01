@@ -18,11 +18,12 @@ OKANT_KOMMANDO = 252
 
 @dataclass(frozen=True)
 class Certifikat:
-    """Ett certifikat. Det första namnet är huvudnamnet."""
+    """Ett certifikat. Det första namnet är huvudnamnet, och `token` följde med begäran."""
 
     arn: str
     namnen: list[str]
     status: str = "ISSUED"
+    token: str = ""
 
     def i_listan(self) -> dict[str, Any]:
         return {
@@ -85,7 +86,12 @@ def _begar(fil: Path, flaggorna: dict[str, list[str]]) -> dict[str, Any]:
     """Huvudnamnet räknas in bland namnen, också när det inte står bland de alternativa."""
     alla = [*flaggorna["--domain-name"], *flaggorna.get("--subject-alternative-names", [])]
     finns = las(fil)
-    nytt = Certifikat(f"arn:begart-{len(finns)}", list(dict.fromkeys(alla)), "PENDING_VALIDATION")
+    nytt = Certifikat(
+        arn=f"arn:begart-{len(finns)}",
+        namnen=list(dict.fromkeys(alla)),
+        status="PENDING_VALIDATION",
+        token="".join(flaggorna.get("--idempotency-token", [])),
+    )
     spara(fil, [*finns, nytt])
     return {"CertificateArn": nytt.arn}
 

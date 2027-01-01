@@ -7,6 +7,7 @@ ska begära ett nytt. Skriptet körs med en låtsad `aws` (`latsad_acm.py`).
 """
 
 import os
+import re
 import subprocess
 import sys
 from collections.abc import Callable
@@ -133,3 +134,35 @@ def test_testmiljons_namn_begars_med_domaner(kor: Kor) -> None:
     korningen = kor(DET_GAMLA, domaner=TESTMILJONS_NAMN)
 
     assert korningen.namnen() == [[TESTMILJONS_NAMN]]
+
+
+# --- Token för begäran ---
+#
+# Två begäranden med samma token inom en timme är samma begäran för ACM.
+
+
+def _token(kor: Kor, domaner: str) -> str:
+    (begart,) = kor(domaner=domaner).begarda
+    return begart.token
+
+
+@pytest.mark.parametrize(
+    "domaner",
+    ["djpiggvar.se www.djpiggvar.se", TESTMILJONS_NAMN, f"{'lang-' * 10}adress.exempel.se"],
+    ids=["produktionen", "testmiljon", "langt_namn"],
+)
+def test_token_har_hogst_32_bokstaver_och_siffror(domaner: str, kor: Kor) -> None:
+    """ACM nekar en längre token och andra tecken."""
+    assert re.fullmatch(r"[A-Za-z0-9]{1,32}", _token(kor, domaner))
+
+
+def test_token_skiljer_namnlistor_med_samma_forsta_namn(kor: Kor) -> None:
+    listorna = [" ".join(DET_GAMLA.namnen), " ".join(NAMNEN), "djpiggvar.se"]
+
+    assert len({_token(kor, domaner) for domaner in listorna}) == len(listorna)
+
+
+def test_token_ar_densamma_for_samma_namn_i_annan_ordning(kor: Kor) -> None:
+    ordningarna = ["djpiggvar.se www.djpiggvar.se", "www.djpiggvar.se djpiggvar.se"]
+
+    assert len({_token(kor, domaner) for domaner in ordningarna}) == 1
