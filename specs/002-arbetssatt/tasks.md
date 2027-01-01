@@ -228,6 +228,7 @@ till inkorgen som issue #183 när fasen stängdes (ägarens beslut 2026-12-23).
 - [X] T416 Research-krockar hittas i två kantfall (issue #168, kommentaren, research R37 punkt 4): beslut med å, ä eller ö i filnamnet, som git citerar i `ls-tree` och i diffen, och ett nytt beslut med samma nummer som ett beslut som PR:en bara ändrar. Gäller `scripts/uppgifter.py` och `scripts/konflikter.py`. Testerna skrivs först
 - [X] T417 Skriv *Utfall* i research R48 om jobbet `granska` på #165 (issue #166)
 - [X] T418 Reglerna från issue #171 i `CLAUDE.md` och research R36 punkt 15 och 16: förutsättningar kontrolleras före en fråga till ägaren, arbete utan task-id skrivs ner, och ögonblicksbilden ändras av `testskrivare`
+- [ ] T442 Hooken `scripts/omradesskydd.py` nekar efterarbetaren `gh project item-edit` med alternativet Done i fältet Status (issue #86, US3-8, research R37 punkt 6 *Ändrat 2027-01-01*), också med formen `--single-select-option-id=<id>` och i en kedja. Skälet säger att Done sätts av boarden när issuen stängs. Andra värden och fält går som förut. Testerna skrivs först
 
 ---
 

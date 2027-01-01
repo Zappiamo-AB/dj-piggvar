@@ -112,7 +112,8 @@ Fas 8 i spec 001 hade 74 uppgifter, de flesta om arbetssättet.
        `review`, `gh issue close`, `delete` och `comment`, `gh run rerun` och `gh api` med
        `-X`/`--method` annat än GET eller med fält (`-f`, `-F`, `--field`, `--raw-field`)
        utan `-X GET`. Efterarbetaren får dessutom `gh issue create` och
-       `gh project item-edit`, som förut,
+       `gh project item-edit`, som förut, men inte med alternativet Done i fältet Status
+       (T442, *Ändrat 2027-01-01* nedan),
      - `rm`, `mv`, `cp`, omdirigering till fil (`>`, `>>`; `2>/dev/null` och `2>&1` tillåts),
        `tee`, `sed -i` och `sed --in-place`, `find -exec`, `-execdir`, `-ok` och `-delete`,
        och flaggorna som kör ett kommando eller skriver en fil i ugrep och rg (`--filter`,
@@ -123,6 +124,13 @@ Fas 8 i spec 001 hade 74 uppgifter, de flesta om arbetssättet.
      sessionens `tool-results/` och i sessionens scratchpad. Sessionen känns igen på fälten
      `session_id` och `transcript_path` i hookens indata. Efterarbetarens `Read` prövar inga
      sökvägar, som förut.
+
+   *Ändrat 2027-01-01* (T442, issue #86): efterarbetaren sätter aldrig Status Done, eftersom
+   Done stänger issuen. Ingen behöver det sedan punkt 2: *Item closed* flyttar en stängd issue
+   till Done. Hooken ser inte uppdraget och kan därför inte avgöra om Done är tillåtet, så den
+   nekar alltid. Den känner igen alternativets id på boarden (`079a49db`). Skapas alternativen
+   i fältet Status om får Done ett nytt id, och då behöver konstanten i
+   `scripts/omradesskydd.py` ändras.
 
    *Kända rester*: spärrlistan går att komma runt, till exempel med `| sh` eller ett skript i
    ett annat språk. Det är avsiktligt och stämmer med motiveringen ovan. `Bash` kan också

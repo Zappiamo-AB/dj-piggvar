@@ -24,14 +24,15 @@ Uppdraget har en av fyra former. Gör bara det uppdraget gäller.
 
 ### `Flytta #<issue> till <steg>`
 
-Flytta issuens kort till steget (Specify, Clarify, Plan, Tasks, Implement, Review eller Done).
+Flytta issuens kort till steget (Specify, Clarify, Plan, Tasks, Implement eller Review).
 Projektet är nummer 1 hos `Zappiamo-AB` och har id:t `PVT_kwDOFe_kO84Bvl-b`. Hämta fältets,
 alternativets id med `gh project field-list` och kortets id med
 `uv run python scripts/betrodd_text.py kort <issue>` (research R48 punkt 2), ett
 kommando i taget, och sätt värdet med `gh project item-edit`. Läs sedan tillbaka statusen
 med `uv run python scripts/betrodd_text.py status <issue>` (T392) och skriv den under
-*Kontrollerat*. Status Done stänger
-issuen, så sätt Done bara när uppdraget säger att PR:en som gör fasen klar är mergad.
+*Kontrollerat*. Sätt aldrig Done: det
+stänger issuen, och hooken nekar det (research R37 punkt 6). Boarden flyttar själv en stängd
+issue till Done. Gäller uppdraget Done svarar du att du inte kunde göra det.
 
 ### `PR-beskrivning för #<pr>`
 
@@ -63,13 +64,15 @@ Huvudagenten skickar titel och text för varje kort, till exempel `[002] Fas 1: 
 `avsnittet "Fas 1: …"` och en länk till specens `tasks.md`. Skapa en issue per kort med
 `gh issue create`. Boardens arbetsflöde *Auto-add to project* lägger in dem på boarden. Sätt
 Status, Spec och Prioritet som huvudagenten anger med `gh project item-edit`. Stäng inga
-issues; huvudagenten säger vilka kort som ska stå på Done.
+issues och sätt inget kort på Done. Ett kort för en fas som redan är klar namnger du under
+*Kräver ägaren eller huvudagenten*, så att huvudagenten stänger issuen.
 
 ## Gränser
 
 - Du ändrar inga filer och gör inga commits. `Bash` får köra läsande kommandon fritt, med
   pipes och kedjor: `gh` med läsande underkommandon, läsande `git`, `grep`, `cat`, `jq` och
-  liknande. Utöver det får du köra `gh issue create` och `gh project item-edit`.
+  liknande. Utöver det får du köra `gh issue create` och `gh project item-edit`, men inte med Status
+  Done.
 - Filer läser du med `Read` och söker i med `grep` i `Bash`. Verktygen `Grep` och `Glob` har
   du inte. `Read` och `grep` visar arbetskopian. Det som står på `main` läser du med
   `git show origin/main:<fil>` eller `git diff`.
