@@ -221,4 +221,5 @@ Testmiljöns sidor och filer har också `X-Robots-Tag: noindex`.
 Undantag: sidan för en adress som inte finns (404) har bara AWS policy `SecurityHeadersPolicy`:
 `Strict-Transport-Security: max-age=31536000`, `X-Content-Type-Options: nosniff`,
 `Referrer-Policy: strict-origin-when-cross-origin` och `X-Frame-Options: SAMEORIGIN`, utan
-`Content-Security-Policy` och `X-Robots-Tag` (ägarens beslut 2027-01-01).
+`Content-Security-Policy` och `X-Robots-Tag` (ägarens beslut 2027-01-01). Listan gäller inte heller
+301 från de gamla namnen och testmiljöns `robots.txt`, som CloudFront svarar med direkt.

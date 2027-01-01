@@ -47,7 +47,7 @@ före uppgraderingen.
   metadatat `omdirigering` satt till `/om-oss/`. S3 skickar det som `x-amz-meta-omdirigering`.
 - En CloudFront Function på svaret (*viewer response*) gör om ett svar med den headern till 301
   och tar bort headern. Funktionen leder bara till adresser på sajten, som börjar med ett
-  snedstreck och inte med två.
+  snedstreck som inte följs av `/` eller `\`.
 - Listan över alla omdirigeringar ligger i `omdirigeringar.json` i bucketen. Driftsättningen läser
   den, räknar ut ändringen som i dag (R21 punkt 2) och skriver tillbaka den.
 - Ordningen: synken hoppar över alla omdirigerade sidor, därefter skrivs markeringarna och listan,
@@ -60,11 +60,13 @@ före uppgraderingen.
 ### Svarshuvudena
 
 - Värdena står på ett ställe, `config/sakerhetshuvuden.toml`, som både `infra/` och API-Lambdan
-  läser.
+  läser. Tabellen `[huvuden]` har headerns namn i små bokstäver och dess värde.
 - Sidorna och filerna får dem av samma funktion på svaret som omdirigeringarna. I testmiljön lägger
   den också till `X-Robots-Tag: noindex`.
 - API-Lambdan sätter dem själv på alla svar, också felen, eftersom funktionen inte körs när origin
   svarar 400 eller högre. Svaren till den som saknar JavaScript är HTML med besökarens uppgifter.
+- Ett svar som en funktion ger direkt på anropet går till besökaren utan att svarsfunktionen körs.
+  Det gäller 301 från de gamla namnen och testmiljöns `robots.txt`, som inte visar någon sida.
 - Alla beteenden har AWS policy `SecurityHeadersPolicy`. Den skriver inte över huvuden som redan
   finns, utom `nosniff`, som är samma värde.
 - **Avvikelsen**: 404-sidan får bara AWS policy, alltså ingen CSP, `SAMEORIGIN` i stället för `DENY`

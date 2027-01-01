@@ -402,7 +402,7 @@ andra värdar förrän besökaren klickar på Spela, och omdömen visas (quickst
 - [ ] T126 [US5] Implementera `src/djpiggvar/webbplats/tillampning/inbaddning.py` så att T123 går igenom
 - [ ] T127 [US5] Skapa `templates/delar/mixkort.html.j2` (designsystemets MixCard med tjänstens namn och texten om cookies före klick) och lägg in mixarna på `templates/sidor/dj.html.j2`
 - [ ] T128 [US5] Implementera fasaden i `frontend/src/mixspelare.ts` som ersätter kortet med tjänstens `<iframe>` vid klick
-- [ ] T129 [US5] Lägg till `frame-src https://w.soundcloud.com https://www.mixcloud.com https://open.spotify.com` i CSP i `infra/stackar/site_stack.py` och i `tests/infra/test_grundstackar.py`
+- [ ] T129 [US5] Lägg till `frame-src https://w.soundcloud.com https://www.mixcloud.com https://open.spotify.com` i CSP i `config/sakerhetshuvuden.toml`, `contracts/sajt.md` och `tests/infra/test_sakerhetshuvuden.py`
 - [ ] T130 [US5] Skapa `templates/delar/omdome.html.j2` (designsystemets Review) och visa de tre senaste på startsidan och de senaste per eventtyp och område
 - [ ] T131 [US5] Visa sociala länkar (designsystemets `.dp-links`) på DJ-sidan och verksamhetens länkar i sidfoten, och lägg till `sameAs` i `src/djpiggvar/webbplats/tillampning/strukturerad_data.py`, så att T121 och T122 går igenom
 
