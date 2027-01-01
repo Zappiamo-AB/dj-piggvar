@@ -399,7 +399,7 @@ eller över den.
    på samma sätt som i scenario 6.
 8. **Given** en sajt som trafikvakten har stängt, **When** ägaren har öppnat den och trafiken
    därefter är normal, **Then** förblir den öppen, även om dygnets trafik före öppnandet var över
-   gränsen.
+   gränsen, och även om den andra sajten fortfarande är stängd.
 9. **Given** att den ena av produktionen och testmiljön inte går att stänga, **When** en gräns för
    stopp är nådd, **Then** stängs den andra ändå, och mejlet säger vilken som fortfarande är öppen.
 10. **Given** att trafikvakten inte har kontrollerat trafiken på 30 minuter, **When** tiden har

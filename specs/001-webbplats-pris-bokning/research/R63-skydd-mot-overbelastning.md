@@ -81,6 +81,11 @@ Det som PR A byggde om fungerar med betalning per användning och ligger kvar. D
   (`LastModifiedTime`). Annars hade dygnsgränsen stängt den igen direkt. Vakten behöver därför inget
   eget minne. Det gäller också `AnropPerTimme` och `BytesPerTimme`, så att larmet och stoppet räknar
   samma trafik.
+- **En stängd sajt räknas inte alls.** Avstängningen tar några minuter att nå alla platser, så en
+  stängd sajt får trafik också efter stoppet. Räknades den hade vakten kunnat stänga produktionen igen
+  när ägaren bara har öppnat den och låter testmiljön vara stängd. Är båda stängda skriver vakten 0.
+- **Nivåerna måste vara större än 0.** Annars är gränsen alltid nådd. Vakten startar inte med en
+  sådan nivå, och larmet går efter 30 minuter (US7-10).
 - **Kostnad**: Lambdan, schemat, de två egna mätvärdena och de tre larmen beräknas rymmas i de fria
   nivåerna. Det kontrolleras i T454.
 
