@@ -105,9 +105,6 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | Innehållsfel | `FelIInnehall` | Innehåll | Fel | Publicerat innehåll som inte klarar byggets kontroller, till exempel ett tomt obligatoriskt fält. Meddelandet har dokumentets namn och fältets svenska etikett, och bygget stoppas (FR-029) |
 | Publiceringsfel | `publiceringsfel` | Webbplats | Händelse | En publicering som stoppas av ett innehållsfel eller en annan kontroll. Föregående version ligger kvar, och ett mejl på svenska med felet går till mottagarna i `PUBLICERING_MOTTAGARE` (US4-5, research R19) |
 | Innehållsreserv | `reserv`, `sanity-svaret.json` | Webbplats | Värdeobjekt | Det senast fungerande innehållet från Sanity, som en driftsättning av kod använder när det senaste innehållet inte går att bygga eller Sanity inte svarar (FR-029, research R61) |
-| Trafikvakt | `trafikvakt` | Trafikvakt | Begrepp | Kontrollen var femte minut av trafiken till sajten, som larmar och vid en attack stänger den (FR-062) |
-| Trafikgräns | `Trafikgrans` | Trafikvakt | Värdeobjekt | Ett antal anrop och en datamängd under en timme eller ett dygn som ger larm eller stopp (`config/trafikvakt.toml`) |
-| Nödstopp | `nodstopp` | Trafikvakt | Begrepp | Trafikvakten stänger produktionen och testmiljön när en gräns för stopp är nådd. Bara ägaren öppnar igen |
 
 ## Arbetssättet
 

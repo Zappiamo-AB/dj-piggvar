@@ -506,26 +506,34 @@ Förutsätter att T423 är klar, med SES-identiteten verifierad. Annars nekar SE
 
 ## Phase 10: User Story 7 - Hålla kostnaden nere vid en attack (Priority: P4)
 
-**Goal**: Ägaren får ett mejl vid ovanligt mycket trafik, och sajten stängs automatiskt vid en
-attack (issue #241, research R63)
+**Goal**: Sajten ligger på CloudFronts plan med fast pris, nivån Free (issue #241, research R63).
+PR A, B och C driftsätts och prövas i ordning
 
-**Independent Test**: Kör trafikvakten med trafik under, vid och över varje gräns. Pröva i driften
-att ett larm kommer fram.
+**Independent Test**: Kontrollera att varje distribution har planen, och skicka fler anrop än gränsen
+från en adress.
 
-### PR A: trafikvakten och budgeten
+### PR A: det som Free saknar, och budgeten
 
-- [ ] T445 [US7] Skriv testerna för trafikvakten i `tests/unit/trafikvakt/` och `tests/integration/`: gränserna i US7-1 till US7-4 strax under och precis på varje nivå, summan av båda distributionerna, trafiken efter `LastModifiedTime` (US7-5), en distribution som inte går att stänga (US7-6), att en redan stängd distribution inte rörs och inte ger ett nytt mejl, och att mätvärdena skrivs före stoppet. Gränssnittet mot AWS står i research R63, *Så fungerar vakten*
-- [ ] T446 [US7] Skriv testerna i `tests/infra/` för vakten i `DriftStack`: schemat var femte minut, miljövariablerna, rollens rättigheter att ändra bara de två distributionerna, larmen på `AnropPerTimme` och `BytesPerTimme` med nivåerna i `config/trafikvakt.toml` (US7-2), larmet när mätvärdet saknas i 30 minuter (US7-7), och åtgärderna i `infra/policyer/exekvering.json` och `grans.json` (research R63, *Behörigheter*)
-- [ ] T447 [US7] Skapa `config/trafikvakt.toml`, kontexten `src/djpiggvar/trafikvakt/` och `src/djpiggvar/ingangar/lambda_trafikvakt.py`, så att T445 går igenom. Lägg kontexten i kontrakten för import-linter i `pyproject.toml`
-- [ ] T448 [US7] Skapa `infra/stackar/trafikvakt.py`, lägg vakten i `DriftStack` och uppdatera policyerna, så att T446 går igenom. Ägaren kör `scripts/skapa_exekveringspolicy.sh` före merge (`docs/drift.md` §1)
-- [ ] T449 [US7] `scripts/skapa_budget.sh` räknar förbrukningen före krediterna och uppdaterar en budget som redan finns (US7-8). Testet skrivs först
-- [ ] T450 [US7] Skriv i `docs/drift.md` vad ägaren gör vid en attack, hur sajten öppnas igen och hur API:t stryps. Efter driftsättningen, med ägaren: uppdatera budgeten, pröva att ett larm från trafikvakten och ett budgetmejl kommer fram till djpiggvar@zappiamo.se, kontrollera vaktens kostnad och anteckna resultatet
+Fungerar med dagens betalning per användning. AWS-projektet uppgraderas inte än.
 
-### PR B: CloudFront Free, före maj 2027
+- [ ] T445 [US7] Skriv testerna för koden (research R63, *Det som Free saknar, och lösningen*): API-Lambdans säkerhetshuvuden på alla svar, också felen (US7-2), besökarens IP ur `x-djpiggvar-besokare` före `CloudFront-Viewer-Address` (US7-3), och omdirigeringarna i driftsättningen med `omdirigeringar.json`, ordningen synk, markeringar, lista och invalidering, och avbrott när listan inte går att läsa (US4-7). Testerna för KeyValueStore i driftsättningen ersätts
+- [ ] T446 [US7] Skriv testerna i `tests/infra/`: ingen KeyValueStore och inga egna policyer för huvuden eller anrop till origin i någon sajtstack, högst 5 beteenden, AWS policyer på alla beteenden, funktionen på svaret (301 för en markerad sida, bara till adresser på sajten, säkerhetshuvudena, `noindex` bara i testmiljön) och funktionen på `/api/*` som skriver över en påhittad `x-djpiggvar-besokare` (US4-7, US7-2, US7-3)
+- [ ] T447 [US7] Skapa `config/sakerhetshuvuden.toml` och ändra `src/djpiggvar/ingangar/http.py`, omdirigeringarna i `src/djpiggvar/`, `scripts/synka_sajt.sh` och `.github/actions/driftsatt-sajt/action.yml`, så att T445 går igenom
+- [ ] T448 [US7] Bygg om `infra/stackar/site_stack.py`, så att T446 går igenom. Uppdatera `contracts/sajt.md`, ordlistan och `docs/drift.md`
+- [ ] T449 [US7] `scripts/skapa_budget.sh` räknar förbrukningen före krediterna och uppdaterar en budget som redan finns (US7-1). Testet skrivs först
+- [ ] T450 [US7] Före merge: läs nycklarna i båda stegens KeyValueStore. Finns det några skrivs de till `omdirigeringar.json` i stegets bucket, eftersom storen tas bort vid driftsättningen. Efter driftsättningen, med ägaren: kör skriptet för budgeten och kontrollera huvudena, en omdirigering och gränsen per avsändare i testmiljön och produktionen. Anteckna i `docs/drift.md`
 
-- [ ] T451 [US7] Uppgradera AWS-projektet till betalplanen och flytta sajten till CloudFronts plan med fast pris, nivån Free (research R63, *CloudFront Free*), med en utgiftsgräns i AWS Settings. Hindren i tabellen löses med tester först, och ägaren godkänner uppgraderingen och gränsen. Avgör då om trafikvakten ska vara kvar
+### PR B: den gamla adressen
 
-**Checkpoint**: En attack ger ett mejl och en stängd sajt, inte en skenande kostnad.
+- [ ] T451 [US7] Ge `djpiggvar.zappiamo.se` en egen distribution som bara omdirigerar, med undantagen i research R62 punkt 8 och 9, så att US6-2 och US6-3 fortfarande gäller. Testerna skrivs först. Planera flytten av namnet och posten hos GoDaddy med ägaren. Ta bort `CloudFront-Viewer-Address` i `src/djpiggvar/ingangar/http.py` och rättigheterna till KeyValueStore i `infra/policyer/grans.json`
+
+### PR C: planen och WAF
+
+- [ ] T452 [US7] Skapa en web ACL per distribution i us-east-1 med ett skript, med en gräns per IP-adress (US7-4, research R63, *Planen*), och koppla den i `infra/stackar/site_stack.py`. Ägaren bestämmer gränsen. Testerna skrivs först, och luckorna för US7-4 och US7-5 tas bort ur `config/kravmatris-baslinje.json`
+- [ ] T453 [US7] Med ägaren: uppgradera AWS-projektet till betalplanen, sätt utgiftsgränsen i AWS Settings och aktivera planen Free på de tre distributionerna, med zonen på produktionens plan (US7-5). Uppgraderingen går inte att ångra
+- [ ] T454 [US7] Skriv i `docs/drift.md` vad ägaren gör vid en attack, hur API:t stryps och vad som händer när utgiftsgränsen nås. Pröva gränsen per IP-adress i testmiljön och att ett budgetmejl kommer fram till djpiggvar@zappiamo.se
+
+**Checkpoint**: En attack stoppas eller ryms i planen, och trafiken ger ingen räkning.
 
 ---
 
@@ -541,7 +549,7 @@ att ett larm kommer fram.
 - **US4 (Phase 6)**: Efter US3, eftersom Sanity-källan ersätter ögonblicksbilden för samma sidor
 - **US5 (Phase 7)**: Efter US4, eftersom mixar och omdömen redigeras i Sanity och visas på DJ-sidorna
 - **US6 (Phase 9)**: Efter US3, och oberoende av US4 och US5. PR A, B1, B2, C, D, E, F och G görs i ordning. B1 och B2 får mergas innan T423 är klar, men inte D
-- **US7 (Phase 10)**: Efter Foundational, och oberoende av US4 och US5. PR B efter PR A, senast i april 2027
+- **US7 (Phase 10)**: Efter US6, och oberoende av US5. PR A, B och C görs i ordning
 - **Polish (Phase 8)**: Efter de user stories som ska lanseras
 
 ### User Story Dependencies
