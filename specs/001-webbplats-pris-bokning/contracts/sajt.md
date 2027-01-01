@@ -206,7 +206,7 @@ Ett test kontrollerar att varje sida i sitemap finns i `llms.txt` och att belopp
 ## Säkerhetshuvuden
 
 Värdena står i `config/sakerhetshuvuden.toml` (research R63, gäller från T447 och T448). Varje sida,
-fil och svar från API:t, också ett fel från API:t, har:
+fil och svar från API-Lambdan, också när svaret är ett fel, har:
 
 - `Strict-Transport-Security: max-age=31536000; includeSubDomains`
 - `Content-Security-Policy: default-src 'self'; img-src 'self' data:; frame-ancestors 'none';

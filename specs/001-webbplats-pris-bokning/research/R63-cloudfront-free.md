@@ -48,12 +48,16 @@ före uppgraderingen.
 - En CloudFront Function på svaret (*viewer response*) gör om ett svar med den headern till 301
   och tar bort headern. Funktionen leder bara till adresser på sajten, som börjar med ett
   snedstreck som inte följs av `/` eller `\`.
-- Listan över alla omdirigeringar ligger i `omdirigeringar.json` i bucketen. Driftsättningen läser
-  den, räknar ut ändringen som i dag (R21 punkt 2) och skriver tillbaka den.
-- Ordningen: synken hoppar över alla omdirigerade sidor, därefter skrivs markeringarna och listan,
-  och sist invalideras cachen. Den gamla sidan ligger då kvar tills markeringen har ersatt den, så
-  den korta stunden med 404 (R21, tillägget 2026-12-30) försvinner. Misslyckas synken skrivs ingen
-  markering.
+- Listan över alla omdirigeringar ligger i `omdirigeringar.json` i bucketens rot, som ett JSON-objekt
+  från sökväg till mål: `{"/dj/stig/": "/om-oss/"}`. Driftsättningen läser den och räknar ut ändringen
+  som i dag (R21 punkt 2). Varje adress i listan får en markering.
+- Ordningen: den nya listan sparas, synken hoppar över listan och alla omdirigerade sidor, därefter
+  skrivs markeringarna, och sist invalideras cachen. Den gamla sidan ligger kvar tills markeringen
+  har ersatt den, så den korta stunden med 404 (R21, tillägget 2026-12-30) försvinner. Misslyckas
+  synken skrivs ingen markering. Avbryts driftsättningen efter att listan är sparad skriver nästa
+  driftsättning de markeringar som saknas.
+- Markeringen har `Cache-Control: no-cache`, som sidorna. Annars kan webbläsaren spara 301 också
+  efter att DJ:n har publicerats igen.
 - Går listan inte att läsa av något annat skäl än att den saknas avbryts driftsättningen före
   synken. Annars hade synken tagit bort markeringarna.
 
@@ -103,6 +107,8 @@ ordningen i flytten planeras i PR B.
 
 - Anrop direkt mot `execute-api` går förbi CloudFront och WAF. Där gäller API:ts tak på 20 anrop i
   sekunden (R7), budgeten och utgiftsgränsen.
+- Ett fel som API-Lambdan inte själv svarar på, till exempel ett avbrott i Lambdan eller API Gateways
+  egna fel, har bara huvudena i AWS policy. Svaren är korta JSON-texter utan besökarens uppgifter.
 - Lambda, API Gateway och DynamoDB kostar fortfarande per användning.
 
 **Alternativ som valdes bort**:
