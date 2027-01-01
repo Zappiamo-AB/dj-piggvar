@@ -874,6 +874,8 @@ def test_002_us3_s8_efterarbetaren_nekas_kommandon_pa_sparrlistan_med_namnet(
         f"gh project item-edit --single-select-option-id {DONE} --id PVTI_x --field-id F",
         f"git status && {SATT_FALT} --single-select-option-id {DONE}",
         f"{SATT_FALT} --single-select-option-id={DONE}; git status",
+        f"FOO=1 {SATT_FALT} --single-select-option-id {DONE}",
+        f"/usr/bin/{SATT_FALT} --single-select-option-id {DONE}",
     ],
 )
 @pytest.mark.scenario("002", "us3_s8")
