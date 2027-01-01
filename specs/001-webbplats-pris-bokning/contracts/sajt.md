@@ -203,9 +203,22 @@ synk. Format enligt llmstxt.org:
 Ett test kontrollerar att varje sida i sitemap finns i `llms.txt` och att beloppen i
 `llms.txt` stämmer med prisreglerna.
 
-## Säkerhetshuvuden (CloudFront response headers policy)
+## Säkerhetshuvuden
 
-`Strict-Transport-Security` (1 år, `includeSubDomains`), `Content-Security-Policy`
-(`default-src 'self'; img-src 'self' data:; frame-src https://w.soundcloud.com
-https://www.mixcloud.com https://open.spotify.com; frame-ancestors 'none'; form-action 'self'`),
-`X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`.
+Värdena står i `config/sakerhetshuvuden.toml` (research R63, gäller från T447 och T448). Varje sida,
+fil och svar från API:t, också ett fel från API:t, har:
+
+- `Strict-Transport-Security: max-age=31536000; includeSubDomains`
+- `Content-Security-Policy: default-src 'self'; img-src 'self' data:; frame-ancestors 'none';
+  form-action 'self'; base-uri 'self'; object-src 'none'` (T129 lägger till `frame-src` för
+  `https://w.soundcloud.com`, `https://www.mixcloud.com` och `https://open.spotify.com`)
+- `X-Content-Type-Options: nosniff`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `X-Frame-Options: DENY`
+
+Testmiljöns sidor och filer har också `X-Robots-Tag: noindex`.
+
+Undantag: sidan för en adress som inte finns (404) har bara AWS policy `SecurityHeadersPolicy`:
+`Strict-Transport-Security: max-age=31536000`, `X-Content-Type-Options: nosniff`,
+`Referrer-Policy: strict-origin-when-cross-origin` och `X-Frame-Options: SAMEORIGIN`, utan
+`Content-Security-Policy` och `X-Robots-Tag` (ägarens beslut 2027-01-01).
