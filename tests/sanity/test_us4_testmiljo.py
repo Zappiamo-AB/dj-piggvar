@@ -267,8 +267,9 @@ def test_us4_s5_innehallsfel_stoppar_publiceringen(
 
 
 def _forsta_omdirigeringen(publicering: Publicering, sidan: str) -> Svar:
-    """Det första svaret med 301. Sidan hämtas inte igen, eftersom nästa svar kan komma från en
-    av CloudFronts noder som inte har fått omdirigeringen än (T434)."""
+    """Det första svaret med 301. Väntan gäller publiceringen, som ersätter sidan med en markering
+    efter synken (research R63). Sidan hämtas inte igen, eftersom nästa svar kan komma från en av
+    CloudFronts noder som har den förra sidan kvar i cachen (T434)."""
     svaren: list[Svar] = []
 
     def omdirigeras() -> bool:

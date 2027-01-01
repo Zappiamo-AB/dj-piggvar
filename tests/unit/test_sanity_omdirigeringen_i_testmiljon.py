@@ -1,9 +1,10 @@
 """Testet av omdirigeringen i testmiljön kontrollerar adressen i samma svar som gav 301 (T434,
 issue #243).
 
-En ny nyckel i KeyValueStore når CloudFronts noder olika snabbt, så ett svar med 404 kan komma
-både före och efter det första svaret med 301. Här körs testet för US4-7 utan nät, med svar som
-provet bestämmer.
+Markeringen som ger 301 skrivs sist i publiceringen (research R63), och CloudFronts noder kan ha
+den förra sidan i cachen olika länge. Ett svar utan omdirigering kan därför komma både före och
+efter det första svaret med 301. Här körs testet för US4-7 utan nät, med svar som provet bestämmer.
+Svaret utan omdirigering är 404 i provet, men testet skiljer bara på 301 och andra svar.
 """
 
 import sys

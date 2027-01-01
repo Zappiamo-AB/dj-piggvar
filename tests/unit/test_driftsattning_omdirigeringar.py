@@ -109,7 +109,7 @@ def test_us4_s7_en_tidigare_omdirigering_ligger_kvar(driftsattning: Driftsattnin
 def test_us4_s7_en_omdirigering_i_listan_utan_markering_far_en(
     driftsattning: Driftsattning,
 ) -> None:
-    """Nycklarna från KeyValueStore förs över till listan, men de har ingen markering (T450)."""
+    """Varje adress i listan får en markering, också när en tidigare driftsättning avbröts."""
     driftsattning.bucket.lagg_in(LISTAN, Objekt(json.dumps({"/dj/fran-storen/": OM_OSS})))
 
     assert driftsattning.kor()

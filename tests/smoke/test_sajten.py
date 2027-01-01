@@ -7,7 +7,13 @@ import json
 
 import pytest
 
-from sajt import Sajt, grundpaketet_i_linkoping
+from sajt import Sajt, Svar, grundpaketet_i_linkoping
+
+INNEHALLSPOLICYN = (
+    "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; form-action 'self'; "
+    "base-uri 'self'; object-src 'none'"
+)
+"""Ordagrant ur contracts/sajt.md, Säkerhetshuvuden."""
 
 
 @pytest.mark.parametrize("sokvag", ["/", "/pris-och-boka/"])
@@ -39,3 +45,28 @@ def test_us6_s1_http_leder_till_https(sajt: Sajt) -> None:
     svar = sajt.hamta_over_http("/pris-och-boka/")
     assert svar.status == 301
     assert svar.huvuden["Location"] == f"{sajt.adress}/pris-och-boka/"
+
+
+def _har_sakerhetshuvudena(svar: Svar) -> None:
+    """De två huvuden som skiljer sajtens egna från AWS policy `SecurityHeadersPolicy`."""
+    assert svar.huvuden["Content-Security-Policy"] == INNEHALLSPOLICYN
+    assert svar.huvuden["X-Frame-Options"] == "DENY"
+
+
+@pytest.mark.scenario("001", "us7_s2")
+def test_us7_s2_sidan_har_sakerhetshuvudena(sajt: Sajt) -> None:
+    svar = sajt.hamta("/")
+    assert svar.status == 200
+    _har_sakerhetshuvudena(svar)
+
+
+@pytest.mark.scenario("001", "us7_s2")
+def test_us7_s2_svaret_fran_api_t_har_sakerhetshuvudena(sajt: Sajt) -> None:
+    svar = sajt.skicka_json("/api/prisforslag", grundpaketet_i_linkoping())
+    assert svar.status == 200
+    _har_sakerhetshuvudena(svar)
+
+
+def test_listan_over_omdirigeringarna_ar_inte_publik(sajt: Sajt) -> None:
+    """Listan ligger i sajtens bucket, men CloudFront får inte läsa den (research R63)."""
+    assert sajt.hamta("/omdirigeringar.json").status == 404
