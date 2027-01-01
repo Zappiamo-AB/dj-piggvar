@@ -142,6 +142,7 @@ containers = [
     "djpiggvar.innehall",
     "djpiggvar.foretaget",
     "djpiggvar.webbplats",
+    "djpiggvar.trafikvakt",
 ]
 layers = ["(adaptrar)", "(tillampning)", "(doman)"]
 
@@ -161,6 +162,7 @@ forbidden_modules = [
     "djpiggvar.innehall",
     "djpiggvar.foretaget",
     "djpiggvar.webbplats",
+    "djpiggvar.trafikvakt",
     "djpiggvar.ingangar",
 ]
 
@@ -175,6 +177,7 @@ source_modules = [
     "djpiggvar.innehall",
     "djpiggvar.foretaget",
     "djpiggvar.webbplats",
+    "djpiggvar.trafikvakt",
 ]
 forbidden_modules = ["djpiggvar.ingangar"]
 
@@ -184,7 +187,7 @@ type = "forbidden"
 source_modules = ["djpiggvar.forfragningar"]
 forbidden_modules = [
     "djpiggvar.prissattning.doman", "djpiggvar.prissattning.tillampning", "djpiggvar.prissattning.adaptrar",
-    "djpiggvar.utskick", "djpiggvar.innehall", "djpiggvar.webbplats",
+    "djpiggvar.utskick", "djpiggvar.innehall", "djpiggvar.webbplats", "djpiggvar.trafikvakt",
     "djpiggvar.foretaget.doman", "djpiggvar.foretaget.adaptrar",
 ]
 allow_indirect_imports = true
@@ -197,7 +200,7 @@ forbidden_modules = [
     "djpiggvar.prissattning.doman", "djpiggvar.prissattning.tillampning", "djpiggvar.prissattning.adaptrar",
     "djpiggvar.forfragningar.doman", "djpiggvar.forfragningar.tillampning", "djpiggvar.forfragningar.adaptrar",
     "djpiggvar.foretaget.doman", "djpiggvar.foretaget.adaptrar",
-    "djpiggvar.innehall", "djpiggvar.webbplats",
+    "djpiggvar.innehall", "djpiggvar.webbplats", "djpiggvar.trafikvakt",
 ]
 allow_indirect_imports = true
 
@@ -209,7 +212,7 @@ forbidden_modules = [
     "djpiggvar.prissattning.doman", "djpiggvar.prissattning.tillampning", "djpiggvar.prissattning.adaptrar",
     "djpiggvar.innehall.doman", "djpiggvar.innehall.tillampning", "djpiggvar.innehall.adaptrar",
     "djpiggvar.foretaget.doman", "djpiggvar.foretaget.adaptrar",
-    "djpiggvar.forfragningar", "djpiggvar.utskick",
+    "djpiggvar.forfragningar", "djpiggvar.utskick", "djpiggvar.trafikvakt",
 ]
 allow_indirect_imports = true
 
@@ -218,7 +221,11 @@ allow_indirect_imports = true
 [[tool.importlinter.contracts]]
 name = "Lambdorna importerar aldrig Innehåll"
 type = "forbidden"
-source_modules = ["djpiggvar.ingangar.lambda_api", "djpiggvar.ingangar.lambda_utskick"]
+source_modules = [
+    "djpiggvar.ingangar.lambda_api",
+    "djpiggvar.ingangar.lambda_utskick",
+    "djpiggvar.ingangar.lambda_trafikvakt",
+]
 forbidden_modules = ["djpiggvar.innehall"]
 
 [[tool.importlinter.contracts]]
@@ -227,4 +234,14 @@ type = "forbidden"
 source_modules = ["djpiggvar.innehall", "djpiggvar.foretaget"]
 forbidden_modules = [
     "djpiggvar.prissattning", "djpiggvar.forfragningar", "djpiggvar.utskick", "djpiggvar.webbplats",
+    "djpiggvar.trafikvakt",
+]
+
+[[tool.importlinter.contracts]]
+name = "Trafikvakten är fristående"
+type = "forbidden"
+source_modules = ["djpiggvar.trafikvakt"]
+forbidden_modules = [
+    "djpiggvar.prissattning", "djpiggvar.forfragningar", "djpiggvar.utskick", "djpiggvar.innehall",
+    "djpiggvar.foretaget", "djpiggvar.webbplats",
 ]
