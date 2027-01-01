@@ -76,6 +76,7 @@ Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas 
       1. Begär ett certifikat för `djpiggvar.se` och `www.djpiggvar.se`:
          `AWS_PROFILE=zappiamo scripts/skapa_certifikat.sh`. Posterna i zonen validerar det redan.
          Skriv in ARN:en under `certifikat_arn` i `infra/cdk.json` när det är `ISSUED`.
+         Begärt och utfärdat 2027-01-01: `arn:aws:acm:us-east-1:830393773877:certificate/c737b807-fc13-442c-9833-489b0b477c13`.
       2. Merga. Kontrollera `https://djpiggvar.se` och att `https://www.djpiggvar.se` leder dit.
       3. Ägaren tar bort två CNAME-poster hos GoDaddy: `djpiggvar` och
          `_699f72ebe22d3a169b73ba880392c10c.djpiggvar`. Posterna med `test.djpiggvar` i namnet är
@@ -993,3 +994,4 @@ Efter merge, i den här ordningen:
 | 2027-01-01 | Omdirigeringarna i KeyValueStore behöver inte flyttas | Claude | T450, före merge. Nycklarna gick inte att läsa med AWS-verktyget, så loggarna från *Driftsätt* och *Publicera* sedan 2026-12-26 är genomgångna. Produktionen har inte fått någon omdirigering. Testmiljön har fått sju, alla för tillfälliga sidor från testerna mot Sanity (`/dj/test-…-publicerad/`) |
 | 2027-01-01 | Budgeten räknar förbrukningen före krediterna | Claude | T450, ägarens ja. `scripts/skapa_budget.sh` mot `djpiggvar-manadsbudget`. Utfallet för januari gick från 0 till 0,52 USD. Gränserna och mejladressen är oförändrade |
 | 2027-01-01 | Sajtstackarna klarar planen Free | Claude | T450, #266. Körningen 53197677721, röktesterna gröna i båda stegen. Huvudena stämmer med kontraktet, `/omdirigeringar.json` svarar 404 och de två KeyValueStore är borttagna. Testmiljön: 120 av 130 prisförslag med påhittade IP-adresser släpptes igenom och 10 fick 429. Testet mot Sanity (körningen 53199258853) avpublicerade en DJ, och sidan svarade 301 till `/om-oss/`. Gränsen och omdirigeringen är inte prövade i produktionen |
+| 2027-01-01 | Certifikat för `djpiggvar.se` och `www.djpiggvar.se` utfärdat i us-east-1 | Claude | T451, ägarens ja. Validerades av posterna i zonen på under en minut |
