@@ -75,10 +75,12 @@ Det som PR A byggde om fungerar med betalning per användning och ligger kvar. D
 - **Om vakten slutar fungera** går ett tredje larm: inget mätvärde på 30 minuter.
 - **Stoppet**: mejlet skickas av vakten via samma ämne. En distribution som redan är avstängd rörs
   inte och ger inget nytt mejl. Går en inte att stänga prövas den andra ändå, och mejlet säger
-  vilken som fortfarande är öppen.
+  vilken som fortfarande är öppen. Mejlet skriver varje distribution med sajtens adress, det första
+  namnet i distributionens `Aliases`, och distributionens id.
 - **Efter att ägaren har öppnat sajten** räknas bara trafiken efter distributionens senaste ändring
   (`LastModifiedTime`). Annars hade dygnsgränsen stängt den igen direkt. Vakten behöver därför inget
-  eget minne.
+  eget minne. Det gäller också `AnropPerTimme` och `BytesPerTimme`, så att larmet och stoppet räknar
+  samma trafik.
 - **Kostnad**: Lambdan, schemat, de två egna mätvärdena och de tre larmen beräknas rymmas i de fria
   nivåerna. Det kontrolleras i T454.
 
@@ -180,7 +182,8 @@ Ordningen:
   ändrar distributionen kan dessutom öppna en stängd sajt och ta bort en WAF som är kopplad för
   hand, eftersom CDK-koden säger att den är på och utan WAF.
 - Går bara den ena distributionen att stänga räknas vid nästa kontroll bara trafiken till den andra.
-  Mejlet säger att den är öppen.
+  Mejlet säger att den är öppen. Når den själv en gräns för stopp försöker vakten igen vid varje
+  kontroll och mejlar varje gång, tills den är stängd.
 - Ett fel som API-Lambdan inte själv svarar på, till exempel ett avbrott i Lambdan eller API Gateways
   egna fel, har bara huvudena i AWS policy. Svaren är korta JSON-texter utan besökarens uppgifter.
 
