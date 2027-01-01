@@ -184,6 +184,14 @@ Ordningen:
 - Går bara den ena distributionen att stänga räknas vid nästa kontroll bara trafiken till den andra.
   Mejlet säger att den är öppen. Når den själv en gräns för stopp försöker vakten igen vid varje
   kontroll och mejlar varje gång, tills den är stängd.
+- Går den ena distributionen inte att läsa, eller mätvärdena inte att skriva, avbryts kontrollen utan
+  stopp. Lambda försöker igen, och nästa kontroll kommer inom fem minuter. Fortsätter felet går larmet
+  efter 30 minuter (US7-10).
+- Går mejlet inte att skicka efter ett stopp skickas det inte igen, eftersom sajterna då är stängda.
+  Larmet om mycket trafik går en egen väg och har då oftast redan mejlat.
+- Det är inte prövat om vakten får stänga en distribution som har en WAF kopplad för hand. CloudFront
+  kan kräva rättigheter i WAF för det. Nekas den mejlar vakten att sajten är öppen, och ägaren stänger
+  den själv.
 - Ett fel som API-Lambdan inte själv svarar på, till exempel ett avbrott i Lambdan eller API Gateways
   egna fel, har bara huvudena i AWS policy. Svaren är korta JSON-texter utan besökarens uppgifter.
 

@@ -107,7 +107,9 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | Innehållsreserv | `reserv`, `sanity-svaret.json` | Webbplats | Värdeobjekt | Det senast fungerande innehållet från Sanity, som en driftsättning av kod använder när det senaste innehållet inte går att bygga eller Sanity inte svarar (FR-029, research R61) |
 | Trafikvakt | `trafikvakt` | Trafikvakt | Begrepp | Kontrollen var femte minut av trafiken till sajten, som larmar och vid en attack stänger den (FR-062) |
 | Trafikgräns | `Trafikgrans` | Trafikvakt | Värdeobjekt | Ett antal anrop och en datamängd under en timme eller ett dygn som ger larm eller stopp (`config/trafikvakt.toml`) |
-| Nödstopp | `nodstopp` | Trafikvakt | Begrepp | Trafikvakten stänger produktionen och testmiljön när en gräns för stopp är nådd. Bara ägaren öppnar igen |
+| Nödstopp | `Nodstopp`, `nodstopp` | Trafikvakt | Värdeobjekt | Trafikvakten stänger produktionen och testmiljön när en gräns för stopp är nådd. Bara ägaren öppnar igen |
+| Sajt | `Sajt` | Trafikvakt | Värdeobjekt | Produktionen eller testmiljön, med adressen och id:t för distributionen i CloudFront. Den är öppen eller stängd |
+| Trafik | `Trafik`, `Matpunkt` | Trafikvakt | Värdeobjekt | Antalet anrop och datamängden under en tid. En mätpunkt är trafiken under en minut |
 
 ## Arbetssättet
 

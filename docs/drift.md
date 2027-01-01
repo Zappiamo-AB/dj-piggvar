@@ -956,7 +956,8 @@ Skyddet är trafikvakten, och ingen WAF finns i vanlig drift. Det här är bara 
 så länge att sajten inte kan vara stängd under tiden.
 
 WAF stoppar varje IP-adress som skickar fler än 1 000 anrop på 5 minuter. En attack från många adresser
-som var för sig håller sig under gränsen kommer igenom, men då stänger vakten sajten.
+som var för sig håller sig under gränsen kommer igenom, men då stänger vakten sajten. Det är inte prövat
+om vakten får stänga en sajt med WAF, så läs mejlet: står det att sajten är öppen, välj *Disable* själv.
 
 Kostnad från 2027-02-01: 0,01 USD i timmen medan den är kopplad och 0,60 USD per miljon anrop. Före det
 kostar en web ACL med en regel 6 USD i månaden, räknat per timme, tills den tas bort.
