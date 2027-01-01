@@ -26,6 +26,14 @@ def _kontext(nyckel: str) -> str | None:
     return str(varde) if varde else None
 
 
+def _obligatorisk(nyckel: str) -> str:
+    """En text i cdk.json. Saknas den eller är tom stoppas syntesen med nyckelns namn i felet."""
+    varde = _kontext(nyckel)
+    if varde is None:
+        raise ValueError(f"{nyckel} i cdk.json saknas eller är tom")
+    return varde
+
+
 def _lista(nyckel: str) -> list[str]:
     """En lista i cdk.json. Saknas den stoppas syntesen med nyckelns namn i felet."""
     varde = app.node.try_get_context(nyckel)
@@ -42,10 +50,10 @@ def _poster(nyckel: str) -> dict[str, str]:
     return {str(namn): str(post) for namn, post in varde.items()}
 
 
-lambda_paket = str(_kontext("lambda_paket"))
-ses_doman = str(_kontext("ses_doman"))
+lambda_paket = _obligatorisk("lambda_paket")
+ses_doman = _obligatorisk("ses_doman")
 tillatna_mottagare = _lista("test_tillatna_mottagare")
-zon = Zon(id=str(_kontext("zon_id")), namn=str(_kontext("ny_doman")))
+zon = Zon(id=_obligatorisk("zon_id"), namn=_obligatorisk("ny_doman"))
 produktion = skapa_steg(
     app,
     steg_for_produktion(_lista("domaner"), _kontext("certifikat_arn"), lambda_paket, zon),
@@ -55,7 +63,7 @@ produktion = skapa_steg(
 test = skapa_steg(
     app,
     steg_for_test(
-        str(_kontext("test_doman")),
+        _obligatorisk("test_doman"),
         _kontext("test_certifikat_arn"),
         lambda_paket,
         tillatna_mottagare,
@@ -66,8 +74,8 @@ test = skapa_steg(
 drift = DriftStack(
     app,
     "DjPiggvarDrift",
-    github_oidc_repo=str(app.node.try_get_context("github_oidc_repo")),
-    larm_epost=str(app.node.try_get_context("larm_epost")),
+    github_oidc_repo=_obligatorisk("github_oidc_repo"),
+    larm_epost=_obligatorisk("larm_epost"),
     sajter=[produktion.site, test.site],
     env=stockholm,
 )
@@ -76,10 +84,10 @@ DomanStack(
     app,
     "DjPiggvarDoman",
     installningar=Zoninstallningar(
-        doman=str(_kontext("ny_doman")),
+        doman=_obligatorisk("ny_doman"),
         google_verifiering=_kontext("google_verifiering"),
-        google_dkim=str(_kontext("google_dkim")),
-        dmarc_rapporter=str(_kontext("dmarc_rapporter")),
+        google_dkim=_obligatorisk("google_dkim"),
+        dmarc_rapporter=_obligatorisk("dmarc_rapporter"),
         certifikatvalidering=_poster("certifikatvalidering"),
     ),
     env=stockholm,
