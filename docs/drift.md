@@ -72,7 +72,8 @@ Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas 
 - [x] Lägg in CNAME `djpiggvar` → `delkodtg3ccwo.cloudfront.net` (2026-12-12) (stackens utdata
       `DistributionDoman`) hos GoDaddy och kontrollera att https://djpiggvar.zappiamo.se svarar.
 
-- [ ] Lägg ner `djpiggvar.zappiamo.se` (T451, research R63, *Den gamla adressen*), i den här ordningen:
+- [x] Lägg ner `djpiggvar.zappiamo.se` (T451, research R63, *Den gamla adressen*, 2027-01-01), i den
+      här ordningen:
       1. Begär ett certifikat för `djpiggvar.se` och `www.djpiggvar.se`:
          `AWS_PROFILE=zappiamo scripts/skapa_certifikat.sh`. Posterna i zonen validerar det redan.
          Skriv in ARN:en under `certifikat_arn` i `infra/cdk.json` när det är `ISSUED`.
@@ -92,7 +93,8 @@ Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas 
       `arn:aws:acm:us-east-1:830393773877:certificate/ace43e21-3c9b-4f42-a6cf-3e159c7709c5`
       (begärt och utfärdat 2026-12-30). De två namnen under djpiggvar.se valideras av posterna i zonen
       (`certifikatvalidering` i `infra/cdk.json`), och djpiggvar.zappiamo.se av posten som redan
-      finns hos GoDaddy. Ta inte bort någon av dem, då förnyas certifikatet inte.
+      finns hos GoDaddy. *Ersatt 2027-01-01 (T451):* certifikatet är borttaget. Posterna i zonen
+      validerar det nya och ska vara kvar.
       ACM ser posterna i zonen först när bytet av namnservrar (§11 steg 7) syns i DNS.
       Kör skriptet igen för att se läget. Certifikatet måste vara `ISSUED` innan det skrivs in
       under `certifikat_arn` (T425). Har det inte validerats inom 72 timmar går begäran ut. Då
@@ -997,3 +999,6 @@ Efter merge, i den här ordningen:
 | 2027-01-01 | Budgeten räknar förbrukningen före krediterna | Claude | T450, ägarens ja. `scripts/skapa_budget.sh` mot `djpiggvar-manadsbudget`. Utfallet för januari gick från 0 till 0,52 USD. Gränserna och mejladressen är oförändrade |
 | 2027-01-01 | Sajtstackarna klarar planen Free | Claude | T450, #266. Körningen 53197677721, röktesterna gröna i båda stegen. Huvudena stämmer med kontraktet, `/omdirigeringar.json` svarar 404 och de två KeyValueStore är borttagna. Testmiljön: 120 av 130 prisförslag med påhittade IP-adresser släpptes igenom och 10 fick 429. Testet mot Sanity (körningen 53199258853) avpublicerade en DJ, och sidan svarade 301 till `/om-oss/`. Gränsen och omdirigeringen är inte prövade i produktionen |
 | 2027-01-01 | Certifikat för `djpiggvar.se` och `www.djpiggvar.se` utfärdat i us-east-1 | Claude | T451, ägarens ja. Validerades av posterna i zonen på under en minut |
+| 2027-01-01 | Gränsen per avsändare prövad i produktionen | Claude | T450, ägarens ja. 117 av 130 prisförslag med påhittade IP-adresser släpptes igenom och 13 fick 429. Ägaren har beslutat att provet av omdirigeringen i testmiljön räcker |
+| 2027-01-01 | `djpiggvar.zappiamo.se` nedlagd | Claude, Jonas | T451, #268. Körningen 53207225868, röktesterna gröna i båda stegen. Ägaren tog bort de två posterna hos GoDaddy. Certifikaten `01ccb8c3-…` och `ace43e21-…` är borttagna ur ACM |
+| 2027-01-01 | Boundaryn `djpiggvar-cdk-grans` version v5 och `djpiggvar-cdk-exekvering` version v3 | Claude | T451, ägarens ja. Rättigheterna till KeyValueStore är borta. Exekveringspolicyns innehåll är oförändrat, så ingen ny bootstrap behövs |
