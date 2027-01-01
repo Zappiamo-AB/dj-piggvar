@@ -110,6 +110,8 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | Nödstopp | `Nodstopp`, `nodstopp` | Trafikvakt | Värdeobjekt | Trafikvakten stänger produktionen och testmiljön när en gräns för stopp är nådd. Bara ägaren öppnar igen |
 | Sajt | `Sajt` | Trafikvakt | Värdeobjekt | Produktionen eller testmiljön, med adressen och id:t för distributionen i CloudFront. Den är öppen eller stängd |
 | Trafik | `Trafik`, `Matpunkt` | Trafikvakt | Värdeobjekt | Antalet anrop och datamängden under en tid. En mätpunkt är trafiken under en minut |
+| Nådd gräns | `NaddGrans` | Trafikvakt | Värdeobjekt | En gräns för stopp som är nådd, med trafiken som nådde den. Står i mejlet till ägaren |
+| Misslyckad stängning | `MisslyckadStangning` | Trafikvakt | Värdeobjekt | En sajt som inte gick att stänga och därför fortfarande är öppen, med orsaken (US7-9) |
 
 ## Arbetssättet
 
