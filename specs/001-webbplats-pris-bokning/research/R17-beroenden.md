@@ -35,8 +35,9 @@ förälderpaket och tas bort när `@sanity/cli` drar in rättade versioner:
 | Förälder → paket | Version | Skäl |
 |------------------|---------|------|
 | `@oclif/core` → `minimatch` | 11.0.25 | `@oclif/core` 4.14.0 kräver minimatch ^10.2.5, som har GHSA-g3hv-75wg-m249 och GHSA-c859-jr93-m5j4 (medel). 11.0.10 valdes först (T381), men fick fem nya larm: GHSA-p9q2-3w37-w9wr, GHSA-69rp-mmxg-f33g och GHSA-x3pc-7mcg-p4r2 (medel), GHSA-49wm-jrhm-7jr8 och GHSA-2mvf-44v5-7m6v (låga). 11.0.25 är den första versionen som rättar alla (T440, 2027-01-01). Ny huvudversion med samma API, och Node-kravet täcks av ≥ 22.21. Tas bort när `@sanity/cli` drar in `@oclif/core` 5 |
-| `@vercel/frameworks` → `js-yaml` | 3.15.2 | `@vercel/frameworks` 3.35.2, pinnad av `@sanity/cli`, pinnar js-yaml 3.13.1 med tre höga och två medelsvåra larm (GHSA-mh29-5h37-fv8m, GHSA-h67p-54hq-rp68, GHSA-52cp-r559-cp3m, GHSA-5p4m-2wfm-xmqj, GHSA-2883-xcg3-v3hh). 3.15.2 är den första 3.x-versionen som rättar alla, i samma huvudversion |
+| `@vercel/frameworks` → `js-yaml` | 3.15.3 | `@vercel/frameworks` 3.35.2, pinnad av `@sanity/cli`, pinnar js-yaml 3.13.1 med tre höga och två medelsvåra larm (GHSA-mh29-5h37-fv8m, GHSA-h67p-54hq-rp68, GHSA-52cp-r559-cp3m, GHSA-5p4m-2wfm-xmqj, GHSA-2883-xcg3-v3hh). 3.15.2 valdes först (T381), men omfattas av GHSA-2xrw-5p2q-h55j (hög). 3.15.3 rättar alla, i samma huvudversion (T441, 2027-01-01) |
 | `@vercel/frameworks` → `smol-toml` | 1.9.0 | Samma förälder pinnar smol-toml 1.5.2 med GHSA-7w5x-hrqm-74c2 (hög), GHSA-v3rj-xjv7-4jmq och GHSA-r4xh-jqrq-34v2 (medel). 1.9.0 är den första rättade versionen |
+| `@module-federation/dts-plugin` → `ws` | 8.23.4 | `@sanity/workbench-cli`, som `@sanity/cli` drar in, använder `@module-federation/vite` och `dts-plugin`, som pinnar ws 8.23.1 med GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr, GHSA-8862-65x6-997w och GHSA-25qv-j4h4-x525 (npm audit: hög). 8.23.4 ligger utanför larmens intervall, i samma huvudversion (T441, 2027-01-01) |
 
 Hämtningen från Sanity görs med `urllib` i standardbiblioteket, och bildstorlekar tas fram
 med Sanitys bild-API vid bygget. Inga nya Python-beroenden behövs för CMS:et.
