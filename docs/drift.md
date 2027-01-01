@@ -83,6 +83,8 @@ Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas 
          testmiljöns och ska vara kvar.
       4. Ta bort de två certifikat som har den gamla adressen ur ACM i us-east-1: `01ccb8c3-…` och
          `ace43e21-…`.
+      5. Uppdatera boundaryn i AWS, så att rättigheterna till KeyValueStore försvinner också där:
+         `AWS_PROFILE=zappiamo scripts/skapa_exekveringspolicy.sh`. Driftsättningen gör det inte.
 
       Backa före steg 3 genom att återställa PR:en. Därefter måste posterna först läggas in igen.
 - [x] Certifikatet för djpiggvar.se, www.djpiggvar.se och djpiggvar.zappiamo.se (T433, research

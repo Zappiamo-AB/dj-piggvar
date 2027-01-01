@@ -526,7 +526,7 @@ Fungerar med dagens betalning per användning. AWS-projektet uppgraderas inte ä
 
 ### PR B: den gamla adressen
 
-- [ ] T451 [US7] Lägg ner `djpiggvar.zappiamo.se` (ägaren 2027-01-01, research R63, *Den gamla adressen*): ta bort namnet ur `infra/cdk.json`, byt till ett certifikat för `djpiggvar.se` och `www.djpiggvar.se`, och låt `scripts/skapa_certifikat.sh` jämföra alla namnen. `www.djpiggvar.se` omdirigeras som förut (US6-2, US6-3). Testerna skrivs först. Ta bort `CloudFront-Viewer-Address` i `src/djpiggvar/ingangar/http.py` och rättigheterna till KeyValueStore i `infra/policyer/grans.json`. Efter driftsättningen: ägaren tar bort posterna hos GoDaddy, och de två certifikaten med den gamla adressen tas bort
+- [ ] T451 [US7] Lägg ner `djpiggvar.zappiamo.se` (ägaren 2027-01-01, research R63, *Den gamla adressen*): ta bort namnet ur `infra/cdk.json`, byt till ett certifikat för `djpiggvar.se` och `www.djpiggvar.se`, och låt `scripts/skapa_certifikat.sh` jämföra alla namnen. `www.djpiggvar.se` omdirigeras som förut (US6-2, US6-3). Testerna skrivs först. Ta bort `CloudFront-Viewer-Address` i `src/djpiggvar/ingangar/http.py` och rättigheterna till KeyValueStore i `infra/policyer/grans.json`. Efter driftsättningen: ägaren tar bort posterna hos GoDaddy, de två certifikaten med den gamla adressen tas bort, och `scripts/skapa_exekveringspolicy.sh` körs så att ändringen i `grans.json` gäller i AWS. Stegen står i `docs/drift.md`, avsnitt 2
 
 ### PR C: planen och WAF
 
