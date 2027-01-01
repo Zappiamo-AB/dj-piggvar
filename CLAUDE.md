@@ -239,8 +239,8 @@ Repot äger innehållet: user stories och acceptansscenarier finns i `spec.md`, 
 - CI skriver också fältet Framdrift på boarden efter varje merge (T173). Uppdatera det för hand
   bara om arbetsflödet *Bocka av* varnar för att `PROJEKT_TOKEN` saknas eller misslyckas.
 - Status uppdateras med `gh project item-edit` när arbetet byter steg (huvudagenten lämnar
-  det till `efterarbetare`, research R36). Status Done stänger
-  issuen automatiskt. Boardens inbyggda arbetsflöden flyttar en issue till Review när en PR
+  det till `efterarbetare`, research R36, utom Done, som boarden sätter när issuen stängs,
+  research R37 punkt 6). Status Done stänger issuen automatiskt. Boardens inbyggda arbetsflöden flyttar en issue till Review när en PR
   länkas till den med `Closes #n`, och till Done när issuen stängs (research R37 punkt 2).
   En PR med `Refs #n` länkas inte, så då behövs `Flytta #n till Review`.
 - Nya idéer och buggar läggs som issues utan status (inkorgen). När något ska byggas blir det en
