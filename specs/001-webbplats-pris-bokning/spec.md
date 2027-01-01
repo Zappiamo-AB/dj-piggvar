@@ -343,9 +343,9 @@ en förfrågan, kontrollera avsändaren i mejlen och svara på bekräftelsen.
 2. **Given** en länk till en sida på `www.djpiggvar.se`, med eller utan frågesträng, **When**
    besökaren följer den, **Then** leder en permanent omdirigering (301) till samma sida på
    `https://djpiggvar.se`, med sökvägen och frågesträngen kvar.
-3. **Given** en sida som är öppen på `www.djpiggvar.se`, **When** besökaren räknar ut ett pris
-   eller skickar förfrågan från den, **Then** fungerar det som vanligt, och ingen förfrågan går
-   förlorad.
+3. **Given** ett svar från formuläret utan JavaScript som visas på `www.djpiggvar.se`, **When**
+   besökaren räknar ut ett pris eller skickar förfrågan därifrån, **Then** fungerar det som vanligt,
+   svaret visas med sidans stil, och ingen förfrågan går förlorad.
 4. **Given** den driftsatta sajten efter bytet, **When** en sökmotor eller AI-assistent läser
    den, **Then** har kanoniska adresser, Open Graph, den strukturerade datan, sitemap,
    `robots.txt`, `llms.txt` och anmälan till IndexNow bara adresser på `https://djpiggvar.se`.
