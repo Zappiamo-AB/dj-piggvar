@@ -402,7 +402,7 @@ andra värdar förrän besökaren klickar på Spela, och omdömen visas (quickst
 - [ ] T126 [US5] Implementera `src/djpiggvar/webbplats/tillampning/inbaddning.py` så att T123 går igenom
 - [ ] T127 [US5] Skapa `templates/delar/mixkort.html.j2` (designsystemets MixCard med tjänstens namn och texten om cookies före klick) och lägg in mixarna på `templates/sidor/dj.html.j2`
 - [ ] T128 [US5] Implementera fasaden i `frontend/src/mixspelare.ts` som ersätter kortet med tjänstens `<iframe>` vid klick
-- [ ] T129 [US5] Lägg till `frame-src https://w.soundcloud.com https://www.mixcloud.com https://open.spotify.com` i CSP i `infra/stackar/site_stack.py` och i `tests/infra/test_grundstackar.py`
+- [ ] T129 [US5] Lägg till `frame-src https://w.soundcloud.com https://www.mixcloud.com https://open.spotify.com` i CSP i `config/sakerhetshuvuden.toml`, `contracts/sajt.md` och `tests/infra/test_sakerhetshuvuden.py`
 - [ ] T130 [US5] Skapa `templates/delar/omdome.html.j2` (designsystemets Review) och visa de tre senaste på startsidan och de senaste per eventtyp och område
 - [ ] T131 [US5] Visa sociala länkar (designsystemets `.dp-links`) på DJ-sidan och verksamhetens länkar i sidfoten, och lägg till `sameAs` i `src/djpiggvar/webbplats/tillampning/strukturerad_data.py`, så att T121 och T122 går igenom
 
@@ -504,6 +504,40 @@ Förutsätter att T423 är klar, med SES-identiteten verifierad. Annars nekar SE
 
 ---
 
+## Phase 10: User Story 7 - Hålla kostnaden nere vid en attack (Priority: P4)
+
+**Goal**: Sajten ligger på CloudFronts plan med fast pris, nivån Free (issue #241, research R63).
+PR A, B och C driftsätts och prövas i ordning
+
+**Independent Test**: Kontrollera att varje distribution har planen, och skicka fler anrop än gränsen
+från en adress.
+
+### PR A: det som Free saknar, och budgeten
+
+Fungerar med dagens betalning per användning. AWS-projektet uppgraderas inte än.
+
+- [ ] T445 [US7] Skriv testerna för koden (research R63, *Det som Free saknar, och lösningen*): API-Lambdans säkerhetshuvuden på alla svar, också felen (US7-2), besökarens IP ur `x-djpiggvar-besokare` före `CloudFront-Viewer-Address` (US7-3), och omdirigeringarna i driftsättningen med `omdirigeringar.json`, ordningen lista, synk, markeringar och invalidering, och avbrott när listan inte går att läsa (US4-7). Testerna för KeyValueStore i driftsättningen ersätts
+- [ ] T446 [US7] Skriv testerna i `tests/infra/`: ingen KeyValueStore och inga egna policyer för huvuden eller anrop till origin i någon sajtstack, högst 5 beteenden, AWS policyer på alla beteenden, funktionen på svaret (301 för en markerad sida, bara till adresser på sajten, säkerhetshuvudena, `noindex` bara i testmiljön) och funktionen på `/api/*` som skriver över en påhittad `x-djpiggvar-besokare` (US4-7, US7-2, US7-3)
+- [ ] T447 [US7] Skapa `config/sakerhetshuvuden.toml` och ändra `src/djpiggvar/ingangar/http.py`, omdirigeringarna i `src/djpiggvar/`, `scripts/synka_sajt.sh` och `.github/actions/driftsatt-sajt/action.yml`, så att T445 går igenom
+- [ ] T448 [US7] Bygg om `infra/stackar/site_stack.py`, så att T446 går igenom. Uppdatera `contracts/sajt.md`, ordlistan och `docs/drift.md`
+- [ ] T449 [US7] `scripts/skapa_budget.sh` räknar förbrukningen före krediterna och uppdaterar en budget som redan finns (US7-1). Testet skrivs först
+- [ ] T450 [US7] Före merge: läs nycklarna i båda stegens KeyValueStore. Finns det några skrivs de till `omdirigeringar.json` i stegets bucket, eftersom storen tas bort vid driftsättningen. Efter driftsättningen, med ägaren: kör skriptet för budgeten och kontrollera huvudena, en omdirigering och gränsen per avsändare i testmiljön och produktionen. Anteckna i `docs/drift.md`
+- [ ] T455 [US7] `scripts/synka_sajt.sh` skriver bara de markeringar som saknas eller har ett annat mål. I dag skrivs alla om vid varje driftsättning, och testmiljöns lista växer med en adress för varje körning av testerna mot Sanity. Testet skrivs först (förgranskningen av #266)
+
+### PR B: den gamla adressen
+
+- [ ] T451 [US7] Ge `djpiggvar.zappiamo.se` en egen distribution som bara omdirigerar, med undantagen i research R62 punkt 8 och 9, så att US6-2 och US6-3 fortfarande gäller. Testerna skrivs först. Planera flytten av namnet och posten hos GoDaddy med ägaren. Ta bort `CloudFront-Viewer-Address` i `src/djpiggvar/ingangar/http.py` och rättigheterna till KeyValueStore i `infra/policyer/grans.json`
+
+### PR C: planen och WAF
+
+- [ ] T452 [US7] Skapa en web ACL per distribution i us-east-1 med ett skript, med en gräns per IP-adress (US7-4, research R63, *Planen*), och koppla den i `infra/stackar/site_stack.py`. Ägaren bestämmer gränsen. Testerna skrivs först, och luckorna för US7-4 och US7-5 tas bort ur `config/kravmatris-baslinje.json`
+- [ ] T453 [US7] Med ägaren: uppgradera AWS-projektet till betalplanen, sätt utgiftsgränsen i AWS Settings och aktivera planen Free på de tre distributionerna, med zonen på produktionens plan (US7-5). Uppgraderingen går inte att ångra
+- [ ] T454 [US7] Skriv i `docs/drift.md` vad ägaren gör vid en attack, hur API:t stryps och vad som händer när utgiftsgränsen nås. Pröva gränsen per IP-adress i testmiljön och att ett budgetmejl kommer fram till djpiggvar@zappiamo.se
+
+**Checkpoint**: En attack stoppas eller ryms i planen, och trafiken ger ingen räkning.
+
+---
+
 ## Dependencies & Execution Order
 
 ### Phase Dependencies
@@ -516,6 +550,7 @@ Förutsätter att T423 är klar, med SES-identiteten verifierad. Annars nekar SE
 - **US4 (Phase 6)**: Efter US3, eftersom Sanity-källan ersätter ögonblicksbilden för samma sidor
 - **US5 (Phase 7)**: Efter US4, eftersom mixar och omdömen redigeras i Sanity och visas på DJ-sidorna
 - **US6 (Phase 9)**: Efter US3, och oberoende av US4 och US5. PR A, B1, B2, C, D, E, F och G görs i ordning. B1 och B2 får mergas innan T423 är klar, men inte D
+- **US7 (Phase 10)**: Efter US6, och oberoende av US5. PR A, B och C görs i ordning
 - **Polish (Phase 8)**: Efter de user stories som ska lanseras
 
 ### User Story Dependencies

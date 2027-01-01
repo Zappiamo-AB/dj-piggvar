@@ -23,3 +23,4 @@ Nästa nivå hos Sanity (Growth) kostar 15 USD per plats och månad. Den behövs
 som begränsar redigerare blir ett krav (R18). Det ryms inte i målet på 50 kr.
 
 Budgetlarm i AWS Budgets på 5 USD per månad, med avisering vid 80 % och 100 %.
+Förbrukningen räknas före krediterna (R63).

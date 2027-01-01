@@ -73,7 +73,7 @@ def test_ett_steg_vars_villkor_inte_galler_hoppas_over(tmp_path: Path) -> None:
 
     assert korningen.lyckades
     assert korningen.med("synka_sajt.sh") == []
-    assert korningen.med("cloudfront-keyvaluestore") == []
+    assert korningen.med("omdirigeringar") == []
     assert korningen.sparade_reserver() == []
 
 

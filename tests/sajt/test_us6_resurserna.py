@@ -23,7 +23,7 @@ SAJTEN = "https://sajten.exempel"
 """Ett påhittat namn som sidan visas på, som ett av de gamla namnen. En fil med sajtens riktiga
 adress ligger alltså på ett annat namn."""
 BILD_I_ADRESSEN = "data:image/"
-"""Policyn tillåter `data:` för bilder (`INNEHALLSPOLICY` i infra/stackar/site_stack.py)."""
+"""Innehållspolicyn tillåter `data:` för bilder (config/sakerhetshuvuden.toml)."""
 CSS_ADRESS = re.compile(r"""(?:url\(\s*["']?|@import\s+["'])([^"')]+)""")
 LANKAR_SOM_INTE_HAMTAS = {"canonical", "alternate"}
 SVG_ELEMENT_MED_HREF = {"use", "image"}

@@ -59,6 +59,8 @@ Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas 
       `infra/cdk.json`. ACM förnyar det automatiskt så länge valideringsposten finns kvar hos
       GoDaddy: ta inte bort den.
 - [x] Budgetlarm 5 USD per månad: `AWS_PROFILE=zappiamo scripts/skapa_budget.sh` (2026-12-12).
+- [ ] Kör samma kommando igen, så att budgeten räknar förbrukningen före krediterna (T450, research
+      R63). Skriptet uppdaterar budgeten som finns. Mejladressen och gränserna ändras inte.
 - [x] Driftsätt (första gången manuellt 2026-12-12, från grenen 001-fas1-fas2-sparljus):
       `scripts/paketera_lambda.sh` och sedan
       `cd infra && AWS_PROFILE=zappiamo npx --no-install cdk deploy --all --app "uv run python app.py"`.
@@ -976,3 +978,4 @@ Efter merge, i den här ordningen:
 | 2026-12-31 | SES-identiteten `zappiamo.se` tas bort | Claude | T436, ägarens beslut. Ingen av kontots 26 roller får skicka via den. Den försvinner vid driftsättningen av PR:en |
 | 2026-12-31 | Den gamla identitetens fem poster borttagna hos GoDaddy | Jonas | T436. Claude kontrollerade mot ns71.domaincontrol.com: de tre DKIM-CNAME och MX och TXT för `bounce` är borta. Företagets MX, SPF, DKIM och DMARC, CNAME för `djpiggvar` och `test.djpiggvar` och certifikatens två valideringsposter finns kvar |
 | 2027-01-01 | Kontrollen av redigeringen i produktion avslutad | Jonas, Claude | T120. US4-6 kontrolleras inte, ägarens beslut: Sanity ansvarar för sin inloggning. Publiceringen inom 10 minuter är inte följd hela vägen från Studio i produktionen, men delarna är prövade 2026-12-30: webhooken startade körningen 52708563690 från Studio, som hoppade över publiceringen eftersom variabeln saknades, och körningen 52709725072, som Claude startade vid bytet till Sanity, publicerade på knappt 4 minuter (körningens tid). Hela vägen prövas mot testmiljön av T159 |
+| 2027-01-01 | Omdirigeringarna i KeyValueStore behöver inte flyttas | Claude | T450, före merge. Nycklarna gick inte att läsa med AWS-verktyget, så loggarna från *Driftsätt* och *Publicera* sedan 2026-12-26 är genomgångna. Produktionen har inte fått någon omdirigering. Testmiljön har fått sju, alla för tillfälliga sidor från testerna mot Sanity (`/dj/test-…-publicerad/`) |

@@ -1,9 +1,9 @@
-# Synkar dist/ till en sajtstack och skriver dess omdirigeringar (T114, research R19 och R21).
+# Synkar dist/ till en sajtstack med dess omdirigeringar (T114, T447, research R19, R21 och R63).
 # Används av deploy.yml för teststeget och produktionen och av publicera.yml, så att stegen inte
 # kopieras. Förutsätter att dist/ är byggd, att AWS-inloggningen är gjord och att den driftsatta
 # sitemapen redan är hämtad till foregaende-sitemap (före synken).
 name: Driftsätt sajten
-description: Synkar dist/ till sajtstackens bucket, invaliderar distributionen och skriver omdirigeringarna i stackens KeyValueStore
+description: Räknar ut omdirigeringarna, synkar dist/ och dem till sajtstackens bucket och invaliderar distributionen
 
 inputs:
   cdk-utdata:
@@ -19,24 +19,15 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Synka sajten
-      shell: bash
-      env:
-        UTDATA: ${{ inputs.cdk-utdata }}
-        STACK: ${{ inputs.stack }}
-      run: scripts/synka_sajt.sh $UTDATA $STACK
-
     # Omdirigeringarna för DJ-sidor som har försvunnit sedan föregående driftsättning
     # (US4-7, research R21). De läggs bara till, och tas bort när sidan publiceras igen.
+    # Går listan inte att läsa eller tolka avbryts driftsättningen före synken (research R63).
     - name: Läs omdirigeringarna
       shell: bash
       env:
         UTDATA: ${{ inputs.cdk-utdata }}
         STACK: ${{ inputs.stack }}
-      run: >-
-        aws cloudfront-keyvaluestore list-keys
-        --kvs-arn "$(jq -r ".$STACK.OmdirigeringarArn" $UTDATA)"
-        --output json > build/kvs-nycklar-$STACK.json
+      run: scripts/las_omdirigeringar.sh $UTDATA $STACK build/befintliga-omdirigeringar-$STACK.json
     - name: Räkna ut omdirigeringarna
       shell: bash
       env:
@@ -45,20 +36,10 @@ runs:
       run: >-
         uv run python -m djpiggvar.ingangar.omdirigeringar
         $FOREGAENDE dist/sitemap.xml
-        build/kvs-nycklar-$STACK.json build/kvs-andring-$STACK.json
-    - name: Skriv omdirigeringarna
+        build/befintliga-omdirigeringar-$STACK.json build/omdirigeringar-$STACK.json
+    - name: Synka sajten
       shell: bash
       env:
         UTDATA: ${{ inputs.cdk-utdata }}
         STACK: ${{ inputs.stack }}
-      run: |
-        ANDRINGAR=$(jq '(.Puts | length) + (.Deletes | length)' build/kvs-andring-$STACK.json)
-        if [ "$ANDRINGAR" -eq 0 ]; then
-          echo "Inga ändrade omdirigeringar för $STACK"
-          exit 0
-        fi
-        STORE=$(jq -r ".$STACK.OmdirigeringarArn" $UTDATA)
-        ETAG=$(aws cloudfront-keyvaluestore describe-key-value-store --kvs-arn "$STORE" \
-          --query ETag --output text)
-        aws cloudfront-keyvaluestore update-keys --kvs-arn "$STORE" --if-match "$ETAG" \
-          --cli-input-json file://build/kvs-andring-$STACK.json
+      run: scripts/synka_sajt.sh $UTDATA $STACK build/omdirigeringar-$STACK.json

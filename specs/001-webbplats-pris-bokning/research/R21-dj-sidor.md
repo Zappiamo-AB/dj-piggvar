@@ -29,6 +29,10 @@ som svarade, så den andra orsaken är en slutsats. Driftsättningen lämnas som
 glappet rättar sig självt och US4-7 inte har någon tidsgräns. Skrevs omdirigeringen före synken
 skulle en misslyckad synk ge 301 för en sida som finns kvar.
 
+**Ändring 2027-01-01 (R63, T447)**: KeyValueStore ersätts av en markering i bucketen, eftersom den
+inte ingår i CloudFronts plan Free. Punkt 1 och 2 ovan gäller fortfarande. Punkt 3 och tillägget
+2026-12-30 gäller tills T448 är driftsatt.
+
 **Motivering**: US4-7. KeyValueStore kan ändras utan att funktionen driftsätts om, och läsningar
 ingår i funktionens pris.
 

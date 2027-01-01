@@ -20,6 +20,8 @@ from typing import Any
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "infra"))
+# Så att testerna kan importera cloudfrontfunktioner.py, som i tests/unit/.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import aws_cdk as cdk
 from aws_cdk.assertions import Template

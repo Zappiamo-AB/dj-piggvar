@@ -1,26 +1,20 @@
-"""Stegen i `.github/workflows/deploy.yml` som uppdaterar omdirigeringarna för försvunna
-DJ-sidor (T113, US4-7, research R21, ändringen 2026-12-26 punkt 1 och 2).
+"""Driftsättningens omdirigeringar för försvunna DJ-sidor (T113, T445, US4-7, research R63,
+*Omdirigeringarna*, och R21, ändringen 2026-12-26 punkt 1 och 2).
 
-Både teststeget och produktionen gör samma sak, i den här ordningen:
+En försvunnen DJ-sida ersätts i bucketen av en markering: ett objekt på samma plats med metadatat
+`omdirigering` satt till `/om-oss/`. Alla omdirigeringar står i `omdirigeringar.json` i bucketen,
+ett JSON-objekt från den försvunna sidans sökväg till målet.
 
-1. `scripts/indexnow.py hamta` sparar stegets driftsatta sitemap före synken. Teststeget
-   hämtar sin egen med `--bas` och adressen `https://` + `DjPiggvarTestSite.DistributionDoman`
-   ur `build/cdk-test.json`, till en egen fil.
-2. `aws cloudfront-keyvaluestore list-keys` läser de befintliga nycklarna i stegets store,
-   utdata `OmdirigeringarArn` i cdk-utdatafilen.
-3. Efter synken räknar `python -m djpiggvar.ingangar.omdirigeringar` ut ändringen ur stegets
-   föregående sitemap och `dist/sitemap.xml`.
-4. `aws cloudfront-keyvaluestore update-keys` skriver ändringen i stegets store.
-
-Testet läser kommandona i stegen (`run`) i ordning och jämför var de står. Synken och
-omdirigeringarna ligger i en composite action som också `publicera.yml` använder (T114), så
-stegen läses med actionens steg utskrivna (`arbetsfloden.py`).
+Testerna kör actionen `driftsatt-sajt`, som både `deploy.yml` och `publicera.yml` använder, med
+de riktiga skripten och en låtsad bucket (`sajtdriftsattning.py`). De prövar vad bucketen har
+efteråt och i vilken ordning den ändrades, inte hur stegen är skrivna. Att stegen i `deploy.yml`
+ger actionen sin egen sitemap läses ur arbetsflödet.
 """
 
-import shlex
+import json
 import sys
-from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -28,105 +22,261 @@ ROT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROT / "tests" / "unit"))
 
 import arbetsfloden  # noqa: E402
+import sajtdriftsattning  # noqa: E402
+from latsad_s3 import Objekt  # noqa: E402
+from sajtdriftsattning import Driftsattning, sidans_fil, sidans_innehall  # noqa: E402
 
-DEPLOY = ROT / ".github" / "workflows" / "deploy.yml"
-INGANGEN = "djpiggvar.ingangar.omdirigeringar"
-NY_SITEMAP = "dist/sitemap.xml"
-STORENS_ARN = "OmdirigeringarArn"
-
-
-@dataclass(frozen=True)
-class Steg:
-    """Ett steg i driftsättningen: cdk-utdatafilen, sajtens stack och den sparade sitemapen."""
-
-    cdk_utdata: str
-    stack: str
-    foregaende_sitemap: str
-
-    def synken(self) -> str:
-        return f"synka_sajt.sh {self.cdk_utdata} {self.stack}"
+DEPLOY = arbetsfloden.ARBETSFLODEN / "deploy.yml"
+LISTAN = "omdirigeringar.json"
+OM_OSS = "/om-oss/"
+MARKERINGEN = {"omdirigering": OM_OSS}
+STIG = "/dj/stig/"
+TURE = "/dj/ture-exempel/"
+GAMMAL = "/dj/gammal-dj/"
+TURES_FIL = sidans_fil(TURE)
+CSS = "css/bundle.css"
 
 
-TESTSTEGET = Steg("build/cdk-test.json", "DjPiggvarTestSite", "build/driftsatt-sitemap-test.xml")
-PRODUKTIONEN = Steg("build/cdk-produktion.json", "DjPiggvarSite", "build/driftsatt-sitemap.xml")
-STEGEN = pytest.mark.parametrize(
-    "steg", [TESTSTEGET, PRODUKTIONEN], ids=["teststeget", "produktionen"]
-)
+@pytest.fixture
+def driftsattning(tmp_path: Path) -> Driftsattning:
+    """Ture fanns i den förra driftsättningen och finns inte i bygget. Gammal-dj är omdirigerad
+    sedan tidigare. Stig finns kvar."""
+    ny = sajtdriftsattning.skapa(tmp_path / "jobb")
+    ny.bygg("/", OM_OSS, STIG)
+    ny.lagg_i_dist(CSS, "body { margin: 0 }")
+    ny.satt_foregaende("/", OM_OSS, STIG, TURE)
+    for sokvag in ("/", OM_OSS, STIG, TURE):
+        ny.bucket.lagg_in(sidans_fil(sokvag), Objekt(f"Den förra sidan {sokvag}"))
+    ny.bucket.lagg_in(sidans_fil(GAMMAL), Objekt("", MARKERINGEN))
+    ny.bucket.lagg_in(LISTAN, Objekt(json.dumps({GAMMAL: OM_OSS})))
+    return ny
 
 
-def _kommandon() -> list[str]:
-    return arbetsfloden.kommandon(DEPLOY)
+def _listan(driftsattning: Driftsattning) -> Any:
+    return json.loads(driftsattning.bucket.objekten()[LISTAN].innehall)
 
 
-def _kommandot_med(*texter: str) -> tuple[int, str]:
-    """Det första steget vars kommando innehåller alla texterna: platsen och kommandot."""
-    traffar = [
-        (plats, kommando)
-        for plats, kommando in enumerate(_kommandon())
-        if all(text in kommando for text in texter)
+def _metadatat(driftsattning: Driftsattning, sokvag: str) -> dict[str, str]:
+    """Metadatat på objektet där sidan ligger."""
+    objekten = driftsattning.bucket.objekten()
+    assert sidans_fil(sokvag) in objekten, f"bucketen har inget objekt för {sokvag}"
+    return objekten[sidans_fil(sokvag)].metadata
+
+
+# --- En försvunnen och en återpublicerad sida ---
+
+
+@pytest.mark.scenario("001", "us4_s7")
+def test_us4_s7_en_forsvunnen_dj_sida_ersatts_av_en_markering(
+    driftsattning: Driftsattning,
+) -> None:
+    assert driftsattning.kor()
+
+    assert _metadatat(driftsattning, TURE) == MARKERINGEN
+    assert _listan(driftsattning) == {GAMMAL: OM_OSS, TURE: OM_OSS}
+
+
+def test_markeringen_laddas_upp_med_cache_control_no_cache(driftsattning: Driftsattning) -> None:
+    """Annars kan webbläsaren spara 301 också efter att DJ:n har publicerats igen."""
+    assert driftsattning.kor()
+
+    markeringen = driftsattning.bucket.objekten()[TURES_FIL]
+    assert (markeringen.metadata, markeringen.cache_control) == (MARKERINGEN, "no-cache")
+
+
+@pytest.mark.scenario("001", "us4_s7")
+def test_us4_s7_den_gamla_sidan_ligger_kvar_tills_markeringen_ersatter_den(
+    driftsattning: Driftsattning,
+) -> None:
+    """Annars ger adressen 404 en kort stund."""
+    assert driftsattning.kor()
+
+    handelserna = driftsattning.bucket.handelserna()
+    assert f"DELETE {TURES_FIL}" not in handelserna
+    assert f"PUT {TURES_FIL}" in handelserna
+
+
+@pytest.mark.scenario("001", "us4_s7")
+def test_us4_s7_en_tidigare_omdirigering_ligger_kvar(driftsattning: Driftsattning) -> None:
+    """Omdirigeringar läggs bara till (R21 punkt 2), och synken tar inte bort markeringen."""
+    assert driftsattning.kor()
+
+    assert _metadatat(driftsattning, GAMMAL) == MARKERINGEN
+    assert f"DELETE {sidans_fil(GAMMAL)}" not in driftsattning.bucket.handelserna()
+
+
+@pytest.mark.scenario("001", "us4_s7")
+def test_us4_s7_en_omdirigering_i_listan_utan_markering_far_en(
+    driftsattning: Driftsattning,
+) -> None:
+    """Varje adress i listan får en markering, också när en tidigare driftsättning avbröts."""
+    driftsattning.bucket.lagg_in(LISTAN, Objekt(json.dumps({"/dj/fran-storen/": OM_OSS})))
+
+    assert driftsattning.kor()
+
+    assert _metadatat(driftsattning, "/dj/fran-storen/") == MARKERINGEN
+
+
+def test_en_aterpublicerad_dj_sida_ersatter_markeringen(driftsattning: Driftsattning) -> None:
+    driftsattning.bygg("/", OM_OSS, STIG, GAMMAL)
+
+    assert driftsattning.kor()
+
+    sidan = driftsattning.bucket.objekten()[sidans_fil(GAMMAL)]
+    assert (sidan.innehall, sidan.metadata) == (sidans_innehall(GAMMAL), {})
+    assert _listan(driftsattning) == {TURE: OM_OSS}
+
+
+def test_en_annan_sida_som_forsvinner_tas_bort(driftsattning: Driftsattning) -> None:
+    driftsattning.bucket.lagg_in("klubb/index.html", Objekt("Den förra sidan /klubb/"))
+    driftsattning.satt_foregaende("/", OM_OSS, STIG, "/klubb/")
+
+    assert driftsattning.kor()
+
+    assert "klubb/index.html" not in driftsattning.bucket.objekten()
+
+
+# --- Ordningen ---
+
+
+@pytest.mark.scenario("001", "us4_s7")
+def test_us4_s7_listan_synken_markeringen_och_sist_invalideringen(
+    driftsattning: Driftsattning,
+) -> None:
+    assert driftsattning.kor()
+
+    handelserna = driftsattning.bucket.handelserna()
+    i_ordning = [
+        f"PUT {LISTAN}",
+        f"PUT {CSS}",
+        f"PUT {sidans_fil(STIG)}",
+        f"PUT {TURES_FIL}",
+        "INVALIDERA /*",
     ]
-    assert traffar, f"inget steg i deploy.yml kör ett kommando med {texter!r}"
+    assert [handelse for handelse in handelserna if handelse in i_ordning] == i_ordning
+    assert handelserna[-1] == "INVALIDERA /*"
+
+
+@pytest.mark.parametrize("filen", [CSS, "sitemap.xml", "index.html"])
+def test_misslyckas_synken_skrivs_ingen_markering(filen: str, driftsattning: Driftsattning) -> None:
+    """Den nya listan är redan sparad, så nästa driftsättning skriver markeringen."""
+    driftsattning.bucket.neka("PUT", filen)
+
+    assert not driftsattning.kor()
+
+    assert _metadatat(driftsattning, TURE) == {}
+    assert _metadatat(driftsattning, GAMMAL) == MARKERINGEN
+    assert _listan(driftsattning) == {GAMMAL: OM_OSS, TURE: OM_OSS}
+
+
+@pytest.mark.scenario("001", "us4_s7")
+def test_us4_s7_en_markering_som_misslyckades_skrivs_av_nasta_driftsattning(
+    driftsattning: Driftsattning,
+) -> None:
+    """Den nya sitemapen är då redan uppladdad, så bara listan visar att sidan försvann."""
+    driftsattning.bucket.neka("PUT", TURES_FIL)
+    assert not driftsattning.kor()
+    assert "PUT sitemap.xml" in driftsattning.bucket.handelserna()
+    assert _metadatat(driftsattning, TURE) == {}
+
+    driftsattning.bucket.tillat("PUT", TURES_FIL)
+    driftsattning.satt_foregaende("/", OM_OSS, STIG)
+    assert driftsattning.kor()
+
+    assert _metadatat(driftsattning, TURE) == MARKERINGEN
+    assert f"DELETE {TURES_FIL}" not in driftsattning.bucket.handelserna()
+
+
+# --- Listan saknas eller går inte att läsa ---
+
+
+@pytest.mark.scenario("001", "us4_s7")
+def test_us4_s7_utan_lista_skapas_den(driftsattning: Driftsattning) -> None:
+    """Listan saknas vid den första driftsättningen, och det är inget fel."""
+    driftsattning.bucket.ta_bort(LISTAN)
+
+    assert driftsattning.kor()
+
+    assert _metadatat(driftsattning, TURE) == MARKERINGEN
+    assert _listan(driftsattning) == {TURE: OM_OSS}
+
+
+@pytest.mark.parametrize("felet", ["AccessDenied", "SlowDown"])
+def test_gar_listan_inte_att_lasa_avbryts_driftsattningen_fore_synken(
+    felet: str, driftsattning: Driftsattning
+) -> None:
+    """Annars tar synken bort markeringarna."""
+    driftsattning.bucket.neka("GET", LISTAN, felet)
+    fore = driftsattning.bucket.objekten()
+
+    assert not driftsattning.kor()
+
+    assert driftsattning.bucket.handelserna() == []
+    assert driftsattning.bucket.objekten() == fore
+
+
+@pytest.mark.parametrize("innehallet", ["{inte json", json.dumps([GAMMAL])])
+def test_en_lista_som_inte_gar_att_tolka_avbryter_driftsattningen_fore_synken(
+    innehallet: str, driftsattning: Driftsattning
+) -> None:
+    driftsattning.bucket.lagg_in(LISTAN, Objekt(innehallet))
+
+    assert not driftsattning.kor()
+
+    assert driftsattning.bucket.handelserna() == []
+
+
+# --- Stegen i deploy.yml ---
+
+
+def _platsen(stegen: list[dict[str, Any]], *texter: str) -> int:
+    """Platsen för det första steget som innehåller alla texterna."""
+    traffar = [nr for nr, steg in enumerate(stegen) if all(text in str(steg) for text in texter)]
+    assert traffar, f"inget steg i deploy.yml har {texter!r}"
     return traffar[0]
 
 
-def _plats(*texter: str) -> tuple[int, int]:
-    """Var den första texten står: stegets plats och platsen i stegets kommando, så att två
-    kommandon i samma steg också kan jämföras."""
-    plats, kommando = _kommandot_med(*texter)
-    return plats, kommando.find(texter[0])
+@pytest.mark.scenario("001", "us4_s7")
+@pytest.mark.parametrize(
+    ("jobbet", "cdk_utdata", "stack", "sitemapen"),
+    [
+        (
+            "test",
+            "build/cdk-test.json",
+            "DjPiggvarTestSite",
+            "build/driftsatt-sitemap-test.xml",
+        ),
+        (
+            "produktion",
+            "build/cdk-produktion.json",
+            "DjPiggvarSite",
+            "build/driftsatt-sitemap.xml",
+        ),
+    ],
+)
+def test_us4_s7_steget_jamfor_med_sin_egen_sitemap_hamtad_fore_synken(
+    jobbet: str, cdk_utdata: str, stack: str, sitemapen: str
+) -> None:
+    stegen = arbetsfloden.jobben(DEPLOY)[jobbet]["steps"]
+    driftsattningen = _platsen(stegen, sajtdriftsattning.ACTIONEN)
 
-
-def _ingangens_argument(steg: Steg) -> list[str]:
-    """De fyra argumenten till ingången: föregående och ny sitemap, nycklarna och utdatafilen."""
-    _, kommando = _kommandot_med(INGANGEN, steg.foregaende_sitemap)
-    delar = shlex.split(kommando.replace("\\\n", " "))
-    borjan = delar.index(INGANGEN) + 1
-    return delar[borjan : borjan + 4]
-
-
-def _hamtningen_i_teststeget() -> str:
-    return _kommandot_med("indexnow.py hamta", TESTSTEGET.foregaende_sitemap)[1]
-
-
-def test_teststeget_hamtar_sin_egen_sitemap_fore_synken() -> None:
-    driftsatt = _plats("cdk deploy DjPiggvarTestApi")
-    hamtningen = _plats("indexnow.py hamta", TESTSTEGET.foregaende_sitemap)
-
-    assert driftsatt < hamtningen < _plats(TESTSTEGET.synken())
+    assert stegen[driftsattningen]["with"] == {
+        "cdk-utdata": cdk_utdata,
+        "stack": stack,
+        "foregaende-sitemap": sitemapen,
+    }
+    assert (
+        _platsen(stegen, "cdk deploy")
+        < _platsen(stegen, "indexnow.py hamta", sitemapen)
+        < driftsattningen
+    )
 
 
 def test_teststeget_hamtar_sitemapen_fran_sin_egen_adress() -> None:
-    hamtningen = _hamtningen_i_teststeget()
+    stegen = arbetsfloden.jobben(DEPLOY)["test"]["steps"]
+    hamtningen = str(stegen[_platsen(stegen, "indexnow.py hamta")]["run"])
 
     assert "--bas" in hamtningen
     assert "https://" in hamtningen
-    assert f"{TESTSTEGET.stack}.DistributionDoman" in hamtningen
-    assert TESTSTEGET.cdk_utdata in hamtningen
-
-
-@STEGEN
-def test_befintliga_nycklar_lases_ur_stegets_store_fore_utrakningen(steg: Steg) -> None:
-    nycklarna = _ingangens_argument(steg)[2]
-    listan = _plats("cloudfront-keyvaluestore list-keys", STORENS_ARN, steg.cdk_utdata, nycklarna)
-
-    assert listan < _plats(INGANGEN, steg.foregaende_sitemap)
-
-
-@pytest.mark.scenario("001", "us4_s7")
-@STEGEN
-def test_us4_s7_omdirigeringarna_raknas_ut_efter_stegets_synk(steg: Steg) -> None:
-    utrakningen = _plats(INGANGEN, steg.foregaende_sitemap, NY_SITEMAP)
-
-    assert _plats(steg.synken()) < utrakningen
-    assert _ingangens_argument(steg)[:2] == [steg.foregaende_sitemap, NY_SITEMAP]
-
-
-@pytest.mark.scenario("001", "us4_s7")
-@STEGEN
-def test_us4_s7_andringen_skrivs_i_stegets_store_efter_utrakningen(steg: Steg) -> None:
-    andringen = _ingangens_argument(steg)[3]
-    skrivningen = _plats(
-        "cloudfront-keyvaluestore update-keys", STORENS_ARN, steg.cdk_utdata, andringen
-    )
-
-    assert _plats(INGANGEN, steg.foregaende_sitemap) < skrivningen
+    assert "DjPiggvarTestSite.DistributionDoman" in hamtningen
+    assert "build/cdk-test.json" in hamtningen

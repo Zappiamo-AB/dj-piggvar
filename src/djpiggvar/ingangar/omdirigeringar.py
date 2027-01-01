@@ -1,16 +1,16 @@
-"""Kommandot som räknar ut ändringen av omdirigeringarna i KeyValueStore (US4-7, research R21).
+"""Kommandot som räknar ut sajtens omdirigeringar (US4-7, research R21 och R63).
 
-    python -m djpiggvar.ingangar.omdirigeringar foregaende.xml ny.xml nycklar.json andring.json
+    python -m djpiggvar.ingangar.omdirigeringar foregaende.xml ny.xml befintliga.json ny-lista.json
 
-`deploy.yml` kör det efter synken. Argumenten är den föregående sitemapen (som
-`scripts/indexnow.py hamta` har sparat), den nya sitemapen i `dist/`, de befintliga nycklarna
-som utdata från `aws cloudfront-keyvaluestore list-keys` och filen som kommandot skriver:
-JSON för `aws cloudfront-keyvaluestore update-keys` med `Puts` och `Deletes`. Logiken finns i
+Actionen `driftsatt-sajt` kör det före synken. Argumenten är den föregående sitemapen (som
+`scripts/indexnow.py hamta` har sparat), den nya sitemapen i `dist/`, den befintliga listan ur
+sajtens bucket och filen som kommandot skriver: den nya listan över alla omdirigeringar. Båda
+listorna är JSON-objekt från sökväg till mål, som `{"/dj/stig/": "/om-oss/"}`. Logiken finns i
 `djpiggvar.webbplats.tillampning.omdirigeringar`.
 
 Saknas den föregående sitemapen, eller går den inte att tolka, läggs ingen omdirigering till,
-som i `scripts/indexnow.py`. En ny sitemap eller nycklar som inte går att läsa ger kod 1, ett
-besked som nämner filen och ingen utdatafil, så att ingenting skrivs i KeyValueStore.
+som i `scripts/indexnow.py`. En ny sitemap eller en befintlig lista som inte går att läsa ger
+kod 1, ett besked som nämner filen och ingen utdatafil, så att driftsättningen avbryts.
 """
 
 import argparse
@@ -32,15 +32,16 @@ class FelIIndata(Exception):
 def main(argument: list[str] | None = None) -> int:
     tolkat = _tolk().parse_args(argument)
     try:
+        befintliga = _las_listan(tolkat.befintliga)
         andring = omdirigeringar(
-            befintliga=_las_nycklar(tolkat.befintliga),
+            befintliga=frozenset(befintliga),
             foregaende=_las_foregaende(tolkat.foregaende),
             ny=_las_sitemap(tolkat.ny),
         )
     except FelIIndata as fel:
         print(f"Omdirigeringarna uppdateras inte: {fel}", file=sys.stderr)
         return 1
-    _skriv(tolkat.ut, andring)
+    _skriv(tolkat.ut, _ny_lista(befintliga, andring))
     print(f"Omdirigeringar: {len(andring.lagg_till)} nya, {len(andring.ta_bort)} tas bort.")
     return 0
 
@@ -79,33 +80,35 @@ def _las_foregaende(fil: Path) -> str | None:
     return None
 
 
-def _las_nycklar(fil: Path) -> frozenset[str]:
-    """Nycklarna i utdata från `list-keys`: `{"Items": [{"Key": …, "Value": …}]}`."""
+def _las_listan(fil: Path) -> dict[str, str]:
+    """Omdirigeringarna i listan: den försvunna sidans sökväg och målet."""
     try:
-        poster = json.loads(_las_text(fil))["Items"]
-        return frozenset(post["Key"] for post in poster)
-    except (json.JSONDecodeError, KeyError, TypeError) as fel:
-        raise FelIIndata(
-            f"{fil} är inte utdata från list-keys med Items och Key ({fel!r})."
-        ) from fel
+        listan = json.loads(_las_text(fil))
+    except json.JSONDecodeError as fel:
+        raise FelIIndata(f"{fil} är inte JSON ({fel}).") from fel
+    if not isinstance(listan, dict):
+        raise FelIIndata(f"{fil} är inte ett JSON-objekt från sökväg till mål.")
+    return listan
 
 
-def _skriv(fil: Path, andring: Andring) -> None:
-    """Indata till `update-keys`, sorterad så att samma ändring alltid ger samma fil."""
-    innehall = {
-        "Puts": [{"Key": nyckel, "Value": OM_OSS} for nyckel in sorted(andring.lagg_till)],
-        "Deletes": [{"Key": nyckel} for nyckel in sorted(andring.ta_bort)],
-    }
+def _ny_lista(befintliga: dict[str, str], andring: Andring) -> dict[str, str]:
+    kvar = {sokvag: mal for sokvag, mal in befintliga.items() if sokvag not in andring.ta_bort}
+    return kvar | dict.fromkeys(andring.lagg_till, OM_OSS)
+
+
+def _skriv(fil: Path, listan: dict[str, str]) -> None:
+    """Listan, sorterad så att samma omdirigeringar alltid ger samma fil."""
+    text = json.dumps(listan, ensure_ascii=False, indent=2, sort_keys=True)
     fil.parent.mkdir(parents=True, exist_ok=True)
-    fil.write_text(json.dumps(innehall, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    fil.write_text(text + "\n", encoding="utf-8")
 
 
 def _tolk() -> argparse.ArgumentParser:
-    tolk = argparse.ArgumentParser(description="Räkna ut ändringen av omdirigeringarna.")
+    tolk = argparse.ArgumentParser(description="Räkna ut sajtens omdirigeringar.")
     tolk.add_argument("foregaende", type=Path, help="den föregående sitemapen")
     tolk.add_argument("ny", type=Path, help="den nya sitemapen")
-    tolk.add_argument("befintliga", type=Path, help="nycklarna från list-keys")
-    tolk.add_argument("ut", type=Path, help="filen med indata till update-keys")
+    tolk.add_argument("befintliga", type=Path, help="listan ur sajtens bucket")
+    tolk.add_argument("ut", type=Path, help="filen med den nya listan")
     return tolk
 
 

@@ -2,17 +2,26 @@
 
 Content negotiation (contracts/api.openapi.yaml): ett formulär utan JavaScript får HTML tillbaka.
 JSON från kalkylatorns skript får JSON.
+
+Alla svar har säkerhetshuvudena ur `config/sakerhetshuvuden.toml`, också felen, eftersom
+CloudFront inte sätter dem på API:ts svar (research R63).
 """
 
 import base64
 import json
+import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass
+from functools import cache
 from typing import Any
 from urllib.parse import parse_qs
 
+from djpiggvar.ingangar.sokvagar import projektrot
+
 FORMULAR = "application/x-www-form-urlencoded"
 NO_STORE = "no-store"
+BESOKAREN = "x-djpiggvar-besokare"
+"""Headern med besökarens IP-adress. CloudFront skriver alltid över den (US7-3, research R63)."""
 
 
 @dataclass(frozen=True)
@@ -67,23 +76,42 @@ class HttpForfragan:
 
 
 def json_svar(status: int, kropp: Mapping[str, Any]) -> dict[str, Any]:
-    return {
-        "statusCode": status,
-        "headers": {"content-type": "application/json; charset=utf-8", "cache-control": NO_STORE},
-        "body": json.dumps(kropp, ensure_ascii=False),
-    }
+    return _svar(status, "application/json", json.dumps(kropp, ensure_ascii=False))
 
 
 def html_svar(status: int, html: str) -> dict[str, Any]:
+    return _svar(status, "text/html", html)
+
+
+def _svar(status: int, medietyp: str, kropp: str) -> dict[str, Any]:
     return {
         "statusCode": status,
-        "headers": {"content-type": "text/html; charset=utf-8", "cache-control": NO_STORE},
-        "body": html,
+        "headers": {
+            **_sakerhetshuvuden(),
+            "content-type": f"{medietyp}; charset=utf-8",
+            "cache-control": NO_STORE,
+        },
+        "body": kropp,
     }
 
 
+@cache
+def _sakerhetshuvuden() -> dict[str, str]:
+    """Headerns namn i små bokstäver och dess värde. Läses en gång per Lambda-instans."""
+    fil = projektrot() / "config" / "sakerhetshuvuden.toml"
+    huvuden: dict[str, str] = tomllib.loads(fil.read_text(encoding="utf-8"))["huvuden"]
+    return huvuden
+
+
 def _avsandare(headers: Mapping[str, str], http: Mapping[str, Any]) -> str:
-    """IP-adressen från CloudFront (`ip:port`), annars den API Gateway ser (lokalt och i test)."""
+    """IP-adressen från CloudFront, annars den API Gateway ser (lokalt och i test).
+
+    API:t driftsätts före sajtstacken, så `CloudFront-Viewer-Address` (`ip:port`) läses när den
+    nya headern saknas. Den tas bort i T451.
+    """
+    besokaren = headers.get(BESOKAREN)
+    if besokaren:
+        return besokaren
     adress = headers.get("cloudfront-viewer-address")
     if adress:
         return adress.rsplit(":", 1)[0]

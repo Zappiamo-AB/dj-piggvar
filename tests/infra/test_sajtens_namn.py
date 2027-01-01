@@ -65,7 +65,7 @@ def test_utan_certifikat_anvands_cloudfronts_egen_doman(
     assert "Aliases" not in konfiguration
 
 
-# --- Sajtens adress och /api/* (T426) ---------------------------------------------------
+# --- Sajtens adress (T426) --------------------------------------------------------------
 
 
 @pytest.mark.scenario("001", "us6_s4")
@@ -78,17 +78,6 @@ def test_us6_s4_basadressen_ar_djpiggvar_se() -> None:
 def test_us6_s4_basadressen_ar_det_forsta_namnet_i_cdk_json(domaner: list[str]) -> None:
     """De övriga namnen i `domaner` leder till det första (test_omskrivningen.py)."""
     assert f"https://{domaner[0]}" == BAS_URL
-
-
-@pytest.mark.scenario("001", "us6_s3")
-def test_us6_s3_anrop_till_api_t_omdirigeras_inte(mallar: dict[str, Template]) -> None:
-    """Ett POST kan bli ett GET vid 301, och då försvinner förfrågan (research R62 punkt 8).
-    Omdirigeringen görs av en funktion, så `/api/*` får inte ha någon."""
-    _, konfiguration = _distributionen(mallar["site"])
-    (api_t,) = [b for b in konfiguration["CacheBehaviors"] if b["PathPattern"] == "/api/*"]
-
-    assert api_t.get("FunctionAssociations", []) == []
-    assert api_t.get("LambdaFunctionAssociations", []) == []
 
 
 # --- ALIAS-posterna ---------------------------------------------------------------------

@@ -41,6 +41,7 @@ DJ-verksamhet."
 | 16 | 2026-12-23 | Ägarens beslut i dialogen om skivan med startsidan: grundpaketet och tillvalen beskrivs på en egen sida, Utrustning (`/utrustning/`), som huvudmenyn länkar till (ändrade FR-020 och FR-050, ny US3-13). Beslutet står i research R55 |
 | 17 | 2026-12-30 | Ägarens beslut i issue #211: sajtens adress blir djpiggvar.se, och www.djpiggvar.se och djpiggvar.zappiamo.se omdirigeras dit. Mejlen skickas från boka@djpiggvar.se, och DJ Piggvars mejl går dit (ny US6 och FR-061, ändrade FR-015, FR-016, FR-025, US2, US2-14 och antagandena om e-post och DNS). Bytet görs i fyra steg, så den gamla adressen gäller tills varje steg är driftsatt. Besluten står i research R62 |
 | 18 | 2026-12-31 | Ägarens beslut i issue #260: årtalet i datumfältet har högst fyra siffror, så att besökaren kan skriva hela datumet i en följd. Fältet får den fasta gränsen 9999-12-31, och regeln om högst 24 månader framåt kontrolleras som tidigare (ny US1-19) |
+| 19 | 2027-01-01 | Ägarens beslut i issue #241: sajten flyttas till CloudFronts plan med fast pris, nivån Free, så att en attack inte ger en räkning. Budgetlarmet räknas före krediterna, och sidan för en adress som inte finns får AWS färdiga säkerhetshuvuden (ny US7 och FR-062). Besluten står i research R63 |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -357,6 +358,34 @@ en förfrågan, kontrollera avsändaren i mejlen och svara på bekräftelsen.
 
 ---
 
+### User Story 7 - Hålla kostnaden nere vid en attack (Priority: P4)
+
+En attack mot sajten ger ingen räkning för trafiken, och sajten fungerar som vanligt för
+besökarna. Ägaren får besked när förbrukningen ökar.
+
+**Why this priority**: Kostnaden för trafiken har inget tak i dag, och en attack kan förbruka
+projektets krediter. Sajten fungerar utan skyddet så länge ingen attackerar den.
+
+**Independent Test**: Kontrollera att varje distribution har planen med fast pris, skicka fler
+anrop än gränsen från en adress och se att de stoppas medan en annan adress når sajten.
+
+**Acceptance Scenarios**:
+
+1. **Given** krediter kvar i AWS-projektet, **When** månadens förbrukning passerar 80 % eller 100 %
+   av 5 USD, **Then** får ägaren ett mejl, eftersom förbrukningen räknas före krediterna.
+2. **Given** en sida eller ett svar från API:t, också ett fel från API:t, **When** besökaren hämtar
+   det, **Then** har svaret säkerhetshuvudena i `contracts/sajt.md`. På sidan för en adress som inte
+   finns gäller de huvuden som kontraktet anger för den.
+3. **Given** en avsändare som har nått gränsen för antal förfrågningar (FR-018), **When** samma
+   avsändare skickar en förfrågan till med en påhittad IP-adress i anropets headers, **Then** stoppas
+   den också.
+4. **Given** en adress som skickar fler anrop på 5 minuter än gränsen i research R63, **When** den
+   skickar ett anrop till, **Then** stoppas det, och besökare från andra adresser märker inget.
+5. **Given** produktionen, den gamla adressen och testmiljön, **When** någon av dem får hur mycket
+   trafik som helst, **Then** kostar trafiken via CloudFront inget utöver planens fasta pris.
+
+---
+
 ### Edge Cases
 
 - Postnummer vars område spänner över flera kommuner: zonen bestäms av den kommun som
@@ -654,6 +683,11 @@ en förfrågan, kontrollera avsändaren i mejlen och svara på bekräftelsen.
   - Linköpings, Göteborgs och Mölndals kommun: 0 kr.
   - Övriga kommuner i Östergötlands län och i Göteborgsregionen: 500 kr exkl. moms.
   - Alla andra platser: ingen resekostnad anges, och prisförslaget märks "exklusive resa".
+
+- **FR-062** *(ny 2027-01-01, revision 19, issue #241)*: Trafiken till sajten MÅSTE ha ett fast
+  pris, så att en attack inte ger en räkning för den. En adress som skickar onormalt många anrop
+  MÅSTE stoppas utan att andra besökare påverkas. Ägaren MÅSTE få ett mejl när månadens
+  förbrukning före krediter passerar 80 % och 100 % av 5 USD.
 
 ### Key Entities
 

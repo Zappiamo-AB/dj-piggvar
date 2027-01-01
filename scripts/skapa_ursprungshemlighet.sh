@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Skapar hemligheten som CloudFront skickar till API:t i headern x-djpiggvar-ursprung
 # (T177, research R7). Lambdan svarar 403 på anrop utan den, så att ingen kan gå förbi
-# CloudFront och skicka en egen CloudFront-Viewer-Address.
+# CloudFront och skicka en egen x-djpiggvar-besokare.
 #
 # Engångssteg (docs/drift.md) som måste vara gjort innan stackarna driftsätts. Värdet ligger
 # i SSM Parameter Store i eu-north-1 och finns aldrig i repot. Skriptet gör inget om

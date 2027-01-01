@@ -3,8 +3,8 @@
 Bygget jämför den nya sitemapen med den driftsatta, som `deploy.yml` hämtar till
 `build/driftsatt-sitemap.xml` (research R21, ändringen 2026-12-26). En DJ-sida som fanns i den
 driftsatta men inte i den nya får en omdirigering till Om oss. Omdirigeringarna läggs bara
-till: en befintlig tas bort bara när samma slug publiceras igen. Nycklarna i KeyValueStore är
-adressens sökväg, till exempel `/dj/stig/`.
+till: en befintlig tas bort bara när samma slug publiceras igen. Nycklarna i listan
+`omdirigeringar.json` är adressens sökväg, till exempel `/dj/stig/` (research R63).
 """
 
 import pytest

@@ -44,5 +44,9 @@ Del av [research för 001-webbplats-pris-bokning](../research.md).
 **Motivering**: Täcker FR-018 utan tjänster som kostar varje månad. AWS WAF kostar minst
 cirka 6 USD per månad och spräcker budgeten på 50 kr.
 
+*Ändrat 2027-01-01 (R63):* sajten flyttas till CloudFronts plan med fast pris, där WAF ingår.
+Besökarens IP-adress kommer i headern `x-djpiggvar-besokare`, som en CloudFront Function skriver,
+eftersom planen inte tillåter en egen origin request policy.
+
 **Alternativ som övervägdes**: AWS WAF (kostnad), Cloudflare Turnstile eller reCAPTCHA (tredje
 part, cookies och mer integritetstext), tidsfälla (kräver tid från servern, och sidan är statisk).

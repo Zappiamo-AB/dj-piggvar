@@ -1,8 +1,9 @@
-"""CDK assertions för API:t: tabell, gränser, header-policy och behörigheter (T054, T177, T077).
+"""CDK assertions för API:t: tabell, gränser, hemlig header och behörigheter (T054, T177, T077).
 
 Kontrollerar T053: DynamoDB-tabellen enligt data-model §6, gränsen för hela API:t (research R7),
-att CloudFront skickar besökarens IP-adress och den hemliga headern till API:t, och att
-API-Lambdan bara får de rättigheter på tabellen som data-model §6 anger.
+att CloudFront skickar den hemliga headern till API:t, och att API-Lambdan bara får de
+rättigheter på tabellen som data-model §6 anger. Besökarens IP-adress prövas i
+test_besokarens_adress.py.
 
 Kontrollerar T077: strömmen, mejl-Lambdan, omförsöken, kön för misslyckade utskick, larmet
 och mejl-Lambdans rättigheter enligt data-model §6 och research R6.
@@ -111,32 +112,6 @@ def test_api_lambdan_far_bara_put_get_och_update_pa_tabellen(
     (resurs,) = sats["Resource"]
     assert resurs["Fn::GetAtt"][1] == "Arn"
     assert resurs["Fn::GetAtt"][0].startswith("Tabell")
-
-
-def test_cloudfront_skickar_besokarens_adress_till_api_t(mallar: dict[str, Template]) -> None:
-    mallar["site"].has_resource_properties(
-        "AWS::CloudFront::OriginRequestPolicy",
-        {
-            "OriginRequestPolicyConfig": Match.object_like(
-                {
-                    "HeadersConfig": {
-                        "HeaderBehavior": "whitelist",
-                        "Headers": Match.any_value(),
-                    },
-                    "CookiesConfig": {"CookieBehavior": "none"},
-                }
-            )
-        },
-    )
-
-
-def test_cloudfront_skickar_precis_de_headers_api_t_behover(mallar: dict[str, Template]) -> None:
-    """Content-Type avgör formulär eller JSON, Accept avgör HTML eller JSON i svaret, och
-    CloudFront-Viewer-Address ger IP-adressen för begränsningen. Host skickas inte vidare,
-    eftersom API Gateway då svarar 403."""
-    (policy,) = mallar["site"].find_resources("AWS::CloudFront::OriginRequestPolicy").values()
-    headers = policy["Properties"]["OriginRequestPolicyConfig"]["HeadersConfig"]["Headers"]
-    assert sorted(headers) == ["Accept", "CloudFront-Viewer-Address", "Content-Type"]
 
 
 def test_us1_t177_cloudfront_skickar_den_hemliga_headern(mallar: dict[str, Template]) -> None:
