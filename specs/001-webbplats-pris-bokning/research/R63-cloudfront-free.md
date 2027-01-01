@@ -71,6 +71,9 @@ före uppgraderingen.
   den också till `X-Robots-Tag: noindex`.
 - API-Lambdan sätter dem själv på alla svar, också felen, eftersom funktionen inte körs när origin
   svarar 400 eller högre. Svaren till den som saknar JavaScript är HTML med besökarens uppgifter.
+- API:ts svar i testmiljön får inte längre `X-Robots-Tag: noindex`, som den egna policyn satte förut.
+  Svaren har `no-store`, de flesta är svar på POST, och testmiljöns `robots.txt` stänger ute
+  sökmotorerna.
 - Ett svar som en funktion ger direkt på anropet går till besökaren utan att svarsfunktionen körs.
   Det gäller 301 från de gamla namnen och testmiljöns `robots.txt`, som inte visar någon sida.
 - Alla beteenden har AWS policy `SecurityHeadersPolicy`. Den skriver inte över huvuden som redan

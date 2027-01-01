@@ -216,7 +216,8 @@ fil och svar från API-Lambdan, också när svaret är ett fel, har:
 - `Referrer-Policy: strict-origin-when-cross-origin`
 - `X-Frame-Options: DENY`
 
-Testmiljöns sidor och filer har också `X-Robots-Tag: noindex`.
+Testmiljöns sidor och filer har också `X-Robots-Tag: noindex`. API:ts svar i testmiljön har den inte
+längre: de sparas inte (`no-store`), och `robots.txt` stänger ute sökmotorerna.
 
 Undantag: sidan för en adress som inte finns (404) har bara AWS policy `SecurityHeadersPolicy`:
 `Strict-Transport-Security: max-age=31536000`, `X-Content-Type-Options: nosniff`,
