@@ -36,6 +36,10 @@ ALLA_ROLLER = [TESTSKRIVARE, IMPLEMENTERARE, EFTERARBETARE]
 SKRIVANDE_ROLLER = [TESTSKRIVARE, IMPLEMENTERARE]
 SKRIVVERKTYG = ["Edit", "Write"]
 KODHALSA = "mcp__codescene__code_health_review"
+# Alternativen i fältet Status på boarden (research R37 punkt 6, *Ändrat 2027-01-01*).
+DONE = "079a49db"
+REVIEW = "b982ade8"
+SATT_FALT = "gh project item-edit --id PVTI_x --project-id PVT_y --field-id F"
 
 
 def kor_hooken(
@@ -857,6 +861,46 @@ def test_002_us3_s8_efterarbetaren_nekas_kommandon_pa_sparrlistan_med_namnet(
 ) -> None:
     assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == NEKA
     assert namnges(namn, capsys.readouterr().err)
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        f"{SATT_FALT} --single-select-option-id {DONE}",
+        f"{SATT_FALT} --single-select-option-id={DONE}",
+        f"{SATT_FALT} --single-select-option-id '{DONE}'",
+        f'{SATT_FALT} --single-select-option-id "{DONE}"',
+        f'{SATT_FALT} --single-select-option-id="{DONE}"',
+        f"gh project item-edit --single-select-option-id {DONE} --id PVTI_x --field-id F",
+        f"git status && {SATT_FALT} --single-select-option-id {DONE}",
+        f"{SATT_FALT} --single-select-option-id={DONE}; git status",
+    ],
+)
+@pytest.mark.scenario("002", "us3_s8")
+def test_002_us3_s8_efterarbetaren_nekas_satta_status_done(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], kommando: str
+) -> None:
+    """Done stänger issuen och sätts av boarden (T442, research R37 punkt 6)."""
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == NEKA
+    skal = capsys.readouterr().err
+    assert namnges("gh project item-edit", skal)
+    assert "Done" in skal
+
+
+@pytest.mark.parametrize(
+    "kommando",
+    [
+        f"{SATT_FALT} --single-select-option-id {REVIEW}",
+        f"{SATT_FALT} --single-select-option-id={REVIEW}",
+        f"git status && {SATT_FALT} --single-select-option-id '{REVIEW}'",
+        f"{SATT_FALT} --text 13/25",
+        f"{SATT_FALT} --text Done",
+    ],
+)
+def test_efterarbetaren_far_satta_andra_alternativ_och_textfalt(
+    monkeypatch: pytest.MonkeyPatch, kommando: str
+) -> None:
+    assert kor_hooken(monkeypatch, EFTERARBETARE, bash(kommando)) == TILLAT
 
 
 @pytest.mark.parametrize(
