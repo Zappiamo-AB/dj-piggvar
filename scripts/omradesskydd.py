@@ -36,6 +36,9 @@ tillåta och 2 för att neka, med skälet på standard fel.
   till exempel `gh pr merge`, `gh pr close`, `gh issue close`, skrivande `git`, `rm` och
   omdirigering till en fil. Utöver de läsande `gh`-kommandona får efterarbetaren
   `gh issue create` och `gh project item-edit` (`EFTERARBETARENS_GH_KOMMANDON`).
+- `efterarbetare` får inte sätta fältet Status till Done med `gh project item-edit` (T442).
+  Done stänger issuen, och boarden sätter det själv när issuen stängs. Hooken känner igen
+  alternativets id (`STATUS_DONE`). Andra alternativ och fält går bra.
 - `Read`, `Grep`, `Glob` och `SubagentHandback` (svaret till sessionen som startade
   subagenten) släpps igenom för alla tre. Efterarbetarens `Read` prövar inga sökvägar.
 
@@ -69,7 +72,7 @@ import shlex
 import sys
 from pathlib import Path
 
-from subagentskydd import repots_rotter, skal_att_neka_kommando
+from subagentskydd import Tolk, repots_rotter, skal_att_neka_kommando, utan_tilldelningar
 
 TESTSKRIVARE = "testskrivare"
 IMPLEMENTERARE = "implementerare"
@@ -102,6 +105,10 @@ MELLANRUM = " \t\r"
 
 # Det efterarbetaren får göra på GitHub utöver att läsa (research R37 punkt 6).
 EFTERARBETARENS_GH_KOMMANDON = frozenset({("issue", "create"), ("project", "item-edit")})
+# Alternativet Done i boardens fält Status. Skapas alternativen i fältet om får Done ett nytt
+# id, och då ska det ändras här (research R37 punkt 6, T442).
+STATUS_DONE = "079a49db"
+ALTERNATIVFLAGGAN = "--single-select-option-id"
 NEKA = 2
 
 
@@ -198,14 +205,40 @@ def skal_att_neka_skrivande_roll(kommando: str) -> str | None:
     return None
 
 
+def valjer_done(ord_: list[str]) -> bool:
+    """Sant om Done står som värde till alternativflaggan, efter `=` eller som nästa ord."""
+    if f"{ALTERNATIVFLAGGAN}={STATUS_DONE}" in ord_:
+        return True
+    flagga_och_varde = [ALTERNATIVFLAGGAN, STATUS_DONE]
+    return any(ord_[plats : plats + 2] == flagga_och_varde for plats in range(len(ord_)))
+
+
+def satter_status_done(ord_: list[str]) -> bool:
+    """Sant om kommandot är `gh project item-edit` med alternativet Done i fältet Status."""
+    kommandot = utan_tilldelningar(ord_)
+    if not kommandot or Path(kommandot[0]).name != "gh":
+        return False
+    return "item-edit" in kommandot and valjer_done(kommandot)
+
+
+def skal_att_neka_efterarbetaren(kommando: str) -> str | None:
+    """Skälet att neka efterarbetarens Bash-kommando: spärrlistan, eller Status Done (T442)."""
+    skal = skal_att_neka_kommando(kommando, EFTERARBETARENS_GH_KOMMANDON)
+    if skal is not None:
+        return skal
+    if any(satter_status_done(ord_) for ord_ in Tolk(kommando).dela().kommandon):
+        return "gh project item-edit får inte sätta Done, det gör boarden när issuen stängs"
+    return None
+
+
 def skal_att_neka_bash(roll: str, kommando: str) -> str | None:
     """Skälet att neka rollens Bash-kommando, eller None om det får köras.
 
     Efterarbetaren har samma spärrlista som förgranskaren och utforskaren, och får dessutom
-    skapa issues och flytta kort (`EFTERARBETARENS_GH_KOMMANDON`).
+    skapa issues och flytta kort (`EFTERARBETARENS_GH_KOMMANDON`), men inte till Done.
     """
     if roll == EFTERARBETARE:
-        return skal_att_neka_kommando(kommando, EFTERARBETARENS_GH_KOMMANDON)
+        return skal_att_neka_efterarbetaren(kommando)
     return skal_att_neka_skrivande_roll(kommando)
 
 
