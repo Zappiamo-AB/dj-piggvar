@@ -89,11 +89,11 @@ class Sida:
 
     def __post_init__(self) -> None:
         dokument = self._dokument()
-        _langd(dokument, "Titel", self.titel, 1, 60)
-        _langd(dokument, "Beskrivning", self.beskrivning, 50, 155)
-        _langd(dokument, "Rubrik", self.rubrik, 1, 80)
+        _langd(dokument, _Grans("Titel", 1, 60), self.titel)
+        _langd(dokument, _Grans("Beskrivning", 50, 155), self.beskrivning)
+        _langd(dokument, _Grans("Rubrik", 1, 80), self.rubrik)
         if self.ingress is not None:
-            _langd(dokument, "Ingress", self.ingress, 0, 300)
+            _langd(dokument, _Grans("Ingress", 0, 300), self.ingress)
         for bild in self._bilderna():
             _alternativtext(dokument, bild)
 
@@ -111,7 +111,7 @@ class Eventtyp(Sida):
 
     def __post_init__(self) -> None:
         super().__post_init__()
-        _langd(self._dokument(), "Kort text", self.kort_text, 1, 160)
+        _langd(self._dokument(), _Grans("Kort text", 1, 160), self.kort_text)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -139,7 +139,7 @@ class Tillvalstext:
 
     def __post_init__(self) -> None:
         dokument = f"Tillvalstexten '{self.tillval_id}'"
-        _langd(dokument, "Beskrivning", self.beskrivning, 1, 300)
+        _langd(dokument, _Grans("Beskrivning", 1, 300), self.beskrivning)
         if self.foto is not None:
             _alternativtext(dokument, self.foto)
 
@@ -182,7 +182,7 @@ class Fraga:
 
     def __post_init__(self) -> None:
         dokument = f"Frågan med ordning {self.ordning}"
-        _langd(dokument, "Fråga", self.fraga, 1, 150)
+        _langd(dokument, _Grans("Fråga", 1, 150), self.fraga)
         if not self.svar.sv.strip():
             raise FelIInnehall(f"{dokument}: Svar saknas.")
         if self.amne not in AMNEN:
@@ -374,14 +374,14 @@ class _Grans:
 ALTERNATIVTEXT = _Grans("Alternativtext", 10, 160)
 
 
-def _langd(dokument: str, etikett: str, text: Text, minst: int, hogst: int) -> None:
+def _langd(dokument: str, grans: _Grans, text: Text) -> None:
     """`dokument` är dokumentets namn i felet, till exempel "Sidan 'start'".
 
     En text med platshållare prövas när platshållarna är ifyllda, eftersom gränserna gäller
     texten som visas (contracts/innehallsmodell.md)."""
     if PLATSHALLARE.search(text.sv):
         return
-    _prova_langden(dokument, _Grans(etikett, minst, hogst), text)
+    _prova_langden(dokument, grans, text)
 
 
 def _alternativtext(dokument: str, bild: Bild) -> None:
