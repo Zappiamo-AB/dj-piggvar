@@ -40,7 +40,7 @@ Tekniskt angreppssätt (detaljer och alternativ i [research.md](./research.md)):
   Målet är att slå Eventzones läns- och Linköpingssidor och nämnas av AI-assistenter (R26).
 - **Hittbarhet**: JSON-LD per sida (`Person` och `ProfilePage` på DJ-sidorna), `sitemap.xml`,
   `robots.txt` och `llms.txt` genereras vid varje bygge (R12).
-- **Arkitektur**: domändriven design med sex avgränsade kontexter (Prissättning som kärna,
+- **Arkitektur**: domändriven design med sju avgränsade kontexter (Prissättning som kärna,
   Förfrågningar, Utskick, Innehåll, Webbplats, Företaget), lagren `doman`, `tillampning` och
   `adaptrar` per kontext, ett aggregat (`Bokningsforfragan`) och en domänhändelse
   (`ForfraganMottagen`). Principerna från The Pragmatic Programmer styr arbetssättet, och
@@ -196,9 +196,15 @@ src/djpiggvar/
 │   ├── __init__.py             # Publicerat språk: Foretagsuppgifter, las_foretagsuppgifter
 │   ├── doman/                  # foretagsuppgifter.py
 │   └── adaptrar/               # toml_foretag.py
+├── trafikvakt/                 # Larm och nödstopp vid en attack (US7, research R63)
+│   ├── __init__.py
+│   ├── doman/                  # gränserna och bedömningen av trafiken
+│   ├── tillampning/            # kontrollen (användningsfall) och portar
+│   └── adaptrar/               # CloudFront, CloudWatch, SNS och config/trafikvakt.toml
 └── ingangar/                   # Kompositionsrot, ingen affärslogik
     ├── lambda_api.py           # /api/prisforslag och /api/forfragan
     ├── lambda_utskick.py       # DynamoDB Streams → skicka_bekraftelser
+    ├── lambda_trafikvakt.py    # EventBridge var femte minut → trafikvakten
     ├── bygg.py                 # python -m djpiggvar.ingangar.bygg
     ├── validera.py             # python -m djpiggvar.ingangar.validera
     └── dev_server.py

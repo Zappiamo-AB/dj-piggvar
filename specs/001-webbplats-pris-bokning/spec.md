@@ -41,6 +41,7 @@ DJ-verksamhet."
 | 16 | 2026-12-23 | Ägarens beslut i dialogen om skivan med startsidan: grundpaketet och tillvalen beskrivs på en egen sida, Utrustning (`/utrustning/`), som huvudmenyn länkar till (ändrade FR-020 och FR-050, ny US3-13). Beslutet står i research R55 |
 | 17 | 2026-12-30 | Ägarens beslut i issue #211: sajtens adress blir djpiggvar.se, och www.djpiggvar.se och djpiggvar.zappiamo.se omdirigeras dit. Mejlen skickas från boka@djpiggvar.se, och DJ Piggvars mejl går dit (ny US6 och FR-061, ändrade FR-015, FR-016, FR-025, US2, US2-14 och antagandena om e-post och DNS). Bytet görs i fyra steg, så den gamla adressen gäller tills varje steg är driftsatt. Besluten står i research R62 |
 | 18 | 2026-12-31 | Ägarens beslut i issue #260: årtalet i datumfältet har högst fyra siffror, så att besökaren kan skriva hela datumet i en följd. Fältet får den fasta gränsen 9999-12-31, och regeln om högst 24 månader framåt kontrolleras som tidigare (ny US1-19) |
+| 19 | 2027-01-01 | Ägarens beslut i issue #241: en trafikvakt larmar vid ovanligt mycket trafik och stänger sajten automatiskt vid en attack, så att driftskostnaden inte kan skena. Budgetlarmet räknas före krediterna (ny US7 och FR-062). Besluten står i research R63 |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -357,6 +358,47 @@ en förfrågan, kontrollera avsändaren i mejlen och svara på bekräftelsen.
 
 ---
 
+### User Story 7 - Hålla kostnaden nere vid en attack (Priority: P4)
+
+Ägaren får ett mejl när sajten får ovanligt mycket trafik. Blir det så mycket att det bara kan
+vara en attack stängs sajten automatiskt, tills ägaren öppnar den igen.
+
+**Why this priority**: Kostnaden för trafiken har inget tak, och en attack på natten kan hinna
+förbruka projektets krediter innan någon ser det. Sajten fungerar utan skyddet så länge ingen
+attackerar den.
+
+**Independent Test**: Kör trafikvakten med trafik under, vid och över varje gräns och kontrollera
+vad som stängs och vad mejlen säger. Pröva i driften att ett larm kommer fram.
+
+Trafiken räknas för produktionen och testmiljön ihop. En gräns är nådd när trafiken är lika med
+eller över den.
+
+**Acceptance Scenarios**:
+
+1. **Given** färre än 10 000 anrop och mindre än 2 GB den senaste timmen, och färre än 300 000
+   anrop och mindre än 30 GB det senaste dygnet, **When** trafikvakten kontrollerar trafiken,
+   **Then** fortsätter sajten som vanligt och inget mejl skickas.
+2. **Given** minst 10 000 anrop eller minst 2 GB den senaste timmen, men ingen gräns för stopp är
+   nådd, **When** trafikvakten kontrollerar trafiken, **Then** får ägaren ett mejl och sajten är
+   fortfarande öppen. Fortsätter trafiken på samma nivå kommer inget nytt mejl vid varje kontroll.
+3. **Given** minst 50 000 anrop eller minst 20 GB den senaste timmen, **When** trafikvakten
+   kontrollerar trafiken, **Then** stängs både produktionen och testmiljön, och ägaren får ett mejl
+   som säger vilken gräns som nåddes och hur sajten öppnas igen.
+4. **Given** minst 300 000 anrop eller minst 30 GB det senaste dygnet, men ingen gräns för stopp
+   den senaste timmen är nådd, **When** trafikvakten kontrollerar trafiken, **Then** stängs sajten
+   på samma sätt som i scenario 3.
+5. **Given** en sajt som trafikvakten har stängt, **When** ägaren har öppnat den och trafiken
+   därefter är normal, **Then** förblir den öppen, även om dygnets trafik före öppnandet var över
+   gränsen.
+6. **Given** att den ena av produktionen och testmiljön inte går att stänga, **When** en gräns för
+   stopp är nådd, **Then** stängs den andra ändå, och mejlet säger vilken som fortfarande är öppen.
+7. **Given** att trafikvakten inte har kontrollerat trafiken på 30 minuter, **When** tiden har
+   gått, **Then** får ägaren ett mejl om det.
+8. **Given** krediter kvar i AWS-projektet, **When** månadens förbrukning passerar 80 % eller 100 %
+   av 5 USD, **Then** får ägaren ett mejl, eftersom förbrukningen räknas före krediterna.
+
+---
+
 ### Edge Cases
 
 - Postnummer vars område spänner över flera kommuner: zonen bestäms av den kommun som
@@ -654,6 +696,12 @@ en förfrågan, kontrollera avsändaren i mejlen och svara på bekräftelsen.
   - Linköpings, Göteborgs och Mölndals kommun: 0 kr.
   - Övriga kommuner i Östergötlands län och i Göteborgsregionen: 500 kr exkl. moms.
   - Alla andra platser: ingen resekostnad anges, och prisförslaget märks "exklusive resa".
+
+- **FR-062** *(ny 2027-01-01, revision 19, issue #241)*: Trafiken till sajten MÅSTE kontrolleras
+  minst var femte minut. Ägaren MÅSTE få ett mejl vid ovanligt mycket trafik, och sajten MÅSTE
+  stängas automatiskt när en gräns för stopp är nådd. Nivåerna står i US7. Bara ägaren öppnar
+  sajten igen. Ägaren MÅSTE också få ett mejl om kontrollen slutar fungera, och när månadens
+  förbrukning före krediter passerar 80 % och 100 % av 5 USD.
 
 ### Key Entities
 

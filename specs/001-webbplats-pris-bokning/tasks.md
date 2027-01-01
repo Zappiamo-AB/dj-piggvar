@@ -504,6 +504,31 @@ Förutsätter att T423 är klar, med SES-identiteten verifierad. Annars nekar SE
 
 ---
 
+## Phase 10: User Story 7 - Hålla kostnaden nere vid en attack (Priority: P4)
+
+**Goal**: Ägaren får ett mejl vid ovanligt mycket trafik, och sajten stängs automatiskt vid en
+attack (issue #241, research R63)
+
+**Independent Test**: Kör trafikvakten med trafik under, vid och över varje gräns. Pröva i driften
+att ett larm kommer fram.
+
+### PR A: trafikvakten och budgeten
+
+- [ ] T445 [US7] Skriv testerna för trafikvakten i `tests/unit/trafikvakt/` och `tests/integration/`: gränserna i US7-1 till US7-4 strax under och precis på varje nivå, summan av båda distributionerna, trafiken efter `LastModifiedTime` (US7-5), en distribution som inte går att stänga (US7-6), att en redan stängd distribution inte rörs och inte ger ett nytt mejl, och att mätvärdena skrivs före stoppet. Gränssnittet mot AWS står i research R63, *Så fungerar vakten*
+- [ ] T446 [US7] Skriv testerna i `tests/infra/` för vakten i `DriftStack`: schemat var femte minut, miljövariablerna, rollens rättigheter att ändra bara de två distributionerna, larmen på `AnropPerTimme` och `BytesPerTimme` med nivåerna i `config/trafikvakt.toml` (US7-2), larmet när mätvärdet saknas i 30 minuter (US7-7), och åtgärderna i `infra/policyer/exekvering.json` och `grans.json` (research R63, *Behörigheter*)
+- [ ] T447 [US7] Skapa `config/trafikvakt.toml`, kontexten `src/djpiggvar/trafikvakt/` och `src/djpiggvar/ingangar/lambda_trafikvakt.py`, så att T445 går igenom. Lägg kontexten i kontrakten för import-linter i `pyproject.toml`
+- [ ] T448 [US7] Skapa `infra/stackar/trafikvakt.py`, lägg vakten i `DriftStack` och uppdatera policyerna, så att T446 går igenom. Ägaren kör `scripts/skapa_exekveringspolicy.sh` före merge (`docs/drift.md` §1)
+- [ ] T449 [US7] `scripts/skapa_budget.sh` räknar förbrukningen före krediterna och uppdaterar en budget som redan finns (US7-8). Testet skrivs först
+- [ ] T450 [US7] Skriv i `docs/drift.md` vad ägaren gör vid en attack, hur sajten öppnas igen och hur API:t stryps. Efter driftsättningen, med ägaren: uppdatera budgeten, pröva att ett larm från trafikvakten och ett budgetmejl kommer fram till djpiggvar@zappiamo.se, kontrollera vaktens kostnad och anteckna resultatet
+
+### PR B: CloudFront Free, före maj 2027
+
+- [ ] T451 [US7] Uppgradera AWS-projektet till betalplanen och flytta sajten till CloudFronts plan med fast pris, nivån Free (research R63, *CloudFront Free*), med en utgiftsgräns i AWS Settings. Hindren i tabellen löses med tester först, och ägaren godkänner uppgraderingen och gränsen. Avgör då om trafikvakten ska vara kvar
+
+**Checkpoint**: En attack ger ett mejl och en stängd sajt, inte en skenande kostnad.
+
+---
+
 ## Dependencies & Execution Order
 
 ### Phase Dependencies
@@ -516,6 +541,7 @@ Förutsätter att T423 är klar, med SES-identiteten verifierad. Annars nekar SE
 - **US4 (Phase 6)**: Efter US3, eftersom Sanity-källan ersätter ögonblicksbilden för samma sidor
 - **US5 (Phase 7)**: Efter US4, eftersom mixar och omdömen redigeras i Sanity och visas på DJ-sidorna
 - **US6 (Phase 9)**: Efter US3, och oberoende av US4 och US5. PR A, B1, B2, C, D, E, F och G görs i ordning. B1 och B2 får mergas innan T423 är klar, men inte D
+- **US7 (Phase 10)**: Efter Foundational, och oberoende av US4 och US5. PR B efter PR A, senast i april 2027
 - **Polish (Phase 8)**: Efter de user stories som ska lanseras
 
 ### User Story Dependencies
