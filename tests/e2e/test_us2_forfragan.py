@@ -722,6 +722,14 @@ def _fran_startsidan_till_pris_och_boka(sida: Page, bas_url: str) -> None:
     sida.wait_for_url(f"{bas_url}/pris-och-boka/")
 
 
+def _vanta_pa_kvittolaget_i_historiken(sida: Page) -> None:
+    """Väntar tills posten för steg 1 har blivit kvittoläget. Kvittot visas innan skriptet har
+    gått tillbaka till den posten, och ett tryck på bakåtknappen mitt i den förflyttningen kan
+    göra att sidan står kvar (T438)."""
+    expect(sida.locator("[data-kvitto]")).to_be_visible()
+    sida.wait_for_function("() => history.state?.kvitto === true")
+
+
 @pytest.mark.scenario("001", "us2_s13")
 def test_us2_s13_ett_tryck_pa_bakatknappen_lamnar_sidan_efter_kvittot(
     med_js: Page, bas_url: str, epost: str
@@ -729,7 +737,7 @@ def test_us2_s13_ett_tryck_pa_bakatknappen_lamnar_sidan_efter_kvittot(
     _fran_startsidan_till_pris_och_boka(med_js, bas_url)
     _med_js_till_sista_steget(med_js, epost)
     _skicka(med_js)
-    expect(med_js.locator("[data-kvitto]")).to_be_visible()
+    _vanta_pa_kvittolaget_i_historiken(med_js)
 
     med_js.go_back()
 
@@ -762,7 +770,7 @@ def test_us2_s13_ett_tryck_pa_bakatknappen_lamnar_sidan_efter_fel_fran_servern_i
     med_js.go_back()
     expect(med_js.get_by_role("heading", name=STEG_3)).to_be_visible()
     _skicka(med_js)
-    expect(med_js.locator("[data-kvitto]")).to_be_visible()
+    _vanta_pa_kvittolaget_i_historiken(med_js)
 
     med_js.go_back()
 

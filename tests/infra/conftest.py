@@ -111,6 +111,12 @@ def lambdapaket(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return paket
 
 
+@pytest.fixture
+def kontext(lambdapaket: Path) -> dict[str, Any]:
+    """Kontexten i infra/cdk.json med ett Lambda-paket som finns, att ändra i ett test (T439)."""
+    return {**cdk_kontext(), "lambda_paket": str(lambdapaket)}
+
+
 @pytest.fixture(scope="session")
 def ses_doman() -> str:
     """SES-domänen i infra/cdk.json, som företagets adress måste ligga i (T256)."""

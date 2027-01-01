@@ -39,9 +39,11 @@ test per acceptansscenario. Sanitys dokumentation visar att det mesta går att a
    `concurrency: sanity-test` gör att två körningar inte krockar.
 4. **Inte ett krav för merge**: `sanity.yml` har sökvägsfilter och hemligheter, så det läggs
    inte till i grenskyddet. Ett fel syns i PR:en och i den nattliga körningen.
-5. **US4-6 förblir manuellt** (borttagen redigerare kan inte logga in). Det prövar Sanitys
+5. **US4-6 testas inte** (borttagen redigerare kan inte logga in). Det prövar Sanitys
    inloggning, inte projektets kod, och ett automatiskt test skulle kräva en personlig token i CI.
    Avvikelsen står i planens tabell Complexity Tracking.
+   *Ändring 2027-01-01 (ägarens beslut): den manuella kontrollen görs inte heller. Inloggningen och
+   medlemslistan är Sanitys, och vi litar på att Sanity har testat dem (T120).*
 
 **Att kontrollera när testprojektet skapas** (T154): att gratisplanen tillåter ett andra
 projekt, vilka roller en robot-token kan få, och att `sanity documents validate --file` fungerar

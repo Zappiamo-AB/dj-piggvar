@@ -23,11 +23,14 @@
     "@types/node": "22.20.8"
   },
   "overrides": {
+    "@module-federation/dts-plugin": {
+      "ws": "8.23.4"
+    },
     "@oclif/core": {
-      "minimatch": "11.0.10"
+      "minimatch": "11.0.25"
     },
     "@vercel/frameworks": {
-      "js-yaml": "3.15.2",
+      "js-yaml": "3.15.3",
       "smol-toml": "1.9.0"
     }
   }

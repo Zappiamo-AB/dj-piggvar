@@ -592,10 +592,12 @@ Kontaktsidan visar den.
       i stället (R31, *Utfall 2026-12-27*).
 - Produktionsprojektet `djpiggvar` har id `f43iy1ga` (T104, 2026-12-29). Datasetet `production` är
   publikt (ägarens skärmbild 2026-12-29).
-- [ ] Produktionsprojektet är på provperioden för Growth och går över till gratisplanen när den är slut,
-      omkring 2027-01-25 (ägaren 2026-12-29). Använd inget som bara finns i Growth, som privata dataset eller fler
-      roller. Kontrollera efter bytet att planen är Free, att `production` är publikt och vilka
-      roller medlemmarna har. T104 är klar när planen är Free och rollerna är kontrollerade.
+- Produktionsprojektet är på provperioden för Growth och går över till gratisplanen när den är slut,
+  omkring 2027-01-25 (ägaren 2026-12-29). Använd inget som bara finns i Growth, som privata dataset eller fler
+  roller. Kontrollera efter bytet att planen är Free, att `production` är publikt och vilka
+  roller medlemmarna har. Ägarens kalender påminner om kontrollen 2027-01-26, så T104 är klar
+  (ägarens beslut 2027-01-01). Medlemmarna är Jonas och Stig, båda Administrator (ägarens
+  skärmbild 2027-01-01).
 - **Var datan lagras** (kontrollerat 2026-12-29): innehållet ligger hos Google Cloud i Belgien, som
   är primär plats. Sanity anger också USA som behandlingsplats, och bilder och svar kan cachas i
   andra länder ([säkerhetssidan](https://www.sanity.io/security),
@@ -683,7 +685,7 @@ Kontaktsidan visar den.
       eller inte börjar med `Bearer ` (GitHub läser inte en token utan prefix); `Bad credentials`
       betyder att tokenen är fel eller utgången; 404 att URL:en eller tokenens åtkomst till repot
       är fel. Prövad 2026-12-28: en publicering i Studio startade körningen 52262538210.
-- [ ] Produktionsprojektet `djpiggvar` (T104).
+- [x] Produktionsprojektet `djpiggvar` (T104, 2027-01-01).
 
 Testinnehållet laddas upp med `SANITY_PROJEKT_ID=7r3tatui SANITY_TEST_TOKEN=... uv run python
 scripts/ladda_testinnehall.py`. Skriptet läser först testprojektet och skriver bara dokument som
@@ -972,3 +974,4 @@ Efter merge, i den här ordningen:
 | 2026-12-31 | Städning efter T435 | Claude | Ägarens ja. DP-3NTFX5 med dubblettnyckeln och DP-F8J4HT raderade ur tabellen `djpiggvar` |
 | 2026-12-31 | SES-identiteten `zappiamo.se` tas bort | Claude | T436, ägarens beslut. Ingen av kontots 26 roller får skicka via den. Den försvinner vid driftsättningen av PR:en |
 | 2026-12-31 | Den gamla identitetens fem poster borttagna hos GoDaddy | Jonas | T436. Claude kontrollerade mot ns71.domaincontrol.com: de tre DKIM-CNAME och MX och TXT för `bounce` är borta. Företagets MX, SPF, DKIM och DMARC, CNAME för `djpiggvar` och `test.djpiggvar` och certifikatens två valideringsposter finns kvar |
+| 2027-01-01 | Kontrollen av redigeringen i produktion avslutad | Jonas, Claude | T120. US4-6 kontrolleras inte, ägarens beslut: Sanity ansvarar för sin inloggning. Publiceringen inom 10 minuter är inte följd hela vägen från Studio i produktionen, men delarna är prövade 2026-12-30: webhooken startade körningen 52708563690 från Studio, som hoppade över publiceringen eftersom variabeln saknades, och körningen 52709725072, som Claude startade vid bytet till Sanity, publicerade på knappt 4 minuter (körningens tid). Hela vägen prövas mot testmiljön av T159 |

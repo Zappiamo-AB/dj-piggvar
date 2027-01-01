@@ -155,7 +155,7 @@ Tabellen visar vad som kan kontrolleras för hand i produktion:
 | Lägg till en ny DJ | Ny sida, med i Om oss, `sitemap.xml` och `llms.txt` (US4-4) |
 | Avpublicera DJ:n | `/dj/<slug>/` ger 301 till `/om-oss/` efter nästa bygge (US4-7) |
 | Gör ett innehållsfel som Studio inte stoppar (via API i testprojektet) | Ingen driftsättning. Ett mejl till `PUBLICERING_MOTTAGARE` med sida och fält (US4-5) |
-| Ta bort en redigerare i Sanitys medlemslista | Personen kan inte logga in i Studio (US4-6, bara manuellt) |
+| Ta bort en redigerare i Sanitys medlemslista | Personen kan inte logga in i Studio (US4-6, Sanitys ansvar, kontrolleras inte, T120) |
 
 **Sökmotorer (FR-053, US3-8):** efter en publicering visar loggen i `publicera.yml` att IndexNow
 svarade 200 eller 202 för de ändrade adresserna. Search Console och Bing Webmaster Tools visar
