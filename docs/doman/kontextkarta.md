@@ -1,6 +1,6 @@
 # Kontextkarta för DJ Piggvar
 
-DJ Piggvars domän är delad i sex avgränsade kontexter (constitution VIII). Varje kontext är ett
+DJ Piggvars domän är delad i sju avgränsade kontexter (constitution VIII). Varje kontext är ett
 paket under `src/djpiggvar/` med lagren `doman`, `tillampning` och `adaptrar`. Begreppen finns i
 [ordlista.md](./ordlista.md). Besluten bakom kartan finns i research R27 i
 `specs/001-webbplats-pris-bokning/research/R27-domandriven-design.md`.
@@ -15,6 +15,7 @@ paket under `src/djpiggvar/` med lagren `doman`, `tillampning` och `adaptrar`. B
 | Innehåll | `innehall` | Generisk | Redaktionellt innehåll från Sanity (eller ögonblicksbilden), översatt till domänens begrepp |
 | Webbplats | `webbplats` | Stöddomän | Bygger de statiska sidorna, strukturerad data, sitemap och `llms.txt` från Innehåll, Prissättning och Företaget |
 | Företaget | `foretaget` | Stöddomän | Zappiamo AB:s uppgifter som ska visas på sajten och i mejlen |
+| Trafikvakt | `trafikvakt` | Generisk | Kontrollerar trafiken till sajten, larmar och stänger den vid en attack (FR-062). Har ingen relation till de andra kontexterna |
 
 Utöver kontexterna finns:
 - `gemensamt`: en liten delad kärna med värdeobjektet `Organisationsnummer` och teknik som

@@ -1,6 +1,6 @@
-# R63. Fast pris för CloudFront mot överbelastning (beslut 2027-01-01)
+# R63. Skydd mot överbelastning och skenande kostnad (beslut 2027-01-01)
 
-Del av [research för 001-webbplats-pris-bokning](../research.md). Gäller US7, FR-062, T445–T454 och
+Del av [research för 001-webbplats-pris-bokning](../research.md). Gäller US7, FR-062, T445–T458 och
 issue #241. Ändrar R3 (hosting), R7 (besökarens IP och kostnadsattacker), R16 (budgetlarmet) och
 R21 (omdirigeringarna).
 
@@ -10,24 +10,84 @@ R21 (omdirigeringarna).
   räkningar, men när krediterna är slut stängs projektet.
 - CloudFront betalas per användning. 10 miljoner anrop och 1 TB är gratis varje månad. Därefter
   kostar Europa 1,20 USD per miljon HTTPS-anrop och 0,085 USD per GB, utan tak.
-- Budgeten `djpiggvar-manadsbudget` räknar av krediterna och visar 0 USD. Den larmar alltså i
-  praktiken inte så länge det finns krediter.
-- Normal trafik de senaste 30 dagarna: cirka 18 000 anrop och 0,08 GB i produktionen.
+- API:t har ett tak på 20 anrop i sekunden (R7). CloudFront har varken gräns eller larm.
+- Budgeten `djpiggvar-manadsbudget` räknade av krediterna och visade 0 USD.
+- Normal trafik de senaste 30 dagarna: cirka 18 000 anrop och 0,08 GB i produktionen, och högst
+  5 204 anrop på en timme i båda distributionerna ihop.
 
 **Beslut** (ägaren 2027-01-01):
 
-1. **CloudFronts plan med fast pris, nivån Free.** 0 USD i månaden utan överdragsavgifter, med WAF,
-   DDoS-skydd, gräns per IP-adress och Route 53-zonen. Kvoten är 1 miljon anrop och 100 GB i
-   månaden. Över den kan leveransen bli långsammare, men det kostar inget. AWS mejlar vid 50, 80
-   och 100 %.
-2. **AWS-projektet uppgraderas till betalplanen**, som planen kräver. Det går inte att ångra.
-   Krediterna följer med. Ägaren uppgraderar själv, i PR C, när ombyggnaden är driftsatt.
-3. **Ingen trafikvakt.** En Lambda som stänger sajten vid en attack övervägdes som ett mellansteg.
-   Sajten har redan varit oskyddad i nästan två veckor, och några dagar till är en försumbar risk.
-4. **Svagare huvuden på 404-sidan godtas** (se *Svarshuvudena*).
-5. **Budgeten räknas före krediterna**, så att den visar den verkliga förbrukningen.
-6. **En utgiftsgräns** i AWS Settings sätts vid uppgraderingen. Den är minst 20 USD och pausar hela
-   projektet när den nås. Ägaren bestämmer beloppet då.
+1. **En trafikvakt** läser CloudFronts mätvärden var femte minut. Nivåerna gäller produktionen och
+   testmiljön ihop, eftersom den fria nivån gäller hela projektet, och står i
+   `config/trafikvakt.toml`:
+
+   | | Anrop | Data |
+   |---|---|---|
+   | Larm, senaste timmen | 10 000 | 2 GB |
+   | Stopp, senaste timmen | 50 000 | 20 GB |
+   | Stopp, senaste dygnet | 300 000 | 30 GB |
+
+   Nivån är nådd när värdet är lika med eller över gränsen, och 1 GB är 10⁹ byte. Dygnsgränserna
+   motsvarar 9 miljoner anrop och 900 GB på 30 dagar, inom CloudFronts fria nivå. Enbart
+   timgränsen hade släppt igenom cirka 36 miljoner anrop på en månad.
+2. **Stoppet är automatiskt.** Vakten stänger av båda distributionerna (`Enabled: false`) och mejlar
+   vilken gräns som nåddes och hur sajten öppnas. Ägaren öppnar den för hand. Nackdelen är godtagen:
+   en angripare kan släcka sajten, och då går det inte heller att skicka en förfrågan.
+3. **Budgeten räknas före krediterna**, så att den visar den verkliga förbrukningen.
+4. **Utgiftsgränsen** i AWS Settings sätts till 20 USD, det lägsta beloppet, samma dag som projektet
+   uppgraderas till betalplanen, före 2027-06-12. Den är taket för hela projektet, också för anrop
+   direkt mot API:t, och pausar projektet när den nås.
+5. **AWS WAF är en reserv som kopplas på för hand** under en attack (T454). Från 2027-02-01 kostar
+   WAF bara för timmarna den är kopplad till distributionen, 0,01 USD i timmen, och 0,60 USD per
+   miljon anrop. Gränsen är 1 000 anrop på 5 minuter per IP-adress.
+6. **CloudFronts plan Free går inte att använda** (se nästa avsnitt). Ombyggnaden i PR A ligger kvar.
+
+## Varför inte CloudFront Free
+
+Det första beslutet i #241 var CloudFronts plan med fast pris, nivån Free. Ombyggnaden för den
+driftsattes i PR A (#266) och PR B (#268). Före PR C visade det sig att projektets regler hindrar
+planen:
+
+- Ett konto på gratisplanen kan inte ha en plan med fast pris, och tjänsten som förvaltar planerna,
+  `pricingplanmanager`, nekas i projektet (prövat 2027-01-01).
+- Betalplanens regler (`PaidTierSCP` i AWS dokumentation) tillåter den inte heller. Det är inte
+  prövat, eftersom uppgraderingen inte går att ångra.
+- Vägen som återstår är *advanced features*. Den går inte att ångra, tar bort utgiftsgränsen och ger
+  ägaren ansvaret för organisationen och inloggningarna.
+
+Det som PR A byggde om fungerar med betalning per användning och ligger kvar. Det enda som blev sämre
+är huvudena på 404-sidan. Öppnar AWS planen för projektets typ kan sajten flyttas utan en ny ombyggnad.
+
+## Så fungerar vakten
+
+- **Var**: en Lambda i `DriftStack`, i eu-north-1, som EventBridge startar var femte minut. Ett
+  vanligt larm på CloudFronts mätvärden går inte: de finns bara i us-east-1, och projektets regler
+  tillåter bara att mätvärden läses där, inte att larm eller SNS-ämnen skapas.
+- **Kod**: kontexten `trafikvakt`, med hanteraren `djpiggvar.ingangar.lambda_trafikvakt.hantera`.
+  Miljövariablerna är `DJPIGGVAR_DISTRIBUTIONER` (distributionernas id med komma emellan) och
+  `DJPIGGVAR_LARMAMNE` (ämnets ARN).
+- **Läsning**: `GetMetricStatistics` för `Requests` och `BytesDownloaded` i `AWS/CloudFront`, i
+  us-east-1, med dimensionerna `DistributionId` och `Region=Global`.
+- **Larmet**: vakten skriver `AnropPerTimme` och `BytesPerTimme` i namnrymden `DjPiggvar/Trafik` i
+  eu-north-1, och vanliga larm där går till `djpiggvar-larm`. CloudWatch mejlar bara när larmet byter
+  läge, så det blir inget nytt mejl var femte minut. Värdena skrivs före ett stopp, så att larmet går
+  även om stoppet misslyckas.
+- **Om vakten slutar fungera** går ett tredje larm: inget mätvärde på 30 minuter.
+- **Stoppet**: mejlet skickas av vakten via samma ämne. En distribution som redan är avstängd rörs
+  inte och ger inget nytt mejl. Går en inte att stänga prövas den andra ändå, och mejlet säger
+  vilken som fortfarande är öppen.
+- **Efter att ägaren har öppnat sajten** räknas bara trafiken efter distributionens senaste ändring
+  (`LastModifiedTime`). Annars hade dygnsgränsen stängt den igen direkt. Vakten behöver därför inget
+  eget minne.
+- **Kostnad**: Lambdan, schemat, de två egna mätvärdena och de tre larmen beräknas rymmas i de fria
+  nivåerna. Det kontrolleras i T454.
+
+### Behörigheter
+
+Exekveringspolicyn får de åtgärder i EventBridge som CloudFormation behöver för schemat. Boundaryn
+får `cloudwatch:GetMetricStatistics`, `cloudfront:GetDistribution` och
+`cloudfront:UpdateDistribution`. Vaktens egen roll får ändra bara de två distributionerna. Den som
+tar över vakten kan ändra dem, så rollen delas inte med någon annan Lambda.
 
 ## Det som Free saknar, och lösningen
 
@@ -38,8 +98,7 @@ R21 (omdirigeringarna).
 | Egna policyer för anrop till origin | `CloudFront-Viewer-Address` (R7) | En funktion skriver en egen header |
 | Fler än en toppdomän per plan | `djpiggvar.zappiamo.se` | Adressen läggs ner (PR B) |
 
-Ombyggnaden fungerar också med dagens betalning per användning, så PR A och B driftsätts och prövas
-före uppgraderingen.
+Avsnitten beskriver lösningarna som är i drift sedan PR A.
 
 ### Omdirigeringarna
 
@@ -92,7 +151,7 @@ före uppgraderingen.
 
 ## Den gamla adressen (PR B)
 
-En plan gäller en distribution med högst en toppdomän, så `djpiggvar.zappiamo.se` kan inte ligga kvar
+En plan gäller en distribution med högst en toppdomän, så `djpiggvar.zappiamo.se` kunde inte ligga kvar
 på produktionens distribution. Ägaren lägger ner adressen (2027-01-01): det finns inga kunder, Google
 och Bing har den nya adressen, och den gamla är inte spridd. Länkar dit slutar fungera, också de i
 bekräftelsemejl från före 2026-12-30.
@@ -111,30 +170,28 @@ Ordningen:
    distribution som inte svarar på namnet, och valideringsposten `_699f….djpiggvar`.
 4. De två certifikat som har den gamla adressen tas bort ur ACM.
 
-## Planen (PR C)
-
-- **WAF**: en web ACL per distribution, i us-east-1, skapad med ett skript som certifikatet (R3).
-  Free har högst 5 regler. Gränsen per IP-adress räknas över 5 minuter. Förslaget är 1 000 anrop,
-  och ägaren bestämmer den i PR C.
-- **Planen**: resursen `AWS::PricingPlanManager::Subscription` i CloudFormation, om den finns i
-  eu-north-1, annars AWS CLI. Free aktiveras direkt. Zonen för djpiggvar.se kopplas till
-  produktionens plan.
-- **Antal**: kontot får ha tre Free-planer. Två används, för produktionen och testmiljön.
-
 ## Känd rest
 
-- Anrop direkt mot `execute-api` går förbi CloudFront och WAF. Där gäller API:ts tak på 20 anrop i
-  sekunden (R7), budgeten och utgiftsgränsen.
+- Mätvärdena släpar några minuter, och avstängningen tar några minuter att nå alla platser. En
+  kraftig attack hinner alltså förbi gränsen innan sajten är stängd.
+- Anrop direkt mot `execute-api` går förbi CloudFront och räknas inte. Där gäller API:ts tak på 20
+  anrop i sekunden (R7), budgeten och utgiftsgränsen.
+- En ändring av distributionen nollställer räkningen, även en driftsättning. En driftsättning som
+  ändrar distributionen kan dessutom öppna en stängd sajt och ta bort en WAF som är kopplad för
+  hand, eftersom CDK-koden säger att den är på och utan WAF.
+- Går bara den ena distributionen att stänga räknas vid nästa kontroll bara trafiken till den andra.
+  Mejlet säger att den är öppen.
 - Ett fel som API-Lambdan inte själv svarar på, till exempel ett avbrott i Lambdan eller API Gateways
   egna fel, har bara huvudena i AWS policy. Svaren är korta JSON-texter utan besökarens uppgifter.
-- Lambda, API Gateway och DynamoDB kostar fortfarande per användning.
 
 **Alternativ som valdes bort**:
 
-- *Nivån Pro (15 USD i månaden per distribution)*: har KeyValueStore men inte de egna policyerna.
-- *Nivån Business (200 USD)*: har allt och hade sparat ombyggnaden, men spräcker SC-007.
-- *AWS WAF med betalning per användning*: från 2027-02-01 cirka 7,30 USD i månaden per distribution
-  plus 0,60 USD per miljon anrop, även blockerade. Det spräcker SC-007 och har inget tak.
+- *AWS WAF hela tiden*: från 2027-02-01 cirka 7,30 USD (73 kr) i månaden för produktionen plus
+  0,60 USD per miljon anrop, även blockerade. Sajten hade varit uppe under en attack, men det
+  spräcker SC-007.
+- *CloudFronts nivåer Pro (15 USD) och Business (200 USD)*: samma hinder som Free, och de spräcker
+  SC-007.
+- *Bara larm, utan stopp*: en attack på natten hinner förbruka krediterna innan någon ser mejlet.
 - *Omdirigeringarna i funktionens kod*: högst 10 KB, och varje ändring av innehållet hade krävt att
   funktionen ändras utanför CDK.
 
@@ -148,4 +205,6 @@ Ordningen:
 - [AWS::PricingPlanManager::Subscription](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-pricingplanmanager-subscription.html)
 - [AWS Free Tier FAQs](https://aws.amazon.com/free/free-tier-faqs/)
 - [AWS WAF pricing](https://aws.amazon.com/waf/pricing/)
+- [Projektets regler (SCP)](https://docs.aws.amazon.com/accounts/latest/reference/scps-and-rcps-for-projects.html)
+- [Activate advanced AWS features](https://docs.aws.amazon.com/accounts/latest/reference/activate-advanced-features.html)
 - [Create a spend limit](https://docs.aws.amazon.com/accounts/latest/reference/create-spend-limit.html)

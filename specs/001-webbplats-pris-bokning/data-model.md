@@ -322,6 +322,7 @@ sparas med `mejl_besokare = over_taket`.
 |-----------|-------------|
 | API-Lambda | `PutItem`, `GetItem`, `UpdateItem` på tabellen |
 | Mejl-Lambda | `GetItem` och `UpdateItem` på tabellen, läsa strömmen, `ses:SendEmail` och `ses:SendRawEmail` (SES v2 `SendEmail` med rått innehåll prövas mot `ses:SendRawEmail`) på identiteten `djpiggvar.se`, bara från företagets adress i `config/foretag.toml` (villkoret `ses:FromAddress`, T256, T261), `sqs:SendMessage` till kön för misslyckade |
+| Trafikvakten (research R63) | `cloudwatch:GetMetricStatistics`, `cloudwatch:PutMetricData` i namnrymden `DjPiggvar/Trafik`, `cloudfront:GetDistribution` och `cloudfront:UpdateDistribution` på produktionens och testmiljöns distributioner, `sns:Publish` till larmämnet. Ingen åtkomst till tabellen |
 
 ---
 
