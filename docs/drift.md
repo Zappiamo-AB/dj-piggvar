@@ -388,6 +388,8 @@ Larmen till larmämnet `djpiggvar-larm`:
 | `BekraftelsetakLarm` | Api, båda stegen | API-Lambdan har loggat `bekraftelsetak_natt`: taket på 30 bekräftelser per dygn är nått (FR-059). Mätvärdet `BekraftelsetakNatt` i namnrymden med stegets prefix | T311, research R51 |
 | `SesRykteStudsar` | Drift | SES-kontots `Reputation.BounceRate` når 0,05 | T329, research R51 |
 | `SesRykteKlagomal` | Drift | SES-kontots `Reputation.ComplaintRate` når 0,001 | T329, research R51 |
+| `MycketAnropPerTimme` och `MycketBytesPerTimme` | Drift | Trafiken till båda sajterna den senaste timmen når 10 000 anrop eller 2 GB (§12) | T458, research R63 |
+| `VaktenHarSlutat` | Drift | Trafikvakten har inte skrivit något mätvärde på 30 minuter (§12) | T458, research R63 |
 
 Når taket nås får besökarna ingen bekräftelse resten av dygnet (UTC), men förfrågningarna sparas
 och DJ-mejlet säger att bekräftelsen inte skickades. Se efter i loggen om förfrågningarna ser
@@ -904,6 +906,69 @@ Efter merge, i den här ordningen:
         (klart 2026-12-30). En
         studs med `NoSuchUser` kommer från Google, och kan betyda att aliaset inte har slagit
         igenom än. Avsändaren byts inte (T430) förrän mejlet har kommit fram.
+
+## 12. Trafikvakten och en attack (T454, US7)
+
+Trafikvakten läser trafiken till produktionen och testmiljön var femte minut (research R63). Nivåerna
+står i `config/trafikvakt.toml`.
+
+### När du får ett mejl
+
+| Mejl | Betyder | Gör så här |
+|------|---------|------------|
+| `MycketAnropPerTimme` eller `MycketBytesPerTimme` | Ovanligt mycket trafik. Sajten är öppen | Titta på trafiken i CloudFront, *Reports & analytics*. Beror den på något vi har gjort, till exempel många testkörningar, behövs inget |
+| *Sajten är stängd* från vakten | En gräns för stopp är nådd. Båda sajterna är avstängda | *Öppna sajten igen* |
+| `VaktenHarSlutat` | Vakten har inte kontrollerat trafiken på 30 minuter. Sajten är öppen men utan skydd | Läs vaktens logg i CloudWatch, eu-north-1. Ett sådant mejl kommer också när vakten driftsätts första gången |
+| `djpiggvar-manadsbudget` | Månadens förbrukning har nått 80 % eller 100 % av 5 USD | Se vilken tjänst som kostar i Cost Explorer. Är det API Gateway eller Lambda: *Stryp API:t* |
+
+### Öppna sajten igen
+
+Driftsätt inte medan attacken pågår. En driftsättning som ändrar distributionen öppnar sajten och tar
+bort en WAF som är kopplad för hand.
+
+1. Logga in i AWS och öppna CloudFront. Produktionen är `E3I5ENTN4T7DEC` och testmiljön `E3C2Z1SA22HUIP`.
+2. Vänta tills attacken bör vara över, till exempel till nästa dag. När sajten är stängd går det inte att
+   se säkert i CloudFront om attacken pågår. Kan sajten inte vara stängd så länge finns nödåtgärden WAF
+   sist i avsnittet.
+3. Välj distributionen och *Enable*. Det tar några minuter innan den svarar.
+4. Kontrollera `https://djpiggvar.se`. Vakten räknar bara trafiken efter att sajten öppnades. Fortsätter
+   attacken stängs sajten igen.
+5. Låt testmiljön vara stängd tills attacken är över. Driftsättningen kör röktesterna mot den, så den
+   måste vara öppen före nästa merge.
+
+### Stryp API:t
+
+Anrop direkt mot API:t går förbi CloudFront, så vakten ser dem inte. API:t har ett tak på 20 anrop i
+sekunden (R7). Räcker det inte: öppna API Gateway i eu-north-1, välj produktionens `HttpApi`, *Throttling*
+och `$default`, och sänk till 1 anrop i sekunden. Prisförslag och förfrågningar kan då nekas för vanliga
+besökare. Höj till 20, med toppen 40, när det är över.
+
+### Utgiftsgränsen
+
+Den finns inte än. Den kräver betalplanen och sätts till 20 USD i månaden i AWS Settings samma dag som
+projektet uppgraderas, före 2027-06-12 (T453). När den nås pausar AWS hela projektet, också sajten, API:t
+och mejlen. Öppna igen genom att höja gränsen i AWS Settings, *Billing*. Görs inget inom 90 dagar raderar
+AWS projektets data. Gränsen räknar förbrukningen före krediterna.
+
+### Valfri nödåtgärd: WAF under en attack
+
+Skyddet är trafikvakten, och ingen WAF finns i vanlig drift. Det här är bara till för en attack som pågår
+så länge att sajten inte kan vara stängd under tiden.
+
+WAF stoppar varje IP-adress som skickar fler än 1 000 anrop på 5 minuter. En attack från många adresser
+som var för sig håller sig under gränsen kommer igenom, men då stänger vakten sajten.
+
+Kostnad från 2027-02-01: 0,01 USD i timmen medan den är kopplad och 0,60 USD per miljon anrop. Före det
+kostar en web ACL med en regel 6 USD i månaden, räknat per timme, tills den tas bort.
+
+1. Öppna *WAF & Shield*, *Web ACLs* och välj *Global (CloudFront)*. Skapa `djpiggvar-attack` med
+   standardåtgärden *Allow* och en *rate-based rule*: 1 000 anrop, 5 minuter (300 sekunder), *Source IP
+   address* och åtgärden *Block*.
+2. Öppna produktionens distribution i CloudFront, *Security*, *Edit*, *Enable security protections*,
+   *Use existing WAF configuration* och välj `djpiggvar-attack`.
+3. Öppna sajten enligt ovan.
+4. När attacken är över: *Security*, *Edit*, *Disable AWS WAF protection*. Ta sedan bort web ACL:en.
+   Anteckna i loggen nedan.
 
 ## Logg
 

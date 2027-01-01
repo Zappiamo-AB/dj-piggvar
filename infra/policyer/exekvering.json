@@ -42,6 +42,22 @@
       "Resource": "*"
     },
     {
+      "Sid": "TrafikvaktensSchema",
+      "Effect": "Allow",
+      "Action": [
+        "events:DeleteRule",
+        "events:DescribeRule",
+        "events:ListTagsForResource",
+        "events:ListTargetsByRule",
+        "events:PutRule",
+        "events:PutTargets",
+        "events:RemoveTargets",
+        "events:TagResource",
+        "events:UntagResource"
+      ],
+      "Resource": "*"
+    },
+    {
       "Sid": "LasaIam",
       "Effect": "Allow",
       "Action": ["iam:Get*", "iam:List*"],

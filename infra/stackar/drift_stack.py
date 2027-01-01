@@ -22,6 +22,9 @@ T409), och rollen får läsa den här stackens utdata för bucketens namn.
 Larmen på SES-kontots rykte gäller hela kontot i regionen och ligger därför här, en gång, och inte
 i ApiStack, som finns i både test och produktion (research R51 punkt 5, T329). Trösklarna
 är de som AWS rekommenderar för larm, under nivåerna där AWS granskar eller pausar kontot.
+
+Trafikvakten räknar trafiken till båda stegens sajter ihop och ligger därför också här
+(`trafikvakt.py`, US7, research R63).
 """
 
 from aws_cdk import Duration, Stack
@@ -37,6 +40,7 @@ from stackar.mejlutskick import foretagets_adress
 from stackar.sakerhetskopia import Sakerhetskopia
 from stackar.site_stack import SiteStack
 from stackar.steg_installningar import DRIFTSATTNINGSROLL, GITHUB_OIDC, LARMAMNE
+from stackar.trafikvakt import Trafikvakt, Vaktinstallningar
 
 # Mätvärdet i SES och tröskeln för larm (research R51 punkt 5).
 SES_RYKTE = (
@@ -121,6 +125,21 @@ class DriftStack(Stack):
                 resources=[identitet],
                 conditions={"StringEquals": {"ses:FromAddress": foretagets_adress(ses_doman)}},
             )
+        )
+
+    def vakta_trafiken(self, lambda_paket: str, sajter: list[SiteStack]) -> None:
+        """Trafikvakten larmar och stänger sajterna vid en attack (T458).
+
+        app.py anropar metoden, så att stacken inte behöver ännu ett argument.
+        """
+        Trafikvakt(
+            self,
+            "Trafikvakt",
+            Vaktinstallningar(
+                lambda_paket=lambda_paket,
+                distributioner=[sajt.distribution for sajt in sajter],
+                larmamne=self.larm,
+            ),
         )
 
     def _larma_om_ses_ryktet(self) -> None:
