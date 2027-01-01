@@ -227,6 +227,7 @@ uppgifterna först i US2, före testmiljön.
 - [X] T270 [US2] DJ-mejlet skrivs som ett original att citera: rubriken säger att det är förfrågan som den skickades, med kundens uppgifter och prisförslaget, och inget i texten är bara för DJ:n. Då syns gränsen mellan förfrågan och dialogen i tråden. Börjar med ett tillägg i spec.md och `contracts/mejl.md`. En PDF som bilaga valdes bort: bilagor följer inte med när DJ:n svarar, och kunden har förfrågan i sitt bekräftelsemejl *(Tillagd 2026-12-19, ägarens feedback efter testbokningen)* *(Ändrad 2026-12-19, ägarens beslut: rubriken och orden står i US2-14, FR-015 och `contracts/mejl.md` §1, research R41.)*
 - [X] T081 [US2] Gör den manuella kontrollen i produktion enligt quickstart.md §9 och §10: båda mejlen inom 5 minuter (SC-004), svar går till besökaren (larmet i T271). Anteckna resultatet i `docs/drift.md` *(2026-12-19: svaret på DJ-mejlet för DP-2MSGKF kom fram till besökaren efter ändringen i Google-gruppen. Larmet återstår, det väntar på supportärendet om SNS-spärren.)* *(Ändrad 2026-12-19, ägarens beslut: kontrollen av larmet flyttas till T271, så att T081 och US2 blir klara.)*
 - [X] T337 [US2] Prisraderna i textdelen av båda mejlen står på var sin rad (issue #170): i dag tar `trim_blocks=True` i `src/djpiggvar/gemensamt/adaptrar/mallar.py:41` bort radbrytningen efter `{% endif %}` i `templates/mejl/prisrader.txt.j2`, så att raderna blir till exempel "…3 timmar: 4 000 kr2 extra timmar: 2 000 krTotalt: …". HTML-delen påverkas inte. Testet skrivs först
+- [ ] T438 [US2] De två testerna av bakåtknappen efter kvittot (US2-13) i `tests/e2e/test_us2_forfragan.py` faller inte längre ibland i Firefox (issue #255). Kvittot visas innan `history.go` i `gaTillbakaTillSteg1` (`frontend/src/forfragan.ts`) är klar, och en tryckning på bakåtknappen mitt i den förflyttningen kan göra att sidan står kvar. Testerna väntar på att historikens aktuella post är kvittoläget (`history.state.kvitto`) innan de trycker. Koden ändras inte (ägarens ja 2027-01-01), eftersom en besökare måste trycka inom några millisekunder för att träffa glappet.
 
 **Checkpoint**: US1 och US2 fungerar oberoende av varandra.
 
@@ -374,6 +375,7 @@ minuter, ett utkast syns inte, och ett innehållsfel stoppar driftsättningen (q
 - [X] T402 [US4] Testerna mot testmiljön (T159) stannar direkt när publiceringen har fallerat (issue #217, research R60 punkt 7 i spec 002): medan US4-1, US4-7 och fixturen `publicerad_dj` väntar på en ändring på sajten läser de också körningarna av `publicera.yml` sedan ändringen. Har den senaste körningen som inte avbröts fallerat, och ingen nyare väntar eller pågår, fallerar testet med länken till körningen i stället för att vänta ut 10 minuter. Provas utan nät i `tests/unit/` *(Tillagd 2026-12-29, ägarens beslut efter genomgången i issue #223.)*
 - [X] T403 [US4] Färre avbrutna publiceringar när testinnehållet laddas upp (issue #217, research R19, ändring 2026-12-29): `scripts/ladda_testinnehall.py` läser först dokumenten som finns i testprojektet och skriver bara dem som saknas eller skiljer sig från testinnehållet. Fälten som Sanity sätter själv (de som börjar med understreck, till exempel `_rev` och `_updatedAt`, utom `_id` och `_type`) räknas inte som skillnader. Är inget ändrat skrivs inget, och då startar uppladdningen ingen körning av `publicera.yml`. Skriptet skriver ut hur många dokument som skrevs och hur många som var oförändrade. Går dokumenten inte att läsa avbryts skriptet med ett fel. Test först i `tests/unit/test_ladda_testinnehall.py` *(Tillagd 2026-12-29, ägarens beslut efter genomgången i issue #223. Lösningen vald av ägaren 2026-12-29.)*
 - [X] T434 [US4] Testet av omdirigeringen i testmiljön (T159) klarar att en ny nyckel i KeyValueStore når CloudFronts noder olika snabbt (issue #243): `test_us4_s7_avpublicerad_dj_omdirigeras` i `tests/sanity/test_us4_testmiljo.py` väntar på ett svar med 301 och kontrollerar adressen i samma svar, i stället för att hämta sidan en gång till. En omdirigering som saknas eller leder till en annan adress än `/om-oss/` fäller fortfarande testet. Provas utan nät i `tests/unit/`. Ingen kod på sajten eller i driftsättningen ändras *(Tillagd 2026-12-30, ägarens beslut efter undersökningen av nattkörningen 52721066631: väntan fick 301 och nästa anrop 404, inom 40 sekunder från att nyckeln skrevs.)*
+- [ ] T440 [US4] Uppdatera `@sanity/export` till minst 7.1.2 i `cms/package-lock.json` (issue #251), så att exporten gör om anrop som Sanity begränsar, och stäng Dependabots öppna larm i samma fil: `tar` till minst 8.2.3 och overriden av `minimatch` till 11.0.25 med en uppdaterad rad i R17. `npm audit --prefix cms` visar inga larm för de paketen, och Studions lint, typkontroll, bygge och `cms/validera.ts` är gröna. Efter merge körs *Säkerhetskopia* för hand.
 
 **Checkpoint**: Innehållet redigeras i Sanity, och US1–US3 fungerar som tidigare.
 
@@ -492,6 +494,10 @@ Förutsätter att T423 är klar, med SES-identiteten verifierad. Annars nekar SE
 
 - [X] T436 [US6] Ta bort SES-identiteten för zappiamo.se ur `DriftStack`, med utdata för dess DKIM-poster och `gammal_ses_doman` i `infra/cdk.json` (research R62 punkt 5). Testet kräver att `DjPiggvarDoman` har den enda identiteten, för djpiggvar.se. Rätten att skicka och larmen på SES-kontots rykte ändras inte. Uppdatera `quickstart.md` och `docs/drift.md`, med de poster som ägaren tar bort hos GoDaddy efter driftsättningen *(Tillagd 2026-12-31, ägarens beslut efter T431)*
 
+### PR G: kontrollen av nycklarna
+
+- [ ] T439 [US6] `infra/app.py` stoppar syntesen med nyckelns namn när en obligatorisk textnyckel i `infra/cdk.json` saknas eller är tom (issue #248). I dag blir värdet texten `None`, till exempel i DNS-posten för `google_dkim`. Det gäller `lambda_paket`, `ses_doman`, `zon_id`, `ny_doman`, `test_doman`, `github_oidc_repo`, `larm_epost`, `google_dkim` och `dmarc_rapporter`. `google_verifiering`, `certifikat_arn` och `test_certifikat_arn` får fortfarande saknas. Testerna i `tests/infra/` skrivs först.
+
 **Checkpoint**: Sajten och mejlen använder djpiggvar.se, och gamla länkar och svar fungerar.
 
 ---
@@ -507,7 +513,7 @@ Förutsätter att T423 är klar, med SES-identiteten verifierad. Annars nekar SE
 - **US3 (Phase 5)**: Efter Foundational. Använder prislogiken (T046) för prisavsnitt, områdessidor och `llms.txt`. Bygger från ögonblicksbilden och beror inte på Sanity
 - **US4 (Phase 6)**: Efter US3, eftersom Sanity-källan ersätter ögonblicksbilden för samma sidor
 - **US5 (Phase 7)**: Efter US4, eftersom mixar och omdömen redigeras i Sanity och visas på DJ-sidorna
-- **US6 (Phase 9)**: Efter US3, och oberoende av US4 och US5. PR A, B1, B2, C, D, E och F görs i ordning. B1 och B2 får mergas innan T423 är klar, men inte D
+- **US6 (Phase 9)**: Efter US3, och oberoende av US4 och US5. PR A, B1, B2, C, D, E, F och G görs i ordning. B1 och B2 får mergas innan T423 är klar, men inte D
 - **Polish (Phase 8)**: Efter de user stories som ska lanseras
 
 ### User Story Dependencies
