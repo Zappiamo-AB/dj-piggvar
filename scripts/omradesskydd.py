@@ -105,8 +105,8 @@ MELLANRUM = " \t\r"
 
 # Det efterarbetaren får göra på GitHub utöver att läsa (research R37 punkt 6).
 EFTERARBETARENS_GH_KOMMANDON = frozenset({("issue", "create"), ("project", "item-edit")})
-# Alternativet Done i boardens fält Status. Skapas alternativen i fältet om får Done ett nytt
-# id, och då ska det ändras här (research R37 punkt 6, T442).
+# Alternativet Done i boardens fält Status. Om alternativen i fältet skapas på nytt får Done ett
+# nytt id, och då ska det ändras här (research R37 punkt 6, T442).
 STATUS_DONE = "079a49db"
 ALTERNATIVFLAGGAN = "--single-select-option-id"
 NEKA = 2

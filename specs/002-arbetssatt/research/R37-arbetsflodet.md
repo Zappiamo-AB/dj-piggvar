@@ -128,8 +128,8 @@ Fas 8 i spec 001 hade 74 uppgifter, de flesta om arbetssättet.
    *Ändrat 2027-01-01* (T442, issue #86): efterarbetaren sätter aldrig Status Done, eftersom
    Done stänger issuen. Ingen behöver det sedan punkt 2: *Item closed* flyttar en stängd issue
    till Done. Hooken ser inte uppdraget och kan därför inte avgöra om Done är tillåtet, så den
-   nekar alltid. Den känner igen alternativets id på boarden (`079a49db`). Skapas alternativen
-   i fältet Status om får Done ett nytt id, och då behöver konstanten i
+   nekar alltid. Den känner igen alternativets id på boarden (`079a49db`). Om alternativen
+   i fältet Status skapas på nytt får Done ett nytt id, och då behöver konstanten i
    `scripts/omradesskydd.py` ändras.
 
    *Kända rester*: spärrlistan går att komma runt, till exempel med `| sh` eller ett skript i
