@@ -365,7 +365,7 @@ avpublicera / ta bort (dj) ──> sidan tas bort vid nästa bygge ──> 301 t
 |------|-------|-----|
 | Bildvarianter (AVIF, WebP, 3 bredder) | Sanitys bild-API | `dist/bilder/`, cache i S3 (research R20) |
 | Inbäddnings-URL för mix | `mix.url` | DJ-sidan, används först vid klick (research R22) |
-| Omdirigeringar | Föregående sitemap jämfört med den nya | CloudFront KeyValueStore (research R21) |
+| Omdirigeringar | Föregående sitemap jämfört med den nya | `omdirigeringar.json` och markeringar i sajtens bucket (research R21 och R63) |
 | Prisavsnitt på sidorna och i `llms.txt` | `config/prisregler.toml` | Mallarna (FR-032) |
 
 ---

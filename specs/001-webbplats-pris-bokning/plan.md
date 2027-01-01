@@ -69,8 +69,8 @@ Lighthouse CI och CDK assertions. Kodtester bygger från en ögonblicksbild av i
 publiceringsflödet testar det riktiga innehållet (R15). Tester mot Sanity körs mot ett eget
 testprojekt och testmiljön (R31).
 
-**Target Platform**: Moderna webbläsare på mobil och dator. AWS: S3, CloudFront (Functions och
-KeyValueStore), API Gateway HTTP API, Lambda (Python 3.13, arm64), DynamoDB, SES, SQS, SNS,
+**Target Platform**: Moderna webbläsare på mobil och dator. AWS: S3, CloudFront (Functions, bara det
+som ingår i planen Free, research R63), API Gateway HTTP API, Lambda (Python 3.13, arm64), DynamoDB, SES, SQS, SNS,
 CloudWatch och Budgets. Sanity (Content Lake och Studio på sanity.studio). GitHub Actions.
 
 **Project Type**: Webbapplikation: en statisk sajt med ett litet serverlöst API och ett externt

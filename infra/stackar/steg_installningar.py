@@ -10,8 +10,7 @@ from dataclasses import dataclass
 
 # Larmämnet i DriftStack har ett fast namn, så att stegens stackar kan bygga ARN:et (T077).
 LARMAMNE = "djpiggvar-larm"
-# OIDC-rollen i DriftStack har ett fast namn, så att varje sajtstack kan ge den rätten i sin
-# egen KeyValueStore utan att DriftStack importerar något från sajtstackarna (research R21).
+# Namnet på OIDC-rollen i DriftStack, som GitHub Actions driftsätter med.
 DRIFTSATTNINGSROLL = "djpiggvar-github-driftsattning"
 # Utfärdaren av GitHub Actions inloggning, som rollerna i DriftStack litar på (OIDC).
 GITHUB_OIDC = "token.actions.githubusercontent.com"

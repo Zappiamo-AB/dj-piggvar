@@ -1,0 +1,10 @@
+# Säkerhetshuvudena på sajtens svar (contracts/sajt.md, Säkerhetshuvuden, research R63).
+# Filen läses av infra/stackar/site_stack.py, för sidorna och filerna, och av
+# src/djpiggvar/ingangar/http.py, för API-Lambdans svar. Namnen skrivs med små bokstäver.
+
+[huvuden]
+strict-transport-security = "max-age=31536000; includeSubDomains"
+content-security-policy = "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; form-action 'self'; base-uri 'self'; object-src 'none'"
+x-content-type-options = "nosniff"
+referrer-policy = "strict-origin-when-cross-origin"
+x-frame-options = "DENY"

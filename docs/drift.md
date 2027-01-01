@@ -59,6 +59,8 @@ Därför ligger alla stackar i eu-north-1, och certifikatet och budgeten skapas 
       `infra/cdk.json`. ACM förnyar det automatiskt så länge valideringsposten finns kvar hos
       GoDaddy: ta inte bort den.
 - [x] Budgetlarm 5 USD per månad: `AWS_PROFILE=zappiamo scripts/skapa_budget.sh` (2026-12-12).
+- [ ] Kör samma kommando igen, så att budgeten räknar förbrukningen före krediterna (T450, research
+      R63). Skriptet uppdaterar budgeten som finns. Mejladressen och gränserna ändras inte.
 - [x] Driftsätt (första gången manuellt 2026-12-12, från grenen 001-fas1-fas2-sparljus):
       `scripts/paketera_lambda.sh` och sedan
       `cd infra && AWS_PROFILE=zappiamo npx --no-install cdk deploy --all --app "uv run python app.py"`.
