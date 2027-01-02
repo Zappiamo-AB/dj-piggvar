@@ -66,7 +66,7 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
 |----------|-----|
 | `make install` | Installera allt (uv, npm, Chromium, Firefox och WebKit) |
 | `make check` | Lint, typkontroll, arkitektur, tester och sajttester |
-| `make check-dok` | Lint, kravmatrisgrinden och unika uppgifts-id och research-nummer, för ändringar som bara rör `specs/`, `docs/` och `CLAUDE.md` (research R47) |
+| `make check-dok` | Lint, kravmatrisgrinden, arkitekturgrinden och unika uppgifts-id och research-nummer, för ändringar som bara rör `specs/`, `docs/` och `CLAUDE.md` (research R47) |
 | `make test` | Enhets-, integrations- och arkitekturtester med täckning, enhets- och arkitekturtesterna parallellt |
 | `make build` | Bygg `dist/` från ögonblicksbilden (`INNEHALL=sanity` för Sanity) |
 | `make dev` | Lokal server på http://localhost:8000 med API och mejlutkorg |
@@ -181,7 +181,8 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   CI granskar när PR:en öppnas, inte vid varje push. Ny granskning begärs med etiketten
   `granska-igen` (T176). Rätta *Blockerande* och *Bör åtgärdas* i PR:en. *Förslag* som rör
   dokumentation och formalia (formuleringar, docstrings, hänvisningar, PR-beskrivningen)
-  rättas också i samma PR, inte i en senare (ägarens beslut 2026-12-14). En sådan rättelse
+  rättas också i samma PR, inte i en senare (ägarens beslut 2026-12-14). Samla rättelser av
+  dokument i samma push som andra rättelser (research R66). En sådan rättelse
   begär ingen ny granskning med `granska-igen`, så den ger ingen ny granskningsrunda.
   *Förslag* som ändrar beteende eller går utanför PR:ens uppgifter blir en uppgift i
   `tasks.md` eller avböjs med en rad i svaret.

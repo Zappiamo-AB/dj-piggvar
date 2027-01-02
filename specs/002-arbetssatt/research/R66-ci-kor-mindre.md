@@ -53,6 +53,23 @@ systempaketen 630 sekunder, mot 31–34 sekunder i andra körningar.
    dokument. Den kommer sist, eftersom den återanvänder resultat från jobben som PR B bygger om.
    Dokument är `.md`-filer i `specs/` och `docs/` samt `CLAUDE.md`. JSON-kontrakten i
    `specs/001-webbplats-pris-bokning/contracts/` är inte dokument, eftersom testerna läser dem.
+   Scenarierna är spec 002 US1 scenario 11–14 (T466, ägarens ja 2027-01-02).
+   1. Jämförelsen görs mot PR:ens senaste commit där allt kördes och var grönt, inte mot den
+      förra pushen. Flera pushar i rad med bara dokument bygger alltså på samma gröna commit.
+      En körning som bara körde kontrollerna för dokument räknas aldrig som den gröna commiten.
+   2. Den gröna commiten måste ligga i grenens historik, utan en merge-commit efter den. Annars, och när
+      något är osäkert, körs allt. En flyttad fil räknas med både det gamla och det nya namnet.
+   3. Kontrollerna för dokument är det som `make check-dok` kör (R47). Arkitekturgrinden läggs till
+      där, eftersom den läser `tasks.md` för att se om ett undantag har gått ut (R42 punkt 16).
+   4. De krävda jobben hoppar över stegen, inte hela jobbet, så att de blir gröna med samma namn
+      och kan säga i sammanfattningen vilken commit de bygger på.
+   5. Dokumentkörningen sparar om måtten från den gröna commiten, eftersom *Bocka av* hämtar dem
+      från CI-körningen för PR:ens sista commit. Går de inte att hämta körs allt.
+   6. Undantaget i scenario 10 behövs för ett utkast vars sista push bara ändrade dokument: annars
+      skulle `gh pr ready` inte ge något underlag.
+   7. En PR som bara har dokument från början kör allt första gången. Att `main` har gått vidare
+      utan att grenen har uppdaterats räknas inte som en ändring, eftersom grenskyddet inte
+      heller kräver att grenen är uppdaterad.
 
 **Alternativ som övervägdes**: allt i en PR (för stor, och punkt 3 och 4 i issuen bygger om
 samma jobb), och att utelämna paket som inte behövs, till exempel typsnitt (omkring 22 av
