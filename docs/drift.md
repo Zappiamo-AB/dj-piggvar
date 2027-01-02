@@ -597,6 +597,48 @@ Kontaktsidan visar den.
 - [x] Länkar till sajten på andra ställen pekar på `https://djpiggvar.se` (T428, 2026-12-30).
       Länkar till den gamla adressen slutar fungera när den läggs ner (T451, avsnitt 2).
 
+### Strukturerad data i Googles och schema.orgs verktyg (T137, SC-006)
+
+Kontrollerat 2027-01-02 mot produktionen, en sida per sidtyp, i
+[Rich Results Test](https://search.google.com/test/rich-results) och
+[validator.schema.org](https://validator.schema.org/). Alla 22 testerna är körda och ger **0 fel**.
+Google anser att alla elva sidorna kan få utökade resultat ("Valid items are eligible for Google
+Search's rich results").
+
+| Sida | Google: typer | Fel | Varningar | schema.org: typer | Fel | Varningar |
+|------|---------------|-----|-----------|-------------------|-----|-----------|
+| `/` | Local businesses, Organization | 0 | 2 | `WebPage`, `EntertainmentBusiness`, `WebSite` | 0 | 0 |
+| `/brollop/` | Breadcrumbs, Local businesses, Organization | 0 | 2 | `WebPage`, `Service` | 0 | 0 |
+| `/dj-goteborg/` | Breadcrumbs, Local businesses, Organization | 0 | 2 | `WebPage`, `Service` | 0 | 0 |
+| `/pris-och-boka/` | Breadcrumbs, Local businesses, Organization | 0 | 2 | `WebPage`, `Service` | 0 | 0 |
+| `/vanliga-fragor/` | Breadcrumbs, Local businesses, Organization | 0 | 2 | `EntertainmentBusiness`, `FAQPage` | 0 | 0 |
+| `/dj/stig/` | Breadcrumbs, Local businesses, Organization, Profile page | 0 | 3 | `ProfilePage` | 0 | 0 |
+| `/om-oss/` | Breadcrumbs, Local businesses, Organization | 0 | 2 | `AboutPage` | 0 | 0 |
+| `/kontakt/` | Breadcrumbs, Local businesses, Organization | 0 | 2 | `EntertainmentBusiness`, `ContactPage` | 0 | 0 |
+| `/utrustning/` | Breadcrumbs, Local businesses, Organization | 0 | 2 | `WebPage`, `Service` | 0 | 0 |
+| `/integritet/` | Breadcrumbs, Local businesses, Organization | 0 | 2 | `WebPage`, `EntertainmentBusiness` | 0 | 0 |
+| `/bokningsvillkor/` | Breadcrumbs, Local businesses, Organization | 0 | 2 | `WebPage`, `EntertainmentBusiness` | 0 | 0 |
+
+Googles varningar ("non-critical issues") gäller frivilliga fält och hindrar inte utökade resultat:
+
+- Local businesses, alla sidor: `telephone` och `image` saknas. Telefonen visas inte enligt
+  beslutet 2026-12-12 (`config/foretag.toml`).
+- Profile page, `/dj/stig/`: "Invalid datetime value for "dateModified"". Värdet är ett datum
+  utan klockslag (`2026-12-30`).
+
+Ägarens beslut 2027-01-02: `image` och `dateModified` rättas i T459. `telephone` lämnas som det är.
+
+Detta är inte fel:
+
+- Google listar inte `FAQPage`, `Service`, `WebSite`, `AboutPage` och `ContactPage`, eftersom
+  verktyget bara visar typer som kan ge utökade resultat. För `FAQPage` är det väntat
+  (research R12).
+- schema.org listar bara de yttersta objekten. Verksamheten visas inte för sig när ett annat
+  objekt på sidan pekar på den, till exempel `Service` med `provider`.
+
+Sidorna `404`, `tack` och `mojlig_dubblett` är inte med: de har `noindex`, ingen egen adress och
+ingen strukturerad data.
+
 ## 10. Sanity (T104, T154)
 
 - [x] Testprojektet `djpiggvar-test` på gratisplanen (2026-12-26), projekt-id `7r3tatui`, datasetet
@@ -1068,3 +1110,4 @@ kostar en web ACL med en regel 6 USD i månaden, räknat per timme, tills den ta
 | 2027-01-01 | Gränsen per avsändare prövad i produktionen | Claude | T450, ägarens ja. 117 av 130 prisförslag med påhittade IP-adresser släpptes igenom och 13 fick 429. Ägaren har beslutat att provet av omdirigeringen i testmiljön räcker |
 | 2027-01-01 | `djpiggvar.zappiamo.se` nedlagd | Claude, Jonas | T451, #268. Körningen 53207225868, röktesterna gröna i båda stegen. Ägaren tog bort de två posterna hos GoDaddy. Certifikaten `01ccb8c3-…` och `ace43e21-…` är borttagna ur ACM |
 | 2027-01-01 | Boundaryn `djpiggvar-cdk-grans` version v5 och `djpiggvar-cdk-exekvering` version v3 | Claude | T451, ägarens ja. Rättigheterna till KeyValueStore är borta. Exekveringspolicyns innehåll är oförändrat, så ingen ny bootstrap behövs |
+| 2027-01-02 | Strukturerad data i Rich Results Test och validator.schema.org | Claude | T137, SC-006. 11 sidor i två verktyg, körda i ägarens Chrome: 0 fel, se §9 |
