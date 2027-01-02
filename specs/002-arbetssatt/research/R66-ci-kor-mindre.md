@@ -72,3 +72,21 @@ samma jobb), och att utelämna paket som inte behövs, till exempel typsnitt (om
   görs om är bara prövat i testerna, inte på en runner.
 - **Skärmbilderna** hoppades över när utkastet öppnades. Etiketten `skärmbilder` startade dem, och
   den togs bort när underlaget var publicerat.
+
+**Utfall** (PR B, #275, 2027-01-02):
+
+- **End-to-end-testerna körs en gång.** Etiketten `skärmbilder` sattes på utkastet medan CI
+  (53292337725) körde testerna. *Granskning* (53292943031) väntade på sajtjobbet och publicerade
+  underlaget ur CI-körningens artefakt 1 min 40 s efter att jobbet blev grönt. Etiketten togs bort.
+- **`pytest-xdist` behålls i CI** (T467). Teststeget blev mer än två och en halv minut kortare i båda
+  körningarna, och täckningen är oförändrad. Enhetstesterna är fler bara för att testerna för
+  T465 har tillkommit. Andra tester blev också snabbare, så en del av skillnaden beror på
+  GitHubs runners. Enhets- och arkitekturtesterna står för 128 och 140 av sekunderna.
+
+  | Körning | Teststeget | Hela jobbet | Enhetstester | Arkitekturtester | Täckning |
+  |---|---|---|---|---|---|
+  | `main` efter #273, utan xdist (53287373895) | 399 s | 461 s | 4012 | 153 | 95 % |
+  | #275, 7630ea7c (53292337725) | 234 s | 290 s | 4051 | 153 | 95 % |
+  | #275, 91fe276c | 208 s | 254 s | 4056 | 153 | 95 % |
+
+  Nu är sajtjobbet det längsta (410–425 sekunder), så det är det jobbet man väntar på.
