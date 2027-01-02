@@ -11,6 +11,9 @@ räcker att det finns på Pris och boka (FR-022). Det ersätter startsidans pris
 - **Vägen till priset.** Knappen "Räkna ut pris" överst på startsidan är kvar. Vill redigerarna
   nämna ett pris på startsidan skriver de en egen sektion med en platshållare, till exempel
   `{pris:grundpaket}` (`contracts/innehallsmodell.md`).
+- **Känd begränsning.** Med en sådan platshållare följer beloppet prisreglerna, men startsidans
+  datum ändras inte när priset gör det. Det är godtaget, eftersom ingen sektion på startsidan
+  använder en platshållare i dag. Ska datumet följa priset blir det en egen uppgift.
 
 **Alternativ som övervägdes**: en ruta i Sanity som visar eller döljer avsnittet, och redigerbar
 text i Sanity. Båda kräver mer kod i Studio och bygget utan att behovet finns.
