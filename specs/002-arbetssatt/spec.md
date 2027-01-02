@@ -34,6 +34,9 @@ arbetsflödet kring en PR. Spec 001 beskriver webbplatsen och dess drift.
   (research R56, T349).
 - **Revision 10** (2026-12-30, issue #181): user story 5 scenario 12 och FR-017 kräver att
   varje linje i trendgraferna har ett namn i grafens förklaring (research R43 punkt 23, T414).
+- **Revision 11** (2027-01-02, issue #272): user story 1 får scenario 4–7 och FR-026 och FR-027,
+  skärmbilder först när PR:en är klar för granskning och systempaket som inte stoppar CI
+  (research R66, T463, T464).
 
 ## Gränsen mot spec 001
 
@@ -66,7 +69,8 @@ koden.
 Besluten och deras prov står i research R30, R32 och R33. Den här user storyn beskriver
 redan byggt arbete. Från revision 7 har den scenarier för skärmbilderna i
 granskningsunderlaget (research R49), och från revision 9 scenario 3 för små ändringar
-(research R56).
+(research R56). Scenario 4–7 från revision 11 säger när skärmbilderna tas och hur CI hanterar
+en långsam paketserver (research R66).
 
 **Acceptance Scenarios**:
 
@@ -82,6 +86,18 @@ granskningsunderlaget (research R49), och från revision 9 scenario 3 för små 
    granskningsunderlaget publiceras, **Then** räknas sidan som ändrad, och kommentaren har
    skärmbilderna före och efter för den och säger hur många pixlar som har ändrats, i stället
    för andelen av sidan (T349, research R56).
+4. **Given** att en PR är ett utkast utan etiketten `skärmbilder`, **When** en commit pushas,
+   **Then** tas inga skärmbilder, och när PR:en markeras som klar för granskning, och vid varje
+   push därefter, tas de och publiceras (T463, research R66).
+5. **Given** att en PR är ett utkast, **When** etiketten `skärmbilder` sätts, **Then** tas och
+   publiceras skärmbilderna en gång, och etiketten tas bort när de är publicerade. Avbryts
+   körningen av en ny push är etiketten kvar och pushen ger skärmbilderna (T463, research R66).
+6. **Given** att skärmbilderna tas för en PR, **When** en annan etikett sätts, till exempel
+   `konflikt`, **Then** fortsätter körningen, och etiketten startar inga nya skärmbilder (T463,
+   research R66).
+7. **Given** att paketservern för Playwrights systempaket är långsam, **When** CI installerar
+   webbläsarna, **Then** avbryts hämtningen efter två minuter och görs om, i stället för att
+   vänta tills den är klar (T464, research R66).
 
 ### User Story 2 - Autonoma sessioner och subagenter (Priority: P2)
 
@@ -488,6 +504,11 @@ YAML-filerna, som testet för T308.
   MÅSTE skriva ut varje undantag som gäller, och MÅSTE fallera när ett undantag har gått ut.
   Undantaget gäller inte strukturen eller dubbletterna (research R42 punkt 16, ägarens beslut
   2026-12-21).
+- **FR-026**: Skärmbilderna MÅSTE tas när en PR markeras som klar för granskning och vid varje
+  push därefter. I ett utkast FÅR de bara tas när etiketten `skärmbilder` är satt (research R66,
+  ägarens beslut 2027-01-02).
+- **FR-027**: Hämtningen av Playwrights systempaket i CI MÅSTE ha en tidsgräns och ett nytt försök
+  (research R66, ägarens beslut 2027-01-02).
 
 ## Success Criteria *(mandatory)*
 
