@@ -90,3 +90,7 @@ samma jobb), och att utelämna paket som inte behövs, till exempel typsnitt (om
   | #275, 91fe276c | 208 s | 254 s | 4056 | 153 | 95 % |
 
   Nu är sajtjobbet det längsta (410–425 sekunder), så det är det jobbet man väntar på.
+- **Forkar och Dependabot får inget underlag** (förgranskningen av #275), som kommentaren med måtten
+  (R45 punkt 2). End-to-end-testerna körs ändå. Villkoret gäller den som startar körningen, eftersom
+  det avgör vad token får göra. Markerar ägaren en PR från Dependabot som klar, eller sätter
+  etiketten, publiceras underlaget alltså.
