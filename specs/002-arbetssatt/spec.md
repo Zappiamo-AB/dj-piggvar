@@ -37,6 +37,8 @@ arbetsflödet kring en PR. Spec 001 beskriver webbplatsen och dess drift.
 - **Revision 11** (2027-01-02, issue #272): user story 1 får scenario 4–7 och FR-026 och FR-027,
   skärmbilder först när PR:en är klar för granskning och systempaket som inte stoppar CI
   (research R66, T463, T464).
+- **Revision 12** (2027-01-02, issue #272): user story 1 får scenario 8–10 och FR-028,
+  end-to-end-testerna körs en gång per commit (research R66 punkt 2, T465).
 
 ## Gränsen mot spec 001
 
@@ -70,7 +72,8 @@ Besluten och deras prov står i research R30, R32 och R33. Den här user storyn 
 redan byggt arbete. Från revision 7 har den scenarier för skärmbilderna i
 granskningsunderlaget (research R49), och från revision 9 scenario 3 för små ändringar
 (research R56). Scenario 4–7 från revision 11 säger när skärmbilderna tas och hur CI hanterar
-en långsam paketserver (research R66).
+en långsam paketserver, och scenario 8–10 från revision 12 att end-to-end-testerna körs en gång
+(research R66).
 
 **Acceptance Scenarios**:
 
@@ -98,6 +101,17 @@ en långsam paketserver (research R66).
 7. **Given** att paketservern för Playwrights systempaket är långsam, **When** CI installerar
    webbläsarna, **Then** avbryts hämtningen efter två minuter och görs om, i stället för att
    vänta tills den är klar (T464, research R66).
+8. **Given** att en PR är klar för granskning och kan ändra det som syns på sajten, **When** en
+   commit pushas, **Then** körs PR:ens end-to-end-tester en gång, i CI, och bevisen,
+   skärmbilderna efter och videorna i granskningsunderlaget kommer från den körningen (T465,
+   research R66).
+9. **Given** att CI har kört end-to-end-testerna för ett utkasts senaste commit, **When** PR:en
+   markeras som klar eller får etiketten `skärmbilder`, **Then** publiceras underlaget från den
+   körningen utan att testerna körs igen. Pågår CI för commiten väntar publiceringen på den
+   (T465, research R66).
+10. **Given** att end-to-end-testerna fallerar eller att CI-körningen för commiten saknar
+    underlag, **When** granskningsunderlaget ska publiceras, **Then** publiceras inget, och
+    underlag från en annan commit används aldrig (T465, research R66).
 
 ### User Story 2 - Autonoma sessioner och subagenter (Priority: P2)
 
@@ -509,6 +523,9 @@ YAML-filerna, som testet för T308.
   ägarens beslut 2027-01-02).
 - **FR-027**: Hämtningen av Playwrights systempaket i CI MÅSTE ha en tidsgräns och ett nytt försök
   (research R66, ägarens beslut 2027-01-02).
+- **FR-028**: PR:ens end-to-end-tester MÅSTE köras en gång per commit, och granskningsunderlaget
+  MÅSTE byggas av resultatet från CI-körningen av samma commit. Kontrollerna som krävs för merge,
+  täckningen och kravmatrisen MÅSTE vara oförändrade (research R66, ägarens beslut 2027-01-02).
 
 ## Success Criteria *(mandatory)*
 

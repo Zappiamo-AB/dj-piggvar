@@ -78,6 +78,8 @@ pytest-xdist och make check-dok"):
 - CI kör fortfarande testnivåerna i följd (`.github/workflows/ci.yml`), eftersom CI kör
   `pytest` per nivå och inte `make test` (ägarens beslut 2026-12-21: "Vi lämnar CI som den
   är.").
+  *Ändrat 2027-01-02:* ägaren har beslutat att xdist prövas i CI (T467,
+  [R66](./R66-ci-kor-mindre.md) punkt 2.7).
 
 **Resultatet** (T324, 2026-12-21, samma dator): `make check` kördes tre gånger med xdist,
 med tom `.tackning` före varje körning. Alla tre gick igenom och inget test föll.
