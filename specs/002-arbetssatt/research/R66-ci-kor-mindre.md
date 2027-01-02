@@ -82,7 +82,10 @@ systempaketen 630 sekunder, mot 31–34 sekunder i andra körningar.
        dokument räknas inte hit.
    12. Fallerar eller avbryts jobbet som avgör vad som ska köras får inget krävt jobb bli grönt eller
        överhoppat utan att kontrollerna har körts, eftersom grenskyddet räknar ett överhoppat jobb
-       som godkänt. Fallerar det körs allt. Avbryts hela körningen blir minst ett krävt jobb rött.
+       som godkänt. Fallerar det körs allt. Avbryts körningen medan jobbet pågår blir minst ett
+       krävt jobb rött. Avbryts den efter beslutet är de andra jobben redan köade eller igång, så
+       att de enligt vår läsning av GitHubs regler slutar som avbrutna, inte som överhoppade. Det
+       är inte prövat.
    13. *Känd rest:* byter en PR basgren utan att skrivas om gäller den gröna körningen den gamla
        basen. Alla PR:er går mot `main`, utom staplade, som ombaseras när den undre har mergats.
 
