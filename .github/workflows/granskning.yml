@@ -2,13 +2,16 @@
 # constitution: Arbetsflöde). Bevis per acceptansscenario, skärmbilder före (main) och efter (PR)
 # på dator och mobil, och video av flödena. Bilderna publiceras på grenen `granskning` och visas
 # i en kommentar.
+# Underlaget tas när PR:en är klar för granskning och vid varje push därefter. I ett utkast tas det
+# bara när etiketten `skärmbilder` är satt. Den tas bort när underlaget har publicerats (T463,
+# research R66).
 # Jobbet som kör PR:ens kod (underlag) får bara läsa. Ett annat jobb (publicera) kör skriptet
 # från main, publicerar bilderna och skriver kommentaren (T316, research R48 punkt 4).
 name: Granskning
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, closed]
+    types: [opened, synchronize, reopened, ready_for_review, labeled, closed]
     # Hoppa över PR:er där alla ändrade filer finns här. Listan räknar upp det som säkert inte
     # påverkar sajten; allt annat ger en körning. CI läser samma lista med scripts/sajtandring.py
     # och hoppar då över bygge och end-to-end (T191). Håll formen: ett mönster per rad, inom
@@ -49,8 +52,11 @@ on:
 permissions:
   contents: read
 
+# En ny push, etiketten skärmbilder eller en stängd PR avbryter en äldre körning. En annan etikett
+# ger en körning utan jobb. Den får en egen grupp, så att den inte avbryter eller ersätter en
+# körning som tar skärmbilder (T463).
 concurrency:
-  group: granskning-${{ github.event.pull_request.number }}
+  group: granskning-${{ github.event.pull_request.number }}${{ github.event.action == 'labeled' && github.event.label.name != 'skärmbilder' && '-annan-etikett' || '' }}
   cancel-in-progress: true
 
 env:
@@ -63,7 +69,12 @@ jobs:
   # artefakten granskning-pr-<nummer> till jobbet publicera (T316, research R48 punkt 4).
   underlag:
     name: Skärmbilder och bevis före och efter PR:en
-    if: github.event.action != 'closed'
+    # Ett utkast behöver etiketten skärmbilder, och av etiketter är det bara den som startar jobbet.
+    if: >-
+      github.event.action != 'closed' &&
+      (github.event.pull_request.draft == false ||
+      contains(github.event.pull_request.labels.*.name, 'skärmbilder')) &&
+      (github.event.action != 'labeled' || github.event.label.name == 'skärmbilder')
     runs-on: ubuntu-latest
     timeout-minutes: 45  # e2e i Chromium och Firefox före och efter; yttre gräns (T255)
     permissions:
@@ -208,6 +219,14 @@ jobs:
           else
             gh pr comment "$PR" --repo "${{ github.repository }}" --body-file "$KOMMENTAR"
           fi
+
+      # Sist, så att etiketten är kvar när körningen avbryts eller fallerar. Då ger nästa push
+      # underlaget (T463).
+      - name: Ta bort etiketten skärmbilder
+        if: contains(github.event.pull_request.labels.*.name, 'skärmbilder')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" --remove-label skärmbilder
 
   # Utcheckningen är main, inte PR:en. Jobbet kör bara git.
   stadning:

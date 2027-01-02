@@ -1,16 +1,23 @@
 # Installerar Chromium, Firefox och WebKit för Playwright med cache (T167, T166, T254). Webbläsarna
 # laddas bara ner när Playwright-versionen i uv.lock har ändrats. Systempaketen installeras alltid,
-# eftersom de inte ligger i cachen. Förutsätter att `uv sync` redan har körts.
+# med samma steg oavsett om webbläsarna låg i cachen. En hämtning från paketservern avbryts efter
+# två minuter och görs om (T464, research R66). Förutsätter att `uv sync` redan har körts.
+#
+# Systempaketens cache är på prov (R66 punkt 1.5). Är den inte snabbare än hämtningen tas de tre
+# stegen märkta "Provet" bort, och villkoret på steget som hämtar systempaketen.
 name: Webbläsare för Playwright
 description: Installerar Chromium, Firefox och WebKit (Safaris motor) och deras systempaket, med webbläsarna cachade per Playwright-version
 
 runs:
   using: composite
   steps:
-    - name: Läs Playwright-versionen
+    # ImageOS och ImageVersion är Ubuntu-avbildens namn och version, som GitHubs runner sätter.
+    - name: Läs versionerna av Playwright och Ubuntu-avbilden
       id: version
       shell: bash
-      run: echo "playwright=$(uv run python -c 'import importlib.metadata as m; print(m.version("playwright"))')" >> "$GITHUB_OUTPUT"
+      run: |
+        echo "playwright=$(uv run python -c 'import importlib.metadata as m; print(m.version("playwright"))')" >> "$GITHUB_OUTPUT"
+        echo "avbild=${ImageOS:-okand}-${ImageVersion:-okand}" >> "$GITHUB_OUTPUT"
 
     - name: Cache för webbläsarna
       id: cache
@@ -19,12 +26,64 @@ runs:
         path: ~/.cache/ms-playwright
         key: chromium-firefox-webkit-${{ runner.os }}-${{ steps.version.outputs.playwright }}
 
-    - name: Installera webbläsarna och systempaket
+    # Provet
+    - name: Cache för systempaketen
+      id: paketcache
+      uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      with:
+        path: ~/.cache/playwright-systempaket
+        key: playwright-systempaket-${{ steps.version.outputs.avbild }}-${{ steps.version.outputs.playwright }}
+
+    # Provet. --no-download: paketservern används inte. Saknas ett paket ändrar apt-get inget, och
+    # nästa steg hämtar paketen som vanligt.
+    - name: Installera systempaketen från cachen
+      id: fran_cachen
+      if: steps.paketcache.outputs.cache-hit == 'true'
+      shell: bash
+      run: |
+        if sudo timeout --kill-after=10 120 apt-get install -y --no-install-recommends \
+          --no-download "$HOME"/.cache/playwright-systempaket/*.deb; then
+          echo "klart=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "::warning::Systempaketen gick inte att installera från cachen. De hämtas i stället."
+        fi
+
+    # timeout körs som root, eftersom apt-get gör det: annars kan det inte stoppa apt-get, som då
+    # håller sitt lås när nästa försök börjar. uv får runnerns PATH, eftersom sudo byter den.
+    # --no-project, --no-cache och PYTHONDONTWRITEBYTECODE gör att root inte lämnar filer i .venv,
+    # uv:s cache eller /tmp som senare steg inte kan skriva över.
+    - name: Hämta och installera systempaketen
+      if: steps.fran_cachen.outputs.klart != 'true'
+      shell: bash
+      run: |
+        for forsok in 1 2 3; do
+          if sudo env "PATH=$PATH" PYTHONDONTWRITEBYTECODE=1 timeout --kill-after=10 120 \
+            uv run --no-project --no-cache playwright install-deps chromium firefox webkit; then
+            exit 0
+          fi
+          echo "::warning::Försök $forsok att hämta systempaketen misslyckades eller tog över två minuter."
+          sleep 5
+          # Avbröts installationen mitt i ett paket måste den avslutas före nästa försök.
+          sudo timeout --kill-after=10 60 dpkg --configure -a || true
+        done
+        echo "::error::Playwrights systempaket gick inte att installera på tre försök."
+        exit 1
+
+    # Provet. Finns inga paket skapas inte katalogen, så att en tom cache inte sparas.
+    - name: Lägg de hämtade systempaketen i cachen
+      if: steps.paketcache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        shopt -s nullglob
+        paketen=(/var/cache/apt/archives/*.deb)
+        if [ "${#paketen[@]}" -eq 0 ]; then
+          echo "::warning::apt-get har inte sparat några paket, så inget läggs i cachen."
+          exit 0
+        fi
+        mkdir -p ~/.cache/playwright-systempaket
+        cp "${paketen[@]}" ~/.cache/playwright-systempaket/
+
+    - name: Hämta webbläsarna
       if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
-      run: uv run playwright install --with-deps chromium firefox webkit
-
-    - name: Installera bara systempaket (webbläsarna från cachen)
-      if: steps.cache.outputs.cache-hit == 'true'
-      shell: bash
-      run: uv run playwright install-deps chromium firefox webkit
+      run: uv run playwright install chromium firefox webkit
