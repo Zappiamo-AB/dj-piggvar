@@ -233,7 +233,7 @@ jobs:
         run: uv run python scripts/indexnow.py skicka dist/sitemap.xml build/driftsatt-sitemap.xml
 
   resultat:
-    name: Kontrollera att båda sajterna uppdaterades
+    name: Fallera när en sajt inte uppdaterades
     needs: [test, produktion]
     # Körs också när ett av jobben har fallerat.
     if: >-
