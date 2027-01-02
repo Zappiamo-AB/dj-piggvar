@@ -141,3 +141,11 @@ samma jobb), och att utelämna paket som inte behövs, till exempel typsnitt (om
   otäckta till täckta: V8 delar bara upp koden i färre grenar. Täckningsgrinden påverkas inte,
   eftersom den räknar `make test` och `make sajttest` utan end-to-end. Måtten i
   `docs/matt/historik.json` kommer från PR:ernas körningar, så skillnaden syns en gång.
+
+**Utfall** (PR C, #277, 2027-01-02):
+
+- **En push med bara dokument** (30d549eb, körningen 53314149948) körde bara kontrollerna för
+  dokument och byggde på 830b2cae (53312534338). Körningen tog 2 min 4 s, mot drygt tio minuter
+  för den gröna commiten. De fyra krävda jobben blev gröna, och PR:en gick att merga.
+- **Kostnaden** är jobbet som avgör vad som ska köras: ungefär 25 sekunder längre väntan i varje
+  körning av allt i en PR.
