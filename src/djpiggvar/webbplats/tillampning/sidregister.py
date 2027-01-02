@@ -87,7 +87,7 @@ def alla_sidor(kallor: Sidkallor, innehall: IfylltInnehall, miljo: Environment) 
     prisunderlag = omradessidor.Prisunderlag(kallor.prisregler, kallor.prisreglernas_datum)
     fragor = innehall.fragor
     return [
-        _startsidan(kallor, innehall, byggare),
+        _startsidan(innehall, byggare),
         *(eventtypssidor.rendera(byggare, eventtyp) for eventtyp in innehall.eventtyper),
         _pris_och_boka(kallor, innehall, byggare),
         _utrustning(kallor, innehall, byggare),
@@ -129,14 +129,12 @@ def _verksamhetens_bild(bildkatalog: Path, startsidans_bild: Bild | None) -> str
     return bildkallor(bildkatalog, startsidans_bild.fil).src
 
 
-def _startsidan(kallor: Sidkallor, innehall: IfylltInnehall, byggare: Sidbyggare) -> ByggdSida:
-    """Startsidan med prisavsnittet, fakta, eventtyperna och områdena (FR-022, FR-051)."""
+def _startsidan(innehall: IfylltInnehall, byggare: Sidbyggare) -> ByggdSida:
+    """Startsidan med fakta, eventtyperna och områdena (FR-051)."""
     delar = startsida.Startsidansdelar(
         eventtyper=innehall.eventtyper,
         omraden=innehall.omraden,
-        prismodell=pris_och_boka.prismodell(kallor.prisregler, kallor.sprak),
         fakta=innehall.fakta,
-        prisreglernas_datum=kallor.prisreglernas_datum,
     )
     return startsida.rendera(byggare, innehall.sidor["start"], delar)
 
