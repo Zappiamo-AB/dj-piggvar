@@ -20,11 +20,11 @@ jobs:
   # punkt 3). Då kör CI bara `make check-dok`, och de krävda jobben hoppar över sina andra steg men
   # blir gröna med samma namn. Beslutet tas i scripts/dokumentpush.py.
   #
-  # Osäkert betyder att allt körs. bara-dokument blir true först när måtten från den gröna
-  # commiten har hämtats och sparats om, för Bocka av och kommentaren. Ett steg som fallerar eller
-  # tar för lång tid fäller inte jobbet, och fallerar jobbet ändå är bara-dokument tomt. Jobben som
-  # väntar på det har !cancelled() i sitt villkor, så att de körs också då: ett överhoppat jobb
-  # räknas som godkänt av grenskyddet.
+  # Osäkert betyder att allt körs. Steget beslut körs först när måtten från den gröna commiten, och
+  # granskningsunderlaget om det finns kvar, har hämtats och sparats om. Annars är alla värden under
+  # outputs tomma, och då körs allt. Ett steg som fallerar eller tar för lång tid fäller inte
+  # jobbet. Jobben som väntar på det har !cancelled() i sitt villkor, så att de körs också när
+  # jobbet fallerar: ett överhoppat jobb räknas som godkänt av grenskyddet.
   #
   # Jobbet kör PR:ens kod och får bara läsa (research R48 punkt 4).
   omfattning:
@@ -36,11 +36,12 @@ jobs:
       actions: read  # de tidigare CI-körningarna och deras artefakter
       contents: read
     outputs:
-      bara-dokument: ${{ steps.spara-matten.outcome == 'success' }}
-      sammanfattning: ${{ steps.jamfor.outputs.sammanfattning }}
-      matt-artefakt: ${{ steps.spara-matten.outputs.artifact-id }}
-      underlag-artefakt: ${{ steps.spara-underlaget.outputs.artifact-id }}
-      underlaget-finns: ${{ steps.jamfor.outputs.underlaget-finns }}
+      bara-dokument: ${{ steps.beslut.outputs.bara-dokument }}
+      korning: ${{ steps.beslut.outputs.korning }}
+      sammanfattning: ${{ steps.beslut.outputs.sammanfattning }}
+      matt-artefakt: ${{ steps.beslut.outputs.matt-artefakt }}
+      underlag-artefakt: ${{ steps.beslut.outputs.underlag-artefakt }}
+      underlaget-finns: ${{ steps.beslut.outputs.underlaget-finns }}
     steps:
       # Alla grenar, eftersom skriptet ser på grenen granskning om underlaget redan är publicerat.
       - name: Hämta koden med hela historiken
@@ -79,11 +80,11 @@ jobs:
           path: fran-den-grona/matt.json
           if-no-files-found: error
       # Underlaget sparas om, så att underlag.yml hittar det i körningen av PR:ens sista commit. Det
-      # saknas när PR:en inte kan ändra sajten eller när det är äldre än 14 dagar. Då publiceras
-      # inget. Stegen körs efter beslutet, eftersom jobbet sajt sparar samma namn när allt körs.
+      # saknas när PR:en inte kan ändra sajten eller när det är äldre än 14 dagar. Då räcker måtten,
+      # och inget publiceras.
       - name: Hämta granskningsunderlaget från den gröna commiten
         id: hamta-underlaget
-        if: steps.spara-matten.outcome == 'success'
+        if: steps.spara-matten.outcome == 'success' && steps.jamfor.outputs.underlag-att-spara == 'true'
         timeout-minutes: 4
         continue-on-error: true
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
@@ -103,6 +104,29 @@ jobs:
           path: granskning/efter
           if-no-files-found: error
           retention-days: 14
+      - name: Bara kontrollerna för dokument behövs
+        id: beslut
+        if: >-
+          steps.spara-matten.outcome == 'success'
+          && (steps.jamfor.outputs.underlag-att-spara == 'false'
+          || steps.spara-underlaget.outcome == 'success')
+        timeout-minutes: 1
+        continue-on-error: true
+        env:
+          KORNING: ${{ steps.jamfor.outputs.korning }}
+          SAMMANFATTNING: ${{ steps.jamfor.outputs.sammanfattning }}
+          UNDERLAGET_FINNS: ${{ steps.jamfor.outputs.underlaget-finns }}
+          MATT_ARTEFAKT: ${{ steps.spara-matten.outputs.artifact-id }}
+          UNDERLAG_ARTEFAKT: ${{ steps.spara-underlaget.outputs.artifact-id }}
+        run: |
+          {
+            echo "korning=$KORNING"
+            echo "sammanfattning=$SAMMANFATTNING"
+            echo "underlaget-finns=$UNDERLAGET_FINNS"
+            echo "matt-artefakt=$MATT_ARTEFAKT"
+            echo "underlag-artefakt=$UNDERLAG_ARTEFAKT"
+            echo "bara-dokument=true"
+          } >> "$GITHUB_OUTPUT"
 
   kvalitet:
     name: Lint, typkontroll, arkitektur och tester
@@ -335,7 +359,8 @@ jobs:
         run: COVERAGE_FILE=.tackning/e2e.coverage uv run pytest tests/e2e $MED_TACKNING
       # Också i ett utkast, eftersom underlag.yml hämtar artefakten när PR:en markeras som klar. Den
       # sparas även när ett test fallerar, så att bilderna går att läsa under *Artifacts*, men
-      # publiceras bara när jobbet är grönt.
+      # publiceras bara när jobbet är grönt. overwrite ersätter underlaget som omfattning kan ha
+      # sparat om innan det visade sig att allt ska köras (T466).
       - name: Spara bevisen, bilderna och videorna för granskningsunderlaget
         id: spara-underlaget
         if: >-
@@ -346,6 +371,7 @@ jobs:
           name: granskning-efter
           path: granskning/efter
           if-no-files-found: error
+          overwrite: true
           retention-days: 14
       - name: Spara täckningsdatan för jobbet tackning
         if: steps.andring.outputs.sajt == 'true'
@@ -472,6 +498,7 @@ jobs:
         run: |
           uv run python scripts/matt_insamling.py > matt.json
           cat matt.json
+      # overwrite av samma skäl som för granskningsunderlaget i jobbet sajt (T466).
       - name: Spara måtten för historiken
         if: needs.omfattning.outputs.bara-dokument != 'true'
         id: spara-matten
@@ -480,6 +507,7 @@ jobs:
           name: matt
           path: matt.json
           if-no-files-found: error
+          overwrite: true
       # Efter artefakten, så att kommentaren visar måtten också när grinden fallerar.
       - name: Täckningsgrind
         run: make tackningsgrind
@@ -497,9 +525,11 @@ jobs:
   # kommentaren i stället för att skriva en ny. Jobbet körs också när en grind i tackning
   # fallerar, så att måtten syns, men inte när tackning hoppades över eller fallerade innan
   # måtten laddades upp. Då är tackning den enda röda kontrollen (T323).
+  # Länken går till körningen där måtten räknades, alltså den gröna commitens när bara dokument har
+  # ändrats (T466). Id:t kommer från ett jobb som kör PR:ens kod, så bara siffror godtas.
   matt_kommentar:
     name: Kommentaren med måtten på PR:en
-    needs: tackning
+    needs: [omfattning, tackning]
     if: >-
       !cancelled() && github.event_name == 'pull_request'
       && needs.tackning.result != 'skipped'
@@ -531,11 +561,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
+          MATTENS_KORNING: ${{ needs.omfattning.outputs.korning }}
         run: |
           # Med pipefail fäller en misslyckad sökning steget, i stället för att ett tomt id ger
           # en ny kommentar (T294).
           set -o pipefail
-          LANKEN="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [[ ! "$MATTENS_KORNING" =~ ^[0-9]+$ ]]; then
+            MATTENS_KORNING="$GITHUB_RUN_ID"
+          fi
+          LANKEN="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$MATTENS_KORNING"
           python3 scripts/matt.py kommentar --matten matt-fran-pr/matt.json --lanken "$LANKEN" > kommentar.md
           ID=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
             --jq '.[] | {id, body, user: {login: .user.login}}' \

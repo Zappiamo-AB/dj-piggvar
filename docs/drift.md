@@ -199,11 +199,12 @@ Teststeget: HTTP API `8493e275m6`, tabell `djpiggvar-test`, CloudFront `E3C2Z1SA
   Jobbet *Räcker kontrollerna för dokument?* avgör det med `scripts/dokumentpush.py`.
   - **Vilken commit bygger resultatet på?** Öppna CI-körningen. Sammanfattningen för vart och ett av
     de fyra krävda jobben har commitens sha och en länk till körningen där allt kördes. Saknas raden
-    kördes allt.
+    kördes allt. Kommentaren med måtten länkar också dit.
   - **Varför kördes allt?** Skälet står i loggen för steget *Jämför med PR:ens senaste gröna
-    commit*. Står det inget skäl där gick måtten inte att hämta eller spara om. Har en körning av
-    allt blivit röd efter den gröna commiten, till exempel en dokumentkörning som startades om, körs
-    allt tills en körning av allt är grön.
+    commit*. Står det inget skäl där gick måtten eller granskningsunderlaget inte att hämta eller
+    spara om, och då står felet i något av stegen efter. Ett underlag som är äldre än 14 dagar är
+    inget skäl. Har en körning av allt blivit röd efter den gröna commiten, till exempel en
+    dokumentkörning som startades om, körs allt tills en körning av allt är grön.
   - **Så får du allt att köras:** välj *Re-run all jobs* i CI-körningen. En körning som startas om
     kör alltid allt, och det gör också CI för en PR som stängs och öppnas på nytt.
     *Re-run failed jobs* räcker inte, eftersom den behåller beslutet.

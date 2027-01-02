@@ -16,6 +16,7 @@ stderr, så att det syns i loggen. Är något osäkert skrivs ingenting, och då
     korning=<id för CI-körningen av den gröna commiten>
     sammanfattning=<texten till jobbens sammanfattningar>
     underlaget-finns=<true om granskningsunderlaget redan är publicerat, annars false>
+    underlag-att-spara=<true om körningen har underlaget kvar som artefakt, annars false>
 
 Skriptet använder bara standardbiblioteket, så att arbetsflödet kan köra det före `uv sync`.
 """
@@ -32,6 +33,7 @@ TIDSGRANS_SEKUNDER = 60
 PR_ENS_SISTA_COMMIT = "HEAD^2"
 MAIN = "HEAD^1"
 GRENEN_MED_BILDER = "origin/granskning"
+UNDERLAGETS_ARTEFAKT = "granskning-efter"
 
 # Namnen i ci.yml. Jobben är kontrollerna som grenskyddet kräver. Steget körs bara när allt körs,
 # så en körning med bara kontrollerna för dokument räknas aldrig som grön här.
@@ -193,7 +195,18 @@ def underlaget_finns(gron: GronCommit) -> bool:
     return any(f"{katalogen}{c[:7]}" in publicerade.splitlines() for c in gron.commits_sedan)
 
 
+def underlaget_gar_att_spara_om(korning: int) -> bool:
+    """Om körningen har underlaget som artefakt. Det saknas när PR:en inte kan ändra sajten, och
+    `expired` är sant när det är äldre än 14 dagar."""
+    svar = _las_fran_github(f"actions/runs/{korning}/artifacts?per_page=100")
+    return any(a["name"] == UNDERLAGETS_ARTEFAKT and not a["expired"] for a in svar["artifacts"])
+
+
 # --- Svaret -----------------------------------------------------------------------------
+
+
+def _ja_eller_nej(svar: bool) -> str:
+    return "true" if svar else "false"
 
 
 def svaret() -> list[str]:
@@ -209,7 +222,8 @@ def svaret() -> list[str]:
         f"korning={gron.korning}",
         f"sammanfattning=Bara dokument har ändrats sedan commiten {gron.commit}, där alla "
         f"kontroller kördes och var gröna ({lanken}). Resultatet bygger på den.",
-        f"underlaget-finns={'true' if underlaget_finns(gron) else 'false'}",
+        f"underlaget-finns={_ja_eller_nej(underlaget_finns(gron))}",
+        f"underlag-att-spara={_ja_eller_nej(underlaget_gar_att_spara_om(gron.korning))}",
     ]
 
 
