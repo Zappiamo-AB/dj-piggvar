@@ -77,7 +77,7 @@ kommer från `content/sv/ui.toml`, eftersom API:t renderar samma mall utan CMS (
 | `bild` | bild | Valfritt. På Start visas den i full bredd bakom rubriken, tonad med token `overlay`. Liggande foto från en riktig spelning, minst 2 400 px brett |
 | `sektioner` | lista av `{rubrik, text, bild?}` | Texten är begränsad rik text: stycken, fetstil, länkar och punktlistor. Inga rubriker inne i texten och inga inbäddningar |
 
-Priser skrivs aldrig som belopp i texten. Prisavsnitten på Start, Pris och boka och Vanliga frågor
+Priser skrivs aldrig som belopp i texten. Prisavsnitten på Pris och boka och Vanliga frågor
 genereras av mallarna från prisreglerna (FR-032). Behöver en text nämna ett pris, svarstiden
 eller F-skatten används platshållarna under `fraga` nedan. De får stå i alla textfält på alla
 sidor: `titel`, `beskrivning`, `rubrik`, `ingress` och sektionernas `rubrik` och `text`, och

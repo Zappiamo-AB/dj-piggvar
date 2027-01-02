@@ -477,10 +477,13 @@ VILLKOR_I_R54 = ["14 dagar", "50 %", "30 dagar"]
 50 % av det överenskomna priset vid senare avbokning och 30 dagars betalningstid."""
 IMY = 'href="https://www.imy.se'
 META_BESKRIVNING = re.compile(r'<meta\s+name="description"\s+content="([^"]*)"')
-SIDOR_MED_PRISER = {START, PRIS_OCH_BOKA, VANLIGA_FRAGOR, UTRUSTNING, *OMRADEN.values()}
+SIDOR_MED_PRISER = {PRIS_OCH_BOKA, VANLIGA_FRAGOR, UTRUSTNING, *OMRADEN.values()}
 """Sidor med priser från prisreglerna, som dateras med det senaste av dokumentets datum och
 prisreglernas senaste ändring (research R26, R54 punkt 5). Utrustning visar priserna från
-prisreglerna (US3-13), och Start har prisavsnittet (FR-022)."""
+prisreglerna (US3-13)."""
+SIDOR_UTAN_PRISREGLERNAS_DATUM = {START}
+"""Startsidan har inget prisavsnitt och dateras efter sitt dokument och faktan, inte efter
+prisreglerna (T460, research R64)."""
 
 
 def _fil(adress: str) -> str:
@@ -921,8 +924,11 @@ def _innehallets_datum(adress: str) -> date:
 
 def _godtagna_datum(adress: str) -> set[date]:
     """En sida med priser dateras med det senaste av innehållets datum och prisreglernas
-    (research R26). För de andra sidorna godtas båda läsningarna av research R54 punkt 5."""
+    (research R26), och startsidan bara med innehållets (research R64). För de andra sidorna
+    godtas båda läsningarna av research R54 punkt 5."""
     uppdaterad = _innehallets_datum(adress)
+    if adress in SIDOR_UTAN_PRISREGLERNAS_DATUM:
+        return {uppdaterad}
     senaste = max(uppdaterad, _prisreglernas_datum())
     return {senaste} if adress in SIDOR_MED_PRISER else {uppdaterad, senaste}
 

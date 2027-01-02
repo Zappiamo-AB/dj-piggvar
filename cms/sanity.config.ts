@@ -4,8 +4,11 @@
 import { type DocumentActionComponent, defineConfig } from "sanity";
 import { structureTool } from "sanity/structure";
 import { TYPER_MED_FASTA_ID } from "./fastaId.ts";
+import { utseende } from "./miljo.ts";
 import { schemaTyper } from "./schemas/index.ts";
 import { struktur } from "./struktur.ts";
+
+const PROJEKT_ID = process.env.SANITY_STUDIO_PROJEKT_ID ?? "";
 
 // Dokumenten med fasta id kan inte skapas, dupliceras eller tas bort (T109).
 const BORTTAGNA_HANDLINGAR = new Set(["delete", "duplicate", "unpublish"]);
@@ -20,8 +23,8 @@ function tillatnaHandlingar(
 
 export default defineConfig({
   name: "djpiggvar",
-  title: "DJ Piggvar",
-  projectId: process.env.SANITY_STUDIO_PROJEKT_ID ?? "",
+  ...utseende(PROJEKT_ID),
+  projectId: PROJEKT_ID,
   dataset: "production",
   plugins: [structureTool({ structure: struktur })],
   schema: {

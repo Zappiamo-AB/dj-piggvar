@@ -44,6 +44,7 @@ DJ-verksamhet."
 | 19 | 2027-01-01 | Ägarens beslut i issue #241: sajten flyttas till CloudFronts plan med fast pris, nivån Free, så att en attack inte ger en räkning. Budgetlarmet räknas före krediterna, och sidan för en adress som inte finns får AWS färdiga säkerhetshuvuden (ny US7 och FR-062). Besluten står i research R63 |
 | 20 | 2027-01-01 | Ägarens beslut i issue #241: den gamla adressen djpiggvar.zappiamo.se läggs ner i stället för att omdirigeras. Det finns inga kunder, sökmotorerna har den nya adressen, och den gamla är inte spridd. www.djpiggvar.se omdirigeras som förut (ändrade US6-2, US6-3, US7-5 och FR-061, research R62 och R63) |
 | 21 | 2027-01-01 | Ägarens beslut i issue #241: en trafikvakt larmar vid ovanligt mycket trafik och stänger sajten automatiskt vid en attack. Den ersätter CloudFronts plan med fast pris, som AWS-projektets regler inte tillåter (ändrade US7-4, US7-5 och FR-062, nya US7-6 till US7-10, research R63) |
+| 22 | 2027-01-02 | Ägarens beslut efter T137: startsidan har inget prisavsnitt. Prismodellen står på Pris och boka (ändrad FR-022, research R64) |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -533,7 +534,8 @@ eller över den.
   strukturerad data, unik titel och beskrivning, och finnas med i sitemap och `llms.txt`.
   *(Ändrad i revision 2.)*
 - **FR-022**: Serviceområdet (Linköping, Östergötland, Göteborgsregionen, övriga Sverige på
-  förfrågan) och prismodellen MÅSTE beskrivas i klartext på sajten.
+  förfrågan) och prismodellen MÅSTE beskrivas i klartext på sidan Pris och boka. Startsidan
+  visar inte prismodellen. *(Revision 22, ägarens beslut 2027-01-02, research R64.)*
   Tillvalen och deras priser står i kalkylatorn och upprepas inte i prismodellen. *(Förtydligat
   2026-12-13.)* Prismodellen MÅSTE också beskriva klubbens villkor (FR-060): grundpaketet med
   dess timmar och innehåll, att inga tillval ingår, och resan per zon, med beloppen från

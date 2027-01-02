@@ -134,8 +134,9 @@ font-family: var(--font-display);   /* the family alone */
 | `h1` | `.h1`, `--text-h1` | 40px / 1.1, letter-spacing -0.01em | 700 | `display` | Huvudrubrik i sektioner. |
 | `h2` | `.h2`, `--text-h2` | 28px / 1.2 | 600 | `display` | Sektionsrubrik. |
 | `h3` | `.h3`, `--text-h3` | 20px / 1.3 | 600 | `display` | Kortrubrik, DJ-namn på kort. |
-| `lead` | `.lead`, `--text-lead` | 18px / 1.55 | 400 | `sans` | Ingress under rubrik, i ink-muted. |
-| `body` | `.body`, `--text-body` | 16px / 1.5 | 400 | `sans` | Brödtext och formulärvärden. |
+| `lead` | `.lead`, `--text-lead` | 20px / 1.55 | 400 | `sans` | Ingress under rubrik, i ink-muted. |
+| `body` | `.body`, `--text-body` | 18px / 1.6 | 400 | `sans` | Brödtext: löptext, listor och svar. |
+| `ui` | `.ui`, `--text-ui` | 16px / 1.5 | 400 | `sans` | Formulärvärden, övrig text i gränssnittet och mejl. |
 | `body-strong` | `.body-strong`, `--text-body-strong` | 16px / 1.5 | 600 | `sans` | Knapptext och betonade rader. |
 | `small` | `.small`, `--text-small` | 14px / 1.45 | 400 | `sans` | Hjälptext, fotnoter och bildtexter. |
 | `label` | `.label`, `--text-label` | 12px / 1.4, letter-spacing 0.08em | 500 | `mono` | Genretaggar, fältetiketter och överrubriker. Alltid versaler. |

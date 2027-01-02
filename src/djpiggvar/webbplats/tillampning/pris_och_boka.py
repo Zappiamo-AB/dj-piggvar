@@ -225,7 +225,7 @@ class Eventtypvillkor:
 
 @dataclass(frozen=True)
 class Prismodell:
-    """Prismodellen i klartext: på Pris och boka, i startsidans prisavsnitt och i `llms.txt`."""
+    """Prismodellen i klartext: på Pris och boka och i `llms.txt`."""
 
     grundpaket: str
     extra_timme: str

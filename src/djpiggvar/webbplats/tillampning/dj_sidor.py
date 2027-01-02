@@ -38,5 +38,6 @@ def djns_person(byggare: Sidbyggare, dj: DjProfil) -> Objekt:
         url=byggare.url(sokvag(dj)),
         genrer=dj.genrer,
         sociala_lankar=tuple(lank.url for lank in dj.sociala_lankar),
+        bild=None if dj.foto is None else byggare.bildens_url(dj.foto),
     )
     return person(uppgifter, byggare.bas_url)

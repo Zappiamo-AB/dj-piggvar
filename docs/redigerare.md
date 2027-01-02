@@ -4,7 +4,7 @@ För dig som är DJ i DJ Piggvar. Du ändrar texter och bilder i **Studio**, och
 uppdateras av sig själv inom 10 minuter.
 
 - Studio: <https://djpiggvar.sanity.studio>
-- Testversionen: <https://djpiggvar-test.sanity.studio>. Där provar Jonas nya funktioner. Din
+- Testversionen: <https://djpiggvar-test.sanity.studio> (heter "DJ Piggvar (TEST)"). Där provar Jonas nya funktioner. Din
   inbjudan gäller bara den riktiga Studio ovan.
 
 ## Logga in

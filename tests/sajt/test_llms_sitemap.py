@@ -148,6 +148,15 @@ def test_us3_s3_lastmod_ar_datumet_som_sidan_visar(adress: str, dist: Path) -> N
 
 
 @pytest.mark.scenario("001", "us3_s3")
+@pytest.mark.parametrize("adress", ALLA_ADRESSER)
+def test_us3_s3_lastmod_ar_ett_datum_utan_klockslag(adress: str, dist: Path) -> None:
+    """`<lastmod>` ändras inte när `dateModified` får klockslag (research R12, T459)."""
+    lastmod = _sitemapens_sidor(dist).get(f"{BAS_URL}{adress}") or ""
+
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", lastmod), lastmod
+
+
+@pytest.mark.scenario("001", "us3_s3")
 def test_us3_s3_varje_sida_i_sitemap_finns_i_llms_txt(dist: Path) -> None:
     llms = _llms(dist)
     sidor = _sitemapens_sidor(dist)
