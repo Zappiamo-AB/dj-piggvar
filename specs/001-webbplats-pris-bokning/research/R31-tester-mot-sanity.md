@@ -68,6 +68,14 @@ en issue med länk till körningen.
 skulle kunna skriva i `production`), bara uppspelade API-svar (prövar inte publicering,
 perspektiv och webhook), och manuella kontroller (bryter mot constitution II).
 
+**Ändring 2027-01-02** (T461, ägarens beslut): Studio visar vilken miljö den redigerar. Båda hette
+"DJ Piggvar", och inne på sanity.io skiljer bara app-id:t i adressen dem åt, så ägaren publicerade i
+testet i tron att det var produktionen.
+- Med produktionens projekt-id, `f43iy1ga`, heter Studio "DJ Piggvar" och ser ut som förut.
+- Med alla andra projekt-id, också ett tomt, heter den "DJ Piggvar (TEST)" och har en egen ikon i
+  en avvikande färg. Ett okänt projekt visas alltså aldrig som produktionen.
+- Arbetsytans `name`, `djpiggvar`, ändras inte, eftersom den ingår i adresserna till dokumenten.
+
 **Källor**: Sanitys dokumentation om
 [Actions API](https://www.sanity.io/docs/http-reference/actions),
 [perspektiv](https://www.sanity.io/docs/content-lake/perspectives),
