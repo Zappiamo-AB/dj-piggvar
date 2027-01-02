@@ -1,0 +1,16 @@
+# Trafikvaktens nivåer (US7, FR-062, research R63 punkt 1). De gäller produktionen och
+# testmiljön ihop. En gräns är nådd när anropen eller datamängden är lika med eller över nivån.
+# 1 GB är 1 000 000 000 byte.
+# Trafikvakten läser gränserna för stopp, och infra/stackar/trafikvakt.py gränsen för larm.
+
+[larm_timme]  # ägaren får ett mejl
+anrop = 10_000
+byte = 2_000_000_000
+
+[stopp_timme]  # båda sajterna stängs
+anrop = 50_000
+byte = 20_000_000_000
+
+[stopp_dygn]  # båda sajterna stängs
+anrop = 300_000
+byte = 30_000_000_000

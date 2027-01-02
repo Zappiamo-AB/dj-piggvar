@@ -1,9 +1,9 @@
 """Lambdorna klarar sig utan CMS:et (T156, FR-031, US4-8).
 
-API:t och utskicket importerar aldrig Innehåll, så att kalkylatorn och bokningsförfrågan
-fungerar när redigeringsverktyget inte går att nå. Ett kontrakt i import-linter i
-pyproject.toml förbjuder importen, och `test_projektets_kontrakt_haller` i test_kontrakt.py
-kör kontrakten.
+API:t, utskicket och trafikvakten importerar aldrig Innehåll, så att kalkylatorn,
+bokningsförfrågan och vakten fungerar när redigeringsverktyget inte går att nå. Ett
+kontrakt i import-linter i pyproject.toml förbjuder importen, och
+`test_projektets_kontrakt_haller` i test_kontrakt.py kör kontrakten.
 """
 
 import tomllib
@@ -13,7 +13,11 @@ from typing import Any
 import pytest
 
 ROT = Path(__file__).resolve().parents[2]
-LAMBDORNA = ["djpiggvar.ingangar.lambda_api", "djpiggvar.ingangar.lambda_utskick"]
+LAMBDORNA = [
+    "djpiggvar.ingangar.lambda_api",
+    "djpiggvar.ingangar.lambda_utskick",
+    "djpiggvar.ingangar.lambda_trafikvakt",
+]
 INNEHALL = "djpiggvar.innehall"
 
 

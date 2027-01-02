@@ -59,4 +59,4 @@ Besluten står i en fil per beslut i `research/` (issue #103, research R37 i
 - [R57. IndexNow och Lighthouse-grinden (beslut 2026-12-24)](./research/R57-indexnow-och-lighthouse.md)
 - [R61. Driftsättningen bygger från Sanity, med reserv (beslut 2026-12-29)](./research/R61-driftsattning-med-innehall.md)
 - [R62. Domänen djpiggvar.se (beslut 2026-12-30)](./research/R62-domanen-djpiggvar-se.md)
-- [R63. Fast pris för CloudFront mot överbelastning (beslut 2027-01-01)](./research/R63-cloudfront-free.md)
+- [R63. Skydd mot överbelastning och skenande kostnad (beslut 2027-01-01)](./research/R63-skydd-mot-overbelastning.md)

@@ -34,6 +34,12 @@ INFRA = REPO / "infra"
 STACKARNA = ["api", "site", "test_api", "test_site", "drift", "doman"]
 ROLLSATSERNA = ["RollerMedBoundaryn", "AppensRoller"]
 ROLL_I_ARN = ":role/"
+# Åtgärderna som boundaryn får för trafikvakten (T456, research R63 *Behörigheter*).
+TRAFIKVAKTENS_ATGARDER = [
+    "cloudwatch:GetMetricStatistics",
+    "cloudfront:GetDistribution",
+    "cloudfront:UpdateDistribution",
+]
 GRANSEN = INFRA / "policyer" / "grans.json"
 
 
@@ -179,3 +185,20 @@ def test_boundaryn_tillater_varje_atgard_i_rollernas_policyer(
     atgarderna = _atgarderna(mallar[stack].to_json()["Resources"])
 
     assert sorted(a for a in atgarderna if not _tillats_av_gransen(a, monstren)) == []
+
+
+def test_boundaryn_tillater_varje_atgard_i_appens_policyer(
+    mallar_fran_appen: dict[str, dict[str, Any]],
+) -> None:
+    """Mallarna från infra/app.py har också det som appen lägger till, som trafikvakten (T456)."""
+    monstren = _gransens_monster()
+    atgarderna = {
+        atgard for mall in mallar_fran_appen.values() for atgard in _atgarderna(mall["Resources"])
+    }
+
+    assert sorted(a for a in atgarderna if not _tillats_av_gransen(a, monstren)) == []
+
+
+@pytest.mark.parametrize("atgard", TRAFIKVAKTENS_ATGARDER)
+def test_boundaryn_tillater_trafikvaktens_atgarder(atgard: str) -> None:
+    assert _tillats_av_gransen(atgard, _gransens_monster()), f"{atgard} tillåts inte"

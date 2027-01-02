@@ -506,15 +506,16 @@ Förutsätter att T423 är klar, med SES-identiteten verifierad. Annars nekar SE
 
 ## Phase 10: User Story 7 - Hålla kostnaden nere vid en attack (Priority: P4)
 
-**Goal**: Sajten ligger på CloudFronts plan med fast pris, nivån Free (issue #241, research R63).
-PR A, B och C driftsätts och prövas i ordning
+**Goal**: Ägaren får ett mejl vid ovanligt mycket trafik, och sajten stängs automatiskt vid en
+attack (issue #241, research R63). PR A och B byggde om sajten för CloudFronts plan Free, som
+AWS-projektets regler sedan visade sig hindra
 
-**Independent Test**: Kontrollera att varje distribution har planen, och skicka fler anrop än gränsen
-från en adress.
+**Independent Test**: Kör trafikvakten med trafik under, vid och över varje gräns. Pröva i driften
+att ett larm kommer fram.
 
 ### PR A: det som Free saknar, och budgeten
 
-Fungerar med dagens betalning per användning. AWS-projektet uppgraderas inte än.
+Fungerar med dagens betalning per användning.
 
 - [X] T445 [US7] Skriv testerna för koden (research R63, *Det som Free saknar, och lösningen*): API-Lambdans säkerhetshuvuden på alla svar, också felen (US7-2), besökarens IP ur `x-djpiggvar-besokare` före `CloudFront-Viewer-Address` (US7-3), och omdirigeringarna i driftsättningen med `omdirigeringar.json`, ordningen lista, synk, markeringar och invalidering, och avbrott när listan inte går att läsa (US4-7). Testerna för KeyValueStore i driftsättningen ersätts
 - [X] T446 [US7] Skriv testerna i `tests/infra/`: ingen KeyValueStore och inga egna policyer för huvuden eller anrop till origin i någon sajtstack, högst 5 beteenden, AWS policyer på alla beteenden, funktionen på svaret (301 för en markerad sida, bara till adresser på sajten, säkerhetshuvudena, `noindex` bara i testmiljön) och funktionen på `/api/*` som skriver över en påhittad `x-djpiggvar-besokare` (US4-7, US7-2, US7-3)
@@ -528,13 +529,19 @@ Fungerar med dagens betalning per användning. AWS-projektet uppgraderas inte ä
 
 - [ ] T451 [US7] Lägg ner `djpiggvar.zappiamo.se` (ägaren 2027-01-01, research R63, *Den gamla adressen*): ta bort namnet ur `infra/cdk.json`, byt till ett certifikat för `djpiggvar.se` och `www.djpiggvar.se`, och låt `scripts/skapa_certifikat.sh` jämföra alla namnen. `www.djpiggvar.se` omdirigeras som förut (US6-2, US6-3). Testerna skrivs först. Ta bort `CloudFront-Viewer-Address` i `src/djpiggvar/ingangar/http.py` och rättigheterna till KeyValueStore i `infra/policyer/grans.json`. Efter driftsättningen: ägaren tar bort posterna hos GoDaddy, de två certifikaten med den gamla adressen tas bort, och `scripts/skapa_exekveringspolicy.sh` körs så att ändringen i `grans.json` gäller i AWS. Stegen står i `docs/drift.md`, avsnitt 2
 
-### PR C: planen och WAF
+### PR C: trafikvakten
 
-- [ ] T452 [US7] Skapa en web ACL per distribution i us-east-1 med ett skript, med en gräns per IP-adress (US7-4, research R63, *Planen*), och koppla den i `infra/stackar/site_stack.py`. Ägaren bestämmer gränsen. Testerna skrivs först, och luckorna för US7-4 och US7-5 tas bort ur `config/kravmatris-baslinje.json`
-- [ ] T453 [US7] Med ägaren: uppgradera AWS-projektet till betalplanen, sätt utgiftsgränsen i AWS Settings och aktivera planen Free på de två distributionerna, med zonen på produktionens plan (US7-5). Uppgraderingen går inte att ångra
-- [ ] T454 [US7] Skriv i `docs/drift.md` vad ägaren gör vid en attack, hur API:t stryps och vad som händer när utgiftsgränsen nås. Pröva gränsen per IP-adress i testmiljön och att ett budgetmejl kommer fram till djpiggvar@zappiamo.se
+- [ ] T452 [US7] Skriv testerna för trafikvakten i `tests/unit/trafikvakt/` och `tests/integration/`: gränserna i US7-4 till US7-7 strax under och precis på varje nivå, summan av båda distributionerna, trafiken efter `LastModifiedTime` (US7-8), en distribution som inte går att stänga (US7-9), att en redan stängd distribution inte rörs och inte ger ett nytt mejl, och att mätvärdena skrivs före stoppet. Gränssnittet mot AWS står i research R63, *Så fungerar vakten*. Luckorna för US7-4 och US7-5 tas bort ur `config/kravmatris-baslinje.json`
+- [ ] T456 [US7] Skriv testerna i `tests/infra/` för vakten i `DriftStack`: schemat var femte minut, miljövariablerna, rollens rättigheter att ändra bara de två distributionerna, larmen på `AnropPerTimme` och `BytesPerTimme` med nivåerna i `config/trafikvakt.toml` (US7-5), larmet när mätvärdet saknas i 30 minuter (US7-10), och åtgärderna i `infra/policyer/exekvering.json` och `grans.json` (research R63, *Behörigheter*)
+- [ ] T457 [US7] Skapa `config/trafikvakt.toml`, kontexten `src/djpiggvar/trafikvakt/` och `src/djpiggvar/ingangar/lambda_trafikvakt.py`, så att T452 går igenom. Lägg kontexten i kontrakten för import-linter i `pyproject.toml`
+- [ ] T458 [US7] Skapa `infra/stackar/trafikvakt.py`, lägg vakten i `DriftStack` och uppdatera policyerna, så att T456 går igenom. `scripts/skapa_exekveringspolicy.sh` körs före merge, efter ägarens ja (`docs/drift.md` §1)
+- [ ] T454 [US7] Skriv i `docs/drift.md` vad ägaren gör vid en attack: hur sajten öppnas igen, hur WAF kopplas på och tas bort, hur API:t stryps och vad som händer när utgiftsgränsen nås. Efter driftsättningen, med ägaren: pröva att ett larm från trafikvakten och ett budgetmejl kommer fram till djpiggvar@zappiamo.se, att vakten kan stänga testmiljön och att den går att öppna, och kontrollera vaktens kostnad. Anteckna resultatet
 
-**Checkpoint**: En attack stoppas eller ryms i planen, och trafiken ger ingen räkning.
+### Före 2027-06-12: betalplanen
+
+- [ ] T453 [US7] Med ägaren: uppgradera AWS-projektet till betalplanen och sätt utgiftsgränsen på 20 USD i AWS Settings samma dag (research R63 punkt 4). Uppgraderingen går inte att ångra, och utan den stängs projektet 2027-06-12
+
+**Checkpoint**: En attack ger ett mejl och en stängd sajt, inte en skenande kostnad.
 
 ---
 

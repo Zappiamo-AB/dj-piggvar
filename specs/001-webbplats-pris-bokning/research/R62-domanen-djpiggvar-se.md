@@ -67,7 +67,7 @@ zappiamo.se, vars DNS sköts för hand hos GoDaddy.
 
 *Ändrat 2027-01-01 (T451, issue #241):* ägaren lägger ner `djpiggvar.zappiamo.se`. Punkt 1, 7, 8 och
 9 gäller därefter bara `www.djpiggvar.se`, och certifikatet har två namn. Skälen och ordningen står
-i [R63](./R63-cloudfront-free.md), *Den gamla adressen*.
+i [R63](./R63-skydd-mot-overbelastning.md), *Den gamla adressen*.
 
 ## Ordningen
 

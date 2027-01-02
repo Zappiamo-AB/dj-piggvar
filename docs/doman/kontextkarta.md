@@ -1,6 +1,6 @@
 # Kontextkarta för DJ Piggvar
 
-DJ Piggvars domän är delad i sex avgränsade kontexter (constitution VIII). Varje kontext är ett
+DJ Piggvars domän är delad i sju avgränsade kontexter (constitution VIII). Varje kontext är ett
 paket under `src/djpiggvar/` med lagren `doman`, `tillampning` och `adaptrar`. Begreppen finns i
 [ordlista.md](./ordlista.md). Besluten bakom kartan finns i research R27 i
 `specs/001-webbplats-pris-bokning/research/R27-domandriven-design.md`.
@@ -15,6 +15,7 @@ paket under `src/djpiggvar/` med lagren `doman`, `tillampning` och `adaptrar`. B
 | Innehåll | `innehall` | Generisk | Redaktionellt innehåll från Sanity (eller ögonblicksbilden), översatt till domänens begrepp |
 | Webbplats | `webbplats` | Stöddomän | Bygger de statiska sidorna, strukturerad data, sitemap och `llms.txt` från Innehåll, Prissättning och Företaget |
 | Företaget | `foretaget` | Stöddomän | Zappiamo AB:s uppgifter som ska visas på sajten och i mejlen |
+| Trafikvakt | `trafikvakt` | Generisk | Kontrollerar trafiken till sajten, larmar och stänger den vid en attack (FR-062). Har ingen relation till de andra kontexterna |
 
 Utöver kontexterna finns:
 - `gemensamt`: en liten delad kärna med värdeobjektet `Organisationsnummer` och teknik som
@@ -71,7 +72,8 @@ Kontrollen körs med import-linter i CI (research R27):
 3. En kontext importerar bara en annan kontext via dess publicerade modul (`<kontext>/__init__.py`), aldrig dess interna lager.
 4. `prissattning` importerar ingen annan kontext.
 5. Bara `ingangar` får importera adaptrar från flera kontexter.
-6. Lambdorna (`ingangar.lambda_api` och `ingangar.lambda_utskick`) importerar aldrig `innehall`,
+6. Lambdorna (`ingangar.lambda_api`, `ingangar.lambda_utskick` och `ingangar.lambda_trafikvakt`)
+   importerar aldrig `innehall`,
    inte heller indirekt, så att kalkylatorn och bokningsförfrågan fungerar när CMS:et inte går
    att nå (FR-031, US4-8). Sidan Pris och boka, som API:t också renderar, har därför egna värden
    för tillvalens texter och foton (`Tillvalsbeskrivning` och `Foto`), som bygget fyller i.

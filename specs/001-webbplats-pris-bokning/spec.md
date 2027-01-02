@@ -43,6 +43,7 @@ DJ-verksamhet."
 | 18 | 2026-12-31 | Ägarens beslut i issue #260: årtalet i datumfältet har högst fyra siffror, så att besökaren kan skriva hela datumet i en följd. Fältet får den fasta gränsen 9999-12-31, och regeln om högst 24 månader framåt kontrolleras som tidigare (ny US1-19) |
 | 19 | 2027-01-01 | Ägarens beslut i issue #241: sajten flyttas till CloudFronts plan med fast pris, nivån Free, så att en attack inte ger en räkning. Budgetlarmet räknas före krediterna, och sidan för en adress som inte finns får AWS färdiga säkerhetshuvuden (ny US7 och FR-062). Besluten står i research R63 |
 | 20 | 2027-01-01 | Ägarens beslut i issue #241: den gamla adressen djpiggvar.zappiamo.se läggs ner i stället för att omdirigeras. Det finns inga kunder, sökmotorerna har den nya adressen, och den gamla är inte spridd. www.djpiggvar.se omdirigeras som förut (ändrade US6-2, US6-3, US7-5 och FR-061, research R62 och R63) |
+| 21 | 2027-01-01 | Ägarens beslut i issue #241: en trafikvakt larmar vid ovanligt mycket trafik och stänger sajten automatiskt vid en attack. Den ersätter CloudFronts plan med fast pris, som AWS-projektets regler inte tillåter (ändrade US7-4, US7-5 och FR-062, nya US7-6 till US7-10, research R63) |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -361,14 +362,18 @@ en förfrågan, kontrollera avsändaren i mejlen och svara på bekräftelsen.
 
 ### User Story 7 - Hålla kostnaden nere vid en attack (Priority: P4)
 
-En attack mot sajten ger ingen räkning för trafiken, och sajten fungerar som vanligt för
-besökarna. Ägaren får besked när förbrukningen ökar.
+Ägaren får ett mejl när sajten får ovanligt mycket trafik. Blir det så mycket att det bara kan
+vara en attack stängs sajten automatiskt, tills ägaren öppnar den igen.
 
-**Why this priority**: Kostnaden för trafiken har inget tak i dag, och en attack kan förbruka
-projektets krediter. Sajten fungerar utan skyddet så länge ingen attackerar den.
+**Why this priority**: Kostnaden för trafiken har inget tak, och en attack på natten kan hinna
+förbruka projektets krediter innan någon ser det. Sajten fungerar utan skyddet så länge ingen
+attackerar den.
 
-**Independent Test**: Kontrollera att varje distribution har planen med fast pris, skicka fler
-anrop än gränsen från en adress och se att de stoppas medan en annan adress når sajten.
+**Independent Test**: Kör trafikvakten med trafik under, vid och över varje gräns och kontrollera
+vad som stängs och vad mejlen säger. Pröva i driften att ett larm kommer fram.
+
+Trafiken räknas för produktionen och testmiljön ihop. En gräns är nådd när trafiken är lika med
+eller över den.
 
 **Acceptance Scenarios**:
 
@@ -380,10 +385,25 @@ anrop än gränsen från en adress och se att de stoppas medan en annan adress n
 3. **Given** en avsändare som har nått gränsen för antal förfrågningar (FR-018), **When** samma
    avsändare skickar en förfrågan till med en påhittad IP-adress i anropets headers, **Then** stoppas
    den också.
-4. **Given** en adress som skickar fler anrop på 5 minuter än gränsen i research R63, **When** den
-   skickar ett anrop till, **Then** stoppas det, och besökare från andra adresser märker inget.
-5. **Given** produktionen och testmiljön, **When** någon av dem får hur mycket
-   trafik som helst, **Then** kostar trafiken via CloudFront inget utöver planens fasta pris.
+4. **Given** färre än 10 000 anrop och mindre än 2 GB den senaste timmen, och färre än 300 000
+   anrop och mindre än 30 GB det senaste dygnet, **When** trafikvakten kontrollerar trafiken,
+   **Then** fortsätter sajten som vanligt och inget mejl skickas.
+5. **Given** minst 10 000 anrop eller minst 2 GB den senaste timmen, men ingen gräns för stopp är
+   nådd, **When** trafikvakten kontrollerar trafiken, **Then** får ägaren ett mejl och sajten är
+   fortfarande öppen. Fortsätter trafiken på samma nivå kommer inget nytt mejl vid varje kontroll.
+6. **Given** minst 50 000 anrop eller minst 20 GB den senaste timmen, **When** trafikvakten
+   kontrollerar trafiken, **Then** stängs både produktionen och testmiljön, och ägaren får ett mejl
+   som säger vilken gräns som nåddes och hur sajten öppnas igen.
+7. **Given** minst 300 000 anrop eller minst 30 GB det senaste dygnet, men ingen gräns för stopp
+   den senaste timmen är nådd, **When** trafikvakten kontrollerar trafiken, **Then** stängs sajten
+   på samma sätt som i scenario 6.
+8. **Given** en sajt som trafikvakten har stängt, **When** ägaren har öppnat den och trafiken
+   därefter är normal, **Then** förblir den öppen, även om dygnets trafik före öppnandet var över
+   gränsen, och även om den andra sajten fortfarande är stängd.
+9. **Given** att den ena av produktionen och testmiljön inte går att stänga, **When** en gräns för
+   stopp är nådd, **Then** stängs den andra ändå, och mejlet säger vilken som fortfarande är öppen.
+10. **Given** att trafikvakten inte har kontrollerat trafiken på 30 minuter, **When** tiden har
+    gått, **Then** får ägaren ett mejl om det.
 
 ---
 
@@ -685,9 +705,10 @@ anrop än gränsen från en adress och se att de stoppas medan en annan adress n
   - Övriga kommuner i Östergötlands län och i Göteborgsregionen: 500 kr exkl. moms.
   - Alla andra platser: ingen resekostnad anges, och prisförslaget märks "exklusive resa".
 
-- **FR-062** *(ny 2027-01-01, revision 19, issue #241)*: Trafiken till sajten MÅSTE ha ett fast
-  pris, så att en attack inte ger en räkning för den. En adress som skickar onormalt många anrop
-  MÅSTE stoppas utan att andra besökare påverkas. Ägaren MÅSTE få ett mejl när månadens
+- **FR-062** *(ny 2027-01-01, revision 19, ändrad i revision 21, issue #241)*: Trafiken till sajten
+  MÅSTE kontrolleras minst var femte minut. Ägaren MÅSTE få ett mejl vid ovanligt mycket trafik, och
+  sajten MÅSTE stängas automatiskt när en gräns för stopp är nådd. Nivåerna står i US7. Bara ägaren
+  öppnar sajten igen. Ägaren MÅSTE också få ett mejl om kontrollen slutar fungera, och när månadens
   förbrukning före krediter passerar 80 % och 100 % av 5 USD.
 
 ### Key Entities

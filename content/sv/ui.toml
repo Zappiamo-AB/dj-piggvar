@@ -357,6 +357,26 @@ amne_ingen = "Driftsättningen uppdaterade inte sidorna – inget innehåll gick
 ingen = "Servern för {varumarke}s webbplats är uppdaterad, men sidorna är inte det, eftersom inget innehåll gick att bygga. En rättelse i sidorna har alltså inte nått ut."
 steg_reserv = "Steget ”{steg}” fallerade. Antingen svarade Sanity inte, eller så gick en kontroll inte igenom, så ägaren behöver läsa körningen."
 
+# Mejlet när trafikvakten har stängt sajten (US7-6, US7-9, research R63). Ämnesraderna får inte ha
+# å, ä eller ö, eftersom SNS nekar dem.
+[trafikvakt]
+amne = "DJ Piggvar: trafikvakten har stoppat sajten"
+amne_oppen = "DJ Piggvar: trafikvakten kunde inte stoppa hela sajten"
+inledning = "Trafiken till sajten är så hög att det troligen är en attack. Därför stänger trafikvakten produktionen och testmiljön."
+grans_timme = "Gränsen som nåddes: {grans_anrop} anrop eller {grans_data} den senaste timmen. Uppmätt: {anrop} anrop och {data}."
+grans_dygn = "Gränsen som nåddes: {grans_anrop} anrop eller {grans_data} det senaste dygnet. Uppmätt: {anrop} anrop och {data}."
+stangda = "Stängda:"
+stangda_rad = "- {sajt} (id {id})"
+oppna = "Gick inte att stänga. Stäng dem själv enligt stegen nedan, men välj Disable i steg 3:"
+oppna_rad = "- {sajt} (id {id}) är fortfarande öppen"
+oppna_igen = """
+Så öppnar du en stängd sajt igen, när attacken är över:
+1. Logga in i AWS och gå till CloudFront: https://console.aws.amazon.com/cloudfront/v4/home#/distributions
+2. Markera raden med sajtens id.
+3. Välj Enable och bekräfta. Det tar några minuter innan sajten är öppen.
+
+Trafiken räknas från noll när du har öppnat sajten. Fortsätter attacken stängs den igen."""
+
 # Platshållarna i redaktionell text (contracts/innehallsmodell.md, T339). Svarstiden står bara
 # här, och forfragan.svarstid och mejl.svarstid byggs av den.
 [kontakt]

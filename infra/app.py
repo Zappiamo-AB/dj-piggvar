@@ -80,6 +80,7 @@ drift = DriftStack(
     env=stockholm,
 )
 drift.lat_publiceringen_mejla(ses_doman)
+drift.vakta_trafiken(lambda_paket, [produktion.site, test.site])
 DomanStack(
     app,
     "DjPiggvarDoman",

@@ -12,10 +12,13 @@
         "sns:Publish",
         "ses:SendEmail",
         "ses:SendRawEmail",
+        "cloudwatch:GetMetricStatistics",
         "cloudwatch:PutMetricData",
         "lambda:InvokeFunction",
         "cloudfront:CreateInvalidation",
         "cloudfront:GetInvalidation",
+        "cloudfront:GetDistribution",
+        "cloudfront:UpdateDistribution",
         "cloudformation:DescribeStacks"
       ],
       "Resource": "*"
