@@ -79,7 +79,8 @@ systempaketen 630 sekunder, mot 31–34 sekunder i andra körningar.
    11. Har en senare commit än den gröna en körning där allt kördes och ett krävt jobb blev rött,
        körs allt, också när bara dokument har ändrats. Annars kunde en dokumentkörning som startas
        om och blir röd följas av en grön dokumentpush. En röd körning med bara kontrollerna för
-       dokument räknas inte hit.
+       dokument räknas inte hit, och inte heller en som pågår eller avbröts, eftersom en ny push
+       avbryter den förra.
    12. Fallerar eller avbryts jobbet som avgör vad som ska köras får inget krävt jobb bli grönt eller
        överhoppat utan att kontrollerna har körts, eftersom grenskyddet räknar ett överhoppat jobb
        som godkänt. Fallerar det körs allt. Avbryts körningen medan jobbet pågår blir minst ett
