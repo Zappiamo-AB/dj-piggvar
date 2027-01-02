@@ -18,8 +18,6 @@ from pathlib import Path
 
 ARBETSFLODE = Path(__file__).resolve().parents[1] / ".github/workflows/granskning.yml"
 LISTRAD = re.compile(r'^\s+- "(?P<monster>[^"]+)"\s*$')
-# Ändringar i CI-jobbet eller i skriptet prövas av jobbet, fast granskningen hoppar över dem.
-KOR_ALLTID = frozenset({".github/workflows/ci.yml", "scripts/sajtandring.py"})
 
 
 def las_undantag(yaml_text: str) -> list[str]:
@@ -49,7 +47,7 @@ def som_regex(monster: str) -> re.Pattern[str]:
 
 def paverkar_sajten(filer: list[str], undantag: list[str]) -> bool:
     """Sant om någon fil inte matchar något undantag. Inga filer räknas som en ändring."""
-    if not filer or KOR_ALLTID.intersection(filer):
+    if not filer:
         return True
     monster = [som_regex(m) for m in undantag]
     return any(not any(m.fullmatch(fil) for m in monster) for fil in filer)

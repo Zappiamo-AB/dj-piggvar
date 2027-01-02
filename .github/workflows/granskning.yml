@@ -11,8 +11,9 @@ on:
     types: [ready_for_review, labeled, closed]
     # Hoppa över PR:er där alla ändrade filer finns här. Listan räknar upp det som säkert inte
     # påverkar sajten; allt annat ger en körning. CI läser samma lista med scripts/sajtandring.py
-    # och hoppar då över bygge och end-to-end (T191). Håll formen: ett mönster per rad, inom
-    # citattecken.
+    # och hoppar då över bygge och end-to-end (T191). ci.yml, underlag.yml och sajtandring.py står
+    # inte här, eftersom en ändring i dem prövas av end-to-end-testerna och då ger ett underlag som
+    # ska publiceras och städas (T465). Håll formen: ett mönster per rad, inom citattecken.
     paths-ignore:
       - "specs/**"
       - ".specify/**"
@@ -30,7 +31,6 @@ on:
       - "tests/sanity/**"
       - "tests/innehall/**"
       - "tests/data/sanity/**"
-      - ".github/workflows/ci.yml"
       - ".github/workflows/deploy.yml"
       - ".github/workflows/agentgranskning.yml"
       - ".github/workflows/bocka-av.yml"
@@ -43,7 +43,6 @@ on:
       - "scripts/agenttoken.py"
       - "scripts/agentprofil.py"
       - "agent/**"
-      - "scripts/sajtandring.py"
 
 # Skrivrätterna står på jobben.
 permissions:
