@@ -61,3 +61,4 @@ Besluten står i en fil per beslut i `research/` (issue #103, research R37 i
 - [R62. Domänen djpiggvar.se (beslut 2026-12-30)](./research/R62-domanen-djpiggvar-se.md)
 - [R63. Skydd mot överbelastning och skenande kostnad (beslut 2027-01-01)](./research/R63-skydd-mot-overbelastning.md)
 - [R64. Startsidan utan prisavsnitt (beslut 2027-01-02)](./research/R64-startsidan-utan-prisavsnitt.md)
+- [R65. Större brödtext (beslut 2027-01-02)](./research/R65-storre-brodtext.md)
