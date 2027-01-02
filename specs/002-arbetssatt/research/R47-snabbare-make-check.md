@@ -75,6 +75,9 @@ pytest-xdist och make check-dok"):
   `CLAUDE.md`.
   Målet kör också testet för unika uppgifts-id, eftersom en PR som bara rör dokument kan ta
   ett id som en annan session redan har tagit (förgranskningen av #161, förslag 1).
+  *Ändrat 2027-01-02:* målet kör också arkitekturgrinden, och CI kör bara det här målet när en
+  push bara ändrar dokument sedan PR:ens senaste gröna commit (T466,
+  [R66](./R66-ci-kor-mindre.md) punkt 3). Hela `make check` har då redan körts för den commiten.
 - CI kör fortfarande testnivåerna i följd (`.github/workflows/ci.yml`), eftersom CI kör
   `pytest` per nivå och inte `make test` (ägarens beslut 2026-12-21: "Vi lämnar CI som den
   är.").

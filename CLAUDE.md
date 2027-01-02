@@ -66,7 +66,7 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
 |----------|-----|
 | `make install` | Installera allt (uv, npm, Chromium, Firefox och WebKit) |
 | `make check` | Lint, typkontroll, arkitektur, tester och sajttester |
-| `make check-dok` | Lint, kravmatrisgrinden, arkitekturgrinden och unika uppgifts-id och research-nummer, för ändringar som bara rör `specs/`, `docs/` och `CLAUDE.md` (research R47) |
+| `make check-dok` | Lint, kravmatrisgrinden, arkitekturgrinden och unika uppgifts-id och research-nummer, för ändringar som bara rör `specs/`, `docs/` och `CLAUDE.md` (research R47). CI kör bara det här efter en push med bara dokument på en grön PR (research R66) |
 | `make test` | Enhets-, integrations- och arkitekturtester med täckning, enhets- och arkitekturtesterna parallellt |
 | `make build` | Bygg `dist/` från ögonblicksbilden (`INNEHALL=sanity` för Sanity) |
 | `make dev` | Lokal server på http://localhost:8000 med API och mejlutkorg |

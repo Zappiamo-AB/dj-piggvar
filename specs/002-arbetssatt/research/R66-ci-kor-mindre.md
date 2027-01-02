@@ -87,7 +87,12 @@ systempaketen 630 sekunder, mot 31–34 sekunder i andra körningar.
        krävt jobb rött. Avbryts den efter beslutet är de andra jobben redan köade eller igång, så
        att de enligt vår läsning av GitHubs regler slutar som avbrutna, inte som överhoppade. Det
        är inte prövat.
-   13. *Känd rest:* byter en PR basgren utan att skrivas om gäller den gröna körningen den gamla
+   13. Finns underlaget i den gröna commitens körning men går inte att hämta eller spara om körs allt,
+       som för måtten. Saknas det, för att PR:en inte kan ändra sajten eller för att det är äldre än
+       14 dagar, räcker kontrollerna för dokument (förgranskningen av #277).
+   14. Kommentaren med måtten länkar till körningen som måtten räknades i, alltså den gröna
+       commitens, eftersom rapporterna står där (förgranskningen av #277).
+   15. *Känd rest:* byter en PR basgren utan att skrivas om gäller den gröna körningen den gamla
        basen. Alla PR:er går mot `main`, utom staplade, som ombaseras när den undre har mergats.
 
 **Alternativ som övervägdes**: allt i en PR (för stor, och punkt 3 och 4 i issuen bygger om
