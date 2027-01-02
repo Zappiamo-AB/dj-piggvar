@@ -4,6 +4,8 @@
 #
 # End-to-end-testerna körs inte här. Bevisen, skärmbilderna efter och videorna kommer från jobbet
 # sajt i CI-körningen av samma commit, som artefakten granskning-efter (T465, research R66 punkt 2).
+# Körde CI bara kontrollerna för dokument har jobbet omfattning sparat om artefakten från PR:ens
+# senaste gröna commit i den körningen (T466).
 # ci.yml anropar arbetsflödet vid en push. granskning.yml anropar det när PR:en markeras som klar
 # och när etiketten skärmbilder sätts.
 #

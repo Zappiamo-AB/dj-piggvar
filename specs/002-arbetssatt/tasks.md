@@ -235,7 +235,7 @@ till inkorgen som issue #183 när fasen stängdes (ägarens beslut 2026-12-23).
 - [X] T465 End-to-end-testerna körs en gång per commit (issue #272 punkt 3, spec 002 US1 scenario 8–10, FR-028, research R66 punkt 2): CI sparar bevisen, bilderna och videorna som en artefakt, granskningsunderlaget byggs av den från samma commit, och skärmbilderna före tas i ett eget jobb. Lighthouse stannar i sajtjobbet. Lägg också till `dpkg` bland de låtsade kommandona i `tests/unit/latsad_paketserver.py` och pröva att steget körs mellan försöken (agentgranskningen av #273, förslag 1). Testerna skrivs först
 - [X] T467 Pröva `pytest-xdist` för `tests/unit` och `tests/arkitektur` i CI (research R66 punkt 2.7, ändrar R47): behåll det om teststeget i *Lint, typkontroll, arkitektur och tester* blir minst en minut kortare i två körningar, med samma antal tester och samma täckning. Skriv tiderna i R66
 - [X] T468 Jobbet `resultat` i `.github/workflows/deploy.yml` heter *Fallera när en sajt inte uppdaterades* (ägarens beslut 2027-01-02): dagens namn låter som en kontroll som alltid körs, men jobbet körs bara när en sajt saknar innehåll som går att bygga. Bara namnet ändras, så inget nytt test behövs
-- [ ] T466 En push med bara dokument sedan den senaste gröna commiten kör bara kontrollerna för dokument (issue #272 punkt 4, research R66). Scenarierna skrivs i specen först. Görs efter T465
+- [ ] T466 En push med bara dokument sedan den senaste gröna commiten kör bara kontrollerna för dokument (issue #272 punkt 4, research R66). Spec 002 US1 scenario 11–14 och FR-029. Arkitekturgrinden läggs till i `make check-dok`. Görs efter T465
 
 ---
 

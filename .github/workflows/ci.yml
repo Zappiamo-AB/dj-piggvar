@@ -16,11 +16,130 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Avgör om pushen bara ändrar dokument sedan PR:ens senaste gröna commit (T466, research R66
+  # punkt 3). Då kör CI bara `make check-dok`, och de krävda jobben hoppar över sina andra steg men
+  # blir gröna med samma namn. Beslutet tas i scripts/dokumentpush.py.
+  #
+  # Osäkert betyder att allt körs. Steget beslut körs först när måtten från den gröna commiten, och
+  # granskningsunderlaget om det finns kvar, har hämtats och sparats om. Annars är alla värden under
+  # outputs tomma, och då körs allt. Ett steg som fallerar eller tar för lång tid fäller inte
+  # jobbet. Jobben som väntar på det har !cancelled() i sitt villkor, så att de körs också när
+  # jobbet fallerar: ett överhoppat jobb räknas som godkänt av grenskyddet.
+  #
+  # Jobbet kör PR:ens kod och får bara läsa (research R48 punkt 4).
+  omfattning:
+    name: Räcker kontrollerna för dokument?
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25  # mer än stegens gränser tillsammans, så att de gäller först
+    permissions:
+      actions: read  # de tidigare CI-körningarna och deras artefakter
+      contents: read
+    outputs:
+      bara-dokument: ${{ steps.beslut.outputs.bara-dokument }}
+      korning: ${{ steps.beslut.outputs.korning }}
+      sammanfattning: ${{ steps.beslut.outputs.sammanfattning }}
+      matt-artefakt: ${{ steps.beslut.outputs.matt-artefakt }}
+      underlag-artefakt: ${{ steps.beslut.outputs.underlag-artefakt }}
+      underlaget-finns: ${{ steps.beslut.outputs.underlaget-finns }}
+    steps:
+      # Alla grenar, eftersom skriptet ser på grenen granskning om underlaget redan är publicerat.
+      - name: Hämta koden med hela historiken
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        timeout-minutes: 5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Jämför med PR:ens senaste gröna commit
+        id: jamfor
+        timeout-minutes: 3
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: python3 scripts/dokumentpush.py >> "$GITHUB_OUTPUT"
+      - name: Hämta måtten från den gröna commiten
+        id: hamta-matten
+        if: steps.jamfor.outputs.korning != ''
+        timeout-minutes: 2
+        continue-on-error: true
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: matt
+          path: fran-den-grona
+          run-id: ${{ steps.jamfor.outputs.korning }}
+          github-token: ${{ github.token }}
+      - name: Spara om måtten
+        id: spara-matten
+        if: steps.hamta-matten.outcome == 'success'
+        timeout-minutes: 2
+        continue-on-error: true
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: matt
+          path: fran-den-grona/matt.json
+          if-no-files-found: error
+      # Underlaget sparas om, så att underlag.yml hittar det i körningen av PR:ens sista commit. Det
+      # saknas när PR:en inte kan ändra sajten eller när det är äldre än 14 dagar. Då räcker måtten,
+      # och inget publiceras.
+      - name: Hämta granskningsunderlaget från den gröna commiten
+        id: hamta-underlaget
+        if: steps.spara-matten.outcome == 'success' && steps.jamfor.outputs.underlag-att-spara == 'true'
+        timeout-minutes: 4
+        continue-on-error: true
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: granskning-efter
+          path: granskning/efter
+          run-id: ${{ steps.jamfor.outputs.korning }}
+          github-token: ${{ github.token }}
+      - name: Spara om granskningsunderlaget
+        id: spara-underlaget
+        if: steps.hamta-underlaget.outcome == 'success'
+        timeout-minutes: 4
+        continue-on-error: true
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: granskning-efter
+          path: granskning/efter
+          if-no-files-found: error
+          retention-days: 14
+      - name: Bara kontrollerna för dokument behövs
+        id: beslut
+        if: >-
+          steps.spara-matten.outcome == 'success'
+          && (steps.jamfor.outputs.underlag-att-spara == 'false'
+          || steps.spara-underlaget.outcome == 'success')
+        timeout-minutes: 1
+        continue-on-error: true
+        env:
+          KORNING: ${{ steps.jamfor.outputs.korning }}
+          SAMMANFATTNING: ${{ steps.jamfor.outputs.sammanfattning }}
+          UNDERLAGET_FINNS: ${{ steps.jamfor.outputs.underlaget-finns }}
+          MATT_ARTEFAKT: ${{ steps.spara-matten.outputs.artifact-id }}
+          UNDERLAG_ARTEFAKT: ${{ steps.spara-underlaget.outputs.artifact-id }}
+        run: |
+          {
+            echo "korning=$KORNING"
+            echo "sammanfattning=$SAMMANFATTNING"
+            echo "underlaget-finns=$UNDERLAGET_FINNS"
+            echo "matt-artefakt=$MATT_ARTEFAKT"
+            echo "underlag-artefakt=$UNDERLAG_ARTEFAKT"
+            echo "bara-dokument=true"
+          } >> "$GITHUB_OUTPUT"
+
   kvalitet:
     name: Lint, typkontroll, arkitektur och tester
+    needs: omfattning
+    if: ${{ !cancelled() }}  # också när omfattning fallerar eller hoppas över
     runs-on: ubuntu-latest
     timeout-minutes: 20  # yttre gräns om pytest själv hänger (T255, research R39 punkt 5)
     steps:
+      - name: Commiten som resultatet bygger på
+        if: needs.omfattning.outputs.bara-dokument == 'true'
+        env:
+          SAMMANFATTNING: ${{ needs.omfattning.outputs.sammanfattning }}
+        run: echo "$SAMMANFATTNING" >> "$GITHUB_STEP_SUMMARY"
       # Hela gitloggen, eftersom arkitekturgrindens historik läser den (T274, research R42 punkt 13).
       - name: Hämta koden med hela historiken
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -45,16 +164,23 @@ jobs:
         run: uv sync --locked
       - name: Installera npm-beroendena
         run: npm ci
+      - name: Kontrollerna för dokument
+        if: needs.omfattning.outputs.bara-dokument == 'true'
+        run: make check-dok
+      # Resten av stegen hoppas över när bara dokument har ändrats (T466).
       # Typkontrollen av cms/ och Studios regler i tests/innehall (T155) behöver paketen.
       - name: Installera npm-beroendena för Sanity Studio
         run: npm ci --prefix cms
+        if: needs.omfattning.outputs.bara-dokument != 'true'
       - name: ruff
+        if: needs.omfattning.outputs.bara-dokument != 'true'
         run: |
           uv run ruff check .
           uv run ruff format --check .
       # Nästan hela mypys tid går till typerna för aws_cdk. Cachen sparas bara från main, så att
       # varje PR inte lägger en egen kopia, och PR:er återställer den senaste (T167).
       - name: Återställ mypy-cachen
+        if: needs.omfattning.outputs.bara-dokument != 'true'
         uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: .mypy_cache
@@ -64,6 +190,7 @@ jobs:
             mypy-${{ runner.os }}-
       - name: mypy --strict
         run: uv run mypy
+        if: needs.omfattning.outputs.bara-dokument != 'true'
       - name: Spara mypy-cachen
         if: github.ref == 'refs/heads/main'
         uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
@@ -71,24 +198,31 @@ jobs:
           path: .mypy_cache
           key: mypy-${{ runner.os }}-${{ hashFiles('uv.lock', 'pyproject.toml') }}-${{ github.sha }}
       - name: TypeScript och Biome
+        if: needs.omfattning.outputs.bara-dokument != 'true'
         run: |
           npx --no-install tsc -p frontend/tsconfig.json --noEmit
           npx --no-install tsc -p cms/tsconfig.json --noEmit
           npx --no-install biome check frontend/src cms
       # Fångar fel i schemat som tsc inte ser. Behöver ingen inloggning i Sanity.
       - name: Studios schema (T376)
+        if: needs.omfattning.outputs.bara-dokument != 'true'
         working-directory: cms
         run: npx --no-install sanity schema validate
       - name: Arkitekturkontroll (import-linter)
         run: uv run lint-imports
+        if: needs.omfattning.outputs.bara-dokument != 'true'
       - name: Arkitekturgrind
         run: make arkitekturgrind
+        if: needs.omfattning.outputs.bara-dokument != 'true'
       - name: Validera prisregler, företagsuppgifter och text-id (T047)
         run: uv run python -m djpiggvar.ingangar.validera
+        if: needs.omfattning.outputs.bara-dokument != 'true'
       # Täckningen per testnivå i .tackning/, som make test (research R43 punkt 1). Jobbet
       # tackning slår ihop datan med sajtjobbets (punkt 11). Enhets- och arkitekturtesterna körs på
       # alla kärnor, som i make test (T467, research R66 punkt 2.7).
+      # scripts/dokumentpush.py känner igen en körning där allt kördes på stegets namn.
       - name: Tester med grentäckning per testnivå
+        if: needs.omfattning.outputs.bara-dokument != 'true'
         env:
           MED_TACKNING: --cov --cov-context=test --cov-report=
         run: |
@@ -99,6 +233,7 @@ jobs:
           COVERAGE_FILE=.tackning/infra.coverage uv run pytest tests/infra $MED_TACKNING
           COVERAGE_FILE=.tackning/innehall.coverage uv run pytest tests/innehall $MED_TACKNING
       - name: 100 % grentäckning för prisdomänen (constitution II, T165)
+        if: needs.omfattning.outputs.bara-dokument != 'true'
         run: |
           uv run coverage combine --keep --data-file=.coverage .tackning/unit.coverage \
             .tackning/integration.coverage .tackning/arkitektur.coverage \
@@ -106,6 +241,7 @@ jobs:
           uv run coverage report --data-file=.coverage
           uv run coverage report --data-file=.coverage --include='src/djpiggvar/prissattning/doman/*' --fail-under=100
       - name: Spara täckningsdatan för jobbet tackning
+        if: needs.omfattning.outputs.bara-dokument != 'true'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: tackning-kvalitet
@@ -116,27 +252,40 @@ jobs:
 
   sajt:
     name: Bygge, sajttester och end-to-end
+    needs: omfattning
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 40  # e2e i Chromium och Firefox; yttre gräns om pytest hänger (T255)
     # Artefaktens id finns bara när end-to-end-testerna har körts för en PR, så att underlag hoppas
-    # över när PR:en inte kan ändra sajten (T465).
+    # över när PR:en inte kan ändra sajten (T465). Har bara dokument ändrats är det underlaget från
+    # den gröna commiten (T466).
     outputs:
-      underlag-artefakt: ${{ steps.spara-underlaget.outputs.artifact-id }}
+      underlag-artefakt: ${{ steps.spara-underlaget.outputs.artifact-id || needs.omfattning.outputs.underlag-artefakt }}
     steps:
+      - name: Commiten som resultatet bygger på
+        if: needs.omfattning.outputs.bara-dokument == 'true'
+        env:
+          SAMMANFATTNING: ${{ needs.omfattning.outputs.sammanfattning }}
+        run: echo "$SAMMANFATTNING" >> "$GITHUB_STEP_SUMMARY"
       # En PR som bara ändrar sådant som inte påverkar sajten (listan i granskning.yml) hoppar över
       # stegen. Jobbet blir ändå grönt, så att grenskyddet godtar PR:en (T191). Utcheckningen av en
       # PR är merge-commiten, så HEAD^1 är main och diffen är PR:ens ändringar. --no-renames tar med
       # både det gamla och det nya namnet på en flyttad fil. Hela gitloggen hämtas, eftersom bygget
       # läser prisreglernas datum ur den, och datumet syns i granskningsunderlaget (T465).
       - name: Hämta koden med hela historiken
+        if: needs.omfattning.outputs.bara-dokument != 'true'
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           fetch-depth: 0
           persist-credentials: false
       - name: Kan PR:en ändra sajten?
         id: andring
+        env:
+          BARA_DOKUMENT: ${{ needs.omfattning.outputs.bara-dokument }}
         run: |
-          if [ "${{ github.event_name }}" != "pull_request" ]; then
+          if [ "$BARA_DOKUMENT" = "true" ]; then
+            echo "sajt=false" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" != "pull_request" ]; then
             echo "sajt=true" >> "$GITHUB_OUTPUT"
           else
             git diff --name-only --no-renames HEAD^1 HEAD | python3 scripts/sajtandring.py >> "$GITHUB_OUTPUT"
@@ -210,7 +359,8 @@ jobs:
         run: COVERAGE_FILE=.tackning/e2e.coverage uv run pytest tests/e2e $MED_TACKNING
       # Också i ett utkast, eftersom underlag.yml hämtar artefakten när PR:en markeras som klar. Den
       # sparas även när ett test fallerar, så att bilderna går att läsa under *Artifacts*, men
-      # publiceras bara när jobbet är grönt.
+      # publiceras bara när jobbet är grönt. overwrite ersätter underlaget som omfattning kan ha
+      # sparat om innan det visade sig att allt ska köras (T466).
       - name: Spara bevisen, bilderna och videorna för granskningsunderlaget
         id: spara-underlaget
         if: >-
@@ -221,6 +371,7 @@ jobs:
           name: granskning-efter
           path: granskning/efter
           if-no-files-found: error
+          overwrite: true
           retention-days: 14
       - name: Spara täckningsdatan för jobbet tackning
         if: steps.andring.outputs.sajt == 'true'
@@ -237,13 +388,18 @@ jobs:
   # jobbet sajt, så underlaget publiceras bara när det är grönt. När PR:en markeras som klar eller
   # får etiketten utan en ny push anropar granskning.yml samma arbetsflöde. PR:er från en fork och
   # från Dependabot har en token som bara får läsa, så deras underlag går inte att publicera.
-  # event_name prövas först, eftersom null == false är sant vid en push till main.
+  # event_name prövas först, eftersom null == false är sant vid en push till main. Har bara
+  # dokument ändrats behåller en klar PR underlaget som redan är publicerat (T466). Sitter etiketten
+  # kvar har den inte fått sitt underlag än. Utan !cancelled() hoppas jobbet över när omfattning
+  # fallerar.
   underlag:
     name: Granskningsunderlag
-    needs: sajt
+    needs: [omfattning, sajt]
     if: >-
-      github.event_name == 'pull_request'
-      && (github.event.pull_request.draft == false
+      !cancelled() && needs.sajt.result == 'success'
+      && github.event_name == 'pull_request'
+      && ((github.event.pull_request.draft == false
+      && needs.omfattning.outputs.underlaget-finns != 'true')
       || contains(github.event.pull_request.labels.*.name, 'skärmbilder'))
       && needs.sajt.outputs.underlag-artefakt != ''
       && github.event.pull_request.head.repo.full_name == github.repository
@@ -262,38 +418,53 @@ jobs:
   # docs/matt/historik.json efter merge.
   tackning:
     name: Täckning, kravmatris och måtten i PR:en
-    needs: [kvalitet, sajt]
+    needs: [omfattning, kvalitet, sajt]
+    # Som utan villkor, men också när omfattning fallerar eller hoppas över.
+    if: >-
+      !cancelled() && needs.kvalitet.result == 'success' && needs.sajt.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # Jobbet kör PR:ens kod och får bara läsa (T316, research R48 punkt 4).
     permissions:
       contents: read
     # Artefaktens id finns bara när måtten har laddats upp, så att matt_kommentar hoppas över
-    # när jobbet fallerade före uppladdningen (T323).
+    # när jobbet fallerade före uppladdningen (T323). Har bara dokument ändrats har omfattning sparat
+    # om måtten från den gröna commiten (T466).
     outputs:
-      matt-artefakt: ${{ steps.spara-matten.outputs.artifact-id }}
+      matt-artefakt: ${{ steps.spara-matten.outputs.artifact-id || needs.omfattning.outputs.matt-artefakt }}
     steps:
+      - name: Commiten som resultatet bygger på
+        if: needs.omfattning.outputs.bara-dokument == 'true'
+        env:
+          SAMMANFATTNING: ${{ needs.omfattning.outputs.sammanfattning }}
+        run: echo "$SAMMANFATTNING" >> "$GITHUB_STEP_SUMMARY"
       # Hela gitloggen, eftersom arkitekturmåtten läser historiken (research R42 punkt 13).
       - name: Hämta koden med hela historiken
+        if: needs.omfattning.outputs.bara-dokument != 'true'
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           fetch-depth: 0
           persist-credentials: false
       - name: Installera uv
+        if: needs.omfattning.outputs.bara-dokument != 'true'
         uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
           version: "0.14.0"  # samma som required-version i pyproject.toml (R44)
           enable-cache: true
       - name: Installera Node.js
+        if: needs.omfattning.outputs.bara-dokument != 'true'
         uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
           cache: npm
       - name: Installera Python-beroendena
         run: uv sync --locked
+        if: needs.omfattning.outputs.bara-dokument != 'true'
       - name: Installera npm-beroendena
         run: npm ci
+        if: needs.omfattning.outputs.bara-dokument != 'true'
       - name: Hämta täckningsdatan från kvalitet och sajt
+        if: needs.omfattning.outputs.bara-dokument != 'true'
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           pattern: tackning-*
@@ -302,6 +473,7 @@ jobs:
       # När sajtjobbet hoppade över bygget (T191) saknas sajttesternas täckning, som grinden
       # behöver. Den mäts då här, och e2e står som "saknas" i kommentaren.
       - name: Sajttester när sajtjobbet hoppade över dem
+        if: needs.omfattning.outputs.bara-dokument != 'true'
         env:
           DJPIGGVAR_FORETAG: tests/data/foretag.toml
         run: |
@@ -309,6 +481,7 @@ jobs:
             make sajttest
           fi
       - name: Rapporterna i sammanfattningen
+        if: needs.omfattning.outputs.bara-dokument != 'true'
         run: |
           {
             echo "## Täckningen per testnivå"
@@ -321,22 +494,27 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Måtten
+        if: needs.omfattning.outputs.bara-dokument != 'true'
         run: |
           uv run python scripts/matt_insamling.py > matt.json
           cat matt.json
+      # overwrite av samma skäl som för granskningsunderlaget i jobbet sajt (T466).
       - name: Spara måtten för historiken
+        if: needs.omfattning.outputs.bara-dokument != 'true'
         id: spara-matten
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: matt
           path: matt.json
           if-no-files-found: error
+          overwrite: true
       # Efter artefakten, så att kommentaren visar måtten också när grinden fallerar.
       - name: Täckningsgrind
         run: make tackningsgrind
+        if: needs.omfattning.outputs.bara-dokument != 'true'
       # Också när täckningsgrinden fallerar, så att båda fynden syns (research R43 punkt 19).
       - name: Kravmatrisgrind
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && needs.omfattning.outputs.bara-dokument != 'true' }}
         run: make kravmatrisgrind
 
   # Kommentaren med måtten på PR:en (T292, T294, research R43 punkt 13). Ett eget jobb, så att
@@ -347,9 +525,11 @@ jobs:
   # kommentaren i stället för att skriva en ny. Jobbet körs också när en grind i tackning
   # fallerar, så att måtten syns, men inte när tackning hoppades över eller fallerade innan
   # måtten laddades upp. Då är tackning den enda röda kontrollen (T323).
+  # Länken går till körningen där måtten räknades, alltså den gröna commitens när bara dokument har
+  # ändrats (T466). Id:t kommer från ett jobb som kör PR:ens kod, så bara siffror godtas.
   matt_kommentar:
     name: Kommentaren med måtten på PR:en
-    needs: tackning
+    needs: [omfattning, tackning]
     if: >-
       !cancelled() && github.event_name == 'pull_request'
       && needs.tackning.result != 'skipped'
@@ -381,11 +561,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
+          MATTENS_KORNING: ${{ needs.omfattning.outputs.korning }}
         run: |
           # Med pipefail fäller en misslyckad sökning steget, i stället för att ett tomt id ger
           # en ny kommentar (T294).
           set -o pipefail
-          LANKEN="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [[ ! "$MATTENS_KORNING" =~ ^[0-9]+$ ]]; then
+            MATTENS_KORNING="$GITHUB_RUN_ID"
+          fi
+          LANKEN="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$MATTENS_KORNING"
           python3 scripts/matt.py kommentar --matten matt-fran-pr/matt.json --lanken "$LANKEN" > kommentar.md
           ID=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
             --jq '.[] | {id, body, user: {login: .user.login}}' \
@@ -398,30 +582,52 @@ jobs:
 
   infra:
     name: Syntes av infrastrukturen
+    needs: omfattning
+    # Avbryts körningen medan omfattning pågår hoppas de andra krävda jobben över, och grenskyddet
+    # räknar dem som godkända. Då körs det här jobbet ändå, och det första steget gör det rött.
+    if: ${{ !cancelled() || needs.omfattning.result == 'cancelled' }}
     runs-on: ubuntu-latest
     steps:
+      - name: Körningen avbröts innan kontrollerna hann starta
+        if: needs.omfattning.result == 'cancelled'
+        run: |
+          echo "::error::CI avbröts innan kontrollerna startade. Kör om hela körningen."
+          exit 1
+      - name: Commiten som resultatet bygger på
+        if: needs.omfattning.outputs.bara-dokument == 'true'
+        env:
+          SAMMANFATTNING: ${{ needs.omfattning.outputs.sammanfattning }}
+        run: echo "$SAMMANFATTNING" >> "$GITHUB_STEP_SUMMARY"
+      # scripts/dokumentpush.py känner igen en körning av allt på stegets namn, också en som är röd.
       - name: Hämta koden
+        if: needs.omfattning.outputs.bara-dokument != 'true'
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
       - name: Installera uv
+        if: needs.omfattning.outputs.bara-dokument != 'true'
         uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
           version: "0.14.0"  # samma som required-version i pyproject.toml (R44)
           enable-cache: true
       - name: Installera Node.js
+        if: needs.omfattning.outputs.bara-dokument != 'true'
         uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
           cache: npm
       - name: Installera Python-beroendena
         run: uv sync --locked
+        if: needs.omfattning.outputs.bara-dokument != 'true'
       # CDK-klienten är låst i package-lock.json. Med --no-install hämtar npx den aldrig från
       # registret (T313, research R46 punkt 2).
       - name: Installera npm-beroendena
         run: npm ci
+        if: needs.omfattning.outputs.bara-dokument != 'true'
       - name: Paketera Lambda
         run: scripts/paketera_lambda.sh
+        if: needs.omfattning.outputs.bara-dokument != 'true'
       - name: cdk synth
+        if: needs.omfattning.outputs.bara-dokument != 'true'
         working-directory: infra
         run: npx --no-install cdk synth --app "uv run python app.py" --quiet

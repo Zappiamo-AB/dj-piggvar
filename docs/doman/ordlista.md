@@ -117,8 +117,8 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 
 Begrepp för arkitekturgrinden (spec 002 US4, research R42), testtäckningen (spec 002 US5,
 research R43), text från betrodda avsändare (spec 002 US6, research R48), etiketten
-`konflikt` (research R33, R37 punkt 4) och skyddet för autonoma sessioner (research R34). De hör till
-utvecklingen, inte till domänen.
+`konflikt` (research R33, R37 punkt 4), skyddet för autonoma sessioner (research R34) och CI för en
+push med bara dokument (spec 002 US1, research R66). De hör till utvecklingen, inte till domänen.
 
 | Begrepp | Kodnamn | Betydelse |
 |---------|---------|-----------|
@@ -153,4 +153,6 @@ utvecklingen, inte till domänen.
 | Betrodd text | `betrodd_text` | En issue eller PR som den läses med `scripts/betrodd_text.py`, där text från andra än de betrodda avsändarna är utelämnad |
 | Publiceringsjobb | `publicera` | Ett jobb i CI som publicerar bilder och skriver kommentarer ur ett annat jobbs resultat, med skripten från `main` och utan PR:ens kod |
 | Research-krock | `research_krockar` | En PR lägger till ett beslut i `specs/*/research/` med ett R-nummer som redan har tagits på `main`. `scripts/konflikter.py` märker PR:en med etiketten `konflikt`, som vid en krock med uppgifts-id (T231, T328) |
+| Dokument (i CI) | `ar_dokument` | En `.md`-fil i `specs/` eller `docs/`, eller `CLAUDE.md` i repots rot. Inte ett dokument i Sanity, och inte andra `.md`-filer, till exempel i `.claude/` (research R66 punkt 3) |
+| Den gröna commiten | `GronCommit` | PR:ens senaste commit där CI körde allt och de krävda jobben blev gröna. Har bara dokument ändrats sedan den kör CI bara kontrollerna för dokument (research R66 punkt 3) |
 | Överkatalog | `OVERKATALOGER` | En katalog med något skyddat under sig, till exempel `config/`. Den ska stå kvar i en autonom session, men oskyddade filer i den går att skriva (research R34 punkt 3) |

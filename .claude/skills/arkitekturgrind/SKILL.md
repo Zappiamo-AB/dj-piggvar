@@ -53,7 +53,8 @@ huvudagenten*. Uppdatera inte baslinjen själv.
 ## Förgranskaren och granskningen
 
 Du kör inte grinden. Läs utfallet i CI: steget *Arkitekturgrind* i jobbet *Lint, typkontroll,
-arkitektur och tester*. Lokalt läses loggen med `gh run view <id> --log` (sök på
+arkitektur och tester*. Efter en push med bara dokument kör steget *Kontrollerna för dokument*
+grinden i stället (research R66 punkt 3). Lokalt läses loggen med `gh run view <id> --log` (sök på
 `Arkitekturgrinden`). Granskningen i CI får inte läsa loggarna och ser bara om jobbet är grönt
 eller rött (`gh pr checks`).
 

@@ -186,12 +186,32 @@ Teststeget: HTTP API `8493e275m6`, tabell `djpiggvar-test`, CloudFront `E3C2Z1SA
   - Är sajtjobbet inte grönt publiceras inget, och etiketten är kvar. Rätta och pusha.
   - Artefakten sparas i 14 dagar. Fallerar steget som hämtar den, till exempel för ett äldre
     utkast: kör om hela CI-körningen för PR:ens senaste commit, och sedan körningen av
-    *Granskning*.
+    *Granskning*. Var PR:en redan klar för granskning, eller hade etiketten, vid den senaste
+    pushen räcker det att köra om CI, som då publicerar underlaget själv.
   - Markeras PR:en som klar, eller får etiketten, efter att en annan PR har mergats är
     skärmbilderna före tagna av en nyare `main` än bilderna efter. Den andra PR:ens ändringar kan då
     synas som om den här PR:en tog bort dem. En ny push tar om båda från samma `main`.
   - PR:er från en fork och från Dependabot får inget underlag, eftersom deras token bara läser.
     Bilderna finns då under *Artifacts* i CI-körningen.
+- En push med bara dokument (T466, research R66 punkt 3): har bara `.md`-filer i `specs/` och
+  `docs/` eller `CLAUDE.md` i roten ändrats sedan PR:ens senaste commit där allt kördes och var
+  grönt, kör CI bara `make check-dok`. Måtten och granskningsunderlaget kommer då från den commiten.
+  Jobbet *Räcker kontrollerna för dokument?* avgör det med `scripts/dokumentpush.py`.
+  - **Vilken commit bygger resultatet på?** Öppna CI-körningen. Sammanfattningen för vart och ett av
+    de fyra krävda jobben har commitens sha och en länk till körningen där allt kördes. Saknas raden
+    kördes allt. Kommentaren med måtten länkar också dit.
+  - **Varför kördes allt?** Skälet står i loggen för steget *Jämför med PR:ens senaste gröna
+    commit*. Står det inget skäl där gick måtten eller granskningsunderlaget inte att hämta eller
+    spara om, och då står felet i något av stegen efter. Ett underlag som är äldre än 14 dagar är
+    inget skäl. Har en körning av allt blivit röd efter den gröna commiten, till exempel en
+    dokumentkörning som startades om, körs allt tills en körning av allt är grön.
+  - **Så får du allt att köras:** välj *Re-run all jobs* i CI-körningen. En körning som startas om
+    kör alltid allt, och det gör också CI för en PR som stängs och öppnas på nytt.
+    *Re-run failed jobs* räcker inte, eftersom den behåller beslutet.
+  - Avbryts en körning innan beslutet är taget blir *Syntes av infrastrukturen* röd med avsikt. De
+    andra krävda jobben hoppas då över, och GitHub räknar ett överhoppat jobb som godkänt.
+  - En klar PR som redan har underlaget får inga nya skärmbilder. Finns bilderna men inte
+    kommentaren, för att körningen avbröts mitt i publiceringen: kör om hela CI-körningen.
 - [x] Koppla CodeScene till repot (2026-12-12): GitHub-appen *CodeScene Access* installerad för
       `dj-piggvar`, projekt på codescene.io och PR-integrationen påslagen med profilen
       *Clean Code Collective* (ingen fil får sjunka i kodhälsa, constitution III). *Pay down tech

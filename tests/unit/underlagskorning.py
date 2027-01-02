@@ -7,18 +7,23 @@ och vad som hamnade på grenen `granskning` och i kommentaren.
 
 Git är riktigt och pushar till ett repo i testets katalog. `gh`, `uv` och några till är låtsade
 (`latsad_github.py`). `actions/checkout`, `upload-artifact` och `download-artifact` görs här, och
-andra actions hoppas över. Jobben i `FRISTAENDE` rör inte underlaget och körs inte.
+andra actions hoppas över. Jobben i `FRISTAENDE` rör inte underlaget och körs inte, utom i
+`dokumentpushar.py`, som bygger på `Github` och kör hela CI med riktiga commits.
+
+En utcheckning utan `fetch-depth: 0` får bara den sista commiten, och ett jobb får bara läsa
+körningarna och hämta andra körningars artefakter med `actions: read`, som hos GitHub.
 """
 
 import os
 import shutil
 import subprocess
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from functools import cache
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import MappingProxyType
 from typing import Any
 
 ROT = Path(__file__).resolve().parents[2]
@@ -44,14 +49,43 @@ PR_ENS_GREN = "pr"
 REFERENSER_TILL_MAIN = ("main", "refs/heads/main")
 # Länken i runnerns katalog till det låtsade GitHub, så att alla jobb delar kommandona.
 VARLDEN = "varlden"
+# Varje kommando skrivs upp med körningens id. Det som bara ska lyckas når inte Python, så att
+# provet går fort: `tests/[aisu]` är alla testkataloger utom end-to-end.
+# Börjar kommandot som raden i filen FALLERANDE fallerar det.
+FALLERANDE = "fallerande.txt"
+SKRIV_UPP = f"""VARLDEN="$RUNNER_TEMP/{VARLDEN}"
+echo "$GITHUB_RUN_ID {{namn}} $*" >> "$VARLDEN/kommandon.txt"
+if [ -s "$VARLDEN/{FALLERANDE}" ]; then
+  read -r BORJAN < "$VARLDEN/{FALLERANDE}"
+  case "{{namn}} $*" in "$BORJAN"*) exit 1 ;; esac
+fi"""
 LATSAT_KOMMANDO = f"""#!/bin/sh
-case "{{namn}} $*" in "uv sync"*|*" -m djpiggvar."*|*" python -c "*) exit 0 ;; esac
+{SKRIV_UPP}
+case "{{namn}} $*" in
+  "uv sync"*|*" -m djpiggvar."*|*" python -c "*) exit 0 ;;
+  "uv run ruff"*|"uv run mypy"*|"uv run coverage"*|"uv run lint-imports"*) exit 0 ;;
+  "uv run pytest tests/"[aisu]*) exit 0 ;;
+esac
 export {latsad_github.VARLDENS_KATALOG}="$RUNNER_TEMP/{VARLDEN}"
 exec "{sys.executable}" -IS "{ROT / "tests" / "unit" / "latsad_github.py"}" {{namn}} "$@"
 """
+# `npm ci` lämnar node_modules, och `make check-dok` behöver dem och hela historiken, som i
+# Makefile och arkitekturgrinden.
+NPM = f"""#!/bin/sh
+{SKRIV_UPP}
+[ "$*" != ci ] || mkdir -p node_modules
+"""
+MAKE = f"""#!/bin/sh
+{SKRIV_UPP}
+case " $* " in *" check-dok "*) ;; *) exit 0 ;; esac
+[ -d node_modules ] || exit 2
+[ "$(git rev-parse --is-shallow-repository)" = false ]
+"""
 # Kommandon som bara ska lyckas, och `sleep`, som räknas. De är skalskript, så att provet går fort.
 ENKLA_KOMMANDON = {
-    **dict.fromkeys(("npm", "npx", "sudo", "ffmpeg"), "#!/bin/sh\n"),
+    **dict.fromkeys(("npx", "sudo", "ffmpeg"), f"#!/bin/sh\n{SKRIV_UPP}\n"),
+    "npm": NPM,
+    "make": MAKE,
     "sleep": f'#!/bin/sh\nprintf . >> "$RUNNER_TEMP/{VARLDEN}/{latsad_github.VILORNA}"\n',
 }
 PLAYWRIGHT = "./.github/actions/playwright"
@@ -64,7 +98,7 @@ echo "push $1" >> '{handelserna}'
 # --- Repot ------------------------------------------------------------------------------
 
 
-def _git(katalog: Path, *argument: str) -> str:
+def git(katalog: Path, *argument: str) -> str:
     miljo = {
         "PATH": os.environ["PATH"],
         "HOME": str(katalog),
@@ -88,19 +122,19 @@ def _repot_med_en_pr(andrad: str) -> TemporaryDirectory[str]:
     """Ett repo med skripten och arbetsflödena på `main`, och en PR som ändrar en fil."""
     katalog = TemporaryDirectory()
     repot = Path(katalog.name)
-    _git(repot, "init", "-q", "-b", "main")
+    git(repot, "init", "-q", "-b", "main")
     for del_ in ("scripts", ".github"):
         ignorera = shutil.ignore_patterns("__pycache__")
         shutil.copytree(ROT / del_, repot / del_, ignore=ignorera)
-    _git(repot, "add", "-A")
-    _git(repot, "commit", "-q", "-m", "main")
-    _git(repot, "switch", "-q", "-c", PR_ENS_GREN)
+    git(repot, "add", "-A")
+    git(repot, "commit", "-q", "-m", "main")
+    git(repot, "switch", "-q", "-c", PR_ENS_GREN)
     (repot / andrad).parent.mkdir(parents=True, exist_ok=True)
     # Raden läggs till sist, så att ett skript eller arbetsflöde som PR:en ändrar fortfarande går.
     with (repot / andrad).open("a", encoding="utf-8") as fil:
         fil.write("# ändrad i PR:en\n")
-    _git(repot, "add", "-A")
-    _git(repot, "commit", "-q", "-m", "PR:en")
+    git(repot, "add", "-A")
+    git(repot, "commit", "-q", "-m", "PR:en")
     return katalog
 
 
@@ -112,6 +146,11 @@ class Underlagsjobb(Driftsattningsjobb):
     """Ett jobb där utcheckningarna och artefakterna görs mot det låtsade GitHub."""
 
     github: "Github | None" = field(default=None)
+    stegen: list[Data] = field(default_factory=list)
+
+    def _spara_utfallet(self, steg: Data, utfallet: str) -> None:
+        super()._spara_utfallet(steg, utfallet)
+        self.stegen.append({"name": steg.get("name", ""), "conclusion": utfallet})
 
     def _kor_stegets_delar(self, steg: Data) -> bool:
         anvander = str(steg.get("uses", "")).split("@")[0]
@@ -121,8 +160,16 @@ class Underlagsjobb(Driftsattningsjobb):
             return super()._kor_stegets_delar(steg)
         assert self.github is not None
         gor = self._actions().get(anvander)
-        med = {n: uttryck.fyll_i(v, self.kontext) for n, v in (steg.get("with") or {}).items()}
-        return gor is None or gor(steg, med)
+        if gor is None:
+            return True
+        med = {n: self._indatans_varde(v) for n, v in (steg.get("with") or {}).items()}
+        return gor(steg, med)
+
+    def _indatans_varde(self, varde: object) -> str:
+        """Värdet som en action får det: `true` i YAML är texten `true`, inte Pythons `True`."""
+        if isinstance(varde, bool):
+            return str(varde).lower()
+        return uttryck.fyll_i(varde, self.kontext)
 
     def _actions(self) -> dict[str, Callable[[Data, dict[str, str]], bool]]:
         return {
@@ -136,28 +183,45 @@ class Underlagsjobb(Driftsattningsjobb):
 
     def _checka_ut(self, _steg: Data, med: dict[str, str]) -> bool:
         assert self.github is not None
-        fran_main = med.get("ref", "") in REFERENSER_TILL_MAIN
-        gren = "main" if fran_main else PR_ENS_GREN
+        ref = med.get("ref", "")
+        fran_main = ref in REFERENSER_TILL_MAIN
+        gren = "main" if fran_main else self.github.grenen(ref, self.kontext["github"])
+        djupet = med.get("fetch-depth", "1")
+        historiken = [] if djupet == "0" else ["--depth", djupet]
         malet = self._plats(med.get("path", "."))
         malet.mkdir(parents=True, exist_ok=True)
-        _git(malet, "clone", "-q", "-b", gren, str(self.github.repot), ".")
+        git(malet, "clone", "-q", "-b", gren, *historiken, f"file://{self.github.repot}", ".")
+        # Som i actionen: en senare `git fetch` når alla grenar, också efter en ytlig hämtning.
+        git(malet, "config", "remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*")
         return True
 
     def _ladda_upp(self, steg: Data, med: dict[str, str]) -> bool:
         assert self.github is not None
         kallan = self._plats(med["path"])
-        if not kallan.is_dir():
+        if not kallan.exists():
             return med.get("if-no-files-found") != "error"
-        artefaktens_id = self.github.spara_artefakten(self._korningen(), med["name"], kallan)
+        namn = med["name"]
+        if self.github.uppladdningen_fallerar(namn) or not self._namnet_ar_ledigt(namn, med):
+            return False
+        artefaktens_id = self.github.spara_artefakten(self._korningen(), namn, kallan)
         utdata = {"outputs": {"artifact-id": str(artefaktens_id)}}
         self.kontext["steps"][steg.get("id", "")] = utdata
         return True
+
+    def _namnet_ar_ledigt(self, namn: str, med: dict[str, str]) -> bool:
+        """Ett namn får bara finnas en gång i en körning. `overwrite` ersätter den som finns."""
+        assert self.github is not None
+        if med.get("overwrite") == "true":
+            self.github.ta_bort_artefakten(self._korningen(), namn)
+        katalogen = self.github.katalog
+        return not latsad_github.artefaktens_katalog(katalogen, self._korningen(), namn).exists()
 
     def _ladda_ner(self, _steg: Data, med: dict[str, str]) -> bool:
         """En annan körnings artefakt kräver `run-id` och `github-token`, som i actionen."""
         assert self.github is not None
         korningen = med.get("run-id", self._korningen())
-        if korningen != self._korningen() and not med.get("github-token"):
+        token = med.get("github-token", "")
+        if korningen != self._korningen() and not latsad_github.far_lasa_korningar(token):
             return False
         malet = self._plats(med.get("path", "."))
         katalog = self.github.katalog
@@ -177,9 +241,10 @@ class Underlagsjobb(Driftsattningsjobb):
 # --- En körning av ett arbetsflöde ------------------------------------------------------
 
 
-def _behover(jobb: Data) -> list[str]:
-    behover = jobb.get("needs", [])
-    return [behover] if isinstance(behover, str) else list(behover)
+def behover(jobb: Data) -> list[str]:
+    """Jobben som jobbet väntar på."""
+    namnen = jobb.get("needs", [])
+    return [namnen] if isinstance(namnen, str) else list(namnen)
 
 
 @dataclass
@@ -211,19 +276,25 @@ class Korning:
         return sorted(jobben, key=lambda namn: prhandelser.anropar_underlaget(jobben[namn]))
 
     def _ar_redo(self, namn: str) -> bool:
-        return all(annat in self.klara for annat in _behover(self._jobbet(namn)))
+        return all(annat in self.klara for annat in behover(self._jobbet(namn)))
 
     def _jobbets_kontext(self, jobb: Data) -> Data:
-        behover = {namn: self.klara[namn] for namn in _behover(jobb)}
-        return {**self.kontext, "needs": behover}
+        needs = {namn: self.klara[namn] for namn in behover(jobb)}
+        return {**self.kontext, "needs": needs}
+
+    def _ska_koras(self, jobb: Data, kontext: Data) -> bool:
+        nagot_saknas = any(n["result"] != "success" for n in kontext["needs"].values())
+        avbruten = any(klart["result"] == "cancelled" for klart in self.klara.values())
+        return villkoret_galler(jobb, kontext, misslyckat=nagot_saknas, avbruten=avbruten)
 
     def _kor_jobbet(self, namn: str) -> Data:
         jobb = self._jobbet(namn)
         kontext = self._jobbets_kontext(jobb)
-        nagot_saknas = any(n["result"] != "success" for n in kontext["needs"].values())
-        if not villkoret_galler(jobb, kontext, misslyckat=nagot_saknas):
+        if self.fil == prhandelser.CI and namn in self.github.bestamda_resultat:
+            return {"result": self.github.bestamda_resultat[namn], "outputs": {}}
+        if not self._ska_koras(jobb, kontext):
             return {"result": "skipped", "outputs": {}}
-        if self.fil == prhandelser.CI and namn in FRISTAENDE:
+        if self.fil == prhandelser.CI and namn in self.github.hoppar_over:
             return {"result": "success", "outputs": {}}
         if prhandelser.anropar_underlaget(jobb):
             return self._kor_underlaget(jobb, kontext)
@@ -235,10 +306,13 @@ class Korning:
         return {"result": _sammanlagt(resultaten), "outputs": {}}
 
     def _kor_stegen(self, jobb: Data, kontext: Data) -> Data:
+        flodet = prhandelser.flodet(self.fil)
+        ratterna = jobb.get("permissions", flodet.get("permissions"))
+        token = latsad_github.token_med(ratterna or {})
         korningen = Underlagsjobb(
-            prhandelser.flodet(self.fil),
+            flodet,
             jobb,
-            kontext,
+            {**kontext, "github": {**kontext["github"], "token": token}},
             self.github.ny_verkstad(),
             github=self.github,
         )
@@ -247,7 +321,8 @@ class Korning:
             namn: uttryck.fyll_i(varde, korningen.kontext)
             for namn, varde in (jobb.get("outputs") or {}).items()
         }
-        return {"result": "success" if lyckades else "failure", "outputs": utdata}
+        resultatet = "success" if lyckades else "failure"
+        return {"result": resultatet, "outputs": utdata, "steps": korningen.stegen}
 
 
 def _sammanlagt(resultaten: dict[str, str]) -> str:
@@ -281,6 +356,12 @@ class Lage:
 class Github:
     """Repot, PR:en, körningarna, artefakterna och kommentarerna."""
 
+    hoppar_over: tuple[str, ...] = FRISTAENDE
+    """Jobben i `ci.yml` som räknas som gröna utan att köras."""
+    bestamda_resultat: Mapping[str, str] = MappingProxyType({})
+    """Jobben i `ci.yml` som får ett bestämt resultat utan att köras. `cancelled` betyder att
+    hela körningen avbryts medan jobbet pågår, så att `cancelled()` är sant för jobben efter."""
+
     def __init__(self, rot: Path, lage: Lage | None = None) -> None:
         self.rot = rot
         self.lage = lage or Lage()
@@ -288,6 +369,7 @@ class Github:
         self.katalog.mkdir(parents=True)
         self._antal_korningar = 0
         self._stangd = False
+        self._nasta_uppladdning_fallerar = ""
         self.repot = self._skapa_repot()
         varlden = {
             "pr": prhandelser.PUSH_I_UTKAST.pull_request(),
@@ -300,13 +382,24 @@ class Github:
 
     def _skapa_repot(self) -> Path:
         repot = self.rot / "repot.git"
-        _git(self.rot, "clone", "-q", "--bare", _repot_med_en_pr(self.lage.andrad).name, str(repot))
+        git(self.rot, "clone", "-q", "--bare", _repot_med_en_pr(self.lage.andrad).name, str(repot))
+        self._installera_hooken(repot)
+        return repot
+
+    def _installera_hooken(self, repot: Path) -> None:
         hooken = repot / "hooks" / "update"
         hooken.parent.mkdir(exist_ok=True)
         handelserna = self.katalog / latsad_github.HANDELSERNA
         hooken.write_text(HOOKEN.format(handelserna=handelserna), encoding="utf-8")
         hooken.chmod(0o755)
-        return repot
+
+    def grenen(self, _ref: str, _github: Data) -> str:
+        """Grenen som en utcheckning hämtar när den inte hämtar `main`."""
+        return PR_ENS_GREN
+
+    def andrade_filer(self) -> tuple[str, ...]:
+        """Filerna som PR:en ändrar jämfört med `main`."""
+        return (self.lage.andrad,)
 
     def ny_verkstad(self) -> Verkstad:
         """En tom runner för ett jobb."""
@@ -325,7 +418,7 @@ class Github:
         startade = [
             fil
             for fil in prhandelser.FLODENA
-            if prhandelser.startar(fil, handelse, (self.lage.andrad,))
+            if prhandelser.startar(fil, handelse, self.andrade_filer())
         ]
         return {fil.name: self._kor(fil, handelse) for fil in startade}
 
@@ -343,7 +436,10 @@ class Github:
         if fil == prhandelser.CI:
             self._lagg_till_korningen(korningens_id, handelse)
         kontext = {"github": handelse.github(str(korningens_id)), "vars": {}, "secrets": {}}
-        return Korning(self, fil, kontext).kor()
+        resultaten = Korning(self, fil, kontext).kor()
+        if fil == prhandelser.CI:
+            self._andra(lambda varlden: varlden["korningar"][-1].update(pagar=False))
+        return resultaten
 
     # --- Körningarna av CI ---
 
@@ -358,8 +454,10 @@ class Github:
             "name": "CI",
             "path": ".github/workflows/ci.yml",
             "head_sha": handelse.commit,
+            "head_branch": handelse.grenen(),
             "event": handelse.github()["event_name"],
             "conclusion": "success",
+            "pagar": True,
             "jobs": [],
             "artifacts": [],
         }
@@ -372,8 +470,9 @@ class Github:
         slutsats = str(korningen.klara[namn]["result"])
         jobbet = {
             "id": len(korningen.klara),
-            "name": prhandelser.jobben(korningen.fil)[namn]["name"],
+            "name": prhandelser.jobben(korningen.fil)[namn].get("name", namn),
             "conclusion": slutsats,
+            "steps": korningen.klara[namn].get("steps", []),
             "klar_efter": 0,
         }
         self._andra(lambda varlden: self._lagg_till_jobbet(varlden["korningar"][-1], jobbet))
@@ -407,15 +506,37 @@ class Github:
     # --- Artefakterna ---
 
     def spara_artefakten(self, korningen: str, namn: str, kallan: Path) -> int:
-        """Ett namn får bara finnas en gång i en körning, som hos GitHub."""
         malet = latsad_github.artefaktens_katalog(self.katalog, korningen, namn)
-        assert not malet.exists(), f"artefakten {namn} finns redan i körningen {korningen}"
-        shutil.copytree(kallan, malet)
+        if kallan.is_dir():
+            shutil.copytree(kallan, malet)
+        else:
+            malet.mkdir(parents=True)
+            shutil.copy(kallan, malet)
         artefakten = {"id": 7000 + len(namn), "name": namn, "klar_efter": 0}
         self._andra(
             lambda varlden: _korningen_i(varlden, korningen)["artifacts"].append(artefakten)
         )
         return 7000 + len(namn)
+
+    def ta_bort_artefakten(self, korningen: str, namn: str) -> None:
+        malet = latsad_github.artefaktens_katalog(self.katalog, korningen, namn)
+        shutil.rmtree(malet, ignore_errors=True)
+
+        def andringen(varlden: Data) -> None:
+            data = _korningen_i(varlden, korningen)
+            data["artifacts"] = [a for a in data["artifacts"] if a["name"] != namn]
+
+        self._andra(andringen)
+
+    def lat_nasta_uppladdning_fallera(self, namn: str) -> None:
+        self._nasta_uppladdning_fallerar = namn
+
+    def uppladdningen_fallerar(self, namn: str) -> bool:
+        """Om den här uppladdningen ska fallera. Nästa med samma namn lyckas."""
+        fallerar = self._nasta_uppladdning_fallerar == namn
+        if fallerar:
+            self._nasta_uppladdning_fallerar = ""
+        return fallerar
 
     def artefakter_som_matchar(self, korningen: str, monster: str) -> list[str]:
         namnen = latsad_github.artefakterna_nu(self.katalog, korningen)
@@ -433,18 +554,23 @@ class Github:
     def etiketterna(self) -> list[str]:
         return [str(e["name"]) for e in latsad_github.las_varlden(self.katalog)["pr"]["labels"]]
 
+    def kommentarerna(self) -> list[str]:
+        return [str(k["body"]) for k in latsad_github.las_varlden(self.katalog)["kommentarer"]]
+
     def kommentaren(self) -> str:
-        kommentarer = latsad_github.las_varlden(self.katalog)["kommentarer"]
-        return str(kommentarer[-1]["body"]) if kommentarer else ""
+        """Kommentaren med granskningsunderlaget."""
+        markoren = latsad_github.UNDERLAGETS_MARKOR
+        underlagets = [text for text in self.kommentarerna() if text.startswith(markoren)]
+        return underlagets[-1] if underlagets else ""
 
     def publicerade_filer(self) -> dict[str, str]:
         """Filerna på grenen `granskning`, med sökvägen och innehållet."""
-        grenarna = _git(self.repot, "branch", "--format=%(refname:short)").split()
+        grenarna = git(self.repot, "branch", "--format=%(refname:short)").split()
         if GREN_MED_BILDER not in grenarna:
             return {}
-        filer = _git(self.repot, "ls-tree", "-r", "--name-only", GREN_MED_BILDER).splitlines()
+        filer = git(self.repot, "ls-tree", "-r", "--name-only", GREN_MED_BILDER).splitlines()
         return {
-            fil: _git(self.repot, "show", f"{GREN_MED_BILDER}:{fil}")
+            fil: git(self.repot, "show", f"{GREN_MED_BILDER}:{fil}")
             for fil in filer
             if fil.startswith("pr-")
         }
@@ -475,6 +601,7 @@ def _korningen_i(varlden: Data, korningen: str) -> Data:
         "name": "Granskning",
         "path": ".github/workflows/granskning.yml",
         "head_sha": prhandelser.COMMITEN,
+        "head_branch": prhandelser.PR_ENS_GREN,
         "event": "pull_request",
         "conclusion": "success",
         "jobs": [],
