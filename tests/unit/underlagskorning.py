@@ -18,11 +18,12 @@ import os
 import shutil
 import subprocess
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from functools import cache
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import MappingProxyType
 from typing import Any
 
 ROT = Path(__file__).resolve().parents[2]
@@ -50,7 +51,14 @@ REFERENSER_TILL_MAIN = ("main", "refs/heads/main")
 VARLDEN = "varlden"
 # Varje kommando skrivs upp med körningens id. Det som bara ska lyckas når inte Python, så att
 # provet går fort: `tests/[aisu]` är alla testkataloger utom end-to-end.
-SKRIV_UPP = f'printf "%s\\n" "$GITHUB_RUN_ID {{namn}} $*" >> "$RUNNER_TEMP/{VARLDEN}/kommandon.txt"'
+# Börjar kommandot som raden i filen FALLERANDE fallerar det.
+FALLERANDE = "fallerande.txt"
+SKRIV_UPP = f"""VARLDEN="$RUNNER_TEMP/{VARLDEN}"
+echo "$GITHUB_RUN_ID {{namn}} $*" >> "$VARLDEN/kommandon.txt"
+if [ -s "$VARLDEN/{FALLERANDE}" ]; then
+  read -r BORJAN < "$VARLDEN/{FALLERANDE}"
+  case "{{namn}} $*" in "$BORJAN"*) exit 1 ;; esac
+fi"""
 LATSAT_KOMMANDO = f"""#!/bin/sh
 {SKRIV_UPP}
 case "{{namn}} $*" in
@@ -62,8 +70,7 @@ export {latsad_github.VARLDENS_KATALOG}="$RUNNER_TEMP/{VARLDEN}"
 exec "{sys.executable}" -IS "{ROT / "tests" / "unit" / "latsad_github.py"}" {{namn}} "$@"
 """
 # `npm ci` lämnar node_modules, och `make check-dok` behöver dem och hela historiken, som i
-# Makefile och arkitekturgrinden. Filen DOKUMENTEN_FALLERAR gör att kontrollerna fallerar.
-DOKUMENTEN_FALLERAR = "dokumenten-fallerar"
+# Makefile och arkitekturgrinden.
 NPM = f"""#!/bin/sh
 {SKRIV_UPP}
 [ "$*" != ci ] || mkdir -p node_modules
@@ -72,8 +79,7 @@ MAKE = f"""#!/bin/sh
 {SKRIV_UPP}
 case " $* " in *" check-dok "*) ;; *) exit 0 ;; esac
 [ -d node_modules ] || exit 2
-[ "$(git rev-parse --is-shallow-repository)" = false ] || exit 2
-[ ! -e "$RUNNER_TEMP/{VARLDEN}/{DOKUMENTEN_FALLERAR}" ]
+[ "$(git rev-parse --is-shallow-repository)" = false ]
 """
 # Kommandon som bara ska lyckas, och `sleep`, som räknas. De är skalskript, så att provet går fort.
 ENKLA_KOMMANDON = {
@@ -218,9 +224,10 @@ class Underlagsjobb(Driftsattningsjobb):
 # --- En körning av ett arbetsflöde ------------------------------------------------------
 
 
-def _behover(jobb: Data) -> list[str]:
-    behover = jobb.get("needs", [])
-    return [behover] if isinstance(behover, str) else list(behover)
+def behover(jobb: Data) -> list[str]:
+    """Jobben som jobbet väntar på."""
+    namnen = jobb.get("needs", [])
+    return [namnen] if isinstance(namnen, str) else list(namnen)
 
 
 @dataclass
@@ -252,17 +259,23 @@ class Korning:
         return sorted(jobben, key=lambda namn: prhandelser.anropar_underlaget(jobben[namn]))
 
     def _ar_redo(self, namn: str) -> bool:
-        return all(annat in self.klara for annat in _behover(self._jobbet(namn)))
+        return all(annat in self.klara for annat in behover(self._jobbet(namn)))
 
     def _jobbets_kontext(self, jobb: Data) -> Data:
-        behover = {namn: self.klara[namn] for namn in _behover(jobb)}
-        return {**self.kontext, "needs": behover}
+        needs = {namn: self.klara[namn] for namn in behover(jobb)}
+        return {**self.kontext, "needs": needs}
+
+    def _ska_koras(self, jobb: Data, kontext: Data) -> bool:
+        nagot_saknas = any(n["result"] != "success" for n in kontext["needs"].values())
+        avbruten = any(klart["result"] == "cancelled" for klart in self.klara.values())
+        return villkoret_galler(jobb, kontext, misslyckat=nagot_saknas, avbruten=avbruten)
 
     def _kor_jobbet(self, namn: str) -> Data:
         jobb = self._jobbet(namn)
         kontext = self._jobbets_kontext(jobb)
-        nagot_saknas = any(n["result"] != "success" for n in kontext["needs"].values())
-        if not villkoret_galler(jobb, kontext, misslyckat=nagot_saknas):
+        if self.fil == prhandelser.CI and namn in self.github.bestamda_resultat:
+            return {"result": self.github.bestamda_resultat[namn], "outputs": {}}
+        if not self._ska_koras(jobb, kontext):
             return {"result": "skipped", "outputs": {}}
         if self.fil == prhandelser.CI and namn in self.github.hoppar_over:
             return {"result": "success", "outputs": {}}
@@ -328,6 +341,9 @@ class Github:
 
     hoppar_over: tuple[str, ...] = FRISTAENDE
     """Jobben i `ci.yml` som räknas som gröna utan att köras."""
+    bestamda_resultat: Mapping[str, str] = MappingProxyType({})
+    """Jobben i `ci.yml` som får ett bestämt resultat utan att köras. `cancelled` betyder att
+    hela körningen avbryts medan jobbet pågår, så att `cancelled()` är sant för jobben efter."""
 
     def __init__(self, rot: Path, lage: Lage | None = None) -> None:
         self.rot = rot

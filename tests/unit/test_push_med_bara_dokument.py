@@ -171,7 +171,7 @@ def test_002_us1_s11_en_pr_som_inte_andrar_sajten_far_bara_dokumentkontrollerna(
 def test_002_us1_s11_ett_fel_i_dokumenten_ger_ett_rott_kravt_jobb(utkastet: Laget) -> None:
     """Ett överhoppat jobb räknas som godkänt av grenskyddet, så ett krävt jobb ska fallera."""
     pr, _ = utkastet
-    pr.dokumenten_fallerar(True)
+    pr.lat_fallera("make check-dok")
 
     pushen = pr.push(ETT_DOKUMENT)
 
@@ -183,9 +183,9 @@ def test_002_us1_s11_rattelsen_av_ett_dokument_bygger_pa_samma_grona_commit(
     utkastet: Laget,
 ) -> None:
     pr, gron = utkastet
-    pr.dokumenten_fallerar(True)
+    pr.lat_fallera("make check-dok")
     pr.push(ETT_DOKUMENT)
-    pr.dokumenten_fallerar(False)
+    pr.lat_fallera("")
 
     rattelsen = pr.push(ETT_DOKUMENT)
 
@@ -345,6 +345,61 @@ def test_002_us1_s13_samma_commit_en_gang_till_kor_allt(utkastet: Laget) -> None
     pr, _ = utkastet
 
     assert pr.pusha(action="reopened").korde(ALLT)
+
+
+@pytest.mark.scenario("002", "us1_s13")
+def test_002_us1_s13_en_omstartad_korning_kor_allt(utkastet: Laget) -> None:
+    """*Re-run all jobs* på en körning som bara körde kontrollerna för dokument."""
+    pr, _ = utkastet
+    dokumentpushen = pr.push(ETT_DOKUMENT)
+
+    omstarten = pr.kor_om_den_senaste()
+
+    assert dokumentpushen.korde_bara_dokumenten(), dokumentpushen
+    assert omstarten.korde(ALLT), omstarten
+    assert omstarten.matten_fran == omstarten.id
+
+
+@pytest.mark.scenario("002", "us1_s13")
+@pytest.mark.parametrize("kontrollen", ["uv run ruff", "npx --no-install cdk synth"])
+def test_002_us1_s13_allt_kors_efter_en_senare_rod_korning_av_allt(
+    utkastet: Laget, kontrollen: str
+) -> None:
+    """Research R66 punkt 3.11. ruff är den första kontrollen, så stegen efter den hoppas över."""
+    pr, _ = utkastet
+    pr.push(ETT_DOKUMENT)
+    pr.lat_fallera(kontrollen)
+    omstarten = pr.kor_om_den_senaste()
+    pr.lat_fallera("")
+
+    pushen = pr.push(ETT_DOKUMENT)
+
+    assert "failure" in omstarten.kravda.values(), omstarten
+    assert pushen.korde(ALLT), pushen
+
+
+@pytest.mark.scenario("002", "us1_s13")
+def test_002_us1_s13_allt_kors_nar_jobbet_som_avgor_det_fallerar(utkastet: Laget) -> None:
+    """Research R66 punkt 3.12."""
+    pr, _ = utkastet
+    pr.ge_beslutsjobbet("failure")
+
+    pushen = pr.push(ETT_DOKUMENT)
+
+    assert pushen.korde(ALLT), pushen
+
+
+@pytest.mark.scenario("002", "us1_s13")
+def test_002_us1_s13_ett_kravt_jobb_ar_rott_nar_korningen_avbryts_fore_beslutet(
+    utkastet: Laget,
+) -> None:
+    """Research R66 punkt 3.12. Grenskyddet räknar överhoppade jobb som godkända."""
+    pr, _ = utkastet
+    pr.ge_beslutsjobbet("cancelled")
+
+    pushen = pr.push(ETT_DOKUMENT)
+
+    assert {"failure", "cancelled"} & set(pushen.kravda.values()), pushen
 
 
 @pytest.mark.scenario("002", "us1_s13")

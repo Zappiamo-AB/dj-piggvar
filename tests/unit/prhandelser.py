@@ -43,7 +43,8 @@ FORVALDA_TYPER = ["opened", "synchronize", "reopened"]
 class Handelse:
     """En händelse på PR:en. `etiketter` är de som sitter på PR:en när händelsen sker, och
     `etikett` är den som händelsen gäller. `fran_repo` är repot där PR:ens gren ligger, `actor`
-    den som utlöste händelsen och `bas` commiten på `main` som PR:en jämförs med."""
+    den som utlöste händelsen och `bas` commiten på `main` som PR:en jämförs med. `forsok` är 2
+    när någon har startat om körningen."""
 
     action: str
     utkast: bool
@@ -54,6 +55,7 @@ class Handelse:
     fran_repo: str = REPOT
     actor: str = "hangvar"
     bas: str = "main"
+    forsok: int = 1
 
     def grenen(self) -> str:
         """Grenen som körningen hör till."""
@@ -89,6 +91,7 @@ class Handelse:
             "server_url": "https://github.com",
             "token": "jobbets-token",
             "run_id": korning,
+            "run_attempt": str(self.forsok),
             "event": event,
         }
 

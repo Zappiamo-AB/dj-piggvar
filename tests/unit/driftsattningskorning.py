@@ -103,22 +103,26 @@ class Resultat:
         ]
 
 
-def _status(misslyckat: bool) -> dict[str, bool]:
+def _status(misslyckat: bool, avbruten: bool) -> dict[str, bool]:
     return {
         "always": True,
-        "cancelled": False,
+        "cancelled": avbruten,
         "failure": misslyckat,
-        "success": not misslyckat,
+        "success": not (misslyckat or avbruten),
     }
 
 
-def villkoret_galler(niva: Data, kontext: Data, *, misslyckat: bool) -> bool:
+def villkoret_galler(
+    niva: Data, kontext: Data, *, misslyckat: bool, avbruten: bool = False
+) -> bool:
     """Om jobbet eller steget körs. Ett villkor utan statusfunktion kräver också att inget har
-    misslyckats."""
+    misslyckats och att körningen inte har avbrutits."""
     villkor = str(niva.get("if", "")).strip().removeprefix("${{").removesuffix("}}").strip()
-    if misslyckat and not any(funktion in villkor for funktion in STATUSFUNKTIONERNA):
+    allt_har_lyckats = not (misslyckat or avbruten)
+    har_statusfunktion = any(funktion in villkor for funktion in STATUSFUNKTIONERNA)
+    if not allt_har_lyckats and not har_statusfunktion:
         return False
-    med_status = {**kontext, "funktioner": _status(misslyckat)}
+    med_status = {**kontext, "funktioner": _status(misslyckat, avbruten)}
     return not villkor or uttryck.berakna(villkor, med_status) not in ("", False)
 
 

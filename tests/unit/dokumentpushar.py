@@ -14,7 +14,7 @@ import re
 import shutil
 import sys
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -25,8 +25,9 @@ sys.path.insert(0, str(ROT / "tests" / "unit"))
 
 import latsad_github  # noqa: E402
 import prhandelser  # noqa: E402
+import underlagskorning  # noqa: E402
 from prhandelser import Handelse, PushTillMain  # noqa: E402
-from underlagskorning import DOKUMENTEN_FALLERAR, PR_ENS_GREN, Github, git  # noqa: E402
+from underlagskorning import FALLERANDE, PR_ENS_GREN, Github, git  # noqa: E402
 
 Data = dict[str, Any]
 
@@ -237,6 +238,17 @@ class Pushar(Github):
         self._pusha(PR_ENS_GREN, MERGE_COMMITEN)
         return self._kor_ci(self._handelsen(action, **pr_en))
 
+    def kor_om_den_senaste(self) -> Korningen:
+        """*Re-run all jobs*: samma körning en gång till. Den ersätter det förra försöket."""
+        varlden = latsad_github.las_varlden(self.katalog)
+        korningens_id = str(varlden["korningar"].pop()["id"])
+        latsad_github.skriv_varlden(self.katalog, varlden)
+        artefakterna = self.katalog / latsad_github.ARTEFAKTERNA / korningens_id
+        shutil.rmtree(artefakterna, ignore_errors=True)
+        (self.katalog / "kommandon.txt").unlink()
+        self._antal_korningar -= 1
+        return self._kor_ci(replace(self._handelsen("synchronize"), forsok=2))
+
     def push_till_main(self, *filer: str) -> Korningen:
         commiten = self.main_gar_vidare(*filer)
         return self.kor_ci_pa_main(commiten)
@@ -325,12 +337,14 @@ class Pushar(Github):
     def end_to_end_fallerar(self) -> None:
         self._andra(lambda varlden: varlden.update(e2e_fallerar=True))
 
-    def dokumenten_fallerar(self, fallerar: bool) -> None:
-        filen = self.katalog / DOKUMENTEN_FALLERAR
-        if fallerar:
-            filen.touch()
-        else:
-            filen.unlink()
+    def lat_fallera(self, kommandot: str) -> None:
+        """Kommandon som börjar så fallerar. En tom text betyder att inget fallerar."""
+        text = f"{kommandot}\n" if kommandot else ""
+        (self.katalog / FALLERANDE).write_text(text, encoding="utf-8")
+
+    def ge_beslutsjobbet(self, resultat: str) -> None:
+        """Jobben som de krävda väntar på, utan att själva vara krävda, slutar så."""
+        self.bestamda_resultat = dict.fromkeys(_besluten_som_kravda_vantar_pa(), resultat)
 
     # --- Underlaget ---
 
@@ -343,6 +357,14 @@ class Pushar(Github):
             for fil, text in filerna.items()
             if fil.startswith("efter/")
         }
+
+
+def _besluten_som_kravda_vantar_pa() -> set[str]:
+    jobben = prhandelser.jobben(prhandelser.CI)
+    kravda = {namn for namn, jobb in jobben.items() if jobb.get("name") in KRAVDA}
+    vantar_pa = {annat for namn in kravda for annat in underlagskorning.behover(jobben[namn])}
+    assert vantar_pa - kravda, "inget jobb avgör vad de krävda jobben ska köra"
+    return vantar_pa - kravda
 
 
 def _sammanfattningen(runner: Path) -> str:
