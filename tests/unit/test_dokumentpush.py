@@ -77,6 +77,12 @@ class Laget:
             DEN_GRONA_KORNINGEN: _jobben(),
         }
     )
+    artefakterna: list[Data] = field(
+        default_factory=lambda: [
+            {"name": "matt", "expired": False},
+            {"name": "granskning-efter", "expired": False},
+        ]
+    )
     felet: Exception | None = None
     githubs_svar: str | None = None
 
@@ -107,6 +113,8 @@ class Laget:
         if vagen.path.endswith("/ci.yml/runs"):
             assert parse_qs(vagen.query)["event"] == ["pull_request"]
             return json.dumps({"workflow_runs": self.korningar})
+        if vagen.path.endswith("/artifacts"):
+            return json.dumps({"artifacts": self.artefakterna})
         korningens_id = int(vagen.path.split("/runs/")[1].split("/")[0])
         return json.dumps({"jobs": self.jobben[korningens_id]})
 

@@ -61,6 +61,8 @@ INTE_DOKUMENT = [
     "content/specs/sida.md",
 ]
 
+MATTEN, UNDERLAGET = "matt", "granskning-efter"
+
 # Den första pushen, i ett utkast eller i en PR som är klar.
 Laget = tuple[Pushar, Korningen]
 
@@ -331,12 +333,45 @@ def test_002_us1_s13_allt_kors_nar_github_inte_svarar(utkastet: Laget) -> None:
 @pytest.mark.parametrize("hur", [SAKNAS, UTGANGEN, GAR_INTE_ATT_HAMTA])
 def test_002_us1_s13_allt_kors_nar_matten_inte_gar_att_hamta(utkastet: Laget, hur: str) -> None:
     pr, gron = utkastet
-    pr.forstor_artefakten(gron, "matt", hur)
+    pr.forstor_artefakten(gron, MATTEN, hur)
 
     pushen = pr.push(ETT_DOKUMENT)
 
     assert pushen.korde(ALLT), pushen
     assert pushen.matten_fran == pushen.id
+
+
+@pytest.mark.scenario("002", "us1_s13")
+def test_002_us1_s13_allt_kors_nar_underlaget_finns_men_inte_gar_att_hamta(
+    utkastet: Laget,
+) -> None:
+    """Research R66 punkt 3.13. Underlaget och måtten kommer då från den nya körningen."""
+    pr, gron = utkastet
+    pr.forstor_artefakten(gron, UNDERLAGET, GAR_INTE_ATT_HAMTA)
+
+    pushen = pr.push(ETT_DOKUMENT)
+    pr.markera_som_klar()
+
+    assert pushen.korde(ALLT), pushen
+    assert pushen.matten_fran == pushen.id
+    assert pr.underlaget_kommer_fran() == {pushen.id}
+
+
+@pytest.mark.scenario("002", "us1_s13")
+@pytest.mark.parametrize("artefakten", [MATTEN, UNDERLAGET])
+def test_002_us1_s13_allt_kors_nar_en_artefakt_inte_gar_att_spara_om(
+    utkastet: Laget, artefakten: str
+) -> None:
+    """Det som redan har sparats om får inte hindra jobben från att spara sitt eget."""
+    pr, _ = utkastet
+    pr.lat_nasta_uppladdning_fallera(artefakten)
+
+    pushen = pr.push(ETT_DOKUMENT)
+    pr.markera_som_klar()
+
+    assert pushen.korde(ALLT), pushen
+    assert pushen.matten_fran == pushen.id
+    assert pr.underlaget_kommer_fran() == {pushen.id}
 
 
 @pytest.mark.scenario("002", "us1_s13")
@@ -425,6 +460,30 @@ def test_002_us1_s14_matten_kommer_fran_den_grona_commiten(utkastet: Laget) -> N
     assert pr.push(ETT_DOKUMENT).matten_fran == gron.id
 
 
+@pytest.mark.scenario("002", "us1_s14")
+def test_002_us1_s14_kommentaren_lankar_till_korningen_som_matten_raknades_i(
+    utkastet: Laget,
+) -> None:
+    """Research R66 punkt 3.14: rapporterna står i den gröna commitens körning."""
+    pr, gron = utkastet
+
+    pushen = pr.push(ETT_DOKUMENT)
+
+    assert pushen.korde_bara_dokumenten(), pushen
+    assert pr.kommentaren_med_matten_lankar_till() == {gron.id}
+
+
+@pytest.mark.scenario("002", "us1_s14")
+def test_002_us1_s14_kommentaren_lankar_till_den_egna_korningen_nar_allt_kors(
+    utkastet: Laget,
+) -> None:
+    pr, _ = utkastet
+
+    pushen = pr.push(EN_ANNAN_FIL)
+
+    assert pr.kommentaren_med_matten_lankar_till() == {pushen.id}
+
+
 # --- Scenario 14: granskningsunderlaget -------------------------------------------------
 
 NAR_UNDERLAGET_BEGARS = pytest.mark.parametrize(
@@ -444,6 +503,36 @@ def test_002_us1_s14_en_klar_pr_behaller_underlaget(den_klara: Laget) -> None:
 
     assert pushen.korde_bara_dokumenten(), pushen
     assert pr.underlaget_kommer_fran() == {gron.id}
+
+
+@pytest.mark.scenario("002", "us1_s14")
+@pytest.mark.parametrize("artefakten", [MATTEN, UNDERLAGET])
+def test_002_us1_s14_en_klar_pr_far_nytt_underlag_nar_allt_kors(
+    den_klara: Laget, artefakten: str
+) -> None:
+    """Underlaget från den gröna commiten är publicerat, men körningen bygger inte på den."""
+    pr, gron = den_klara
+    pr.forstor_artefakten(gron, artefakten, GAR_INTE_ATT_HAMTA)
+
+    pushen = pr.push(ETT_DOKUMENT, utkast=False)
+
+    assert pushen.korde(ALLT), pushen
+    assert pr.underlaget_kommer_fran() == {pushen.id}
+
+
+@pytest.mark.scenario("002", "us1_s14")
+@pytest.mark.parametrize("hur", [SAKNAS, UTGANGEN])
+def test_002_us1_s14_dokumentkontrollerna_racker_nar_underlaget_inte_finns_kvar(
+    utkastet: Laget, hur: str
+) -> None:
+    """Research R66 punkt 3.13. Artefakten sparas i 14 dagar."""
+    pr, gron = utkastet
+    pr.forstor_artefakten(gron, UNDERLAGET, hur)
+
+    pushen = pr.push(ETT_DOKUMENT)
+
+    assert pushen.korde_bara_dokumenten(), pushen
+    assert pushen.matten_fran == gron.id
 
 
 @pytest.mark.scenario("002", "us1_s14")
@@ -523,7 +612,7 @@ def test_002_us1_s10_inget_publiceras_nar_underlaget_har_forsvunnit(utkastet: La
     pr, gron = utkastet
     pushen = pr.push(ETT_DOKUMENT)
     for korningen in (gron, pushen):
-        pr.forstor_artefakten(korningen, "granskning-efter", SAKNAS)
+        pr.forstor_artefakten(korningen, UNDERLAGET, SAKNAS)
 
     pr.markera_som_klar()
 

@@ -162,8 +162,14 @@ class Underlagsjobb(Driftsattningsjobb):
         gor = self._actions().get(anvander)
         if gor is None:
             return True
-        med = {n: uttryck.fyll_i(v, self.kontext) for n, v in (steg.get("with") or {}).items()}
+        med = {n: self._indatans_varde(v) for n, v in (steg.get("with") or {}).items()}
         return gor(steg, med)
+
+    def _indatans_varde(self, varde: object) -> str:
+        """Värdet som en action får det: `true` i YAML är texten `true`, inte Pythons `True`."""
+        if isinstance(varde, bool):
+            return str(varde).lower()
+        return uttryck.fyll_i(varde, self.kontext)
 
     def _actions(self) -> dict[str, Callable[[Data, dict[str, str]], bool]]:
         return {
@@ -194,10 +200,21 @@ class Underlagsjobb(Driftsattningsjobb):
         kallan = self._plats(med["path"])
         if not kallan.exists():
             return med.get("if-no-files-found") != "error"
-        artefaktens_id = self.github.spara_artefakten(self._korningen(), med["name"], kallan)
+        namn = med["name"]
+        if self.github.uppladdningen_fallerar(namn) or not self._namnet_ar_ledigt(namn, med):
+            return False
+        artefaktens_id = self.github.spara_artefakten(self._korningen(), namn, kallan)
         utdata = {"outputs": {"artifact-id": str(artefaktens_id)}}
         self.kontext["steps"][steg.get("id", "")] = utdata
         return True
+
+    def _namnet_ar_ledigt(self, namn: str, med: dict[str, str]) -> bool:
+        """Ett namn får bara finnas en gång i en körning. `overwrite` ersätter den som finns."""
+        assert self.github is not None
+        if med.get("overwrite") == "true":
+            self.github.ta_bort_artefakten(self._korningen(), namn)
+        katalogen = self.github.katalog
+        return not latsad_github.artefaktens_katalog(katalogen, self._korningen(), namn).exists()
 
     def _ladda_ner(self, _steg: Data, med: dict[str, str]) -> bool:
         """En annan körnings artefakt kräver `run-id` och `github-token`, som i actionen."""
@@ -352,6 +369,7 @@ class Github:
         self.katalog.mkdir(parents=True)
         self._antal_korningar = 0
         self._stangd = False
+        self._nasta_uppladdning_fallerar = ""
         self.repot = self._skapa_repot()
         varlden = {
             "pr": prhandelser.PUSH_I_UTKAST.pull_request(),
@@ -488,9 +506,7 @@ class Github:
     # --- Artefakterna ---
 
     def spara_artefakten(self, korningen: str, namn: str, kallan: Path) -> int:
-        """Ett namn får bara finnas en gång i en körning, som hos GitHub."""
         malet = latsad_github.artefaktens_katalog(self.katalog, korningen, namn)
-        assert not malet.exists(), f"artefakten {namn} finns redan i körningen {korningen}"
         if kallan.is_dir():
             shutil.copytree(kallan, malet)
         else:
@@ -501,6 +517,26 @@ class Github:
             lambda varlden: _korningen_i(varlden, korningen)["artifacts"].append(artefakten)
         )
         return 7000 + len(namn)
+
+    def ta_bort_artefakten(self, korningen: str, namn: str) -> None:
+        malet = latsad_github.artefaktens_katalog(self.katalog, korningen, namn)
+        shutil.rmtree(malet, ignore_errors=True)
+
+        def andringen(varlden: Data) -> None:
+            data = _korningen_i(varlden, korningen)
+            data["artifacts"] = [a for a in data["artifacts"] if a["name"] != namn]
+
+        self._andra(andringen)
+
+    def lat_nasta_uppladdning_fallera(self, namn: str) -> None:
+        self._nasta_uppladdning_fallerar = namn
+
+    def uppladdningen_fallerar(self, namn: str) -> bool:
+        """Om den här uppladdningen ska fallera. Nästa med samma namn lyckas."""
+        fallerar = self._nasta_uppladdning_fallerar == namn
+        if fallerar:
+            self._nasta_uppladdning_fallerar = ""
+        return fallerar
 
     def artefakter_som_matchar(self, korningen: str, monster: str) -> list[str]:
         namnen = latsad_github.artefakterna_nu(self.katalog, korningen)
@@ -518,9 +554,14 @@ class Github:
     def etiketterna(self) -> list[str]:
         return [str(e["name"]) for e in latsad_github.las_varlden(self.katalog)["pr"]["labels"]]
 
+    def kommentarerna(self) -> list[str]:
+        return [str(k["body"]) for k in latsad_github.las_varlden(self.katalog)["kommentarer"]]
+
     def kommentaren(self) -> str:
-        kommentarer = latsad_github.las_varlden(self.katalog)["kommentarer"]
-        return str(kommentarer[-1]["body"]) if kommentarer else ""
+        """Kommentaren med granskningsunderlaget."""
+        markoren = latsad_github.UNDERLAGETS_MARKOR
+        underlagets = [text for text in self.kommentarerna() if text.startswith(markoren)]
+        return underlagets[-1] if underlagets else ""
 
     def publicerade_filer(self) -> dict[str, str]:
         """Filerna på grenen `granskning`, med sökvägen och innehållet."""

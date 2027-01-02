@@ -2,7 +2,7 @@
 
 `Pushar` bygger på det låtsade GitHub i `underlagskorning.py`. PR:ens gren och `main` är riktiga
 grenar, och utcheckningen av en PR är merge-commiten, som hos GitHub: `HEAD^1` är `main` och
-`HEAD^2` är PR:ens sista commit. Alla jobb i `ci.yml` körs, utom kommentaren med måtten.
+`HEAD^2` är PR:ens sista commit. Alla jobb i `ci.yml` körs.
 
 Varje push ger en `Korningen`, som säger vilka kontroller som kördes, vad de krävda jobben slutade
 med, vad sammanfattningen säger och vilken körning måtten i artefakten `matt` kommer från.
@@ -127,6 +127,9 @@ def _repot_med_main() -> TemporaryDirectory[str]:
     (repot / "scripts" / "paketera_lambda.sh").write_text("#!/bin/sh\n", encoding="utf-8")
     for fil in FILERNA_PA_MAIN:
         _lagg_till_en_rad(repot / fil)
+    historiken = repot / "docs" / "matt" / "historik.json"
+    historiken.parent.mkdir()
+    historiken.write_text("[]\n", encoding="utf-8")
     git(repot, "add", "-A")
     git(repot, "commit", "-q", "-m", "main")
     git(repot, "branch", PR_ENS_GREN)
@@ -142,7 +145,7 @@ def _lagg_till_en_rad(fil: Path) -> None:
 class Pushar(Github):
     """En PR utan commits, och det låtsade GitHub som den ligger i."""
 
-    hoppar_over = ("matt_kommentar",)
+    hoppar_over = ()
 
     def _skapa_repot(self) -> Path:
         repot = self.rot / "repot.git"
@@ -346,7 +349,13 @@ class Pushar(Github):
         """Jobben som de krävda väntar på, utan att själva vara krävda, slutar så."""
         self.bestamda_resultat = dict.fromkeys(_besluten_som_kravda_vantar_pa(), resultat)
 
-    # --- Underlaget ---
+    # --- Kommentarerna ---
+
+    def kommentaren_med_matten_lankar_till(self) -> set[str]:
+        """Körningarna som kommentaren med måtten länkar till."""
+        texterna = [text for text in self.kommentarerna() if "djpiggvar-matt" in text]
+        assert len(texterna) <= 1, "kommentaren med måtten ska uppdateras, inte bli flera"
+        return set(re.findall(r"/actions/runs/(\d+)", "".join(texterna)))
 
     def underlaget_kommer_fran(self) -> set[str]:
         """Körningarna som bevisen, bilderna och videorna i kommentarens underlag kommer från."""

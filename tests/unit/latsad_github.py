@@ -37,6 +37,7 @@ ARTEFAKTERNA = "artefakter"
 E2E_KATALOGEN = "tests/e2e"
 SKARMBILDSTESTET = "tests/e2e/test_granskning.py"
 GITHUB_ACTIONS = "github-actions[bot]"
+UNDERLAGETS_MARKOR = "<!-- visuell-granskning -->"
 MATTEN = (
     "tackning",
     "tackning_typescript",
@@ -280,7 +281,7 @@ def _skriv_ut(svar: Any, filtret: str) -> int:
         print(json.dumps(svar))
         return 0
     jq = subprocess.run(
-        ["jq", "-r", filtret], input=json.dumps(svar), capture_output=True, text=True, check=False
+        ["jq", "-rc", filtret], input=json.dumps(svar), capture_output=True, text=True, check=False
     )
     sys.stderr.write(jq.stderr)
     for rad in jq.stdout.splitlines():
@@ -292,7 +293,8 @@ def _skriv_kommentaren(text: str, kommentarens_id: int | None) -> int:
     varlden = las_varlden(_katalogen())
     if varlden["kommentaren_fallerar"]:
         return 1
-    kommentar = {"id": kommentarens_id or 1, "body": text, "user": {"login": GITHUB_ACTIONS}}
+    nytt_id = max((k["id"] for k in varlden["kommentarer"]), default=0) + 1
+    kommentar = {"id": kommentarens_id or nytt_id, "body": text, "user": {"login": GITHUB_ACTIONS}}
     andra = [k for k in varlden["kommentarer"] if k["id"] != kommentar["id"]]
     varlden["kommentarer"] = [*andra, kommentar]
     skriv_varlden(_katalogen(), varlden)
@@ -503,7 +505,7 @@ def _sammanstall(argument: list[str]) -> int:
         if kallan.is_dir():
             shutil.copytree(kallan, ut / del_)
     ut.mkdir(parents=True, exist_ok=True)
-    text = f"<!-- visuell-granskning -->\nCommit `{val['--kortsha']}`.\n"
+    text = f"{UNDERLAGETS_MARKOR}\nCommit `{val['--kortsha']}`.\n"
     (ut / "kommentar.md").write_text(text, encoding="utf-8")
     return 0
 
