@@ -31,3 +31,4 @@ Historiken före flytten finns i `git log -- specs/001-webbplats-pris-bokning/re
 - [R58. CodeScenes grindar som kod (beslut 2026-12-25)](./research/R58-codescene-grindar-som-kod.md)
 - [R59. CodeScene Community Edition efter Pro-trialen (beslut 2026-12-28)](./research/R59-codescene-community-edition.md)
 - [R60. Genomgång av testerna (beslut 2026-12-29)](./research/R60-genomgang-av-testerna.md)
+- [R66. CI kör mindre i onödan (beslut 2027-01-02)](./research/R66-ci-kor-mindre.md)

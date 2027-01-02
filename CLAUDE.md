@@ -164,7 +164,8 @@ också ett bevisprojekt för specdriven agentisk utveckling, så arbetssättet �
   hör hemma i företagets kunskapsbank på Google Drive. Huvudagenten föreslår ägaren att spara
   dem med skillen `zappiamo-bibliotekarie`, om sessionen har den, och sparar först efter ett ja.
 - Förgranskning (research R35): öppna PR:en som utkast (`gh pr create --draft`). Utkast får CI
-  men ingen agentgranskning. När kontrollerna är klara startas subagenten `forgranskare` med
+  men ingen agentgranskning och inga skärmbilder, utom när etiketten `skärmbilder` sätts
+  (research R66). När kontrollerna är klara startas subagenten `forgranskare` med
   bara PR-numret som uppdrag. Visa ägaren svaret som det är, låt subagenterna rätta
   *Blockerande*, *Bör åtgärdas* och *Förslag* som rör dokumentation och formalia (styrande
   dokument och PR-beskrivningen rättar huvudagenten själv), och se till
