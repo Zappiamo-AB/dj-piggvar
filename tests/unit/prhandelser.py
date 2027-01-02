@@ -41,7 +41,8 @@ FORVALDA_TYPER = ["opened", "synchronize", "reopened"]
 @dataclass(frozen=True)
 class Handelse:
     """En händelse på PR:en. `etiketter` är de som sitter på PR:en när händelsen sker, och
-    `etikett` är den som händelsen gäller."""
+    `etikett` är den som händelsen gäller. `fran_repo` är repot där PR:ens gren ligger, och `actor`
+    den som utlöste händelsen."""
 
     action: str
     utkast: bool
@@ -49,16 +50,17 @@ class Handelse:
     etikett: str = ""
     pr: int = 272
     commit: str = COMMITEN
+    fran_repo: str = REPOT
+    actor: str = "hangvar"
 
     def pull_request(self) -> Data:
-        repot = {"full_name": REPOT}
         return {
             "number": self.pr,
             "state": "closed" if self.action == "closed" else "open",
             "draft": self.utkast,
             "labels": [{"name": namn} for namn in self.etiketter],
-            "head": {"sha": self.commit, "ref": "gren", "repo": repot},
-            "base": {"ref": "main", "sha": "main", "repo": repot},
+            "head": {"sha": self.commit, "ref": "gren", "repo": {"full_name": self.fran_repo}},
+            "base": {"ref": "main", "sha": "main", "repo": {"full_name": REPOT}},
         }
 
     def github(self, korning: str = "1") -> Data:
@@ -76,7 +78,7 @@ class Handelse:
             "head_ref": "gren",
             "base_ref": "main",
             "sha": "c" * 40,
-            "actor": "hangvar",
+            "actor": self.actor,
             "repository": REPOT,
             "server_url": "https://github.com",
             "token": "jobbets-token",

@@ -408,3 +408,18 @@ def test_002_us6_s9_skriptet_fallerar_utan_att_skriva_kommentaren(
     assert resultat.returncode != 0
     assert namnet in resultat.stderr, resultat.stderr
     assert not (underlag.ut / "kommentar.md").exists()
+
+
+# --- Originalvideorna (T465) ------------------------------------------------------------
+
+
+@pytest.mark.scenario("002", "us1_s8")
+def test_002_us1_s8_kommentaren_sager_var_originalvideorna_finns(underlag: Underlag) -> None:
+    """De sparas i CI-körningen av samma commit, inte i körningen som publicerar underlaget."""
+    _video(underlag.efter / "video" / "prisforslag.webm")
+
+    raderna = [rad for rad in _sammanstall(underlag).splitlines() if "video" in rad.lower()]
+
+    assert len(raderna) == 1, raderna
+    assert "CI" in raderna[0]
+    assert "granskning-efter" in raderna[0]
