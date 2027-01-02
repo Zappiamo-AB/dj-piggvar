@@ -59,7 +59,7 @@ begrepp läggs in här i samma PR som det införs. Kodnamn skrivs utan å, ä oc
 | Pris ändrat | `PrisAndrat`, `pris_andrat` | Förfrågningar | Utfall | Det omräknade priset skiljer sig från det visade. Har det nya prisförslaget. Inget sparas (research R10) |
 | Tack-sidan | `tack` | Webbplats | Sida | Bekräftelsen med referensnumret som API:t visar efter en förfrågan utan JavaScript. `noindex`. Vid honeypot visas den med en nyskapad referens som inte sparas (US2-7) |
 | Utrustning | `utrustning` | Webbplats | Sida | Sidan `/utrustning/` som beskriver grundpaketet och varje tillval med text, foto och pris inklusive moms, i kalkylatorns ordning (US3-13, FR-050, research R55) |
-| Prisavsnitt | `prisavsnitt` | Webbplats | Gränssnitt | Prismodellen och serviceområdet i klartext på startsidan och Pris och boka, med beloppen och klubbens villkor från prisreglerna (FR-022) |
+| Prisavsnitt | `prisavsnitt` | Webbplats | Gränssnitt | Prismodellen och serviceområdet i klartext på Pris och boka, med beloppen och klubbens villkor från prisreglerna (FR-022) |
 | Eventtypsida | `eventtyp`, `eventtypssidor` | Webbplats | Sida | En sida per eventtyp, till exempel `/brollop/`, med egen text och en länk till kalkylatorn med eventtypen förvald. Adressen är fast i koden (US3-4) |
 | Menyknapp | `dp-menu`, `navigation.meny` | Webbplats | Gränssnitt | Knappen "Meny" i sidhuvudet som visar huvudmenyn på en skärm smalare än 720 px, även utan JavaScript. Knappen till prisräknaren syns hela tiden (US3-12) |
 | Sidan för möjlig dubblett | `mojlig_dubblett` | Webbplats | Sida | Frågan om möjlig dubblett utan JavaScript, med den första förfrågans referensnummer och tid. Knappen ja skickar formuläret igen med `skicka_igen`. `noindex` (FR-056, T219) |
