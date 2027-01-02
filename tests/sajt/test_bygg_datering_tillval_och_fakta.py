@@ -5,6 +5,8 @@
 och Om oss visar faktan när den har innehåll. När en redaktör skriver om en tillvalstext eller
 faktan ändras sidans "Senast uppdaterad", `dateModified` och `<lastmod>`.
 
+Startsidan har inget prisavsnitt och dateras inte efter prisreglerna (T460, research R64).
+
 Testerna bygger med en kopia av ögonblicksbilden där en tillvalstext eller faktan har ett datum
 som är senare än alla sidors datum och prisreglernas senaste ändring.
 """
@@ -36,6 +38,9 @@ SENARE = date(2027, 1, 15)
 SIDOR_MED_TILLVAL = ["/utrustning/", "/pris-och-boka/"]
 SIDOR_MED_FAKTA = ["/", "/om-oss/"]
 SIDA_UTAN_TILLVAL_OCH_FAKTA = "/kontakt/"
+STARTSIDAN = "/"
+STARTSIDANS_DATUM = date(2026, 12, 12)
+"""Startsidans `uppdaterad` i ögonblicksbilden, tidigare än prisreglernas senaste ändring."""
 
 Andring = Callable[[Path], None]
 
@@ -125,8 +130,12 @@ def _lastmod(dist: Path, adress: str) -> str:
     raise AssertionError(f"{adress} finns inte i sitemap")
 
 
+def _visar_datumet(dist: Path, adress: str, dag: date) -> bool:
+    return f"Senast uppdaterad {datum(dag)}" in _sidans_text(dist, adress)
+
+
 def _visar_senare_datum(dist: Path, adress: str) -> bool:
-    return f"Senast uppdaterad {datum(SENARE)}" in _sidans_text(dist, adress)
+    return _visar_datumet(dist, adress, SENARE)
 
 
 @pytest.mark.parametrize("adress", SIDOR_MED_TILLVAL)
@@ -173,3 +182,14 @@ def test_sidans_lastmod_ar_faktans_datum(dist_med_ny_fakta: Path, adress: str) -
 def test_fakta_som_inte_visas_daterar_inte_sidan(dist_med_tom_fakta: Path, adress: str) -> None:
     assert _lastmod(dist_med_tom_fakta, adress) != SENARE.isoformat()
     assert not _visar_senare_datum(dist_med_tom_fakta, adress)
+
+
+def test_startsidan_dateras_efter_sitt_dokument_och_inte_efter_prisreglerna(
+    dist_med_tom_fakta: Path,
+) -> None:
+    """Utan fakta att visa är dokumentets datum det enda på startsidan (research R64)."""
+    assert prisreglernas_datum(ROT) > STARTSIDANS_DATUM
+
+    assert _visar_datumet(dist_med_tom_fakta, STARTSIDAN, STARTSIDANS_DATUM)
+    assert _andringsdatum(dist_med_tom_fakta, STARTSIDAN) == {STARTSIDANS_DATUM.isoformat()}
+    assert _lastmod(dist_med_tom_fakta, STARTSIDAN) == STARTSIDANS_DATUM.isoformat()

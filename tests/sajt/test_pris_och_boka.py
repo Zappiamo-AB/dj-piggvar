@@ -72,6 +72,23 @@ def test_prismodellen_visar_att_resan_ingar_i_linkoping(html_sidor: dict[str, st
     assert "Övriga Östergötland: resan kostar 1 250 kr." in prismodell
 
 
+@pytest.mark.parametrize(
+    "rad",
+    [
+        "Göteborgsregionen: resan ingår. Med utrustning tillkommer frakt för 2 500 kr.",
+        "Övriga Sverige: resekostnaden lämnas i vårt svar.",
+    ],
+)
+def test_fr_022_den_allmanna_prismodellen_beskriver_resan_till_omradet(
+    rad: str, html_sidor: dict[str, str]
+) -> None:
+    """Den första listan i prismodellen är de allmänna zonerna. Klubbens lista kommer efter.
+    Frakten till Göteborgsregionen är specens (US1-5)."""
+    zonerna = _del(_prismodell(html_sidor[PRIS_OCH_BOKA]), r"<ul>.*?</ul>")
+
+    assert rad in som_text(zonerna)
+
+
 @pytest.mark.scenario("001", "us1_s11")
 def test_us1_s11_eventtypslistan_borjar_med_en_tom_rad_och_ingen_ar_vald(
     html_sidor: dict[str, str],
