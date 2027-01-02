@@ -39,6 +39,11 @@ såg *Om oss* därför ändrad ut, fast PR:en inte ändrade sajten.
 PR:en markeras som klar och sedan vid varje push. Etiketten `skärmbilder` ger ett underlag i ett
 utkast ([R66](./R66-ci-kor-mindre.md)).
 
+*Ändrat 2027-01-02 (T465, issue #272):* End-to-end-testerna körs bara i CI, som sparar bevisen,
+bilderna efter och videorna. `underlag.yml` tar bilderna före och publicerar underlaget, anropat
+av CI vid en push och av `granskning.yml` när PR:en markeras som klar eller får etiketten
+(research R66 punkt 2).
+
 **Motivering**: Ägaren granskar genom att se resultatet, inte genom att läsa varje rad (constitution
 II). Före- och efterbilderna visar oväntade ändringar i utseendet, och bevisen kopplar varje
 scenario i specen till något som syns.

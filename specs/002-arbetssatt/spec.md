@@ -38,7 +38,8 @@ arbetsflödet kring en PR. Spec 001 beskriver webbplatsen och dess drift.
   skärmbilder först när PR:en är klar för granskning och systempaket som inte stoppar CI
   (research R66, T463, T464).
 - **Revision 12** (2027-01-02, issue #272): user story 1 får scenario 8–10 och FR-028,
-  end-to-end-testerna körs en gång per commit (research R66 punkt 2, T465).
+  end-to-end-testerna körs en gång per commit (research R66 punkt 2, T465). User story 6
+  scenario 8 namnger jobben som kör PR:ens kod efter den ändringen.
 
 ## Gränsen mot spec 001
 
@@ -362,10 +363,10 @@ YAML-filerna, som testet för T308.
    granskning, **When** jobbet `granska` körs, **Then** hoppas agentgranskningen över på
    samma sätt som i scenario 6 (T309).
 8. **Given** arbetsflödena i `.github/workflows/`, **When** testerna läser dem, **Then** har
-   jobben som kör PR:ens kod (`underlag` i `granskning.yml` och `tackning` i `ci.yml`) bara
-   läsrätt och sparar inte jobbets token i utcheckningen, och jobben som publicerar bilder
-   och skriver kommentarer har inte PR:ens kod utcheckad och kör skripten från `main`
-   (T316).
+   jobben som kör PR:ens kod (`sajt` och `tackning` i `ci.yml` och `fore` i `underlag.yml`)
+   bara läsrätt och sparar inte jobbets token i utcheckningen, och jobben som publicerar
+   bilder och skriver kommentarer har inte PR:ens kod utcheckad och kör skripten från `main`
+   (T316, T465).
 9. **Given** att publiceringsjobbet läser resultatet från jobbet som körde PR:ens kod, och ett
    värde i resultatet har ett annat format än det väntade, **When** jobbet ska skriva
    kommentaren, **Then** fallerar steget med ett fel som namnger värdet, och ingen kommentar

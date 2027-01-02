@@ -22,6 +22,8 @@ Förgranskningen av #154 påpekade att arbetssättet inte sade något om PR:er f
    hoppas över för `dependabot[bot]`, så att jobbet *Täckning, kravmatris och måtten i PR:en*,
    som krävs för merge, inte blir rött av att kommentaren nekas. Jobbet `underlag` i
    `granskning.yml` kan också nekas, men det krävs inte för merge (agentgranskningen av #154).
+   *Ändrat 2027-01-02 (T465, research R66 punkt 2)*: `underlag` hoppas över för Dependabot och
+   för forkar, i både `ci.yml` och `granskning.yml`, så att CI inte blir röd.
 3. **Samma huvudversion mergas, en ny huvudversion hör till en uppgift.** En ny SHA inom samma
    huvudversion (till exempel v4.2 till v4.3) mergas när CI är grön och ägaren har godkänt. En
    ny huvudversion (till exempel `actions/checkout` v4 till v6) görs i en egen PR för en

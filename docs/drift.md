@@ -187,6 +187,9 @@ Teststeget: HTTP API `8493e275m6`, tabell `djpiggvar-test`, CloudFront `E3C2Z1SA
   - Artefakten sparas i 14 dagar. Fallerar steget som hämtar den, till exempel för ett äldre
     utkast: kör om hela CI-körningen för PR:ens senaste commit, och sedan körningen av
     *Granskning*.
+  - Markeras PR:en som klar, eller får etiketten, efter att en annan PR har mergats är
+    skärmbilderna före tagna av en nyare `main` än bilderna efter. Den andra PR:ens ändringar kan då
+    synas som om den här PR:en tog bort dem. En ny push tar om båda från samma `main`.
   - PR:er från en fork och från Dependabot får inget underlag, eftersom deras token bara läser.
     Bilderna finns då under *Artifacts* i CI-körningen.
 - [x] Koppla CodeScene till repot (2026-12-12): GitHub-appen *CodeScene Access* installerad för
