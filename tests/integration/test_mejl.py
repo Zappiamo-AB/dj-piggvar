@@ -770,6 +770,24 @@ def test_mejlens_textstilar_ar_samma_som_i_designsystemet() -> None:
         assert (stil["weight"], stil["size"], stil["line-height"]) == designsystemet[namn]
 
 
+def test_t462_mejlen_speglar_ui_i_stallet_for_body() -> None:
+    """Sajtens brödtext växer, men mejlen behåller 16 px / 1,5 från `ui` (research R65)."""
+    spegel = tomllib.loads((PROJEKTROT / "templates" / "mejl" / "tokens.toml").read_text("utf-8"))
+
+    assert "body" not in spegel["text"]
+    assert spegel["text"].get("ui") == {"weight": "400", "size": "16px", "line-height": "1.5"}
+
+
+def test_t462_mejlens_textstorlekar_ar_oforandrade(mejl: JinjaMejl, regler: Prisregler) -> None:
+    """Brödtexten och mellanrubrikerna är 16 px och rubriken 20 px, som före T462."""
+    forfragan = _forfragan(regler)
+
+    for meddelande in (mejl.till_dj(forfragan), mejl.till_besokare(forfragan)):
+        html_del = _html(meddelande)
+        assert set(re.findall(r"font-size:([^;\"]+)", html_del)) == {"16px", "20px"}
+        assert re.search(r"<body [^>]*font-size:16px;[^>]*line-height:1\.5[;\"]", html_del)
+
+
 def test_mejlens_css_ar_giltig_utan_font_utan_storlek(mejl: JinjaMejl, regler: Prisregler) -> None:
     forfragan = _forfragan(regler)
 

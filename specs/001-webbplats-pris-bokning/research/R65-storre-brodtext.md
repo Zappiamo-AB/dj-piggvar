@@ -16,6 +16,11 @@
   kalkylatorns rader och priser, etiketter, hjälptext, felmeddelanden och sidfoten.
 - **Ny token `ui`**, 16 px / 1,5, för formulärvärden och mejl, som förut använde `body`. Det som i
   dag ärver 16 px från `.dp` och står i listan *Oförändrat* får storleken från `ui`.
+- *Oförändrat* gäller både storlek och radavstånd. Det som ärver radavståndet 1,5 från `.dp` får
+  det från `ui`.
+- **Löptext som följer med** till 18 px / 1,6: styckena i dialogen och i kvittot och
+  företagsuppgifterna på Kontakt. Länken till bokningsvillkoren i formuläret och hopplänken
+  behåller 16 px / 1,5 (huvudagentens val efter mätningen i T462).
 - **Mejlen ändras inte.** `templates/mejl/tokens.toml` speglar `ui` i stället för `body`.
 - Ingressen växer med brödtexten, eftersom de annars hade blivit lika stora.
 - Inget får hamna utanför skärmen från 320 px (FR-054).
