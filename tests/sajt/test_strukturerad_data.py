@@ -12,15 +12,17 @@ import json
 import os
 import re
 from collections.abc import Callable, Iterator
-from datetime import date
+from datetime import date, datetime, time
 from functools import cache
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
-from sajtkatalog import djarnas_adresser, las_foretaget
+from sajtkatalog import djarnas_adresser, las_foretaget, las_innehallet
 
 from djpiggvar.gemensamt.adaptrar.mallar import datum
+from djpiggvar.ingangar.sokvagar import BAS_URL
 
 ROT = Path(__file__).resolve().parents[2]
 VOKABULAREN = ROT / "tests" / "data" / "schemaorg-current-https.jsonld"
@@ -72,6 +74,7 @@ KRAVDA_EGENSKAPER = {
         "name",
         "url",
         "logo",
+        "image",
         "email",
         "address",
         "areaServed",
@@ -111,6 +114,8 @@ PRISER_PA_PRIS_OCH_BOKA = [4000, 1000, 1250, 625]
 inklusive moms (US1-1, US1-2)."""
 PRISER_PA_UTRUSTNING = [4000, 1250, 625]
 """Grundpaketet 4 000 kr, toppar 1 250 kr och baslåda 625 kr, inklusive moms (US1-1, US1-2)."""
+LOGOTYPEN = "/bilder/dj-piggvar-logotyp.png"
+SVENSK_TID = ZoneInfo("Europe/Stockholm")
 OMDOMEN = {"Review", "AggregateRating", "review", "aggregateRating"}
 
 
@@ -346,6 +351,45 @@ def test_us3_s2_inga_omdomen_marks_upp(adress: str, html_sidor: dict[str, str]) 
     assert sorted(namn & OMDOMEN) == []
 
 
+def _startsidans_bild() -> dict[str, Any] | None:
+    """Startsidans bakgrundsbild i innehållet som sajten byggdes med, eller `None`."""
+    start = next(sida for sida in las_innehallet(os.environ, "sida") if sida["id"] == "start")
+    bilden: dict[str, Any] | None = start.get("bild")
+    return bilden
+
+
+def _verksamhetens_forvantade_bild(html_sidor: dict[str, str]) -> str:
+    """Sökvägen till JPEG-reserven som startsidan visar, eller till logotypen utan bild."""
+    bilden = _startsidans_bild()
+    if bilden is None:
+        return LOGOTYPEN
+    monster = rf'<img [^>]*src="(/bilder/{re.escape(bilden["fil"])}-\d+\.jpg)"'
+    traff = re.search(monster, html_sidor[_fil(START)])
+    assert traff, "startsidan visar inte bakgrundsbilden"
+    return traff.group(1)
+
+
+@pytest.mark.scenario("001", "us3_s2")
+@pytest.mark.parametrize("adress", ALLA_ADRESSER)
+def test_us3_s2_verksamhetens_bild_ar_startsidans_bild_eller_logotypen(
+    adress: str, html_sidor: dict[str, str]
+) -> None:
+    """Hel adress till startsidans bakgrundsbild, annars till logotypen (research R12,
+    *Ändring 2027-01-02*, T459)."""
+    (verksamheten,) = _av_typ(html_sidor, adress, "EntertainmentBusiness")
+
+    assert verksamheten.get("image") == BAS_URL + _verksamhetens_forvantade_bild(html_sidor)
+
+
+@pytest.mark.scenario("001", "us3_s2")
+def test_us3_s2_verksamhetens_bild_finns_i_dist(dist: Path, html_sidor: dict[str, str]) -> None:
+    (verksamheten,) = _av_typ(html_sidor, START, "EntertainmentBusiness")
+    bilden = verksamheten.get("image", "")
+
+    assert bilden.startswith(f"{BAS_URL}/bilder/")
+    assert (dist / bilden.removeprefix(f"{BAS_URL}/")).is_file()
+
+
 def _andringsdatum(html_sidor: dict[str, str], adress: str) -> set[str]:
     objekt = _alla_objekt(html_sidor, adress)
     return {str(o["dateModified"]) for o in objekt if "dateModified" in o}
@@ -369,3 +413,16 @@ def test_us3_s2_datemodified_ar_datumet_som_sidan_visar(
     dag = date.fromisoformat(andringsdatum.pop()[:10])
 
     assert f"Senast uppdaterad {datum(dag)}" in _sidans_text(html_sidor, adress)
+
+
+@pytest.mark.scenario("001", "us3_s2")
+@pytest.mark.parametrize("adress", ALLA_ADRESSER)
+def test_us3_s2_datemodified_ar_midnatt_i_svensk_tid_med_tidszon(
+    adress: str, html_sidor: dict[str, str]
+) -> None:
+    """Google godtar inte ett datum utan klockslag (research R12, *Ändring 2027-01-02*, T459).
+    Vinter- och sommartid prövas med fasta värden i test_bygg_strukturerad_data.py."""
+    (tidpunkten,) = _andringsdatum(html_sidor, adress)
+    dag = date.fromisoformat(tidpunkten[:10])
+
+    assert tidpunkten == datetime.combine(dag, time(0, 0), SVENSK_TID).isoformat()

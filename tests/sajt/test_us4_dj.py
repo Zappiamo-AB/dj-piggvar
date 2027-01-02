@@ -160,6 +160,15 @@ def _personen_pa_dj_sidan(html_sidor: dict[str, str], dj: Dj) -> dict[str, Any]:
     return dict(huvudsak)
 
 
+def _personen_pa_om_oss(html_sidor: dict[str, str], dj: Dj) -> dict[str, Any]:
+    (om_sidan,) = _av_typ(html_sidor, OM_OSS, "AboutPage")
+    djns_url = BAS_URL + djens_adress(dj)
+    (personen,) = [
+        o for o in _under(om_sidan) if "Person" in _typer(o) and o.get("url") == djns_url
+    ]
+    return personen
+
+
 def _verksamhetens_id(html_sidor: dict[str, str], fil: str) -> str:
     (verksamheten,) = _av_typ(html_sidor, fil, "EntertainmentBusiness")
     return str(verksamheten.get("@id"))
@@ -461,3 +470,39 @@ def test_us4_s4_om_oss_ar_en_aboutpage_med_djn_som_person(html_sidor: dict[str, 
     djarna = [(dj["namn"], BAS_URL + djens_adress(dj)) for dj in DJARNA]
 
     assert sorted(_personerna(om_sidan)) == sorted(djarna)
+
+
+@pytest.mark.scenario("001", "us4_s4")
+@MED_FOTO
+def test_us4_s4_personen_pa_dj_sidan_har_fotot_som_bild(dj: Dj, html_sidor: dict[str, str]) -> None:
+    """Hel adress till fotots JPEG, samma som sidan visar (research R12, *Ändring 2027-01-02*,
+    T459)."""
+    foto = _djns_foto(_huvudinnehallet(html_sidor, _dj_sidan(dj)), dj)
+
+    assert _personen_pa_dj_sidan(html_sidor, dj).get("image") == BAS_URL + foto["src"]
+
+
+@pytest.mark.scenario("001", "us4_s4")
+@MED_FOTO
+def test_us4_s4_personen_pa_om_oss_har_fotot_som_bild(dj: Dj, html_sidor: dict[str, str]) -> None:
+    kortet = djkortet_till(_huvudinnehallet(html_sidor, OM_OSS), djens_adress(dj))
+    foto = _djns_foto(kortet, dj)
+
+    assert _personen_pa_om_oss(html_sidor, dj).get("image") == BAS_URL + foto["src"]
+
+
+@pytest.mark.scenario("001", "us4_s4")
+@MED_FOTO
+def test_us4_s4_personens_bild_finns_i_dist(dj: Dj, dist: Path, html_sidor: dict[str, str]) -> None:
+    bilden = _personen_pa_dj_sidan(html_sidor, dj).get("image", "")
+
+    assert bilden.startswith(f"{BAS_URL}/bilder/")
+    assert (dist / bilden.removeprefix(f"{BAS_URL}/")).is_file()
+
+
+@pytest.mark.scenario("001", "us4_s4")
+@UTAN_FOTO
+def test_us4_s4_personen_utan_foto_har_ingen_bild(dj: Dj, html_sidor: dict[str, str]) -> None:
+    """Utan foto utelämnas fältet. Prövas också i test_bygg_strukturerad_data.py."""
+    assert "image" not in _personen_pa_dj_sidan(html_sidor, dj)
+    assert "image" not in _personen_pa_om_oss(html_sidor, dj)
