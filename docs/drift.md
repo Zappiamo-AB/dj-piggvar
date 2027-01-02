@@ -186,7 +186,8 @@ Teststeget: HTTP API `8493e275m6`, tabell `djpiggvar-test`, CloudFront `E3C2Z1SA
   - Är sajtjobbet inte grönt publiceras inget, och etiketten är kvar. Rätta och pusha.
   - Artefakten sparas i 14 dagar. Fallerar steget som hämtar den, till exempel för ett äldre
     utkast: kör om hela CI-körningen för PR:ens senaste commit, och sedan körningen av
-    *Granskning*.
+    *Granskning*. Var PR:en redan klar för granskning, eller hade etiketten, vid den senaste
+    pushen räcker det att köra om CI, som då publicerar underlaget själv.
   - Markeras PR:en som klar, eller får etiketten, efter att en annan PR har mergats är
     skärmbilderna före tagna av en nyare `main` än bilderna efter. Den andra PR:ens ändringar kan då
     synas som om den här PR:en tog bort dem. En ny push tar om båda från samma `main`.

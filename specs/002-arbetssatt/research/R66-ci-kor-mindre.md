@@ -94,3 +94,9 @@ samma jobb), och att utelämna paket som inte behövs, till exempel typsnitt (om
   (R45 punkt 2). End-to-end-testerna körs ändå. Villkoret gäller den som startar körningen, eftersom
   det avgör vad token får göra. Markerar ägaren en PR från Dependabot som klar, eller sätter
   etiketten, publiceras underlaget alltså.
+- **TypeScript-täckningen blir 0,1 procentenheter högre i en PR** (agentgranskningen av #275).
+  Underlagets två tester körs nu i samma steg som mäter den. Tre körningar med dem visar 94 av 133
+  grenar i `forfragan.ts`, och åtta utan dem 95 av 136. Inga rader eller grenar har gått från
+  otäckta till täckta: V8 delar bara upp koden i färre grenar. Täckningsgrinden påverkas inte,
+  eftersom den räknar `make test` och `make sajttest` utan end-to-end. Måtten i
+  `docs/matt/historik.json` kommer från PR:ernas körningar, så skillnaden syns en gång.
