@@ -11,7 +11,7 @@ och lägger en kommentar på PR:en med:
 2. **Före och efter**: helsidesbilder av alla sidor i `main` och i PR:en, på dator (1 440 px) och
    mobil (390 px). Sidor som skiljer sig visas sida vid sida; oförändrade listas.
 3. **Flöden**: video av huvudflödena (i dag spårljusets prisförslag), som GIF i kommentaren och
-   som originalvideo i körningens artefakter.
+   som originalvideo i artefakterna i CI-körningen.
 
 Bilderna läggs på grenen `granskning` under `pr-<nummer>/<commit>/` och visas direkt i
 kommentaren. Mappen tas bort när PR:en stängs. Bilderna kommer från bygget med fiktiva

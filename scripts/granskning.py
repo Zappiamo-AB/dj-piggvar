@@ -165,7 +165,8 @@ def _avsnitt_floden(efter: Path, ut: Path, bas_url: str) -> list[str]:
         if _gif(video, gif):
             url = f"{bas_url}/floden/{gif.name}"
             rader += [f"**{video.stem}**", "", _bild(url, video.stem, 720), ""]
-    return [*rader, "Originalvideorna finns under *Artifacts* i körningen."]
+    platsen = "artefakten `granskning-efter` i CI-körningen av samma commit"
+    return [*rader, f"Originalvideorna finns i {platsen}."]
 
 
 def _ar_kant_namn(namnet: str, filandelse: str) -> bool:
