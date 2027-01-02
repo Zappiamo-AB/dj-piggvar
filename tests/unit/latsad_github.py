@@ -11,6 +11,10 @@ händelse.
   körning den kommer från.
 - `scripts/granskning.py` byts mot en kopiering, så att testet ser vilka filer som publiceras.
   Skriptet har egna tester i `test_granskning.py`.
+- `scripts/matt_insamling.py` byts mot mått där varje tal är körningens id, så att testet ser
+  vilken körning måtten kommer från.
+- Kommandona som läser körningar och artefakter kräver en token från ett jobb med `actions: read`,
+  i `GH_TOKEN` eller `GITHUB_TOKEN`.
 """
 
 import json
@@ -33,6 +37,19 @@ ARTEFAKTERNA = "artefakter"
 E2E_KATALOGEN = "tests/e2e"
 SKARMBILDSTESTET = "tests/e2e/test_granskning.py"
 GITHUB_ACTIONS = "github-actions[bot]"
+MATTEN = (
+    "tackning",
+    "tackning_typescript",
+    "scenarier_med_test",
+    "luckor",
+    "avvikelser",
+    "cykler",
+    "beroenden",
+    "par",
+    "dubbletter",
+)
+TOKEN = "jobbets-token"
+TOKEN_SOM_LASER_KORNINGAR = f"{TOKEN}-actions"
 
 Data = dict[str, Any]
 
@@ -61,6 +78,17 @@ def notera(katalog: Path, handelse: str) -> None:
         fil.write(f"{handelse}\n")
 
 
+def token_med(ratterna: Data | str) -> str:
+    """Jobbets token. Den säger om jobbet har `actions: read`."""
+    if isinstance(ratterna, str):
+        return TOKEN_SOM_LASER_KORNINGAR
+    return TOKEN_SOM_LASER_KORNINGAR if "actions" in ratterna else TOKEN
+
+
+def far_lasa_korningar(token: str) -> bool:
+    return token == TOKEN_SOM_LASER_KORNINGAR
+
+
 # --- Körningarna av CI, så som de ser ut just nu ----------------------------------------
 
 
@@ -73,7 +101,8 @@ def _jobbet_nu(jobb: Data, vilor: int) -> Data:
 def korningen_nu(korning: Data, vilor: int) -> Data:
     """Körningen med jobben och artefakterna som finns efter så många `sleep`."""
     jobben = [_jobbet_nu(jobb, vilor) for jobb in korning["jobs"]]
-    klar = all(jobb["status"] == "completed" for jobb in jobben)
+    jobben_ar_klara = all(jobb["status"] == "completed" for jobb in jobben)
+    klar = jobben_ar_klara and not korning.get("pagar")
     artefakter = [a for a in korning["artifacts"] if vilor >= a["klar_efter"]]
     return {
         **korning,
@@ -110,6 +139,7 @@ def _sokta_korningar(fraga: dict[str, str]) -> list[Data]:
         for k in _korningarna()
         if fraga.get("head_sha", k["head_sha"]) == k["head_sha"]
         and fraga.get("event", k["event"]) == k["event"]
+        and fraga.get("branch", k["head_branch"]) == k["head_branch"]
         and _har_status(k, fraga.get("status", ""))
         and _ar_arbetsflodet(k, fraga.get("workflow", ""))
     ]
@@ -117,7 +147,7 @@ def _sokta_korningar(fraga: dict[str, str]) -> list[Data]:
 
 def _sokta_artefakter(korningar: list[Data], namn: str) -> Data:
     artefakter = [
-        {**a, "expired": False, "workflow_run": {"id": k["id"], "head_sha": k["head_sha"]}}
+        {"expired": False, **a, "workflow_run": {"id": k["id"], "head_sha": k["head_sha"]}}
         for k in korningar
         for a in k["artifacts"]
         if namn in ("", a["name"])
@@ -316,6 +346,7 @@ def _korningen_som_json(korning: Data) -> Data:
     return {
         "databaseId": korning["id"],
         "headSha": korning["head_sha"],
+        "headBranch": korning["head_branch"],
         "event": korning["event"],
         "status": korning["status"],
         "conclusion": korning["conclusion"] or "",
@@ -329,6 +360,7 @@ def _gh_run_list(anropet: Anrop) -> int:
     val = {
         "head_sha": anropet.flagga("--commit", "-c"),
         "event": anropet.flagga("--event", "-e"),
+        "branch": anropet.flagga("--branch", "-b"),
         "status": anropet.flagga("--status", "-s"),
         "workflow": anropet.flagga("--workflow", "-w"),
     }
@@ -379,7 +411,17 @@ GH: dict[tuple[str, str], Callable[[Anrop], int]] = {
 }
 
 
+def _nekas(argument: list[str]) -> bool:
+    """Ett anrop utan token, eller ett om körningar och artefakter utan `actions: read`."""
+    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN", "")
+    om_korningar = argument[0] == "run" or any("/actions/" in ord_ for ord_ in argument)
+    return not token or (om_korningar and not far_lasa_korningar(token))
+
+
 def _gh(argument: list[str]) -> int:
+    if las_varlden(_katalogen()).get("gh_fallerar") or _nekas(argument):
+        sys.stderr.write(f"HTTP 403 eller 502: gh {' '.join(argument)}\n")
+        return 1
     if argument[0] == "api":
         return _gh_api(tolka(argument[1:]))
     del_, kommando = argument[0], argument[1]
@@ -407,10 +449,11 @@ def artefakterna_nu(katalog: Path, korningen: str) -> list[str]:
 
 
 def packa_upp(katalog: Path, korningen: str, namn: str, malet: Path) -> bool:
-    """Hämtar artefakten till `malet`. Falskt när den inte finns."""
-    if namn not in artefakterna_nu(katalog, korningen):
+    """Hämtar artefakten till `malet`. Falskt när den inte finns eller inte går att hämta."""
+    kallan = artefaktens_katalog(katalog, korningen, namn)
+    if namn not in artefakterna_nu(katalog, korningen) or not kallan.is_dir():
         return False
-    shutil.copytree(artefaktens_katalog(katalog, korningen, namn), malet, dirs_exist_ok=True)
+    shutil.copytree(kallan, malet, dirs_exist_ok=True)
     return True
 
 
@@ -465,9 +508,17 @@ def _sammanstall(argument: list[str]) -> int:
     return 0
 
 
+def _matten() -> int:
+    """I stället för `scripts/matt_insamling.py`."""
+    print(json.dumps(dict.fromkeys(MATTEN, int(os.environ["GITHUB_RUN_ID"]))))
+    return 0
+
+
 def _python(argument: list[str]) -> int:
     if argument[0].endswith("scripts/granskning.py"):
         return _sammanstall(argument[1:])
+    if argument[0].endswith("scripts/matt_insamling.py"):
+        return _matten()
     if argument[0].startswith("-"):
         return 0  # `-m djpiggvar.ingangar.bygg` och `-c ...`
     return subprocess.run([sys.executable, *argument], check=False).returncode

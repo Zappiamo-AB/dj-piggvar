@@ -34,6 +34,7 @@ REPOT = "exempel/repo"
 SKARMBILDER = "skärmbilder"
 COMMITEN = "a" * 40
 EN_ANNAN_COMMIT = "b" * 40
+PR_ENS_GREN = "gren"
 # Typerna som `pull_request` har när arbetsflödet inte anger några.
 FORVALDA_TYPER = ["opened", "synchronize", "reopened"]
 
@@ -41,8 +42,8 @@ FORVALDA_TYPER = ["opened", "synchronize", "reopened"]
 @dataclass(frozen=True)
 class Handelse:
     """En händelse på PR:en. `etiketter` är de som sitter på PR:en när händelsen sker, och
-    `etikett` är den som händelsen gäller. `fran_repo` är repot där PR:ens gren ligger, och `actor`
-    den som utlöste händelsen."""
+    `etikett` är den som händelsen gäller. `fran_repo` är repot där PR:ens gren ligger, `actor`
+    den som utlöste händelsen och `bas` commiten på `main` som PR:en jämförs med."""
 
     action: str
     utkast: bool
@@ -52,6 +53,11 @@ class Handelse:
     commit: str = COMMITEN
     fran_repo: str = REPOT
     actor: str = "hangvar"
+    bas: str = "main"
+
+    def grenen(self) -> str:
+        """Grenen som körningen hör till."""
+        return PR_ENS_GREN
 
     def pull_request(self) -> Data:
         return {
@@ -59,8 +65,8 @@ class Handelse:
             "state": "closed" if self.action == "closed" else "open",
             "draft": self.utkast,
             "labels": [{"name": namn} for namn in self.etiketter],
-            "head": {"sha": self.commit, "ref": "gren", "repo": {"full_name": self.fran_repo}},
-            "base": {"ref": "main", "sha": "main", "repo": {"full_name": REPOT}},
+            "head": {"sha": self.commit, "ref": PR_ENS_GREN, "repo": {"full_name": self.fran_repo}},
+            "base": {"ref": "main", "sha": self.bas, "repo": {"full_name": REPOT}},
         }
 
     def github(self, korning: str = "1") -> Data:
@@ -75,7 +81,7 @@ class Handelse:
             "event_name": "pull_request",
             "workflow": "arbetsflödet",
             "ref": f"refs/pull/{self.pr}/merge",
-            "head_ref": "gren",
+            "head_ref": PR_ENS_GREN,
             "base_ref": "main",
             "sha": "c" * 40,
             "actor": self.actor,
@@ -91,6 +97,9 @@ class Handelse:
 class PushTillMain(Handelse):
     """En push till `main`. PR:en saknas i händelsen. I GitHub är `null == false` sant, så
     `draft` är falskt här, som ett villkor på det räknas ut där."""
+
+    def grenen(self) -> str:
+        return "main"
 
     def github(self, korning: str = "1") -> Data:
         event = {"pull_request": {"number": "", "draft": False, "labels": []}}
