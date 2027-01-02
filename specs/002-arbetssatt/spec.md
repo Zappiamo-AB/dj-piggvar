@@ -90,8 +90,9 @@ en långsam paketserver, och scenario 8–10 från revision 12 att end-to-end-te
    skärmbilderna före och efter för den och säger hur många pixlar som har ändrats, i stället
    för andelen av sidan (T349, research R56).
 4. **Given** att en PR är ett utkast utan etiketten `skärmbilder`, **When** en commit pushas,
-   **Then** tas inga skärmbilder, och när PR:en markeras som klar för granskning, och vid varje
-   push därefter, tas de och publiceras (T463, research R66).
+   **Then** publiceras inga skärmbilder och inga tas av `main`, och när PR:en markeras som klar
+   för granskning, och vid varje push därefter, publiceras skärmbilderna före och efter. CI sparar
+   ändå skärmbilderna efter från utkastets end-to-end-tester (T463, T465, research R66).
 5. **Given** att en PR är ett utkast, **When** etiketten `skärmbilder` sätts, **Then** tas och
    publiceras skärmbilderna en gång, och etiketten tas bort när de är publicerade. Avbryts
    körningen av en ny push är etiketten kvar och pushen ger skärmbilderna (T463, research R66).
@@ -518,9 +519,9 @@ YAML-filerna, som testet för T308.
   MÅSTE skriva ut varje undantag som gäller, och MÅSTE fallera när ett undantag har gått ut.
   Undantaget gäller inte strukturen eller dubbletterna (research R42 punkt 16, ägarens beslut
   2026-12-21).
-- **FR-026**: Skärmbilderna MÅSTE tas när en PR markeras som klar för granskning och vid varje
-  push därefter. I ett utkast FÅR de bara tas när etiketten `skärmbilder` är satt (research R66,
-  ägarens beslut 2027-01-02).
+- **FR-026**: Skärmbilderna MÅSTE publiceras när en PR markeras som klar för granskning och vid
+  varje push därefter. I ett utkast FÅR de bara publiceras när etiketten `skärmbilder` är satt
+  (research R66, ägarens beslut 2027-01-02).
 - **FR-027**: Hämtningen av Playwrights systempaket i CI MÅSTE ha en tidsgräns och ett nytt försök
   (research R66, ägarens beslut 2027-01-02).
 - **FR-028**: PR:ens end-to-end-tester MÅSTE köras en gång per commit, och granskningsunderlaget
