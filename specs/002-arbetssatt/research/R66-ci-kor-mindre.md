@@ -70,6 +70,12 @@ systempaketen 630 sekunder, mot 31–34 sekunder i andra körningar.
    7. En PR som bara har dokument från början kör allt första gången. Att `main` har gått vidare
       utan att grenen har uppdaterats räknas inte som en ändring, eftersom grenskyddet inte
       heller kräver att grenen är uppdaterad.
+   8. Har en klar PR, eller ett utkast med etiketten, inte fått sitt underlag när en push med bara
+      dokument kommer, publicerar den pushen det från den gröna commiten. Finns underlaget tas inga
+      nya skärmbilder.
+   9. Körs CI igen för samma commit, till exempel när PR:en öppnas på nytt, körs allt.
+   10. *Känd rest:* har `main` gått vidare sedan den gröna commiten kan skärmbilderna före vara
+       nyare än bilderna efter, som när en PR markeras som klar sent (`docs/drift.md` §3).
 
 **Alternativ som övervägdes**: allt i en PR (för stor, och punkt 3 och 4 i issuen bygger om
 samma jobb), och att utelämna paket som inte behövs, till exempel typsnitt (omkring 22 av
