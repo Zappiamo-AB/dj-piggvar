@@ -1,156 +1,51 @@
-"""Skärmbilderna tas först när PR:en är klar för granskning (T463, spec 002 US1 scenario 4–6,
-FR-026, research R66 punkt 1).
+"""Skärmbilderna tas först när PR:en är klar för granskning (T463, T465, spec 002 US1 scenario
+4–6, FR-026, research R66 punkt 1 och 2).
 
-Testerna räknar ut vad `granskning.yml` gör vid en händelse på PR:en, i stället för att jämföra
-villkorens text. En `Handelse` blir kontexten `github`, och `uttryck.py` räknar ut jobbens `if`
-och gruppen i `concurrency`:
-
-- ett jobb startar när händelsen står under `types`, jobbets villkor gäller och jobben det
-  väntar på har startat,
-- en ny körning i samma grupp avbryter en körning som pågår när `cancel-in-progress` är sant,
-  och ersätter alltid en körning som väntar i gruppen. Så gör GitHub Actions.
+Testerna skickar en händelse till ett låtsat GitHub (`underlagskorning.py`), som kör jobben i
+`ci.yml`, `granskning.yml` och `underlag.yml`, och ser vad som publicerades. De säger inte vilket
+av arbetsflödena som gör det. Att en körning inte stoppar fel körning räknas ut ur grupperna i
+`concurrency` (`prhandelser.py`).
 """
 
 import sys
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from pathlib import Path
-from typing import Any
-from urllib.parse import unquote
 
 import pytest
 
 ROT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROT / "tests" / "unit"))
 
-import arbetsfloden  # noqa: E402
-import uttryck  # noqa: E402
-from driftsattningskorning import villkoret_galler  # noqa: E402
+import prhandelser as pr  # noqa: E402
+from prhandelser import Grupp, Handelse  # noqa: E402
+from underlagskorning import Github, Lage  # noqa: E402
 
-GRANSKNING = arbetsfloden.ARBETSFLODEN / "granskning.yml"
-SKARMBILDER = "skärmbilder"
 ANDRA_ETIKETTER = ("konflikt", "granska-igen")
-TAR_BORT_EN_ETIKETT = ("--remove-label", "DELETE")
-PUBLICERAR = ("git push", "gh pr comment")
+STADNINGEN = "städningen"
 
-
-@dataclass(frozen=True)
-class Handelse:
-    """En händelse på PR:en. `etiketter` är de som sitter på PR:en när händelsen sker, och
-    `etikett` är den som händelsen gäller."""
-
-    action: str
-    utkast: bool
-    etiketter: tuple[str, ...] = ()
-    etikett: str = ""
-    pr: int = 272
-
-    def kontext(self, korning: str = "1") -> dict[str, Any]:
-        pull_request = {
-            "number": self.pr,
-            "draft": self.utkast,
-            "labels": [{"name": namn} for namn in self.etiketter],
-        }
-        event = {
-            "action": self.action,
-            "number": self.pr,
-            "label": {"name": self.etikett},
-            "pull_request": pull_request,
-        }
-        github = {
-            "event_name": "pull_request",
-            "workflow": "Granskning",
-            "ref": f"refs/pull/{self.pr}/merge",
-            "run_id": korning,
-            "event": event,
-        }
-        return {"github": github}
-
-
-def _etiketten_satts(etikett: str, fore: Handelse) -> Handelse:
-    """Etiketten sätts på PR:en så som den var vid händelsen `fore`."""
-    etiketter = (*fore.etiketter, etikett)
-    return replace(fore, action="labeled", etiketter=etiketter, etikett=etikett)
-
-
-PUSH_I_UTKAST = Handelse("synchronize", utkast=True)
-PUSH_I_UTKAST_MED_ETIKETTEN = Handelse("synchronize", utkast=True, etiketter=(SKARMBILDER,))
-PUSH_I_KLAR = Handelse("synchronize", utkast=False)
-MARKERAD_SOM_KLAR = Handelse("ready_for_review", utkast=False)
-SKARMBILDER_I_UTKAST = _etiketten_satts(SKARMBILDER, PUSH_I_UTKAST)
-STANGD = Handelse("closed", utkast=False)
-
-GER_SKARMBILDER = {
-    "push i klar": PUSH_I_KLAR,
-    "markerad som klar": MARKERAD_SOM_KLAR,
-    "etiketten i utkast": SKARMBILDER_I_UTKAST,
-    "push i utkast med etiketten": PUSH_I_UTKAST_MED_ETIKETTEN,
+# Händelserna som ger ett publicerat underlag, och arbetsflödet som körningen hör till.
+PUBLICERAR = {
+    "push i klar": (pr.CI, pr.PUSH_I_KLAR),
+    "push i utkast med etiketten": (pr.CI, pr.PUSH_I_UTKAST_MED_ETIKETTEN),
+    "markerad som klar": (pr.GRANSKNING, pr.MARKERAD_SOM_KLAR),
+    "etiketten i utkast": (pr.GRANSKNING, pr.SKARMBILDER_I_UTKAST),
 }
+korningarna = pytest.mark.parametrize(
+    ("fil", "handelse"), PUBLICERAR.values(), ids=PUBLICERAR.keys()
+)
 
 
-def _handelserna(handelser: dict[str, Handelse]) -> pytest.MarkDecorator:
-    return pytest.mark.parametrize("handelse", handelser.values(), ids=handelser.keys())
+def _publiceringar(github: Github) -> int:
+    return github.antal("push refs/heads/granskning")
 
 
-def _utlosande_handelser() -> list[str]:
-    handelser: list[str] = arbetsfloden.utlosarna(GRANSKNING)["pull_request"]["types"]
-    return handelser
+def _skarmbilder_fore(github: Github) -> int:
+    return github.antal("skärmbilder före")
 
 
-def _jobbet_startar(namn: str, handelse: Handelse) -> bool:
-    if handelse.action not in _utlosande_handelser():
-        return False
-    jobbet = arbetsfloden.jobben(GRANSKNING)[namn]
-    behover = jobbet.get("needs", [])
-    behover = [behover] if isinstance(behover, str) else behover
-    nagot_hoppas_over = not all(_jobbet_startar(annat, handelse) for annat in behover)
-    return villkoret_galler(jobbet, handelse.kontext(), misslyckat=nagot_hoppas_over)
-
-
-def _jobben_som_startar(handelse: Handelse) -> set[str]:
-    return {namn for namn in arbetsfloden.jobben(GRANSKNING) if _jobbet_startar(namn, handelse)}
-
-
-def _stoppar(ny: Handelse, tidigare: Handelse, *, tidigare_vantar: bool = False) -> bool:
-    """Om körningen för `ny` avbryter körningen för `tidigare`, som pågår eller väntar."""
-    if ny.action not in _utlosande_handelser():
-        return False
-    concurrency = arbetsfloden.las_yaml(GRANSKNING)["concurrency"]
-    nya_kontexten = ny.kontext(korning="2")
-    nya_gruppen = uttryck.fyll_i(concurrency["group"], nya_kontexten)
-    if nya_gruppen != uttryck.fyll_i(concurrency["group"], tidigare.kontext()):
-        return False
-    avbryter = uttryck.fyll_i(concurrency.get("cancel-in-progress", False), nya_kontexten)
-    return tidigare_vantar or avbryter.lower() == "true"
-
-
-def _publiceringens_steg() -> list[dict[str, Any]]:
-    steg: list[dict[str, Any]] = arbetsfloden.jobben(GRANSKNING)["publicera"]["steps"]
-    return steg
-
-
-def _text(steg: dict[str, Any]) -> str:
-    """Stegets kommando och miljö, också arbetsflödets, med avkodade adresser."""
-    miljo = {**arbetsfloden.las_yaml(GRANSKNING).get("env", {}), **steg.get("env", {})}
-    return unquote(f"{steg.get('run', '')} {miljo}")
-
-
-def _tar_bort_etiketten(steg: dict[str, Any]) -> bool:
-    tar_bort = any(ord_ in str(steg.get("run", "")) for ord_ in TAR_BORT_EN_ETIKETT)
-    return tar_bort and SKARMBILDER in _text(steg)
-
-
-def _publicerar(steg: dict[str, Any]) -> bool:
-    return any(ord_ in str(steg.get("run", "")) for ord_ in PUBLICERAR)
-
-
-def _platserna(villkor: Any) -> list[int]:
-    return [plats for plats, steg in enumerate(_publiceringens_steg()) if villkor(steg)]
-
-
-def _steget_som_tar_bort_etiketten() -> dict[str, Any]:
-    platserna = _platserna(_tar_bort_etiketten)
-    assert len(platserna) == 1, f"ett steg i publicera ska ta bort etiketten {SKARMBILDER}"
-    return _publiceringens_steg()[platserna[0]]
+@pytest.fixture
+def github(tmp_path: Path) -> Github:
+    return Github(tmp_path)
 
 
 # --- Scenario 4: utkast och klar --------------------------------------------------------
@@ -158,89 +53,181 @@ def _steget_som_tar_bort_etiketten() -> dict[str, Any]:
 
 @pytest.mark.scenario("002", "us1_s4")
 @pytest.mark.parametrize("action", ["opened", "synchronize", "reopened"])
-def test_002_us1_s4_ett_utkast_utan_etiketten_ger_inga_skarmbilder(action: str) -> None:
-    assert _jobben_som_startar(Handelse(action, utkast=True)) == set()
+def test_002_us1_s4_ett_utkast_utan_etiketten_ger_inga_skarmbilder(
+    github: Github, action: str
+) -> None:
+    github.skicka(Handelse(action, utkast=True))
+
+    assert _publiceringar(github) == 0
+    assert _skarmbilder_fore(github) == 0
+    assert github.kommentaren() == ""
 
 
 @pytest.mark.scenario("002", "us1_s4")
-@_handelserna({"markerad som klar": MARKERAD_SOM_KLAR, "push därefter": PUSH_I_KLAR})
-def test_002_us1_s4_en_klar_pr_ger_skarmbilder_som_publiceras(handelse: Handelse) -> None:
-    assert _jobben_som_startar(handelse) == {"underlag", "publicera"}
+@pytest.mark.parametrize("action", ["opened", "synchronize", "reopened"])
+def test_002_us1_s4_en_push_till_en_klar_pr_ger_skarmbilder_som_publiceras(
+    github: Github, action: str
+) -> None:
+    github.skicka(Handelse(action, utkast=False))
+
+    assert _publiceringar(github) == 1
+    assert _skarmbilder_fore(github) == 1
+
+
+@pytest.mark.scenario("002", "us1_s4")
+def test_002_us1_s4_en_pr_som_markeras_som_klar_ger_skarmbilder_som_publiceras(
+    github: Github,
+) -> None:
+    github.skicka(pr.PUSH_I_UTKAST)
+    github.skicka(pr.MARKERAD_SOM_KLAR)
+
+    assert _publiceringar(github) == 1
+    assert _skarmbilder_fore(github) == 1
+
+
+@pytest.mark.scenario("002", "us1_s4")
+def test_002_us1_s4_en_push_till_main_publicerar_inget(github: Github) -> None:
+    github.skicka(pr.PUSH_TILL_MAIN)
+
+    assert _publiceringar(github) == 0
+    assert _skarmbilder_fore(github) == 0
 
 
 @pytest.mark.scenario("002", "us1_s4")
 def test_002_us1_s4_en_ny_push_avbryter_den_aldre_korningen_for_samma_pr() -> None:
-    assert _stoppar(PUSH_I_KLAR, PUSH_I_KLAR)
-    assert _stoppar(PUSH_I_KLAR, MARKERAD_SOM_KLAR)
+    nya = pr.flodets_grupper(pr.CI, pr.PUSH_I_KLAR)
+
+    assert pr.stoppar(nya, pr.publiceringens_grupper(pr.CI, pr.PUSH_I_KLAR))
 
 
 @pytest.mark.scenario("002", "us1_s4")
-def test_002_us1_s4_en_push_avbryter_inte_en_annan_pr() -> None:
-    assert not _stoppar(replace(PUSH_I_KLAR, pr=273), PUSH_I_KLAR, tidigare_vantar=True)
+@korningarna
+def test_002_us1_s4_en_annan_pr_paverkar_inte_publiceringen(fil: Path, handelse: Handelse) -> None:
+    den_andra = pr.publiceringens_grupper(fil, replace(handelse, pr=273))
+
+    assert not pr.delar_grupp(den_andra, pr.publiceringens_grupper(fil, handelse))
+
+
+@pytest.mark.scenario("002", "us1_s4")
+@korningarna
+def test_002_us1_s4_en_korning_vantar_inte_pa_sin_egen_grupp(fil: Path, handelse: Handelse) -> None:
+    """GitHub avbryter en körning där `underlag.yml` och arbetsflödet som anropar det har samma
+    grupp."""
+    namnen = [grupp.namn for grupp in pr.publiceringens_grupper(fil, handelse)]
+
+    assert len(namnen) == len(set(namnen)), namnen
+
+
+# --- Scenario 4: en stängd PR -----------------------------------------------------------
 
 
 @pytest.mark.scenario("002", "us1_s4")
 @pytest.mark.parametrize("utkast", [True, False], ids=["utkast", "klar"])
-@pytest.mark.parametrize("etiketter", [(), (SKARMBILDER,)], ids=["utan etikett", "med etiketten"])
+@pytest.mark.parametrize("etiketter", [(), (pr.SKARMBILDER,)], ids=["utan etikett", "etiketten"])
 def test_002_us1_s4_en_stangd_pr_stadas_och_ger_inga_skarmbilder(
-    utkast: bool, etiketter: tuple[str, ...]
+    github: Github, utkast: bool, etiketter: tuple[str, ...]
 ) -> None:
-    assert _jobben_som_startar(Handelse("closed", utkast, etiketter)) == {"stadning"}
+    resultaten = github.skicka(Handelse("closed", utkast, etiketter))
+
+    assert resultaten["granskning.yml"]["stadning"] == "success"
+    assert _publiceringar(github) == 0
+    assert _skarmbilder_fore(github) == 0
 
 
 @pytest.mark.scenario("002", "us1_s4")
-@_handelserna(GER_SKARMBILDER)
-def test_002_us1_s4_en_stangd_pr_avbryter_skarmbilderna(handelse: Handelse) -> None:
-    """Annars publiceras bilderna efter städningen."""
-    assert _stoppar(replace(handelse, action="closed", etikett=""), handelse)
+def test_002_us1_s4_stadningen_tar_bort_bilderna_som_ci_publicerade(github: Github) -> None:
+    github.skicka(pr.PUSH_I_KLAR)
+    assert github.publicerade_filer()
+
+    github.skicka(pr.STANGD)
+
+    assert github.publicerade_filer() == {}
+
+
+@pytest.mark.scenario("002", "us1_s4")
+@korningarna
+def test_002_us1_s4_stadningen_och_publiceringen_kors_inte_samtidigt(
+    fil: Path, handelse: Handelse
+) -> None:
+    """Annars kan bilderna publiceras efter städningen. Städningen avbryter publiceringen eller
+    väntar på den."""
+    stangd = pr.stadningens_grupper(replace(handelse, action="closed", etikett=""))
+
+    assert pr.delar_grupp(stangd, pr.publiceringens_grupper(fil, handelse))
+
+
+@pytest.mark.scenario("002", "us1_s4")
+def test_002_us1_s4_en_publicering_i_ci_avbryter_inte_stadningen() -> None:
+    """CI avbryts inte när PR:en stängs, så publiceringen kan börja medan städningen pågår."""
+    publiceringen = pr.publiceringens_grupper(pr.CI, pr.PUSH_I_KLAR)
+
+    assert not pr.stoppar(publiceringen, pr.stadningens_grupper(pr.STANGD))
+
+
+@pytest.mark.scenario("002", "us1_s4")
+def test_002_us1_s4_ci_publicerar_inget_nar_pr_en_har_stangts_under_tiden(github: Github) -> None:
+    github.stang_pr_en_under_tiden()
+    github.skicka(pr.PUSH_I_KLAR)
+
+    assert github.antal("e2e") == 1
+    assert github.publicerade_filer() == {}
 
 
 # --- Scenario 5: etiketten skärmbilder i ett utkast -------------------------------------
 
 
 @pytest.mark.scenario("002", "us1_s5")
-def test_002_us1_s5_etiketten_ger_skarmbilder_i_ett_utkast() -> None:
-    assert _jobben_som_startar(SKARMBILDER_I_UTKAST) == {"underlag", "publicera"}
+def test_002_us1_s5_etiketten_ger_skarmbilder_i_ett_utkast_en_gang(github: Github) -> None:
+    github.skicka(pr.PUSH_I_UTKAST)
+    github.skicka(pr.SKARMBILDER_I_UTKAST)
+    assert _publiceringar(github) == 1
+    assert github.etiketterna() == []
+
+    github.skicka(pr.PUSH_I_UTKAST)
+    assert _publiceringar(github) == 1
 
 
 @pytest.mark.scenario("002", "us1_s5")
-def test_002_us1_s5_en_push_som_avbryter_korningen_ger_skarmbilderna() -> None:
-    assert _stoppar(PUSH_I_UTKAST_MED_ETIKETTEN, SKARMBILDER_I_UTKAST)
-    assert _jobben_som_startar(PUSH_I_UTKAST_MED_ETIKETTEN) == {"underlag", "publicera"}
+def test_002_us1_s5_en_push_med_etiketten_kvar_ger_skarmbilderna(github: Github) -> None:
+    github.skicka(pr.PUSH_I_UTKAST_MED_ETIKETTEN)
+
+    assert _publiceringar(github) == 1
+    assert github.etiketterna() == []
 
 
 @pytest.mark.scenario("002", "us1_s5")
-def test_002_us1_s5_etiketten_tas_bort_sist_nar_underlaget_ar_publicerat() -> None:
-    _steget_som_tar_bort_etiketten()
+def test_002_us1_s5_nar_en_push_avbryter_ci_ar_etiketten_kvar(github: Github) -> None:
+    """Etiketten sattes medan CI pågick, och en ny push avbröt CI-körningen."""
+    github.skicka(pr.PUSH_I_UTKAST)
+    github.andra_sajtjobbet(slutsats="cancelled", artefakterna_finns=False)
 
-    assert _platserna(_tar_bort_etiketten)[0] > max(_platserna(_publicerar))
+    github.skicka(pr.SKARMBILDER_I_UTKAST)
 
-
-@pytest.mark.scenario("002", "us1_s5")
-@_handelserna(
-    {
-        "etiketten i utkast": SKARMBILDER_I_UTKAST,
-        "push i utkast med etiketten": PUSH_I_UTKAST_MED_ETIKETTEN,
-    }
-)
-def test_002_us1_s5_etiketten_tas_bort_ocksa_efter_en_push(handelse: Handelse) -> None:
-    steget = _steget_som_tar_bort_etiketten()
-
-    assert villkoret_galler(steget, handelse.kontext(), misslyckat=False)
+    assert _publiceringar(github) == 0
+    assert github.etiketterna() == [pr.SKARMBILDER]
 
 
 @pytest.mark.scenario("002", "us1_s5")
-def test_002_us1_s5_etiketten_ar_kvar_nar_publiceringen_inte_blev_klar() -> None:
-    steget = _steget_som_tar_bort_etiketten()
+def test_002_us1_s5_etiketten_tas_bort_sist_nar_underlaget_ar_publicerat(github: Github) -> None:
+    github.skicka(pr.PUSH_I_UTKAST_MED_ETIKETTEN)
 
-    assert not villkoret_galler(steget, SKARMBILDER_I_UTKAST.kontext(), misslyckat=True)
+    sist = [rad for rad in github.handelserna() if rad.startswith(("push", "komm", "etikett"))]
+    assert sist == ["push refs/heads/granskning", "kommentar", f"etikett bort {pr.SKARMBILDER}"]
 
 
 @pytest.mark.scenario("002", "us1_s5")
-def test_002_us1_s5_att_etiketten_tas_bort_ger_inga_nya_skarmbilder() -> None:
-    borttagen = Handelse("unlabeled", utkast=True, etikett=SKARMBILDER)
+def test_002_us1_s5_etiketten_ar_kvar_nar_publiceringen_inte_blev_klar(tmp_path: Path) -> None:
+    github = Github(tmp_path, Lage(kommentaren_fallerar=True))
 
-    assert _jobben_som_startar(borttagen) == set()
+    github.skicka(pr.PUSH_I_UTKAST_MED_ETIKETTEN)
+
+    assert _publiceringar(github) == 1
+    assert github.etiketterna() == [pr.SKARMBILDER]
+
+
+@pytest.mark.scenario("002", "us1_s5")
+def test_002_us1_s5_att_etiketten_tas_bort_startar_inget(github: Github) -> None:
+    assert github.skicka(Handelse("unlabeled", utkast=True, etikett=pr.SKARMBILDER)) == {}
 
 
 # --- Scenario 6: en annan etikett -------------------------------------------------------
@@ -248,20 +235,40 @@ def test_002_us1_s5_att_etiketten_tas_bort_ger_inga_nya_skarmbilder() -> None:
 
 @pytest.mark.scenario("002", "us1_s6")
 @pytest.mark.parametrize("etikett", ANDRA_ETIKETTER)
-@_handelserna({"utkast": PUSH_I_UTKAST, **GER_SKARMBILDER})
+@pytest.mark.parametrize(
+    "handelse",
+    [pr.PUSH_I_UTKAST, *(handelse for _, handelse in PUBLICERAR.values())],
+    ids=["utkast", *PUBLICERAR],
+)
 def test_002_us1_s6_en_annan_etikett_startar_inga_skarmbilder(
-    handelse: Handelse, etikett: str
+    github: Github, handelse: Handelse, etikett: str
 ) -> None:
-    assert _jobben_som_startar(_etiketten_satts(etikett, handelse)) == set()
+    resultaten = github.skicka(pr.etiketten_satts(etikett, handelse))
+
+    jobben = [resultat for flodet in resultaten.values() for resultat in flodet.values()]
+    assert set(jobben) <= {"skipped"}, resultaten
+
+
+def _grupperna_som_pagar(korningen: str) -> tuple[list[Grupp], Handelse]:
+    if korningen == STADNINGEN:
+        return pr.stadningens_grupper(pr.STANGD), pr.STANGD
+    fil, handelse = PUBLICERAR[korningen]
+    return pr.publiceringens_grupper(fil, handelse), handelse
+
+
+def _grupperna_for_etiketten(ny: Handelse) -> list[Grupp]:
+    startade = [fil for fil in pr.FLODENA if pr.startar(fil, ny, ("src/mall.html",))]
+    return [grupp for fil in startade for grupp in pr.flodets_grupper(fil, ny)]
 
 
 @pytest.mark.scenario("002", "us1_s6")
 @pytest.mark.parametrize("vantar", [False, True], ids=["pågår", "väntar"])
 @pytest.mark.parametrize("etikett", ANDRA_ETIKETTER)
-@_handelserna({**GER_SKARMBILDER, "städningen": STANGD})
+@pytest.mark.parametrize("korningen", [*PUBLICERAR, STADNINGEN])
 def test_002_us1_s6_en_annan_etikett_avbryter_inte_korningen(
-    handelse: Handelse, etikett: str, vantar: bool
+    korningen: str, etikett: str, vantar: bool
 ) -> None:
-    ny = _etiketten_satts(etikett, handelse)
+    pagar, handelse = _grupperna_som_pagar(korningen)
+    nya = _grupperna_for_etiketten(pr.etiketten_satts(etikett, handelse))
 
-    assert not _stoppar(ny, handelse, tidigare_vantar=vantar)
+    assert not pr.stoppar(nya, pagar, tidigare_vantar=vantar)

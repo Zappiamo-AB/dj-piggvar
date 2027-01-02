@@ -35,7 +35,7 @@ def _jobben_med_stegen(arbetsflodet: str) -> list[tuple[str, str]]:
     return [
         (namn, str(steg.get("run", "")))
         for namn, jobb in flodet["jobs"].items()
-        for steg in jobb["steps"]
+        for steg in jobb.get("steps", [])  # ett jobb som anropar underlag.yml saknar steg
     ]
 
 

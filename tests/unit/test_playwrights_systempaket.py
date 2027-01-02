@@ -44,7 +44,11 @@ class Installation:
 
     def granserna(self) -> list[str]:
         """Tidsgränsen i sekunder för varje hämtning, eller `ingen`."""
-        return [rad.removeprefix("start ") for rad in self.rader if rad != "klar"]
+        return [rad.removeprefix("start ") for rad in self.rader if rad.startswith("start ")]
+
+    def utan_dpkg(self) -> list[str]:
+        """Raderna om hämtningarna, utan kommandot mellan försöken."""
+        return [rad for rad in self.rader if not rad.startswith(latsad_paketserver.DPKG)]
 
 
 def _cachens_svar(steg: dict[str, Any], *, webblasarna_i_cachen: bool) -> str:
@@ -103,9 +107,19 @@ def test_002_us1_s7_varje_hamtning_av_systempaketen_har_en_tidsgrans_pa_tva_minu
 
 @pytest.mark.scenario("002", "us1_s7")
 def test_002_us1_s7_en_langsam_hamtning_avbryts_och_gors_om(installation: Installation) -> None:
-    forsta, andra, *_ = [*installation.rader, "", ""]
+    forsta, andra, *_ = [*installation.utan_dpkg(), "", ""]
 
     assert forsta.startswith("start")
     assert andra.startswith("start"), "den långsamma hämtningen avbröts inte och gjordes om"
     assert installation.rader[-1] == "klar"
     assert installation.lyckades
+
+
+@pytest.mark.scenario("002", "us1_s7")
+def test_002_us1_s7_ett_avbrutet_paket_avslutas_fore_nasta_forsok(
+    installation: Installation,
+) -> None:
+    """Avbryts installationen mitt i ett paket vägrar apt-get att fortsätta tills
+    `dpkg --configure -a` har körts (agentgranskningen av #273, förslag 1)."""
+    assert installation.rader[1] == "dpkg --configure -a", installation.rader
+    assert installation.rader[2].startswith("start")
