@@ -626,6 +626,8 @@ Googles varningar ("non-critical issues") gäller frivilliga fält och hindrar i
 - Profile page, `/dj/stig/`: "Invalid datetime value for "dateModified"". Värdet är ett datum
   utan klockslag (`2026-12-30`).
 
+Ägarens beslut 2027-01-02: `image` och `dateModified` rättas i T459. `telephone` lämnas som det är.
+
 Detta är inte fel:
 
 - Google listar inte `FAQPage`, `Service`, `WebSite`, `AboutPage` och `ContactPage`, eftersom
@@ -1108,3 +1110,4 @@ kostar en web ACL med en regel 6 USD i månaden, räknat per timme, tills den ta
 | 2027-01-01 | Gränsen per avsändare prövad i produktionen | Claude | T450, ägarens ja. 117 av 130 prisförslag med påhittade IP-adresser släpptes igenom och 13 fick 429. Ägaren har beslutat att provet av omdirigeringen i testmiljön räcker |
 | 2027-01-01 | `djpiggvar.zappiamo.se` nedlagd | Claude, Jonas | T451, #268. Körningen 53207225868, röktesterna gröna i båda stegen. Ägaren tog bort de två posterna hos GoDaddy. Certifikaten `01ccb8c3-…` och `ace43e21-…` är borttagna ur ACM |
 | 2027-01-01 | Boundaryn `djpiggvar-cdk-grans` version v5 och `djpiggvar-cdk-exekvering` version v3 | Claude | T451, ägarens ja. Rättigheterna till KeyValueStore är borta. Exekveringspolicyns innehåll är oförändrat, så ingen ny bootstrap behövs |
+| 2027-01-02 | Strukturerad data i Rich Results Test och validator.schema.org | Claude | T137, SC-006. 11 sidor i två verktyg, körda i ägarens Chrome: 0 fel, se §9 |
