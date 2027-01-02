@@ -129,8 +129,9 @@ check: lint typecheck arkitektur arkitekturgrind kravmatrisgrind validera test s
 # För ändringar som bara rör specs/, docs/ och CLAUDE.md, samma gräns som för förgranskningen
 # (T325, research R47 punkt 2). Testet för unika uppgifts-id fångar ett id som redan är taget
 # i en annan spec, och kontrollen av research-numren ett nummer som redan är taget (T328).
-# Hela make check körs i CI före merge.
-check-dok: lint kravmatrisgrind  ## Lint, kravmatrisgrind, unika uppgifts-id och unika research-nummer, för ändringar som bara rör dokument
+# Arkitekturgrinden läser tasks.md för att se om ett undantag har gått ut. CI kör bara det här målet
+# när en push bara ändrar dokument sedan PR:ens senaste gröna commit (T466, research R66 punkt 3).
+check-dok: lint kravmatrisgrind arkitekturgrind  ## Lint, kravmatrisgrind, arkitekturgrind, unika uppgifts-id och unika research-nummer, för ändringar som bara rör dokument
 	uv run pytest tests/unit/test_uppgifter.py::test_uppgifts_id_ar_unika_i_alla_specar tests/unit/test_researchnummer.py::test_researchnummer_ar_unika_i_alla_specar
 
 dev: build  ## Lokal server på http://localhost:8000 med API och utkorg för mejl
