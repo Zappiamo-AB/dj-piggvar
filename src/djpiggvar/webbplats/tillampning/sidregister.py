@@ -8,6 +8,7 @@ frågor, Utrustning och områdessidorna, dateras också med prisreglernas datum 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
+from pathlib import Path
 
 from jinja2 import Environment
 
@@ -39,8 +40,10 @@ from djpiggvar.webbplats.tillampning import (
     utrustning,
     vanliga_fragor,
 )
+from djpiggvar.webbplats.tillampning.bilder import bildkallor
 from djpiggvar.webbplats.tillampning.sidram import ByggdSida, Sidbyggare, Sidram, senast_andrad
 from djpiggvar.webbplats.tillampning.strukturerad_data import (
+    LOGOTYP,
     Serviceomrade,
     Tjanst,
     Verksamhet,
@@ -51,13 +54,14 @@ from djpiggvar.webbplats.tillampning.strukturerad_data import (
 
 @dataclass(frozen=True)
 class Sidkallor:
-    """Det som sidorna behöver utöver innehållet."""
+    """Det som sidorna behöver utöver innehållet. I `bildkatalog` ligger bildvarianterna."""
 
     foretag: Foretagsuppgifter
     prisregler: Prisregler
     prisreglernas_datum: date
     sprak: Sprakfil
     bas_url: str
+    bildkatalog: Path
 
 
 @dataclass(frozen=True)
@@ -78,8 +82,8 @@ class IfylltInnehall:
 
 
 def alla_sidor(kallor: Sidkallor, innehall: IfylltInnehall, miljo: Environment) -> list[ByggdSida]:
-    byggare = _sidbyggare(kallor, miljo)
     sidor = innehall.sidor
+    byggare = _sidbyggare(kallor, miljo, sidor["start"].bild)
     prisunderlag = omradessidor.Prisunderlag(kallor.prisregler, kallor.prisreglernas_datum)
     fragor = innehall.fragor
     return [
@@ -99,8 +103,9 @@ def alla_sidor(kallor: Sidkallor, innehall: IfylltInnehall, miljo: Environment) 
     ]
 
 
-def _sidbyggare(kallor: Sidkallor, miljo: Environment) -> Sidbyggare:
-    """Byggaren med verksamheten och dess serviceområde, områdessidornas orter (research R12)."""
+def _sidbyggare(kallor: Sidkallor, miljo: Environment, startsidans_bild: Bild | None) -> Sidbyggare:
+    """Byggaren med verksamheten, dess bild och dess serviceområde, som är områdessidornas orter
+    (research R12)."""
     regler, sprak = kallor.prisregler, kallor.sprak
     verksamhet = Verksamhet(
         foretag=kallor.foretag,
@@ -112,8 +117,16 @@ def _sidbyggare(kallor: Sidkallor, miljo: Environment) -> Sidbyggare:
         prisniva=sprak.text(
             "strukturerad_data.prisniva", pris=kronor(regler.inkl_moms(regler.grundpaket.pris))
         ),
+        bild=kallor.bas_url + _verksamhetens_bild(kallor.bildkatalog, startsidans_bild),
     )
-    return Sidbyggare(miljo, sprak, kallor.bas_url, verksamheten(verksamhet))
+    return Sidbyggare(miljo, sprak, kallor.bas_url, verksamheten(verksamhet), kallor.bildkatalog)
+
+
+def _verksamhetens_bild(bildkatalog: Path, startsidans_bild: Bild | None) -> str:
+    """Sökvägen till startsidans bakgrundsbild, eller till logotypen när startsidan saknar bild."""
+    if startsidans_bild is None:
+        return LOGOTYP
+    return bildkallor(bildkatalog, startsidans_bild.fil).src
 
 
 def _startsidan(kallor: Sidkallor, innehall: IfylltInnehall, byggare: Sidbyggare) -> ByggdSida:

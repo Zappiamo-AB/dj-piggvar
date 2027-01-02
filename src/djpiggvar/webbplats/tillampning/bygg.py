@@ -69,11 +69,17 @@ def bygg_sajt(kallor: Kallor, utkatalog: Path) -> list[Path]:
     IndexNow-nyckeln till `utkatalog` och returnerar de skrivna sidorna."""
     utkatalog.mkdir(parents=True, exist_ok=True)
     _kopiera_tillgangar(kallor, utkatalog)
-    miljo = _sidmiljo(kallor, utkatalog / "bilder")
+    bildkatalog = utkatalog / "bilder"
+    miljo = _sidmiljo(kallor, bildkatalog)
     villkor = kallor.innehall.bokningsvillkor()
     _skriv_villkorsdatum(villkor, utkatalog)
     sidkallor = Sidkallor(
-        kallor.foretag, kallor.prisregler, kallor.prisreglernas_datum, kallor.sprak, kallor.bas_url
+        foretag=kallor.foretag,
+        prisregler=kallor.prisregler,
+        prisreglernas_datum=kallor.prisreglernas_datum,
+        sprak=kallor.sprak,
+        bas_url=kallor.bas_url,
+        bildkatalog=bildkatalog,
     )
     innehall = _ifyllt_innehall(kallor, villkor)
     sidor = alla_sidor(sidkallor, innehall, miljo)

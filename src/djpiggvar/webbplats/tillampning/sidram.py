@@ -8,12 +8,14 @@ och `<lastmod>` i sitemap får samma datum (FR-052), och ramen används sedan f�
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date
+from pathlib import Path
 from typing import Any
 
 from jinja2 import Environment
 
 from djpiggvar.gemensamt.adaptrar.sprak import Sprakfil
-from djpiggvar.innehall import Fakta, Sida
+from djpiggvar.innehall import Bild, Fakta, Sida
+from djpiggvar.webbplats.tillampning.bilder import bildkallor
 from djpiggvar.webbplats.tillampning.meta import Meta
 from djpiggvar.webbplats.tillampning.strukturerad_data import (
     Brodsmula,
@@ -82,12 +84,14 @@ class ByggdSida:
 
 @dataclass(frozen=True)
 class Sidbyggare:
-    """Renderar sidorna med verksamheten i varje sidas JSON-LD."""
+    """Renderar sidorna med verksamheten i varje sidas JSON-LD. `bildkatalog` är katalogen med
+    bildvarianterna, samma som mallarnas `bildkallor` läser."""
 
     miljo: Environment
     sprak: Sprakfil
     bas_url: str
     verksamheten: Objekt
+    bildkatalog: Path
 
     def rendera(self, mall: str, ram: Sidram, **varden: object) -> ByggdSida:
         html = self.miljo.get_template(mall).render(
@@ -100,6 +104,10 @@ class Sidbyggare:
 
     def url(self, sokvag: str) -> str:
         return self.bas_url + sokvag
+
+    def bildens_url(self, bild: Bild) -> str:
+        """Hela adressen till bildens reservformat, samma fil som sidan visar i `<img>`."""
+        return self.url(bildkallor(self.bildkatalog, bild.fil).src)
 
     def _jsonld(self, ram: Sidram) -> Objekt:
         sidan = Webbsida(

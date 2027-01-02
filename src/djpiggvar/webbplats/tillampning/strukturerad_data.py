@@ -9,10 +9,11 @@ verksamheten med `@id`, så att den bara beskrivs en gång. Inga omdömen märks
 import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime, time
 from typing import Any
 
 from djpiggvar.foretaget import Foretagsuppgifter
+from djpiggvar.gemensamt.adaptrar.klocka import STOCKHOLM
 
 SCHEMA_ORG = "https://schema.org"
 VERKSAMHETENS_ID = "/#verksamheten"
@@ -33,12 +34,14 @@ class Serviceomrade:
 
 @dataclass(frozen=True)
 class Verksamhet:
-    """Det som beskriver verksamheten: företagsuppgifterna, områdena och prisnivån."""
+    """Det som beskriver verksamheten: företagsuppgifterna, områdena, prisnivån och bilden.
+    `bild` är hela adressen till startsidans bakgrundsbild eller logotypen."""
 
     foretag: Foretagsuppgifter
     bas_url: str
     omraden: tuple[Serviceomrade, ...]
     prisniva: str
+    bild: str
 
 
 @dataclass(frozen=True)
@@ -81,13 +84,14 @@ class Tjanst:
 @dataclass(frozen=True)
 class Person:
     """En DJ som `Person` (research R12): på DJ-sidan i `ProfilePage` och på Om oss i
-    `AboutPage`. `image` kommer med bildhanteringen för CMS:et (T111)."""
+    `AboutPage`. `bild` är hela adressen till DJ:ns foto, eller `None` utan foto."""
 
     namn: str
     beskrivning: str
     url: str
     genrer: tuple[str, ...] = ()
     sociala_lankar: tuple[str, ...] = ()
+    bild: str | None = None
 
 
 @dataclass(frozen=True)
@@ -112,6 +116,7 @@ def verksamheten(verksamhet: Verksamhet) -> Objekt:
         "legalName": foretag.bolagsnamn,
         "url": verksamhet.bas_url + "/",
         "logo": verksamhet.bas_url + LOGOTYP,
+        "image": verksamhet.bild,
         "email": foretag.epost,
         "vatID": foretag.momsregistreringsnummer,
         "taxID": str(foretag.organisationsnummer),
@@ -135,7 +140,7 @@ def webbsida(sida: Webbsida) -> Objekt:
         "name": sida.namn,
         "description": sida.beskrivning,
         "url": sida.url,
-        "dateModified": sida.andrad.isoformat(),
+        "dateModified": _tidpunkt(sida.andrad),
         **sida.falt,
     }
     if sida.brodsmulor:
@@ -160,7 +165,7 @@ def tjanst(uppgifter: Tjanst, bas_url: str) -> Objekt:
 
 def person(uppgifter: Person, bas_url: str) -> Objekt:
     """`Person` med genrerna som `knowsAbout`, de sociala länkarna som `sameAs` och
-    verksamheten som `worksFor` (research R12)."""
+    verksamheten som `worksFor` (research R12). `image` finns bara när DJ:n har ett foto."""
     objekt: Objekt = {
         "@type": "Person",
         "name": uppgifter.namn,
@@ -171,6 +176,8 @@ def person(uppgifter: Person, bas_url: str) -> Objekt:
     }
     if uppgifter.sociala_lankar:
         objekt["sameAs"] = list(uppgifter.sociala_lankar)
+    if uppgifter.bild is not None:
+        objekt["image"] = uppgifter.bild
     return objekt
 
 
@@ -183,6 +190,12 @@ def som_skript(data: Objekt) -> str:
     """JSON-texten för ett `<script type="application/ld+json">`-block. Tecknet `<` skrivs
     som `\\u003c`, så att en text i innehållet inte kan avsluta blocket."""
     return json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
+
+
+def _tidpunkt(dag: date) -> str:
+    """Dagen klockan 00.00 i svensk tid, med tidszon. Google godtar inte ett datum utan
+    klockslag, men klockslaget är inte tiden för ändringen (research R12)."""
+    return datetime.combine(dag, time(0, 0), STOCKHOLM).isoformat()
 
 
 def _adress(foretag: Foretagsuppgifter) -> Objekt:
