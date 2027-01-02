@@ -69,7 +69,8 @@ koden.
 Besluten och deras prov står i research R30, R32 och R33. Den här user storyn beskriver
 redan byggt arbete. Från revision 7 har den scenarier för skärmbilderna i
 granskningsunderlaget (research R49), och från revision 9 scenario 3 för små ändringar
-(research R56).
+(research R56). Scenario 4–7 från revision 11 säger när skärmbilderna tas och hur CI hanterar
+en långsam paketserver (research R66).
 
 **Acceptance Scenarios**:
 

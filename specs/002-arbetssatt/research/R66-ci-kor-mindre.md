@@ -35,4 +35,17 @@ systempaketen 630 sekunder, mot 31–34 sekunder i andra körningar.
 samma jobb), och att utelämna paket som inte behövs, till exempel typsnitt (omkring 22 av
 139 MB, och skärmbilderna kan ändras).
 
-**Utfall**: provet av cachen fylls i när PR A är prövad.
+**Utfall** (PR A, #273, 2027-01-02):
+
+- **Cachen byggs inte.** `.deb`-filerna (132 MB) sparades i körningen 53284034882 och hämtades ur
+  cachen på 2,7 sekunder i körningen 53284900089. Installationen med `apt-get --no-download`
+  misslyckades, eftersom några paket saknades bland filerna, och paketen hämtades som vanligt.
+  Provet visar alltså inte hur snabb en fungerande cache är. Hämtningen och installationen tog
+  27 och 19 sekunder, och bara installationen ungefär 11, så vinsten uppskattas till högst 3–10
+  sekunder per körning. Det motiverar inte fler steg och tester, när tidsgränsen redan hindrar
+  att en långsam paketserver stoppar CI.
+- **Tidsgränsen** är två minuter per försök, med högst tre försök. Misslyckas alla blir steget
+  rött. Hämtningen fungerar under `sudo` på GitHubs runner. Att ett långsamt försök avbryts och
+  görs om är bara prövat i testerna, inte på en runner.
+- **Skärmbilderna** hoppades över när utkastet öppnades. Etiketten `skärmbilder` startade dem, och
+  den togs bort när underlaget var publicerat.
