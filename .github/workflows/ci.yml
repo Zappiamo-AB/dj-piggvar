@@ -86,15 +86,16 @@ jobs:
       - name: Validera prisregler, företagsuppgifter och text-id (T047)
         run: uv run python -m djpiggvar.ingangar.validera
       # Täckningen per testnivå i .tackning/, som make test (research R43 punkt 1). Jobbet
-      # tackning slår ihop datan med sajtjobbets (punkt 11).
+      # tackning slår ihop datan med sajtjobbets (punkt 11). Enhets- och arkitekturtesterna körs på
+      # alla kärnor, som i make test (T467, research R66 punkt 2.7).
       - name: Tester med grentäckning per testnivå
         env:
           MED_TACKNING: --cov --cov-context=test --cov-report=
         run: |
           mkdir -p .tackning
-          COVERAGE_FILE=.tackning/unit.coverage uv run pytest tests/unit $MED_TACKNING
+          COVERAGE_FILE=.tackning/unit.coverage uv run pytest tests/unit -n auto $MED_TACKNING
           COVERAGE_FILE=.tackning/integration.coverage uv run pytest tests/integration $MED_TACKNING
-          COVERAGE_FILE=.tackning/arkitektur.coverage uv run pytest tests/arkitektur $MED_TACKNING
+          COVERAGE_FILE=.tackning/arkitektur.coverage uv run pytest tests/arkitektur -n auto $MED_TACKNING
           COVERAGE_FILE=.tackning/infra.coverage uv run pytest tests/infra $MED_TACKNING
           COVERAGE_FILE=.tackning/innehall.coverage uv run pytest tests/innehall $MED_TACKNING
       - name: 100 % grentäckning för prisdomänen (constitution II, T165)
@@ -117,15 +118,20 @@ jobs:
     name: Bygge, sajttester och end-to-end
     runs-on: ubuntu-latest
     timeout-minutes: 40  # e2e i Chromium och Firefox; yttre gräns om pytest hänger (T255)
+    # Artefaktens id finns bara när end-to-end-testerna har körts för en PR, så att underlag hoppas
+    # över när PR:en inte kan ändra sajten (T465).
+    outputs:
+      underlag-artefakt: ${{ steps.spara-underlaget.outputs.artifact-id }}
     steps:
       # En PR som bara ändrar sådant som inte påverkar sajten (listan i granskning.yml) hoppar över
       # stegen. Jobbet blir ändå grönt, så att grenskyddet godtar PR:en (T191). Utcheckningen av en
       # PR är merge-commiten, så HEAD^1 är main och diffen är PR:ens ändringar. --no-renames tar med
-      # både det gamla och det nya namnet på en flyttad fil.
-      - name: Hämta koden och commiten före PR:en
+      # både det gamla och det nya namnet på en flyttad fil. Hela gitloggen hämtas, eftersom bygget
+      # läser prisreglernas datum ur den, och datumet syns i granskningsunderlaget (T465).
+      - name: Hämta koden med hela historiken
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
-          fetch-depth: 2
+          fetch-depth: 0
           persist-credentials: false
       - name: Kan PR:en ändra sajten?
         id: andring
@@ -193,11 +199,29 @@ jobs:
         run: |
           mkdir -p .tackning
           COVERAGE_FILE=.tackning/sajt.coverage uv run pytest tests/sajt $MED_TACKNING
+      # I en PR sparar testerna också bevisen, skärmbilderna och videorna till granskningsunderlaget,
+      # så att de körs en gång per commit (T465, research R66 punkt 2).
       - name: End-to-end
+        id: e2e
         if: steps.andring.outputs.sajt == 'true'
         env:
           MED_TACKNING: --cov --cov-context=test --cov-report=
+          GRANSKNING_KATALOG: ${{ github.event_name == 'pull_request' && 'granskning/efter' || '' }}
         run: COVERAGE_FILE=.tackning/e2e.coverage uv run pytest tests/e2e $MED_TACKNING
+      # Också i ett utkast, eftersom underlag.yml hämtar artefakten när PR:en markeras som klar. Den
+      # sparas även när ett test fallerar, så att bilderna går att läsa under *Artifacts*, men
+      # publiceras bara när jobbet är grönt.
+      - name: Spara bevisen, bilderna och videorna för granskningsunderlaget
+        id: spara-underlaget
+        if: >-
+          !cancelled() && github.event_name == 'pull_request'
+          && (steps.e2e.outcome == 'success' || steps.e2e.outcome == 'failure')
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: granskning-efter
+          path: granskning/efter
+          if-no-files-found: error
+          retention-days: 14
       - name: Spara täckningsdatan för jobbet tackning
         if: steps.andring.outputs.sajt == 'true'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
@@ -207,6 +231,29 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
+
+  # Granskningsunderlaget vid en push till en PR som är klar för granskning, eller till ett utkast
+  # med etiketten skärmbilder (T465, research R66 punkt 2). Bevisen och bilderna efter kommer från
+  # jobbet sajt, så underlaget publiceras bara när det är grönt. När PR:en markeras som klar eller
+  # får etiketten utan en ny push anropar granskning.yml samma arbetsflöde. PR:er från en fork och
+  # från Dependabot har en token som bara får läsa, så deras underlag går inte att publicera.
+  # event_name prövas först, eftersom null == false är sant vid en push till main.
+  underlag:
+    name: Granskningsunderlag
+    needs: sajt
+    if: >-
+      github.event_name == 'pull_request'
+      && (github.event.pull_request.draft == false
+      || contains(github.event.pull_request.labels.*.name, 'skärmbilder'))
+      && needs.sajt.outputs.underlag-artefakt != ''
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.actor != 'dependabot[bot]'
+    uses: ./.github/workflows/underlag.yml
+    # Rätterna som jobbet publicera i underlag.yml behöver. Jobbet som kör PR:ens kod får bara läsa.
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: write
 
   # Täckningen, kravmatrisen och arkitekturens mått för hela PR:en (T288, T289, T292, research
   # R43 punkt 11–13). Datan från kvalitet och sajt slås ihop, grinden jämför totalen med

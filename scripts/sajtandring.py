@@ -2,8 +2,9 @@
 
 Listan över filer som säkert inte påverkar sajten står på ett ställe: `paths-ignore` i
 `.github/workflows/granskning.yml`. CI-jobbet för bygge, sajttester och end-to-end läser samma
-lista, så att de två arbetsflödena aldrig gör olika bedömningar. Körs av `.github/workflows/ci.yml`
-med de ändrade filerna på standard in:
+lista, så att de två arbetsflödena aldrig gör olika bedömningar. Hoppar CI över testerna finns
+inget granskningsunderlag att publicera (`.github/workflows/underlag.yml`). Körs av
+`.github/workflows/ci.yml` med de ändrade filerna på standard in:
 
     git diff --name-only --no-renames HEAD^1 HEAD | python3 scripts/sajtandring.py
 
@@ -17,8 +18,6 @@ from pathlib import Path
 
 ARBETSFLODE = Path(__file__).resolve().parents[1] / ".github/workflows/granskning.yml"
 LISTRAD = re.compile(r'^\s+- "(?P<monster>[^"]+)"\s*$')
-# Ändringar i CI-jobbet eller i skriptet prövas av jobbet, fast granskningen hoppar över dem.
-KOR_ALLTID = frozenset({".github/workflows/ci.yml", "scripts/sajtandring.py"})
 
 
 def las_undantag(yaml_text: str) -> list[str]:
@@ -48,7 +47,7 @@ def som_regex(monster: str) -> re.Pattern[str]:
 
 def paverkar_sajten(filer: list[str], undantag: list[str]) -> bool:
     """Sant om någon fil inte matchar något undantag. Inga filer räknas som en ändring."""
-    if not filer or KOR_ALLTID.intersection(filer):
+    if not filer:
         return True
     monster = [som_regex(m) for m in undantag]
     return any(not any(m.fullmatch(fil) for m in monster) for fil in filer)

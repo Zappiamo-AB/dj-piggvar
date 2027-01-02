@@ -27,7 +27,7 @@ UNDANTAG: dict[Utcheckning, str] = {
         "Hämta main med deploy-nyckeln",
     ): "Jobbet pushar avbockningen till main med git och deploy-nyckeln, som utcheckningen sparar.",
     (
-        "granskning.yml",
+        "underlag.yml",
         "publicera",
         "Checka ut main för publiceringen",
     ): "Jobbet pushar bilderna till grenen granskning med git och den sparade token.",

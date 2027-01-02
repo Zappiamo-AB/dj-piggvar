@@ -23,9 +23,32 @@ systempaketen 630 sekunder, mot 31–34 sekunder i andra körningar.
       ett prov i CI visar att det är snabbare än dagens 31–34 sekunder. Annars får steget en
       tidsgräns på två minuter med nytt försök. En hämtning från paketservern får tidsgränsen
       också när cachen används, eftersom cachen ibland är tom.
-2. **PR B: end-to-end-testerna körs en gång**, och Lighthouse parallellt med dem. `gh pr ready`
-   ska ge skärmbilder utan att köra testerna igen, så underlaget behöver komma från CI-körningen
-   av samma commit. Planeras i den PR:en.
+2. **PR B: end-to-end-testerna körs en gång** (spec 002 US1 scenario 8–10, T465, T467, ägarens ja
+   2027-01-02).
+   1. Jobbet *Bygge, sajttester och end-to-end* i CI sparar bevisen, skärmbilderna efter och
+      videorna som en artefakt, också i ett utkast. Underlagets två tester gör steget ungefär 30
+      sekunder längre.
+   2. Skärmbilderna före (`main`) tas i ett eget jobb. Det kör inga andra end-to-end-tester.
+   3. Vid en push till en PR som är klar, eller till ett utkast med etiketten `skärmbilder`,
+      publiceras underlaget sist i CI-körningen.
+   4. Vid `ready_for_review` och när etiketten sätts hämtas artefakten från CI-körningen av samma
+      commit. Pågår den väntar jobbet. Fallerade testerna publiceras inget, och en annan commits
+      artefakt används aldrig.
+   5. Jobben som kör PR:ens kod får bara läsa, och publiceringen kör skriptet från `main` (R48
+      punkt 4).
+   6. Lighthouse stannar i sajtjobbet. Issuens uppskattning, att CI blir 2–3 minuter kortare med
+      Lighthouse parallellt, håller inte: i körningen 53286196086 tog sajtjobbet 414 sekunder och
+      *Lint, typkontroll, arkitektur och tester* 472, så det är det jobbet man väntar på. Ett
+      eget jobb skulle också behöva läggas till som krav i grenskyddet.
+   7. `pytest-xdist` prövas för `tests/unit` och `tests/arkitektur` i CI (T467). Det ändrar R47,
+      där CI lämnades som den var. Teststegen tog 406 av jobbets 472 sekunder. Det behålls om
+      steget blir minst en minut kortare i två körningar, med samma antal tester och samma
+      täckning. Annars tas det bort, och tiderna skrivs här.
+
+   Mätningen som motiverar punkten (#273, a7258e0d): CI körde 257 end-to-end-tester på 203
+   sekunder, och jobbet `underlag` samma tester och underlagets två på 234. Vinsten är ungefär
+   fyra minuters körtid per push till en PR som är klar, inte kortare väntan. Underlaget
+   kommer något senare vid en push, eftersom det väntar på CI.
 3. **PR C: bara dokument ändrade sedan den senaste gröna commiten** kör bara kontrollerna för
    dokument. Den kommer sist, eftersom den återanvänder resultat från jobben som PR B bygger om.
    Dokument är `.md`-filer i `specs/` och `docs/` samt `CLAUDE.md`. JSON-kontrakten i
@@ -49,3 +72,25 @@ samma jobb), och att utelämna paket som inte behövs, till exempel typsnitt (om
   görs om är bara prövat i testerna, inte på en runner.
 - **Skärmbilderna** hoppades över när utkastet öppnades. Etiketten `skärmbilder` startade dem, och
   den togs bort när underlaget var publicerat.
+
+**Utfall** (PR B, #275, 2027-01-02):
+
+- **End-to-end-testerna körs en gång.** Etiketten `skärmbilder` sattes på utkastet medan CI
+  (53292337725) körde testerna. *Granskning* (53292943031) väntade på sajtjobbet och publicerade
+  underlaget ur CI-körningens artefakt 1 min 40 s efter att jobbet blev grönt. Etiketten togs bort.
+- **`pytest-xdist` behålls i CI** (T467). Teststeget blev mer än två och en halv minut kortare i båda
+  körningarna, och täckningen är oförändrad. Enhetstesterna är fler bara för att testerna för
+  T465 har tillkommit. Andra tester blev också snabbare, så en del av skillnaden beror på
+  GitHubs runners. Enhets- och arkitekturtesterna står för 128 och 140 av sekunderna.
+
+  | Körning | Teststeget | Hela jobbet | Enhetstester | Arkitekturtester | Täckning |
+  |---|---|---|---|---|---|
+  | `main` efter #273, utan xdist (53287373895) | 399 s | 461 s | 4012 | 153 | 95 % |
+  | #275, 7630ea7c (53292337725) | 234 s | 290 s | 4051 | 153 | 95 % |
+  | #275, 91fe276c | 208 s | 254 s | 4056 | 153 | 95 % |
+
+  Nu är sajtjobbet det längsta (410–425 sekunder), så det är det jobbet man väntar på.
+- **Forkar och Dependabot får inget underlag** (förgranskningen av #275), som kommentaren med måtten
+  (R45 punkt 2). End-to-end-testerna körs ändå. Villkoret gäller den som startar körningen, eftersom
+  det avgör vad token får göra. Markerar ägaren en PR från Dependabot som klar, eller sätter
+  etiketten, publiceras underlaget alltså.

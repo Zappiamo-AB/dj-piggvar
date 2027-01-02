@@ -174,10 +174,24 @@ Teststeget: HTTP API `8493e275m6`, tabell `djpiggvar-test`, CloudFront `E3C2Z1SA
       tester*, *Bygge, sajttester och end-to-end* och *Syntes av infrastrukturen*). Gäller även
       administratörer. Inget krav på godkännande från granskare (ensam ägare), inget krav på att
       grenen är uppdaterad mot `main`, ingen force-push och ingen borttagning av `main`.
-      *Granskning* är medvetet inte ett krav, eftersom det hoppas över för PR:er som inte kan
-      ändra sajten (R30). Satt med `gh api -X PUT repos/Zappiamo-AB/dj-piggvar/branches/main/protection`;
+      *Granskningsunderlag* är medvetet inte ett krav, eftersom det hoppas över för utkast och för
+      PR:er som inte kan ändra sajten (R30, R66). Satt med `gh api -X PUT repos/Zappiamo-AB/dj-piggvar/branches/main/protection`;
       inställningen låg under Settings → Branches.
 - [x] Ta bort grenar automatiskt efter merge (2026-12-12, Settings → General).
+- Granskningsunderlaget (T465, research R66 punkt 2): CI kör end-to-end-testerna en gång per commit
+  och sparar bevisen, bilderna och videorna som artefakten `granskning-efter`, också i ett utkast.
+  `.github/workflows/underlag.yml` tar skärmbilderna av `main` och publicerar underlaget. Det
+  anropas av CI vid en push, och av *Granskning* när PR:en markeras som klar eller får etiketten
+  `skärmbilder`. Pågår CI för commiten väntar publiceringen på sajtjobbet, i högst 45 minuter.
+  - Är sajtjobbet inte grönt publiceras inget, och etiketten är kvar. Rätta och pusha.
+  - Artefakten sparas i 14 dagar. Fallerar steget som hämtar den, till exempel för ett äldre
+    utkast: kör om hela CI-körningen för PR:ens senaste commit, och sedan körningen av
+    *Granskning*.
+  - Markeras PR:en som klar, eller får etiketten, efter att en annan PR har mergats är
+    skärmbilderna före tagna av en nyare `main` än bilderna efter. Den andra PR:ens ändringar kan då
+    synas som om den här PR:en tog bort dem. En ny push tar om båda från samma `main`.
+  - PR:er från en fork och från Dependabot får inget underlag, eftersom deras token bara läser.
+    Bilderna finns då under *Artifacts* i CI-körningen.
 - [x] Koppla CodeScene till repot (2026-12-12): GitHub-appen *CodeScene Access* installerad för
       `dj-piggvar`, projekt på codescene.io och PR-integrationen påslagen med profilen
       *Clean Code Collective* (ingen fil får sjunka i kodhälsa, constitution III). *Pay down tech

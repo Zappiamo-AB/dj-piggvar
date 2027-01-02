@@ -85,6 +85,9 @@ gav T316. Spec 002 user story 6.
      ur den och fallerar på ett annat värde, eftersom kommentaren får en känd markör och
      därmed räknas som betrodd (punkt 1).
    - PR:er från forkar får fortfarande ingen kommentar, eftersom deras token bara läser.
+   - *Ändrat 2027-01-02 (T465, research R66 punkt 2)*: jobben som kör PR:ens kod är `sajt` och
+     `tackning` i `ci.yml` och `fore` i `underlag.yml`. `publicera` i `underlag.yml` publicerar
+     bilderna och skriver kommentaren.
 5. **Hooken är ett skyddsräcke.** Den bygger på en lista över kända läsvägar, som R34:s
    hookar. Kända rester:
    - Kod och filer i en PR från en betrodd avsändares gren, till exempel en autonom sessions,

@@ -1,0 +1,255 @@
+# Bygger och publicerar det visuella granskningsunderlaget för en PR (research R30, constitution:
+# Arbetsflöde): bevis per acceptansscenario, skärmbilder före (main) och efter (PR:en) på dator och
+# mobil, och video av flödena. Bilderna publiceras på grenen `granskning` och visas i en kommentar.
+#
+# End-to-end-testerna körs inte här. Bevisen, skärmbilderna efter och videorna kommer från jobbet
+# sajt i CI-körningen av samma commit, som artefakten granskning-efter (T465, research R66 punkt 2).
+# ci.yml anropar arbetsflödet vid en push. granskning.yml anropar det när PR:en markeras som klar
+# och när etiketten skärmbilder sätts.
+#
+# Jobbet som kör PR:ens kod (fore) får bara läsa. Ett annat jobb (publicera) kör skriptet från
+# main, publicerar bilderna och skriver kommentaren (T316, research R48 punkt 4). Jobbet som
+# anropar arbetsflödet måste ge de rätter som jobben här begär, annars startar det inte.
+name: Underlag
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  PR: ${{ github.event.pull_request.number }}
+  HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+
+jobs:
+  # Skärmbilderna före PR:en, tagna med PR:ens test av main. Inga andra end-to-end-tester körs.
+  fore:
+    name: Skärmbilder före PR:en
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      DJPIGGVAR_FORETAG: tests/data/foretag.toml
+    steps:
+      # Hela gitloggen, eftersom bygget läser prisreglernas datum ur den.
+      - name: Hämta PR:ens kod med hela historiken
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Installera uv
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          version: "0.14.0"  # samma som required-version i pyproject.toml (R44)
+          enable-cache: true
+      - name: Installera Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Installera Python-beroendena
+        run: uv sync --locked
+      - name: Installera npm-beroendena
+        run: npm ci
+      - name: Installera webbläsarna för Playwright
+        uses: ./.github/actions/playwright
+
+      # Utcheckningen av en PR är merge-commiten, så HEAD^1 är main så som den var när PR:en
+      # slogs ihop med den. Vid en push är det samma main som i sajtjobbet, så att en senare merge
+      # till main inte syns som en ändring i PR:en.
+      - name: Bygg main (före)
+        run: |
+          git worktree add ../bas HEAD^1
+          cd ../bas
+          uv sync --locked
+          npm ci
+          uv run python -m djpiggvar.ingangar.bygg --innehall ogonblicksbild --ut "$GITHUB_WORKSPACE/dist-fore"
+
+      - name: Före (main) – sidor
+        env:
+          GRANSKNING_KATALOG: granskning/fore
+          GRANSKNING_DIST: dist-fore
+        run: uv run pytest tests/e2e/test_granskning.py -k skarmbilder -q
+
+      - name: Spara skärmbilderna före
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: granskning-fore
+          path: granskning/fore
+          if-no-files-found: error
+          retention-days: 14
+
+  # Publicerar bilderna på grenen granskning och skriver kommentaren (T316, research R48 punkt
+  # 4). Jobbet checkar inte ut PR:ens kod: scripts/granskning.py och beroendena tas från main,
+  # och bilderna och videorna i artefakterna är data. Skriptet godtar bara filnamn i känt format
+  # och fallerar på ett annat, eftersom kommentaren börjar med en känd markör och räknas som
+  # betrodd text (R48 punkt 1). uv körs utan cache, eftersom andra jobb kör PR:ens kod och kan
+  # ha skrivit cachen.
+  publicera:
+    name: Publicera granskningsunderlaget i en kommentar
+    needs: fore
+    runs-on: ubuntu-latest
+    timeout-minutes: 65  # väntan på sajtjobbet i högst 45 minuter, och sedan publiceringen
+    permissions:
+      actions: read  # CI-körningen och dess artefakt
+      contents: write
+      pull-requests: write
+    # Samma grupp som jobbet stadning i granskning.yml, så att de aldrig körs samtidigt. Stängs
+    # PR:en medan jobbet publicerar väntar städningen, och tar sedan bort bilderna.
+    concurrency:
+      group: granskningsbilder-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    steps:
+      # Väntar bara på sajtjobbet, inte på hela körningen, eftersom det här jobbet kan vara en del
+      # av den. Stegen efter körs bara när steget lämnar körningens id, alltså när
+      # end-to-end-testerna är gröna och PR:en fortfarande är öppen med samma commit. Ett fel när
+      # GitHub frågas räknas som att svaret inte finns än, så att väntan fortsätter.
+      - name: Vänta på end-to-end-testerna i CI-körningen av samma commit
+        id: ci
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SAJTJOBBET: Bygge, sajttester och end-to-end  # namnet på jobbet sajt i ci.yml
+        run: |
+          KORNINGEN=""
+          for forsok in $(seq 1 10); do
+            KORNINGEN=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=pull_request&head_sha=$HEAD_SHA" \
+              --jq '.workflow_runs[0].id // ""') || KORNINGEN=""
+            [ -z "$KORNINGEN" ] || break
+            sleep 30
+          done
+          if [ -z "$KORNINGEN" ]; then
+            echo "::error::Ingen CI-körning finns för $HEAD_SHA, så inget underlag publiceras."
+            exit 1
+          fi
+
+          SLUTSATSEN=""
+          for forsok in $(seq 1 90); do
+            SLUTSATSEN=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$KORNINGEN/jobs" \
+              --jq '.jobs[] | select(.name == env.SAJTJOBBET) | .conclusion // ""') || SLUTSATSEN=""
+            [ -z "$SLUTSATSEN" ] || break
+            sleep 30
+          done
+          if [ -z "$SLUTSATSEN" ]; then
+            echo "::error::Sajtjobbet i CI-körningen $KORNINGEN blev inte klart på 45 minuter."
+            exit 1
+          fi
+          if [ "$SLUTSATSEN" != "success" ]; then
+            echo "::notice::Sajtjobbet i CI-körningen $KORNINGEN slutade med $SLUTSATSEN. Inget underlag publiceras."
+            exit 0
+          fi
+
+          LAGET=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '"\(.state) \(.head.sha)"')
+          if [ "$LAGET" != "open $HEAD_SHA" ]; then
+            echo "::notice::PR:en är stängd eller har en nyare commit. Inget underlag publiceras."
+            exit 0
+          fi
+          echo "korningen=$KORNINGEN" >> "$GITHUB_OUTPUT"
+
+      - name: Hämta main med skriptet för granskningsunderlaget
+        if: steps.ci.outputs.korningen != ''
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Installera uv utan cache
+        if: steps.ci.outputs.korningen != ''
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          version: "0.14.0"  # samma som required-version i pyproject.toml (R44)
+          enable-cache: false
+      - name: Installera Python-beroendena
+        if: steps.ci.outputs.korningen != ''
+        run: uv sync --locked
+      - name: ffmpeg för GIF
+        if: steps.ci.outputs.korningen != ''
+        run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Hämta skärmbilderna före från jobbet fore
+        if: steps.ci.outputs.korningen != ''
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: granskning-fore
+          path: granskning/fore
+      # Saknas artefakten fallerar steget och inget publiceras. Den sparas i 14 dagar. Kör då om CI
+      # för commiten (docs/drift.md §3).
+      - name: Hämta bevisen, bilderna och videorna från CI-körningen
+        if: steps.ci.outputs.korningen != ''
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: granskning-efter
+          path: granskning/efter
+          run-id: ${{ steps.ci.outputs.korningen }}
+          github-token: ${{ github.token }}
+
+      - name: Sammanställ
+        id: sammanstall
+        if: steps.ci.outputs.korningen != ''
+        run: |
+          SHA="${HEAD_SHA:0:7}"
+          MAPP="pr-$PR/$SHA"
+          BAS="https://raw.githubusercontent.com/${{ github.repository }}/granskning/$MAPP"
+          uv run python scripts/granskning.py --fore granskning/fore --efter granskning/efter \
+            --ut "publicera/$MAPP" --bas-url "$BAS" --kortsha "$SHA" > /dev/null
+          echo "mapp=$MAPP" >> "$GITHUB_OUTPUT"
+
+      # Jobbets token sparas i utcheckningen först här, efter att bilderna och videorna har
+      # behandlats, eftersom den behövs för att pusha grenen granskning.
+      - name: Checka ut main för publiceringen
+        if: steps.ci.outputs.korningen != ''
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: main
+          path: publicering
+
+      # Samma commit kan publiceras två gånger: först för etiketten skärmbilder och sedan när
+      # PR:en markeras som klar. Den senaste ersätter den förra, och är bilderna desamma finns
+      # inget att göra en commit av.
+      - name: Publicera bilderna på grenen granskning
+        if: steps.ci.outputs.korningen != ''
+        working-directory: publicering
+        env:
+          MAPP: ${{ steps.sammanstall.outputs.mapp }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch -q origin granskning; then
+            git switch -q -c granskning FETCH_HEAD
+          else
+            git switch -q --orphan granskning
+          fi
+          rm -rf "$MAPP"
+          mkdir -p "$MAPP"
+          cp -R "$GITHUB_WORKSPACE/publicera/$MAPP/." "$MAPP/"
+          git add -A
+          git diff --cached --quiet || git commit -q -m "granskning: PR $PR $MAPP"
+          for forsok in 1 2 3; do
+            git push -q origin granskning && break
+            git pull -q --rebase origin granskning
+          done
+
+      # Bara en kommentar från github-actions[bot] uppdateras, inte en som någon annan har
+      # skrivit med markören.
+      - name: Kommentera PR:en
+        if: steps.ci.outputs.korningen != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          KOMMENTAR="publicera/${{ steps.sammanstall.outputs.mapp }}/kommentar.md"
+          ID=$(gh api "repos/${{ github.repository }}/issues/$PR/comments" --paginate \
+            -q '.[] | select(.user.login == "github-actions[bot]") | select(.body | startswith("<!-- visuell-granskning -->")) | .id' | head -1)
+          if [ -n "$ID" ]; then
+            gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$ID" -F body=@"$KOMMENTAR" > /dev/null
+          else
+            gh pr comment "$PR" --repo "${{ github.repository }}" --body-file "$KOMMENTAR"
+          fi
+
+      # Sist, så att etiketten är kvar när körningen avbryts eller fallerar. Då ger nästa push
+      # underlaget (T463).
+      - name: Ta bort etiketten skärmbilder
+        if: >-
+          steps.ci.outputs.korningen != ''
+          && contains(github.event.pull_request.labels.*.name, 'skärmbilder')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" --remove-label skärmbilder

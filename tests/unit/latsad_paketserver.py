@@ -6,7 +6,8 @@ körningen i research R66, och svarar direkt vid de följande. Tiden går `SNABB
 fortare: två minuter blir två sekunder.
 
 Varje hämtning skrivs i filen `HAMTNINGARNA` i `RUNNER_TEMP`: en rad när den startar, med
-tidsgränsen den körs under, och en rad när den är klar.
+tidsgränsen den körs under, och en rad när den är klar. Kommandot `dpkg`, som avslutar en avbruten
+installation, skrivs i samma fil med sina argument.
 """
 
 import argparse
@@ -22,6 +23,7 @@ SNABBARE = 60
 LANGSAM_HAMTNING_SEKUNDER = 630
 """Tiden för systempaketen i körningen 53276509088 (research R66)."""
 HAMTNINGARNA = "hamtningarna.txt"
+DPKG = "dpkg"
 GRANSEN = "LATSAD_TIDSGRANS"
 AVBRUTET = 124
 """Svaret från `timeout` när gränsen har passerats."""
@@ -57,6 +59,11 @@ def _playwright(argument: list[str]) -> int:
 def _apt_get(argument: list[str]) -> int:
     hamtar = {"update", "install", "download"} & set(argument) and "--no-download" not in argument
     return _hamta_fran_paketservern() if hamtar else 0
+
+
+def _dpkg(argument: list[str]) -> int:
+    _skriv(f"{DPKG} {' '.join(argument)}")
+    return 0
 
 
 def _sudo(argument: list[str]) -> int:
@@ -100,6 +107,7 @@ KOMMANDONA: dict[str, Callable[[list[str]], int]] = {
     "uv": _playwright,
     "npx": _playwright,
     "apt-get": _apt_get,
+    "dpkg": _dpkg,
     "sudo": _sudo,
     "timeout": _timeout,
     "sleep": _sleep,

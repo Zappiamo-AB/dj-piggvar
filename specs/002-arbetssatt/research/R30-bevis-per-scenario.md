@@ -11,7 +11,7 @@ och lägger en kommentar på PR:en med:
 2. **Före och efter**: helsidesbilder av alla sidor i `main` och i PR:en, på dator (1 440 px) och
    mobil (390 px). Sidor som skiljer sig visas sida vid sida; oförändrade listas.
 3. **Flöden**: video av huvudflödena (i dag spårljusets prisförslag), som GIF i kommentaren och
-   som originalvideo i körningens artefakter.
+   som originalvideo i artefakterna i CI-körningen.
 
 Bilderna läggs på grenen `granskning` under `pr-<nummer>/<commit>/` och visas direkt i
 kommentaren. Mappen tas bort när PR:en stängs. Bilderna kommer från bygget med fiktiva
@@ -38,6 +38,11 @@ såg *Om oss* därför ändrad ut, fast PR:en inte ändrade sajten.
 *Ändrat 2027-01-02 (T463, issue #272):* Underlaget tas inte vid varje push i ett utkast, utan när
 PR:en markeras som klar och sedan vid varje push. Etiketten `skärmbilder` ger ett underlag i ett
 utkast ([R66](./R66-ci-kor-mindre.md)).
+
+*Ändrat 2027-01-02 (T465, issue #272):* End-to-end-testerna körs bara i CI, som sparar bevisen,
+bilderna efter och videorna. `underlag.yml` tar bilderna före och publicerar underlaget, anropat
+av CI vid en push och av `granskning.yml` när PR:en markeras som klar eller får etiketten
+(research R66 punkt 2).
 
 **Motivering**: Ägaren granskar genom att se resultatet, inte genom att läsa varje rad (constitution
 II). Före- och efterbilderna visar oväntade ändringar i utseendet, och bevisen kopplar varje

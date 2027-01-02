@@ -37,6 +37,9 @@ arbetsflödet kring en PR. Spec 001 beskriver webbplatsen och dess drift.
 - **Revision 11** (2027-01-02, issue #272): user story 1 får scenario 4–7 och FR-026 och FR-027,
   skärmbilder först när PR:en är klar för granskning och systempaket som inte stoppar CI
   (research R66, T463, T464).
+- **Revision 12** (2027-01-02, issue #272): user story 1 får scenario 8–10 och FR-028,
+  end-to-end-testerna körs en gång per commit (research R66 punkt 2, T465). User story 6
+  scenario 8 namnger jobben som kör PR:ens kod efter den ändringen.
 
 ## Gränsen mot spec 001
 
@@ -70,7 +73,8 @@ Besluten och deras prov står i research R30, R32 och R33. Den här user storyn 
 redan byggt arbete. Från revision 7 har den scenarier för skärmbilderna i
 granskningsunderlaget (research R49), och från revision 9 scenario 3 för små ändringar
 (research R56). Scenario 4–7 från revision 11 säger när skärmbilderna tas och hur CI hanterar
-en långsam paketserver (research R66).
+en långsam paketserver, och scenario 8–10 från revision 12 att end-to-end-testerna körs en gång
+(research R66).
 
 **Acceptance Scenarios**:
 
@@ -87,8 +91,9 @@ en långsam paketserver (research R66).
    skärmbilderna före och efter för den och säger hur många pixlar som har ändrats, i stället
    för andelen av sidan (T349, research R56).
 4. **Given** att en PR är ett utkast utan etiketten `skärmbilder`, **When** en commit pushas,
-   **Then** tas inga skärmbilder, och när PR:en markeras som klar för granskning, och vid varje
-   push därefter, tas de och publiceras (T463, research R66).
+   **Then** publiceras inga skärmbilder och inga tas av `main`, och när PR:en markeras som klar
+   för granskning, och vid varje push därefter, publiceras skärmbilderna före och efter. CI sparar
+   ändå skärmbilderna efter från utkastets end-to-end-tester (T463, T465, research R66).
 5. **Given** att en PR är ett utkast, **When** etiketten `skärmbilder` sätts, **Then** tas och
    publiceras skärmbilderna en gång, och etiketten tas bort när de är publicerade. Avbryts
    körningen av en ny push är etiketten kvar och pushen ger skärmbilderna (T463, research R66).
@@ -98,6 +103,17 @@ en långsam paketserver (research R66).
 7. **Given** att paketservern för Playwrights systempaket är långsam, **When** CI installerar
    webbläsarna, **Then** avbryts hämtningen efter två minuter och görs om, i stället för att
    vänta tills den är klar (T464, research R66).
+8. **Given** att en PR är klar för granskning och kan ändra det som syns på sajten, **When** en
+   commit pushas, **Then** körs PR:ens end-to-end-tester en gång, i CI, och bevisen,
+   skärmbilderna efter och videorna i granskningsunderlaget kommer från den körningen (T465,
+   research R66).
+9. **Given** att CI har kört end-to-end-testerna för ett utkasts senaste commit, **When** PR:en
+   markeras som klar eller får etiketten `skärmbilder`, **Then** publiceras underlaget från den
+   körningen utan att testerna körs igen. Pågår CI för commiten väntar publiceringen på den
+   (T465, research R66).
+10. **Given** att end-to-end-testerna fallerar eller att CI-körningen för commiten saknar
+    underlag, **When** granskningsunderlaget ska publiceras, **Then** publiceras inget, och
+    underlag från en annan commit används aldrig (T465, research R66).
 
 ### User Story 2 - Autonoma sessioner och subagenter (Priority: P2)
 
@@ -347,10 +363,10 @@ YAML-filerna, som testet för T308.
    granskning, **When** jobbet `granska` körs, **Then** hoppas agentgranskningen över på
    samma sätt som i scenario 6 (T309).
 8. **Given** arbetsflödena i `.github/workflows/`, **When** testerna läser dem, **Then** har
-   jobben som kör PR:ens kod (`underlag` i `granskning.yml` och `tackning` i `ci.yml`) bara
-   läsrätt och sparar inte jobbets token i utcheckningen, och jobben som publicerar bilder
-   och skriver kommentarer har inte PR:ens kod utcheckad och kör skripten från `main`
-   (T316).
+   jobben som kör PR:ens kod (`sajt` och `tackning` i `ci.yml` och `fore` i `underlag.yml`)
+   bara läsrätt och sparar inte jobbets token i utcheckningen, och jobben som publicerar
+   bilder och skriver kommentarer har inte PR:ens kod utcheckad och kör skripten från `main`
+   (T316, T465).
 9. **Given** att publiceringsjobbet läser resultatet från jobbet som körde PR:ens kod, och ett
    värde i resultatet har ett annat format än det väntade, **When** jobbet ska skriva
    kommentaren, **Then** fallerar steget med ett fel som namnger värdet, och ingen kommentar
@@ -504,11 +520,14 @@ YAML-filerna, som testet för T308.
   MÅSTE skriva ut varje undantag som gäller, och MÅSTE fallera när ett undantag har gått ut.
   Undantaget gäller inte strukturen eller dubbletterna (research R42 punkt 16, ägarens beslut
   2026-12-21).
-- **FR-026**: Skärmbilderna MÅSTE tas när en PR markeras som klar för granskning och vid varje
-  push därefter. I ett utkast FÅR de bara tas när etiketten `skärmbilder` är satt (research R66,
-  ägarens beslut 2027-01-02).
+- **FR-026**: Skärmbilderna MÅSTE publiceras när en PR markeras som klar för granskning och vid
+  varje push därefter. I ett utkast FÅR de bara publiceras när etiketten `skärmbilder` är satt
+  (research R66, ägarens beslut 2027-01-02).
 - **FR-027**: Hämtningen av Playwrights systempaket i CI MÅSTE ha en tidsgräns och ett nytt försök
   (research R66, ägarens beslut 2027-01-02).
+- **FR-028**: PR:ens end-to-end-tester MÅSTE köras en gång per commit, och granskningsunderlaget
+  MÅSTE byggas av resultatet från CI-körningen av samma commit. Kontrollerna som krävs för merge,
+  täckningen och kravmatrisen MÅSTE vara oförändrade (research R66, ägarens beslut 2027-01-02).
 
 ## Success Criteria *(mandatory)*
 
