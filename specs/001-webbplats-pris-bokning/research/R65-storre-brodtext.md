@@ -23,6 +23,8 @@
   behåller 16 px / 1,5 (huvudagentens val efter mätningen i T462).
 - **Mejlen ändras inte.** `templates/mejl/tokens.toml` speglar `ui` i stället för `body`.
 - Ingressen växer med brödtexten, eftersom de annars hade blivit lika stora.
+- Textspalten är 68 tecken bred (`68ch`) och blir därför bredare på stora skärmar, från 653 till
+  734 px, med lika många tecken per rad som förut.
 - Inget får hamna utanför skärmen från 320 px (FR-054).
 
 **Alternativ som övervägdes**: 17 px med oförändrad ingress. Skillnaden hade knappt märkts.

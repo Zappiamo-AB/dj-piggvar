@@ -8,9 +8,9 @@
   {% set kallor = bildkallor(sektion.bild.fil) %}
   <picture class="sajt-sektion__bild">
     {% for typ in ("avif", "webp") if typ in kallor.srcset %}
-    <source type="image/{{ typ }}" srcset="{{ kallor.srcset[typ] }}" sizes="min(42rem, 100vw)">
+    <source type="image/{{ typ }}" srcset="{{ kallor.srcset[typ] }}" sizes="min(46rem, 100vw)">
     {% endfor %}
-    <img src="{{ kallor.src }}" srcset="{{ kallor.srcset['jpg'] }}" sizes="min(42rem, 100vw)" alt="{{ sektion.bild.alt.sv }}" width="{{ kallor.bredd }}" height="{{ kallor.hojd }}" loading="lazy" decoding="async">
+    <img src="{{ kallor.src }}" srcset="{{ kallor.srcset['jpg'] }}" sizes="min(46rem, 100vw)" alt="{{ sektion.bild.alt.sv }}" width="{{ kallor.bredd }}" height="{{ kallor.hojd }}" loading="lazy" decoding="async">
   </picture>
   {% endif %}
 </section>

@@ -22,7 +22,7 @@ font-sans = '"IBM Plex Sans", "IBM Plex Sans reserv", system-ui, sans-serif'
 font-mono = '"IBM Plex Mono", ui-monospace, monospace'
 
 # Textstilarna `--text-<namn>` delade i vikt, storlek och radavstånd (typsnittet står i `rot`).
-[text.body]
+[text.ui]
 weight = "400"
 size = "16px"
 line-height = "1.5"

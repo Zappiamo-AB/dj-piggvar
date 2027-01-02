@@ -62,8 +62,9 @@
   --text-h1: 700 40px/1.1 var(--font-display); /* Huvudrubrik i sektioner. */
   --text-h2: 600 28px/1.2 var(--font-display); /* Sektionsrubrik. */
   --text-h3: 600 20px/1.3 var(--font-display); /* Kortrubrik, DJ-namn på kort. */
-  --text-lead: 400 18px/1.55 var(--font-sans); /* Ingress under rubrik, i ink-muted. */
-  --text-body: 400 16px/1.5 var(--font-sans); /* Brödtext och formulärvärden. */
+  --text-lead: 400 20px/1.55 var(--font-sans); /* Ingress under rubrik, i ink-muted. */
+  --text-body: 400 18px/1.6 var(--font-sans); /* Brödtext: löptext, listor och svar. */
+  --text-ui: 400 16px/1.5 var(--font-sans); /* Formulärvärden, övrig text i gränssnittet och mejl. */
   --text-body-strong: 600 16px/1.5 var(--font-sans); /* Knapptext och betonade rader. */
   --text-small: 400 14px/1.45 var(--font-sans); /* Hjälptext, fotnoter och bildtexter. */
   --text-label: 500 12px/1.4 var(--font-mono); /* Genretaggar, fältetiketter och överrubriker. Alltid versaler. */
@@ -113,12 +114,19 @@
 }
 .lead {
   font-family: var(--font-sans);
-  font-size: 18px;
+  font-size: 20px;
   line-height: 1.55;
   font-weight: 400;
   letter-spacing: 0;
 }
 .body {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 1.6;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.ui {
   font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.5;
