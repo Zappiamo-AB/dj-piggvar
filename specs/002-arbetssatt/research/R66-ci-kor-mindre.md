@@ -76,6 +76,15 @@ systempaketen 630 sekunder, mot 31–34 sekunder i andra körningar.
    9. Körs CI igen för samma commit, till exempel när PR:en öppnas på nytt, körs allt.
    10. *Känd rest:* har `main` gått vidare sedan den gröna commiten kan skärmbilderna före vara
        nyare än bilderna efter, som när en PR markeras som klar sent (`docs/drift.md` §3).
+   11. Har en senare commit än den gröna en körning där allt kördes och ett krävt jobb blev rött,
+       körs allt, också när bara dokument har ändrats. Annars kunde en dokumentkörning som startas
+       om och blir röd följas av en grön dokumentpush. En röd körning med bara kontrollerna för
+       dokument räknas inte hit.
+   12. Fallerar eller avbryts jobbet som avgör vad som ska köras får inget krävt jobb bli grönt eller
+       överhoppat utan att kontrollerna har körts, eftersom grenskyddet räknar ett överhoppat jobb
+       som godkänt. Fallerar det körs allt. Avbryts hela körningen blir minst ett krävt jobb rött.
+   13. *Känd rest:* byter en PR basgren utan att skrivas om gäller den gröna körningen den gamla
+       basen. Alla PR:er går mot `main`, utom staplade, som ombaseras när den undre har mergats.
 
 **Alternativ som övervägdes**: allt i en PR (för stor, och punkt 3 och 4 i issuen bygger om
 samma jobb), och att utelämna paket som inte behövs, till exempel typsnitt (omkring 22 av
