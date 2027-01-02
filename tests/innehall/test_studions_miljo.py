@@ -13,6 +13,7 @@ import os
 import re
 import shutil
 import subprocess
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -46,8 +47,12 @@ INTE_PRODUKTIONEN = [
 ]
 
 
+@cache
 def _arbetsytan(projekt_id: str | None) -> dict[str, Any]:
-    """Arbetsytan som Studio får med projekt-id:t i miljövariabeln. `None` är ingen variabel."""
+    """Arbetsytan som Studio får med projekt-id:t i miljövariabeln. `None` är ingen variabel.
+
+    Node startar en gång per projekt-id, och testerna delar svaret.
+    """
     node = shutil.which("node")
     assert node is not None, "node saknas"
     assert (CMS / "node_modules").is_dir(), "cms/node_modules saknas: kör npm ci --prefix cms"

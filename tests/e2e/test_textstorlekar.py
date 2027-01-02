@@ -29,16 +29,25 @@ STORRE_TEXT = {
         ".sajt-sektion li > a": BRODTEXT,
         ".dp-hero__lead": INGRESS,
     },
-    "/pris-och-boka/": {".sajt-sidrubrik .lead": INGRESS, ".sajt-sektion > ul > li": BRODTEXT},
+    "/pris-och-boka/": {
+        ".sajt-sidrubrik .lead": INGRESS,
+        ".sajt-sektion > ul > li": BRODTEXT,
+        "[data-kvitto-besked]": BRODTEXT,
+        "[data-kvitto-over-taket]": BRODTEXT,
+        "[data-dubblett-fraga]": BRODTEXT,
+        "[data-dubblett-fraga] + p": BRODTEXT,
+    },
+    "/kontakt/": {"#foretagsuppgifter ~ p": BRODTEXT, ".sajt-uppgifter dd": BRODTEXT},
     "/dj/stig/": {".dp-profile__lead": INGRESS},
     "/vanliga-fragor/": {".dp-faq__a p": BRODTEXT},
     "/om-oss/": {".dp-dj__bio": KORTTEXT},
     "/utrustning/": {".dp-equip__desc": KORTTEXT},
 }
-"""Sida, selektor och det nya värdet i tabellen i R65."""
+"""Sida, selektor och det nya värdet i R65, i tabellen och under Löptext som följer med."""
 
 OFORANDRAD_TEXT = {
     "/": {
+        "a[href='#innehall']": "16px / 1.5",
         ".sajt-sektion .h2": "28px / 1.2",
         ".sajt-sektion .h3": "20px / 1.3",
         ".dp-hero .dp-btn": "16px / 1",
@@ -59,6 +68,7 @@ OFORANDRAD_TEXT = {
         ".dp-option__note": "13px / 1.5",
         ".dp-option__price": "13px / 1.5",
         "[data-steg='3'] .dp-option__text": "16px / 1.5",
+        "[data-steg='3'] a[href='/bokningsvillkor/']": "16px / 1.5",
         ".dp-form__required": "14px / 1.5",
         ".dp-hint": "14px / 1.5",
         ".dp-error": "14px / 1.5",
@@ -72,7 +82,10 @@ OFORANDRAD_TEXT = {
     "/utrustning/": {".dp-equip__name": "18px / 1.5", ".dp-equip__price": "13px / 1.5"},
     "/om-oss/": {".dp-dj__name": "20px / 1.3"},
 }
-"""Sida, selektor och värdet före T462, för det som R65 räknar upp under Oförändrat."""
+"""Sida, selektor och värdet före T462, för det som R65 räknar upp under Oförändrat.
+
+Hopplänken och länken till bokningsvillkoren i formuläret står under Löptext som följer med.
+"""
 
 
 def _uppmatt(page: Page, adress: str, selektorer: list[str]) -> dict[str, str]:
