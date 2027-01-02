@@ -38,6 +38,7 @@ FRISTAENDE = ("kvalitet", "tackning", "matt_kommentar", "infra")
 """Jobben i `ci.yml` som inte rör underlaget."""
 EN_MALL = "src/djpiggvar/mallar/bas.html.j2"
 INFRA = "infra/app.py"
+CI_FLODET = ".github/workflows/ci.yml"
 GREN_MED_BILDER = "granskning"
 PR_ENS_GREN = "pr"
 REFERENSER_TILL_MAIN = ("main", "refs/heads/main")
@@ -95,7 +96,9 @@ def _repot_med_en_pr(andrad: str) -> TemporaryDirectory[str]:
     _git(repot, "commit", "-q", "-m", "main")
     _git(repot, "switch", "-q", "-c", PR_ENS_GREN)
     (repot / andrad).parent.mkdir(parents=True, exist_ok=True)
-    (repot / andrad).write_text("ändrad i PR:en\n", encoding="utf-8")
+    # Raden läggs till sist, så att ett skript eller arbetsflöde som PR:en ändrar fortfarande går.
+    with (repot / andrad).open("a", encoding="utf-8") as fil:
+        fil.write("# ändrad i PR:en\n")
     _git(repot, "add", "-A")
     _git(repot, "commit", "-q", "-m", "PR:en")
     return katalog

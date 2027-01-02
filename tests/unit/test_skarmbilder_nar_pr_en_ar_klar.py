@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROT / "tests" / "unit"))
 
 import prhandelser as pr  # noqa: E402
 from prhandelser import Grupp, Handelse  # noqa: E402
-from underlagskorning import Github, Lage  # noqa: E402
+from underlagskorning import CI_FLODET, EN_MALL, Github, Lage  # noqa: E402
 
 ANDRA_ETIKETTER = ("konflikt", "granska-igen")
 STADNINGEN = "städningen"
@@ -135,7 +135,11 @@ def test_002_us1_s4_en_stangd_pr_stadas_och_ger_inga_skarmbilder(
 
 
 @pytest.mark.scenario("002", "us1_s4")
-def test_002_us1_s4_stadningen_tar_bort_bilderna_som_ci_publicerade(github: Github) -> None:
+@pytest.mark.parametrize("andrad", [EN_MALL, CI_FLODET])
+def test_002_us1_s4_stadningen_tar_bort_bilderna_som_ci_publicerade(
+    tmp_path: Path, andrad: str
+) -> None:
+    github = Github(tmp_path, Lage(andrad=andrad))
     github.skicka(pr.PUSH_I_KLAR)
     assert github.publicerade_filer()
 

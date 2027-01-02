@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROT / "tests" / "unit"))
 
 import prhandelser as pr  # noqa: E402
 from prhandelser import Handelse  # noqa: E402
-from underlagskorning import INFRA, Github, Lage  # noqa: E402
+from underlagskorning import CI_FLODET, INFRA, Github, Lage  # noqa: E402
 
 CI_KORNINGEN = "901"
 """Id:t för den första körningen i ett prov."""
@@ -136,6 +136,21 @@ def test_002_us1_s9_samma_commit_gar_att_publicera_igen(github: Github) -> None:
     resultaten = github.skicka(pr.MARKERAD_SOM_KLAR)
 
     assert "failure" not in resultaten["granskning.yml"].values()
+    assert github.antal("e2e") == 1
+    assert github.underlaget(pr.COMMITEN) == _underlaget_fran(CI_KORNINGEN)
+
+
+@pytest.mark.scenario("002", "us1_s9")
+@NAR_UNDERLAGET_BEGARS
+def test_002_us1_s9_en_pr_som_bara_andrar_ci_far_underlaget(
+    tmp_path: Path, begaran: Handelse
+) -> None:
+    """CI kör end-to-end för en sådan PR, så underlaget finns att publicera."""
+    github = Github(tmp_path, Lage(andrad=CI_FLODET))
+    github.skicka(pr.PUSH_I_UTKAST)
+
+    github.skicka(begaran)
+
     assert github.antal("e2e") == 1
     assert github.underlaget(pr.COMMITEN) == _underlaget_fran(CI_KORNINGEN)
 
