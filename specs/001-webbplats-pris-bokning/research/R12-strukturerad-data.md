@@ -43,5 +43,17 @@ egenskaper, saknade fält).
 **Att veta**: Google visar sedan 2023 FAQ-resultat bara för vissa myndighets- och vårdsajter.
 `FAQPage` används ändå, eftersom den är giltig och hjälper AI-assistenter att tolka sidan.
 
+**Ändring 2027-01-02** (T459, ägarens beslut efter Googles varningar i T137):
+1. `EntertainmentBusiness` får `image`: startsidans bakgrundsbild, eller logotypen när startsidan
+   saknar bild.
+2. `Person` får `image`, DJ:ns foto i 4:3, när DJ:n har ett foto. Utan foto utelämnas fältet.
+   Fältet stod redan i tabellen ovan men var inte byggt.
+3. Bilderna anges som hela adresser till den JPEG som `bildkallor` ger som `src`.
+4. `dateModified` är sidans datum klockan 00.00 i svensk tid, med tidszon, till exempel
+   `2026-12-30T00:00:00+01:00` och `2026-07-01T00:00:00+02:00`. Google godtar inte ett datum utan
+   klockslag. Klockslaget är inte tiden för ändringen: innehållet har bara ett datum, och det är
+   samma datum som sidan visar (FR-052). `<lastmod>` i sitemap ändras inte.
+5. `telephone` saknas med avsikt, eftersom telefonnumret inte visas (beslut 2026-12-12).
+
 **Alternativ som övervägdes**: `LocalBusiness` med gatuadress (verksamheten har ingen publik
 adress), npm-verktyget `structured-data-testing-tool` (inte underhållet).
